@@ -1,0 +1,100 @@
+# MERIDIAN – Łamacz Światów
+**Raport stanu projektu i instrukcja pracy** · stan na 18.12.2026
+
+Live: https://meridian-lamacz-swiatow.netlify.app · repo lokalne: `C:\dev\meridian` (bez commitów i remote'a) · ostatni deploy: `6b254fdb…` (Helios + Konstelacje + poprawka melee)
+
+---
+
+## 1. Czym jest projekt
+
+Przeglądarkowa gra 3D (vanilla Three.js r160, styl komiksowy / toon), następca „Mandatu Niebios". Vibe Silver Surfera i komiksów Marvel/DC: bohater **Meridian** leci przez kosmos, niszczy planety i potwory, rozmawia z istotami zamieszkującymi konstelacje. Bez brandingu Fundacji WCEEN w grze. Modele 3D z Meshy, głosy i dźwięki z ElevenLabs.
+
+## 2. Progres (co jest zrobione)
+
+| Obszar | Stan |
+|---|---|
+| Lot swobodny, lądowanie, chodzenie po planetach (ZIELONA, LODOWA, PIASKOWA) | działa |
+| Ruch bohatera: chód z fazą zależną od dystansu, bieg, sprint, hamowanie | działa (Helios) |
+| Kontakt stóp z terenem (IK nóg, dopasowanie miednicy i podeszwy do nachylenia) | działa, bez blokady stopy w fazie podporu |
+| Broń: miecz (combo), łuk astralny, Solar Cleave, Cosmic Bolt (3 stopnie), czarna dziura | działa |
+| Melee niszczy skały i debris (poprawka z dziś) | wdrożone |
+| NPC konstelacji ze szkieletami i gestami (9 postaci) | działa |
+| Bossowie szkieletowi: Apep, Fenrir, Leviathan | stany przetestowane, wizualnie niezweryfikowane |
+| Orbity: 550 asteroid, 5 komet, 340 sztuk szczątków | działa |
+| Intro filmowe, muzyka, głosy | działa |
+| Zapis stanu, zadania, reputacja, dialogi | działa |
+| **Żywy kosmos: stacje, statki, satelity, brama (w budowie)** | w trakcie, patrz pkt 8 |
+
+## 3. Mechanika
+
+- **Lot:** swobodny po sferach świata, prędkość i boost, tryb lądowania na planecie, pływanie, cumowanie do statków i wraków (klawisz E).
+- **Walka:** cztery bronie przełączane R lub 1–4. Cosmic Bolt (klawisz B) ma trzy stopnie: Korona, Protuberancja, Supernowa; wyższe odblokowują się po 3 i 8 zabójstwach. Solar Cleave tnie falą słoneczną; mała czarna dziura wsysa statki i asteroidy.
+- **Cele:** statki, bestie, bossowie, skały, szczątki. Skały pękają jak od pocisku, debris rozpryskuje się cząsteczkami.
+- **Zadania:** typy `kill`, `ice` (próbki lodu), `nav` (punkty nawigacyjne). Zleca je gwiazda matka; nagroda to reputacja i perki (np. szlak Ursy).
+- **Rozmowy:** klawisz T przy istocie; drzewka dialogowe z wyborem, przyrost zażyłości, sojusz, sklep (Jeździec).
+- **Pomoc w grze:** H. Pauza: P. Tryb specjalny: Q.
+- **Zasada balansu:** nie zmieniamy balansu ani działającego miecza bez polecenia.
+
+## 4. Postacie
+
+- **Meridian:** bohater w białej, gładkiej masce bez twarzy, herb piersiowy zmierzch + słońce, zbroja ze zmierzchu, ostrze ze złotego promienia.
+- **Gwiazdy matki konstelacji (NPC):** Ursa (niedźwiedź na lodowym tronie), Orion (olbrzym z pasem), Lyra, Cygnus, Leo, Crux, Cassio, Polaris i Jeździec (kupiec z Wolarza). Każdy ma osobowość, kwestie losowe, drzewko dialogu, własny głos i szkielet z gestami. Słabsze gesty wg autora paczki: Kasjopeja, Ursa, Lyra.
+- **Bossowie („Pierwotni"):** Apep, Pożeracz Światła owinięty wokół planety piaskowej; Fenrir na lodowej; Leviathan; finałowe Serce Pustki (dwie fazy). Mają być unikalni mechanicznie i wizualnie, z różnych kultur.
+- **Tytani i Władca Otchłani:** postacie zaplecza walki, część z nich ma jeszcze status slotu pod fabułę.
+
+## 5. Świat
+
+- **Planety:** ZIELONA (R 3000), LODOWA (R 2400), PIASKOWA (R 4000), z atmosferami, terenem proceduralnym i wodą.
+- **Konstelacje:** Wielki Wóz, Mały Wóz/Polaris, Wolarz/Arktur, Kasjopeja, Orion, Łabędź, Lutnia/Wega, Lew, Krzyż Południa. Mają realne pozycje gwiazd, linie szlaków i statki kursujące po nich.
+- **Orbity:** pola asteroid wokół planet i słońca, komety z ogonami, szczątki (płyty, kapsuły, szyny).
+- **Dryfujące wraki** do cumowania i odpoczynku (regeneracja HP).
+- **Nowe (w pracy):** stacje kosmiczne, ruch frachtowców, patrole myśliwców, górnicy przy skałach, satelity, brama warp, statek matka.
+
+## 6. Fabuła
+
+Na początku była Cisza; gwiazdy świeciły, a między nimi spały Konstelacje, strażnicy nieba. Potem przyszła **Pustka**: czarne dziury pożerały światy, aż został jeden, na granicy dnia i nocy. Na Południku Zmierzchu urodziło się dziecko bez imienia i domu. Umierające Słońce oddało mu cały ogień: zbroję ze zmierzchu i ostrze ze złotego światła. To **Meridian**.
+
+Cel: obudzić i przekonać Konstelacje (sojusze, zadania, handel), pokonać Pierwotnych i dotrzeć do **Serca Pustki** (finał, faza II). Konstelacje mają sloty pod side questy, dialogi, sojusze i sklepy; część treści to jeszcze szkielet.
+
+## 7. Workflow (instrukcja)
+
+**Role:** Filip zleca, Claude buduje i testuje, deploy tylko na polecenie. Od 18.12 Filip ustalił: **„wdrażaj bez pytań"**, czyli po skończonej i przetestowanej zmianie Claude wdraża sam.
+
+**Katalogi**
+- `C:\dev\meridian`: repo i źródło prawdy. Główne pliki: `game.js`, `free.js`, `dialogues.js`, `intro.js`, `mus.js`, `index.html`, folder `motion/`, `assets/`, `tools/`.
+- Paczki od innych agentów (np. Helios, Konstelacje) przychodzą jako zip + `START.txt`; Claude je rozpakowuje i scala ręcznie, zachowując wcześniejsze poprawki.
+
+**Cykl pracy**
+1. Filip opisuje potrzebę (zwięźle, po polsku).
+2. Claude implementuje w kopii roboczej, uruchamia testy Playwright (Helios, łuk, zoom, Konstelacje, melee), ogląda klatki i nagrania.
+3. Zapis do `C:\dev\meridian` przez most urządzenia.
+4. Deploy: `cd ~/mnt/dev/meridian && sh deploy.sh` (Netlify, token tylko na PC/VM w `~/nl/.ntoken`, nigdy w repo ani w czacie).
+5. Po deployu: DevTools → Application → Service Workers → **Unregister** + wyczyść cache.
+
+**Zasady stałe**
+- Modele 3D wyłącznie z Meshy; klucz w `.meshykey` (w `.gitignore`), limit 600 kr/mc na klucz.
+- ElevenLabs: generować bez pytania i nigdy nie ponawiać generacji (każda płatna).
+- Bez commitów git ze strony Claude'a, bez brandingu WCEEN, bez zmiany balansu.
+- Zadanie jest zamknięte dopiero z prawdziwym outputem testów.
+- Pliki `.tmp` w `C:\Users\filip\Downloads` Filip kasuje sam (folder tylko do odczytu).
+
+## 8. Bieżąca praca: „żywy kosmos"
+
+Zlecone 18.12: więcej statków latających, stacji kosmicznych itp. Stan:
+- Meshy: 8 modeli (pierścień-stacja, wieża handlowa, myśliwiec, frachtowiec, statek matka, satelita, górnik, brama warp) w generowaniu; podglądy gotowe, trwa teksturowanie.
+- Kod: nowy moduł `motion/cosmos.js` (stacje obracające się przy planetach, frachtowce na trasach między stacjami, klucze myśliwców patrolujące i eskortujące bohatera, górnicy przy asteroidach, satelity na orbitach, statek matka, ślady silników, światła pozycyjne). Czeka na modele, potem integracja w `free.js` i testy.
+
+## 9. Znane braki i dług
+
+- Komety i walki z bossami nie sprawdzone wizualnie (tylko stany testowe).
+- Brak pomiaru klatek na docelowym GPU.
+- IK stóp bez blokady stopy w podporze.
+- Normalizacja kodów języków i inne długi dotyczą Językozaka, nie tej gry.
+- Brakujące: bonus fabularny „Śpiewak Pustki" (boss/zdolność) i mechaniki oparte na fizyce, czekają na „buduj".
+
+## 10. Szybki start dla nowej osoby / agenta
+
+1. Przeczytaj `MERIDIAN-ZASADY.md` i ten raport.
+2. Uruchom lokalnie serwer statyczny w `C:\dev\meridian` i otwórz `index.html`.
+3. Testy: skrypty Playwright w katalogu testowym (Chrome swiftshader); czarne klatki w zrzutach to znany artefakt kompozytora, nie błąd gry.
+4. Każdy prompt dla agenta w VS Code: krok 0 diagnostyczny, jedno źródło prawdy, realny output testów, na końcu deploy.
