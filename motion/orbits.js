@@ -59,7 +59,7 @@ export function orbits(G,worlds){
  }
  for(let i=0;i<5;i++){
   const o={p:V(),s:21+i*4,alive:true,a:[1.22,3.8,4.92,1.72,.9][i],rate:.083-i*.011,rr:3800+i*1950,
-  ctr:V(0,0,-5750),plane:new T.Quaternion().setFromEuler(new T.Euler(i===0?1.39:.11+.42*i,.1*i,.29*i)),spin:.24,rot:i,fx:comet(group,i,G.sunDir)};
+  ctr:V(0,0,-5750),plane:new T.Quaternion().setFromEuler(new T.Euler(i===0?1.39:i===1?1.17:.11+.42*i,.1*i,.29*i)),spin:.24,rot:i,fx:comet(group,i,G.sunDir)};
   comets.push(o);G.A.push(o)
  }
  function inst(geo,count){

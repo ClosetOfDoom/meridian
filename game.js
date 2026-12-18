@@ -534,10 +534,18 @@ function update(dt){
   if(kb){if(keys.KeyW||keys.ArrowUp)pitch-=2.4*dt;if(keys.KeyS||keys.ArrowDown)pitch+=2.4*dt;}
   H.yawV=lerp(H.yawV,yaw,clamp(dt*30,0,1));H.pitchV=lerp(H.pitchV,pitch,clamp(dt*30,0,1));
   tmpQ.setFromAxisAngle(T1.set(0,1,0),H.yawV);H.q.multiply(tmpQ);tmpQ.setFromAxisAngle(T1.set(1,0,0),H.pitchV);H.q.multiply(tmpQ);
-  {fwd.set(0,0,1).applyQuaternion(H.q);if(Math.abs(fwd.y)>.9&&Math.sign(fwd.y)===Math.sign(-H.pitchV)){tmpQ.setFromAxisAngle(T1.set(1,0,0),-H.pitchV);H.q.multiply(tmpQ);H.pitchV=0}}
+  {fwd.set(0,0,1).applyQuaternion(H.q);if(!(S.mode==="free"&&(F.depart||F.landed||F.near&&F.alt<F.near.R*.36))&&Math.abs(fwd.y)>.9&&Math.sign(fwd.y)===Math.sign(-H.pitchV)){tmpQ.setFromAxisAngle(T1.set(1,0,0),-H.pitchV);H.q.multiply(tmpQ);H.pitchV=0}}
   // samopoziomowanie (bez kręcenia beczki)
   right.set(1,0,0).applyQuaternion(H.q);fwd.set(0,0,1).applyQuaternion(H.q);
-  if(Math.abs(fwd.y)<.96){tmpQ.setFromAxisAngle(T1.set(0,0,1),-right.y*2.2*dt);H.q.multiply(tmpQ)}
+  const frameBody=S.mode==='free'&&(F.landed||F.depart||F.near);
+  const localFrame=frameBody&&H.pos.distanceTo(frameBody.ctr)<frameBody.R*1.36;
+  if(localFrame){
+    const n=T3.copy(H.pos).sub(frameBody.ctr).normalize();
+    if(Math.abs(fwd.dot(n))<.994){
+      const tilt=Math.atan2(right.dot(n),T2.set(0,1,0).applyQuaternion(H.q).dot(n));
+      tmpQ.setFromAxisAngle(T1.set(0,0,1),-tilt*(1-Math.exp(-4.8*dt)));H.q.multiply(tmpQ)
+    }
+  }else if(Math.abs(fwd.y)<.96){tmpQ.setFromAxisAngle(T1.set(0,0,1),-right.y*2.2*dt);H.q.multiply(tmpQ)}
   H.q.normalize();
   fwd.set(0,0,1).applyQuaternion(H.q);up.set(0,1,0).applyQuaternion(H.q);right.set(1,0,0).applyQuaternion(H.q);
   // prędkość: zawis (spacja), przelot, zenit
@@ -605,7 +613,7 @@ function update(dt){
       let vT=0;if(gMS&&dt>0){T1.copy(H.pos).sub(MS.pp);T1.addScaledVector(up,-T1.dot(up));const dd=T1.length();if(dd<60*dt*8+2||MS.gl>0){vT=dd/dt;MS.back=T1.dot(fwd)<-.35*dd&&dd>1e-4}else{vT=0}if(vT<2)vT=0;MS.vT=lerp(MS.vT,vT,clamp(dt*14,0,1));if(vT<1)MS.vT*=.6}
       MS.pp.copy(H.pos);MS.gl=gMS?1:0;
       const swm=gMS?(F.swim||0):0,air=gMS&&!swm&&F.ja>.25;
-      if(window.F)window.F.stridePhase=MS.ground.phase;MS.ground.update(dt,{speed:(gMS&&F.dock?0:MS.vT),back:!!MS.back,air,rising:gMS&&F.jv>0,coil:(gMS&&F.jcOn&&F.jc>.2)?clamp((F.jc-.2)/1.3,0,1):-1,swim:swm,fresh:gMS&&F.lb<.6,scale:hscale*(S.grow||1)},MS.gw<.01?0:MS.gw)}
+      if(window.F)window.F.stridePhase=MS.ground.phase;MS.ground.update(dt,{speed:(gMS&&F.dock?0:MS.vT),back:!!MS.back,air,rising:gMS&&F.jv>0,coil:(gMS&&F.jcOn&&F.jc>.2)?clamp((F.jc-.2)/1.3,0,1):(gMS&&F.windup>0)?clamp((.28-F.windup)/.28,0,1):-1,swim:swm,fresh:gMS&&F.lb<.6,scale:hscale*(S.grow||1)},MS.gw<.01?0:MS.gw)}
     if(MS.ok&&MS.up){const fr=S.mode==='free'&&!!window.F&&!!F.W;MS.up.update(dt,{W:fr?F.W:{},free:fr&&!S.over&&!S.clip,t:S.t,pulseAt:fr?(F.evPulse||0):0,createAt:fr?(F.evCreate||0):0})}
     mixer.update(dt);if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,gMS&&MS.gw>.5&&!F.swim&&F.ja<.2&&!F.jcOn&&!(F.dock))}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd)}
   CAPE.uTm.value=S.t;CAPE.uD.value=lerp(CAPE.uD.value,Math.min(.24,H.spd/520*.14+H.boost*.1)*(window.F&&(F.landed||F.dock||F.swim)?.15:1),clamp(dt*4,0,1));CAPE.uA.value=lerp(CAPE.uA.value,.012+Math.min(.03,H.spd/900*.03)+H.boost*.012,clamp(dt*3,0,1));
@@ -636,7 +644,8 @@ function update(dt){
     camPos.copy(msBoom).applyQuaternion(camQ).add(H.pos);
   }else camPos.lerp(T1,1-Math.exp(-12*dt));
   msBoomOn=msAir;
-  camera.position.copy(camPos);camera.quaternion.copy(camQ);if(window.__CAM)window.__CAM(camera,H);
+  camera.position.copy(camPos);camera.quaternion.copy(camQ);
+  if(S.mode==='free')F.clipCamera?.(camera);if(window.__CAM)window.__CAM(camera,H);
   if(S.shake>0){camera.position.x+=rnd(-1,1)*S.shake*4;camera.position.y+=rnd(-1,1)*S.shake*4;S.shake=Math.max(0,S.shake-dt*2.2)}
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
   const msLens=MS.ok?66+4*pushIn*(1-S.aimK):66+H.boost*48+Math.max(0,(H.spd-130)/60);
