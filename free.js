@@ -974,7 +974,7 @@ const ships=[],derel=[];let shipSrc=null;
 function mkShip(sc){const c=shipSrc.clone(true);c.rotation.y=-Math.PI/2;c.traverse(o=>{if(o.isMesh)o.frustumCulled=false});const m=new THREE.Group();m.add(c);m.scale.setScalar(sc);m.userData.hull=c;scene.add(m);return m}
 gl.load('assets/skyjunk.glb',g=>{shipSrc=g.scene;
   for(const c of CON){const n=c.L>5000?3:2;for(let k=0;k<n;k++)ships.push({c,m:mkShip(rnd(170,230)),u:rnd(0,2*c.L),v:rnd(230,330)})}
-  [[1900,250,-1500],[-2300,400,900],[900,-600,-2900],[3500,900,1300],[-4200,-300,3000],[2400,1500,-6900],[-1500,800,-5300],[600,500,2600]].forEach(p=>{const m=mkShip(105);m.position.set(...p);derel.push({m,vel:V(rnd(-1,1),rnd(-.3,.3),rnd(-1,1)).normalize().multiplyScalar(rnd(7,13)),spin:rnd(.03,.07)*(Math.random()<.5?-1:1)})})},undefined,e=>console.error('skyjunk',e));
+  [[1900,250,-1500],[-2300,400,900],[900,-600,-2900],[3500,900,1300],[-4200,-300,3000],[3080,2100,-6300],[-1740,1020,-4715],[600,500,2600]].forEach(p=>{const m=mkShip(105);m.position.set(...p);derel.push({m,vel:V(rnd(-1,1),rnd(-.3,.3),rnd(-1,1)).normalize().multiplyScalar(rnd(7,13)),spin:rnd(.03,.07)*(Math.random()<.5?-1:1)})})},undefined,e=>console.error('skyjunk',e));
 const _tn=V(),_pp=V(),_so=new THREE.Object3D(),_sa=V(),_sb=V(),_sc=V(),_sv=V(),_sf=V(),_sf0=V(),_upw=V(0,1,0);
 const DOCKH=.55;
 function nearDerel(){let best=null,bd=1e9;for(const d of tgtsShips()){if(!d.m.visible||d.dying>0||d.dead>0||d.suck>0)continue;const q=d.m.position.distanceTo(H.pos)-d.m.scale.x*.9;if(q<bd){bd=q;best=d}}return bd<130&&H.spd<(ships.includes(best)?420:260)?best:null}
@@ -1222,7 +1222,7 @@ function sectorUpdate(dt){beingsUpdate(dt);goalUpdate(dt);
     const turn=_sf0.cross(s.fw).y/Math.max(dt,1e-3);s.roll=lerp(s.roll,clamp(turn*3.2,-.65,.65),1-Math.exp(-dt*3));
     _so.position.copy(s.pos);_so.up.set(0,1,0);_so.lookAt(T3.copy(s.pos).add(s.fw));_so.rotateZ(-s.roll);
     if(!s.qi){s.m.quaternion.copy(_so.quaternion);s.qi=1}else s.m.quaternion.slerp(_so.quaternion,clamp(dt*3,0,1));}
-  let cd=false;for(const d of derel){if(d.dead>0||d.suck>0||d.dying>0)continue;d.m.position.addScaledVector(d.vel,dt);d.m.rotation.y+=d.spin*dt;d.m.rotation.z=Math.sin(S.t*.3+d.spin*40)*.06}
+  let cd=false;for(const d of derel){if(d.dead>0||d.suck>0||d.dying>0)continue;d.m.position.addScaledVector(d.vel,dt);for(const b of defs){if(b.absT>0)continue;T1.copy(d.m.position).sub(b.ctr);const L=T1.length(),lim=b.R+40;if(L<lim){T1.multiplyScalar(1/Math.max(L,1));d.m.position.copy(b.ctr).addScaledVector(T1,lim);const vn=d.vel.dot(T1);if(vn<0)d.vel.addScaledVector(T1,-2*vn)}}d.m.rotation.y+=d.spin*dt;d.m.rotation.z=Math.sin(S.t*.3+d.spin*40)*.06}
   F.canDock=!F.dock&&!!nearDerel();
 }
 F.sec=sectorUpdate;

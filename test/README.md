@@ -1,0 +1,26 @@
+# MERIDIAN – testy (lokalne, bez deployu)
+
+Wymagania: Node 20+, `playwright` (1.62.x) i `three@0.160.0` zainstalowane w osobnym katalogu poza repo (nie w korzeniu gry), Chromium z Playwrighta.
+
+```powershell
+# serwer statyczny na porcie 4173 (korzeń = repo)
+node test/serve.mjs C:\dev\meridian 4173
+# w osobnym katalogu z node_modules (playwright, three):
+$env:MERIDIAN_THREE = "<katalog>\node_modules\three"
+$env:MERIDIAN_CHROME = "<ścieżka do chrome.exe z ms-playwright>"
+node <repo>\test\qa.cjs http://127.0.0.1:4173/
+```
+
+| skrypt | co sprawdza |
+|---|---|
+| mass.mjs | `motion/gravity.mjs`: zachowanie masy w 10 seedach (bez przeglądarki) |
+| terra.cjs, terra-extra.cjs | lot/lądowanie/E/krater przy 30/60/120 Hz. Fragment „growth” dotyczy starego startGrowth z Terry i jest nieaktualny po Corona (forge.js) |
+| terra-orbity.mjs | minimalne odległości orbit komet od planet (uruchom z katalogu z `three`, import `../motion/orbits.js`) |
+| qa.cjs | Corona: feniks, strzał, miecz, łuk, przechwycenie planety, zniszczenie, tor lotu 30/60/120 |
+| render.cjs, movie.cjs | forge (narodziny planety, wymaga pustego folderu `forge`) i klatki inspekcyjne (folder `movie`) |
+| helios.cjs, konstelacje.cjs, luk.cjs, zoom.cjs | testy z paczek Helios, Konstelacje, Łuk i Zoom |
+| audyt-pozycji-1.cjs, audyt-pozycji-2-trasy.cjs | czy coś (wraki, stacje, satelity, trasy statków, gwiazdy, bestie) wchodzi w powierzchnię planet |
+| zaslona-piaskowa.cjs | kadr „mleczna zasłona” nad PIASKOWĄ (alt ok. 7687, Tytan + Światło Gwiazd 46 s), pomiar jasności z wyłączaniem warstw |
+| kamera-gracza.cjs | klatki z kamery gracza: duża czarna dziura z łuku, 1× i 0,25× |
+
+Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe (SwiftShader) nie zastępuje gry na GPU.

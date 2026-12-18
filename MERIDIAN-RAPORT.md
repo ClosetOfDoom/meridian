@@ -120,3 +120,19 @@ Repo: https://github.com/ClosetOfDoom/meridian (prywatne; gałąź `main`, stan:
 
 **Uwaga o synchronizacji z Claude'em**
 Claude zapisuje zmiany do `C:\dev\meridian` przez most urządzenia, ale nie robi commitów. Po jego pracy uruchom agenta w VS Code: `git add -A`, `git commit`, `git push origin main`.
+
+## 12. Integracja Terra + Corona (gałąź `integracja-terra-corona`, 18.12.2026)
+
+Paczki `paczki/MERIDIAN-Terra.zip` i `paczki/MERIDIAN-Corona.zip`. Żaden `.patch` nie przeszedł `git apply --check` (inna baza), więc: `git apply --reject`, `patch -F3`, reszta przeniesiona ręcznie funkcja po funkcji.
+
+**Decyzje przy konfliktach**
+- Jedna implementacja narodzin planety: `startGrowth` z `motion/forge.js` (192 ciała, `gravity.mjs`). Stara z Terry nie jest używana, a test „growth” w `test/terra.cjs` jest po Corona nieaktualny.
+- Jeden mechanizm krateru: `excavate()` z Terry (zmiana geometrii). Usunięty stary dekal `mkCrater`/`craterUpdate`.
+- Łuk: kierunek z kamery (bez autolocka); duża dziura przechwytuje pierwszą planetę na torze (`entry()`), wygasa po 1,9 s. Usunięty homing `D`/`fm` (leciał do najbliższej planety). Prędkość i czas życia dziury bez zmian.
+- Miecz: odsłanianie od rękojeści (`reveal`), widoczny tylko przy cięciu/ładowaniu. Zmienia poprzednie „materializowanie z 1,6 s zapasu” i wynika z polecenia Corony.
+- Feniks (`phoenix`) zastąpił sprite'owe „słońce”; konstelacje to `Points` + `LineSegments` (`constellation`). `c.sps` już nie istnieje (podświetlenie gwiazdy NPC przy bestii jest teraz pomijane).
+- Zachowane: planety 4200/3100/4800/1150, FOV/kamera, mikro-iskry łuku, Helios, `cosmos.js`.
+- Wraki nr 6 i 7 leżały w ZIELONEJ (wnętrze i powierzchnia): przesunięte na (3080,2100,-6300) i (-1740,1020,-4715). Dryf wraków ma też zabezpieczenie `R+40`.
+- `deploy.mjs` pomijał `assets/cosmos` i `assets/living` (gra je ładuje): dodane.
+
+**Nieudowodnione:** „mleczna zasłona” nad PIASKOWĄ nie odtworzyła się w teście (patrz `test/zaslona-piaskowa.cjs`); wymaga sprawdzenia na GPU.
