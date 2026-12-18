@@ -1,3 +1,4 @@
+import {frontier,frontierLife,elevation,globe} from './motion/frontier.js';
 import {phoenix,fracture,casting,reveal,constellation} from './motion/corona.js';
 import {startGrowth} from './motion/forge.js';
 import {unfinished,air,gravity,skyLayer,ground,excavate} from './motion/terra.js';
@@ -31,8 +32,9 @@ const defs=[
   {n:'ZIELONA',R:4200,c:[0,-600,-9000],pal:GREEN,seed:11,g:90,atm:0x7fe0ff,seaQ:.3,cloud:'#ffffff'},
   {n:'LODOWA',R:3100,c:[11000,1500,-12000],pal:ICE,seed:21,g:60,atm:0xcfeeff,seaQ:.18,water:'#8fd8f5',deep:'#5fb0e0',rock:'#5d7690',cloud:'#e8f6ff'},
   {n:'PIASKOWA',R:4800,c:[-13000,-400,-5000],pal:DESERT,seed:3,g:120,atm:0xffc27a,rock:'#6b3a22',snow:'#ffd9a0',cloud:'#ffd8a8'}];
+defs.push(...frontier());
 const AMP=.03,FRQ=2.2;
-function tH(b,d,raw){const o=b.o,n=fbm(d.x*FRQ+o,d.y*FRQ+o,d.z*FRQ+o,5);
+function tH(b,d,raw){if(b.eco){const h=elevation(b,d,fbm);return raw?h:Math.max(h,b.sea)}const o=b.o,n=fbm(d.x*FRQ+o,d.y*FRQ+o,d.z*FRQ+o,5);
   const mm=sm(.02,.3,fbm(d.x*1.1+o*.3,d.y*1.1,d.z*1.1+o,2)),rg=1-Math.abs(fbm(d.x*3.4+o,d.y*3.4+o*.5,d.z*3.4,3)*2.4);
   let h=n*AMP+mm*Math.max(0,rg)*Math.max(0,rg)*AMP*2.4;h+=fbm(d.x*14+o,d.y*14,d.z*14+o,2)*AMP*.12;
   if(!raw&&b.sea!==undefined&&h<b.sea)h=b.sea;return h}
@@ -57,7 +59,7 @@ void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;
  float sp2=step(.86,vn(vL*.33+vec3(uT*.9)))*.35*df;
  col=col*df+vec3(1.,.95,.8)*(sp+sp2)*df;
  gl_FragColor=vec4(col,clamp(.62+fr*.3,0.,.95));}`})}
-function mkP(b){
+function mkP(b){if(b.eco)return globe(b,G);
   const R=b.R,o=b.o=b.seed*17.3,g=new THREE.SphereGeometry(R,b.seg?b.seg[0]:320,b.seg?b.seg[1]:200),p=g.attributes.position,c=new Float32Array(p.count*3),v=V();
   const cols=b.pal.map(h=>new THREE.Color(h));
   if(b.seaQ!==undefined){const hs=[];const dd=V();let s2=b.seed*131;for(let i=0;i<3000;i++){s2=(s2*16807)%2147483647;const z=s2/2147483647*2-1;s2=(s2*16807)%2147483647;const a2=s2/2147483647*6.283,r=Math.sqrt(1-z*z);dd.set(r*Math.cos(a2),z,r*Math.sin(a2));const sv=b.sea;b.sea=undefined;hs.push(tH(b,dd));b.sea=sv}hs.sort((x,y)=>x-y);b.sea=hs[Math.floor(hs.length*b.seaQ)]}
@@ -416,7 +418,7 @@ const crescMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,s
   fragmentShader:'uniform float uA,uT;varying vec2 vU;void main(){float v=vU.y,u=vU.x;float tip=pow(sin(3.14159*u),.55);vec3 c=mix(vec3(1.,.42,.04),vec3(1.,.97,.8),pow(v,2.2));float a=(.18+.82*pow(v,1.6))*tip*uA;a*=.85+.15*sin(u*40.-uT*30.);gl_FragColor=vec4(c*1.25,a);}'});
 const CR_S=mkCrescent(30,9,1.25),CR_L=mkCrescent(150,32,1.2,64);
 const swings=[],waves=[];window.__WV=waves;
-function meleeHit(c,dir,reach,dmg){meleeRocks(c,dir,reach);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+e.m.scale.x*1.1&&(d<e.m.scale.x||v.dot(dir)/d>.2))hitShip(e,dmg*1.5,e.m.position)}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p)}}}
+function meleeHit(c,dir,reach,dmg){F.life.hit(c,reach,dmg*1.6,dir);meleeRocks(c,dir,reach);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+e.m.scale.x*1.1&&(d<e.m.scale.x||v.dot(dir)/d>.2))hitShip(e,dmg*1.5,e.m.position)}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p)}}}
 function meleeRocks(c,dir,reach){const A=G.A;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive)continue;const v=_p1.copy(o.p).sub(c),d=v.length();if(d<reach+o.s*1.05+30&&(d<o.s||v.dot(dir)/Math.max(d,1)>.1))G.astBreak(i,0)}
   F.orbits?.hitJunk(T3.copy(c).addScaledVector(dir,reach*.4),reach+20)}
 const COMBO=[{n:'Slash_L',from:.5,dur:1.05,ts:1.7,hits:[.27],k:1,tl:.62},
@@ -736,13 +738,13 @@ F.cleave=function(b,n){if(unfinished(b)||b.cutT>0||F.landed===b)return;
   scene.add(m2);b.mesh2=m2;
   const g2=new THREE.Group();for(const im of b.grp.children){const i2=new THREE.InstancedMesh(im.geometry,dupeMat(im.material,U2),im.count);i2.instanceMatrix.copy(im.instanceMatrix);i2.instanceMatrix.needsUpdate=true;i2.count=im.count;i2.frustumCulled=false;g2.add(i2)}
   g2.userData.b=b;scene.add(g2);propGroups.push(g2);b.grp2=g2;
-  const cm=()=>new THREE.ShaderMaterial({uniforms:{uT:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`uniform float uT;varying vec2 vU;${NOISE_GLSL}
+  const cm=()=>new THREE.ShaderMaterial({uniforms:{core:{value:new THREE.Color(b.core||0xffcf83)},inner:{value:b.inner||.21},mantle:{value:b.crust||.38},uT:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`uniform float uT,inner,mantle;uniform vec3 core;varying vec2 vU;${NOISE_GLSL}
 void main(){
  float r=length(vU)*1.015,n=vn(vec3(vU*12.,uT*.18))-.5;
  float t=r+.023*n;
- vec3 c=mix(vec3(1.7,1.08,.46),vec3(1.22,.45,.065),smoothstep(.19,.21,t));
- c=mix(c,vec3(.71,.118,.028)*(1.+n*.5),smoothstep(.535,.55,t));
+ vec3 c=mix(core*1.7,vec3(1.22,.45,.065),smoothstep(inner-.02,inner,t));
+ c=mix(c,vec3(.71,.118,.028)*(1.+n*.5),smoothstep(inner+mantle-.015,inner+mantle,t));
  c=mix(c,vec3(.26,.061,.019),smoothstep(.72,.975,t));
  c=mix(c,vec3(.055,.027,.02),smoothstep(.968,.99,t));
  gl_FragColor=vec4(c,1.);}`});
@@ -781,11 +783,12 @@ function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
   F.sl=clamp(F.sl+(want?(S.buffs&&S.buffs.light?0:-5):11)*dt,0,100);
   sunUpdate(dt,want);
   if(!beasts.some(b=>b.state==='tamed'))lanternLight.intensity=lerp(lanternLight.intensity,0,dt*3)}
-F.post=function(dt){F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);if(F.vd)F.vd(dt);
+F.post=function(dt){F.life.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
   let nearBH=null,dBH=1e9;
   for(const b of bhs){const d=H.pos.distanceTo(b.ctr);if(d<dBH){dBH=d;nearBH=b}}
   F.dBH=dBH;F.nearBH=nearBH;
+  if(F.life.trip&&F.life.descend(dt))return;
   if(F.dock){S.slow=1;dockUpdate(dt);return}
   if(F.landed){S.slow=1;
    F.settle=Math.max(0,(F.settle||0)-dt);
@@ -842,7 +845,7 @@ F.post=function(dt){F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs
   for(const be of beasts)beastUpdate(be,dt)
 };
 const _bs=()=>{for(const be of beasts)if(F.landed)beastUpdate(be,.016)};
-F.shotHit=(p,r)=>{
+F.shotHit=(p,r)=>{if(F.life.hit(p,r))return true;
   for(const e of tgtsShips()){if(e.m.visible&&e.suck!==1&&p.distanceTo(e.m.position)<e.m.scale.x*1.1+r){hitShip(e,1,p);return true}}
   for(const b of defs){if(unfinished(b)||b.cutT>0)continue;T1.copy(p).sub(b.ctr);const d=T1.length();if(d<b.R*1.06){const hh=heightAt(b,T1.normalize());if(d<hh+1){burst(p,16,120,.6,5,b.atm);return true}}}
   for(const b of bhs)if(p.distanceTo(b.ctr)<b.Rs*1.05)return true;
@@ -1228,7 +1231,7 @@ function sectorUpdate(dt){beingsUpdate(dt);goalUpdate(dt);
 F.sec=sectorUpdate;
 
 /* --- BOÖTES VOID: za krawędzią mapy ciemność pochłania postać, w mroku czyhają oczy; Stellar Light rozświetla i pali --- */
-const VR0=27000,VR1=30000;
+const VR0=54000,VR1=59500;
 const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;pointer-events:none;opacity:0;z-index:1;transition:none';$('hud').parentNode.insertBefore(ov,$('hud'));
 const vtxt=document.createElement('div');vtxt.className='ink';vtxt.style.cssText='position:absolute;left:50%;top:190px;transform:translateX(-50%);font-size:20px;color:#c9a6ff;opacity:0;text-align:center;white-space:nowrap';box.appendChild(vtxt);
 const eyeTex=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
@@ -1302,7 +1305,7 @@ for(const b of defs){
   ZIELONA:[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]],
   LODOWA:[['crystal',0xa8e4ff,.55,90,60],['boulder',0xdff2ff,.12,34,50],['pillar',0xcfeaff,.2,70,25],['tree',0x9ad0ff,.5,80,12]],
   PIASKOWA:[['pillar',0xe8b078,.25,95,45],['boulder',0xe0a070,.05,38,70],['crystal',0xffb060,.45,60,22],['mushroom',0xffa860,.4,40,10]]};
- for(const b of defs){if(b.made)continue;let seed=b.seed*977;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+ for(const b of defs){if(b.made||b.eco)continue;let seed=b.seed*977;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
   const grp=b.grp;b.ci=[];
   for(const [n,tint,glow,hh,cnt] of kinds[b.n]){const k=mk(n,tint,glow,b);if(!k)continue;const N=Math.round(cnt*3.6);let kk=0;const im=new THREE.InstancedMesh(k.geo,k.mat,N);const cc=[];for(let c=0;c<Math.max(4,N/22);c++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);cc.push(V(r*Math.cos(a),u,r*Math.sin(a)))}
    for(let i=0;i<N;i++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);const d=V(r*Math.cos(a),u,r*Math.sin(a));
@@ -1332,4 +1335,5 @@ const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;for(const g of propGroups
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
+F.life=frontierLife(G,F,heightAt,land,box);
 return F}

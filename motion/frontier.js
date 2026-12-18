@@ -1,0 +1,150 @@
+import * as T from 'three';
+import {habitat} from './habitat.js';
+const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
+export function frontier(){
+ return [
+ ['NEMEA',8800,[8300,1100,36400],147,96,420,0x55b9d1,0x78beb9,0x11818d,0x073850,0xe68833,[0xcaad72,0x6ea63d,0x307651,0x185140,0x424443],.38,.29,.26],
+ ['SARGA',7400,[-34500,5300,20900],829,72,296,0xf28d54,0xefa772,0x358c99,0x153753,0xff5541,[0xf4c082,0xd99050,0xbc6538,0x9d4535,0x573135],.085,.43,.35],
+ ['VELIN',9600,[38200,-2700,-3200],403,81,565,0x91bde7,0x94b9d6,0x4777ac,0x142947,0x69daff,[0x97b1af,0x86a795,0x446670,0x575778,0xe8edfa],.25,.34,.31]
+ ].map(([n,R,c,seed,g,period,atm,horizon,water,deep,core,pal,cover,crust,inner],i)=>{
+  const sites=[];
+  for(let j=0;j<6;j++){
+   const a=j*2.399963+seed,h=j===0?0:((j-1)/4-.5)*1.62,r=Math.sqrt(1-h*h);
+   const axis=j===0?V(0,0,1):V(Math.cos(a)*r,h,Math.sin(a)*r);
+   if(j&&axis.z>.82)axis.z*=-1;
+   const east=V(0,1,0).cross(axis).normalize(),north=axis.clone().cross(east);
+   sites.push({axis,east,north,id:j,seed:seed*239+j*101,quest:0,taken:0,defeated:new Set()})
+  }
+  return {n,R,c,g,seed,atm,horizon,water,deep,core,pal,cover,inner,crust,period,sites,eco:i+1,sun:V(),sea:0,seg:[384,240],density:[1.1,.48,.92][i]}
+ })
+}
+export function elevation(b,d,fbm){
+ const {x,y,z}=d,s=b.seed*.71;
+ const r=fbm(2*x+s,2*y,2*z,4),p=fbm(x*5,y*5+s,z*5,3);
+ let h=.057*r+.018*p+[0,.002,.021,.009][b.eco];
+ const m=Math.max(0,1-Math.abs(p*2.7));
+ h+=.051*m*m*sm(-.14,.36,r);
+ if(b.eco===2)h=.6*h+.4*Math.floor(h*105)/105;
+ for(const site of b.sites){
+  const k=site.axis.distanceToSquared(d)*b.R*b.R;
+  if(k<1200**2)h=T.MathUtils.lerp(.013,h,sm(510,1160,Math.sqrt(k)))
+ }
+ return h
+}
+const noise=`
+float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec3 e=vec3(1.,0.,0.);
+return mix(mix(mix(hash(i),hash(i+e),f.x),mix(hash(i+e.yxz),hash(i+e+e.yxz),f.x),f.y),
+mix(mix(hash(i+e.zyx),hash(i+e.zyx+e),f.x),mix(hash(i+e.zyx+e.yxz),hash(i+1.),f.x),f.y),f.z);}`;
+export function globe(b,G){
+ const {R,sea,eco}=b;b.ctr=V(...b.c);b.cutU={value:new T.Vector4(0,0,0,1)};
+ const g=new T.SphereGeometry(R,...b.seg),p=g.attributes.position,q=V(),colors=[],pal=b.pal.map(x=>new T.Color(x));
+ for(let j=0;j<p.count;j++){
+  q.fromBufferAttribute(p,j).normalize();const h=elevation(b,q,G.fbm);
+  const a=T.MathUtils.clamp(h*58+.34+G.fbm(q.x*10,q.y*10,q.z*10,3)*.74,0,3.999);
+  colors.push(...pal[Math.floor(a)].clone().lerp(pal[Math.ceil(a)],a%1).toArray());
+  q.multiplyScalar(R*(1+h));p.setXYZ(j,q.x,q.y,q.z)
+ }
+ g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
+ function layer(geo,body,transparent=false){
+  const mat=new T.ShaderMaterial({transparent,depthWrite:!transparent,side:transparent?T.DoubleSide:T.FrontSide,
+   uniforms:{uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
+   vertexShader:`attribute vec3 color;varying vec3 v,w,n,c;void main(){v=position;c=color;n=normal;w=(modelMatrix*vec4(v,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+   fragmentShader:`varying vec3 v,w,n,c;uniform vec4 uCut;uniform vec3 uSun,tint,deep;uniform float uT,cloud;
+   ${noise}
+   void main(){if(dot(uCut.xyz,w)+uCut.w<0.)discard;
+   vec3 N=normalize(n),D=normalize(v);float day=smoothstep(-.17,.23,dot(D,uSun));
+   vec3 L=mix(vec3(.073,.10,.19),vec3(.52,.56,.63)+max(0.,dot(N,uSun))*vec3(.91,.84,.64),day);
+   ${body}}`});
+  mat.forceSinglePass=true;return new T.Mesh(geo,mat)
+ }
+ const m=b.mesh=layer(g,`
+ float a=vn(v*.027),s=vn(v*.28+a);
+ vec3 col=c*(.65+.55*a+.31*s)*L;
+ float fog=smoothstep(420.,2600.,length(cameraPosition-w))*(1.-smoothstep(2200.,6500.,length(cameraPosition-w)));
+ gl_FragColor=vec4(mix(col,vec3(.24,.38,.45)*L,fog*.56),1.);`);
+ b.wm=layer(new T.SphereGeometry(R*(1+sea),288,192),`
+ float rip=vn(v*.06+uT*.42)+.47*vn(v*.23-uT*.52);
+ vec3 E=normalize(cameraPosition-w);
+ float surf=pow(1.-abs(dot(E,D)),3.);
+ float glint=pow(max(0.,dot(reflect(-E,normalize(D+vec3(rip-.7,.0,rip-.69)*.15)),uSun)),90.);
+ gl_FragColor=vec4(mix(deep,tint,clamp(.27+.5*rip+surf*.4,0.,1.))*L+day*glint*.81,.91);`,true);
+ b.wm.renderOrder=2;m.add(b.wm);
+ b.bands=[];
+ for(let j=0;j<3;j++){
+  const h=.092+.014*j;
+  const cl=layer(new T.SphereGeometry(R*(1+h),96,64),`
+   vec3 a=D*10.+vec3(uT*.012,${j*.16},0.);
+   float f=.58*vn(a)+.25*vn(a*2.51)+.12*vn(a*6.)+.05*vn(a*20.);
+   float k=smoothstep(.57-cloud*.36,.76-cloud*.32,f);
+   gl_FragColor=vec4(mix(vec3(.52,.66,.82),vec3(1.,.98,.86),k)*L*.61,k*.70*smoothstep(12.,165.,distance(w,cameraPosition)));`,true);
+  cl.renderOrder=19+j;m.add(cl);b.bands.push(cl)
+ }
+ b.atmM=layer(new T.SphereGeometry(R*1.155,80,48),`
+ float rim=pow(1.-abs(dot(normalize(cameraPosition-w),D)),3.3);
+ gl_FragColor=vec4(vec3(.31,.62,.94)*L,rim*.62);`,true);
+ b.atmM.material.side=T.FrontSide;m.add(b.atmM);m.position.copy(b.ctr);G.scene.add(m);
+ return b
+}
+export function frontierLife(G,F,ground,land,box){
+ const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);
+ const panel=document.createElement('div');box.append(panel);
+ panel.style.cssText='position:absolute;left:2%;top:26%;background:#081626cc;color:#fff4d5;padding:9px 14px;border-left:3px solid #ecb866;font:600 13px/1.6 system-ui;white-space:pre-line;pointer-events:none;max-width:29vw';
+ const mist=document.createElement('div');box.prepend(mist);mist.style.cssText='position:absolute;inset:0;pointer-events:none;background:#d3e6ee;opacity:0';
+ const fill=new T.HemisphereLight(0xffefd2,0xaabbdc,0);scene.add(fill);
+ let active=null,zone=null,trip=null,index=-1,interact=false;
+ function travel(i,j=0){
+  const b=worlds[i];
+  if(!b||!b.sites[j]||trip||b.absT||b.cutT||S.over||F.dock||F.talk||window.__PAUSE||F.W.ch||F.W.swing>0||F.W.lz)return false;
+  index=i;F.landed=null;F.depart=null;F.swim=F.cp=F.lift=F.windup=F.megaT=F.ja=F.jv=0;F.megaFly=false;
+  S.hover=true;G.ring.visible=true;H.gv.setScalar(0);H.spd=H.boost=0;trip={b,t:0,j};return true
+ }
+ function nextWorld(){
+  for(let k=1;k<=worlds.length;k++){
+   const j=(index+k)%worlds.length,b=worlds[j];
+   if(!b.absT&&!b.cutT)return j
+  }
+  return -1
+ }
+ addEventListener('keydown',e=>{
+  if(e.repeat||!S.running||S.mode!=='free'||window.__PAUSE||F.talk||S.over)return;
+  if(e.code==='KeyJ'&&!trip)travel(nextWorld());
+  if(e.code==='KeyK'&&active&&F.landed===active)travel(worlds.indexOf(active),((zone.site?.id??-1)+1)%6);
+  if(e.code==='KeyG')interact=true
+ });
+ function descend(dt){
+  const {b}=trip,s=b.sites[trip.j],u=Math.min(1,(trip.t+=dt)/6.5),v=1-u;
+  if(b.absT||b.cutT||keys.KeyW||keys.KeyS||S.over){trip=null;return false}
+  const n=s.axis.clone().addScaledVector(s.north,(-105-b.R*.12*v*v)/b.R).normalize();
+  H.pos.copy(b.ctr).addScaledVector(n,ground(b,n)+1.1+b.R*.225*v*v);
+  const f=s.north.clone().addScaledVector(n,-1.7*sm(0,.35,v)).normalize();
+  H.q.setFromRotationMatrix(new T.Matrix4().makeBasis(s.east.clone().negate(),V().crossVectors(s.east,f).normalize(),f));
+  H.gv.setScalar(0);H.spd=0;F.near=b;F.alt=b.R*.225*v*v;
+  if(u===1){trip=null;land(b,n);F.hd.copy(s.north).addScaledVector(n,-s.north.dot(n)).normalize()}
+  return true
+ }
+ function update(dt){
+  let near=null,dist=Infinity;
+  for(const b of worlds){
+   const a=tau*S.t/b.period-.99;
+   b.sun.set(Math.sin(a),.28*Math.sin(a+.92),Math.cos(a)).normalize();
+   for(const o of [b.mesh,...b.bands,b.atmM,b.wm,b.mesh2,b.wm2])if(o){o.material.uniforms.uT.value=S.t;o.material.uniforms.uSun.value.copy(b.sun)}
+   for(const o of b.bands)o.visible=!b.cutT&&!b.absT;
+   if(b.cutT||b.absT)continue;
+   const d=H.pos.distanceTo(b.ctr)-b.R;if(d<dist){near=b;dist=d}
+  }
+  const b=near&&dist<near.R*.32?near:null;
+  if(b!==active){if(b&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null}
+  if(!b){fill.intensity=0;panel.textContent='J   ·   Szlak osad   /   '+(worlds[nextWorld()]?.n||'—');mist.style.opacity=0;interact=false;return}
+  const n=H.pos.clone().sub(b.ctr).normalize(),day=sm(-.2,.22,n.dot(b.sun));
+  fill.position.copy(n);fill.intensity=.34+1.24*day;
+  const h=camera.position.distanceTo(b.ctr)/b.R-1;
+  const cloud=sm(.079,.101,h)*(1-sm(.115,.134,h));
+  mist.style.opacity=cloud*(.12+b.cover*.79)*(.25+.75*day);
+  const label=h>.15?'STRATOSFERA':cloud>.1?'CHMURY':h>.046?'TROPOSFERA':day>.8?'DZIEŃ':day<.15?'NOC':Math.cos(tau*S.t/b.period-.99)*n.x-Math.sin(tau*S.t/b.period-.99)*n.z>0?'ŚWIT':'ZMIERZCH';
+  const info=zone.update(dt,n,day,interact,dist);
+  interact=false;
+  panel.textContent=b.n+'   /   '+label+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':''))
+ }
+ return {worlds,travel,update,descend,get trip(){return trip},get zone(){return zone},hit(...args){return zone?.hit(...args)}}
+}

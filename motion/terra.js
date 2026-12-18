@@ -1,7 +1,7 @@
 import * as T from 'three';
 const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 export const unfinished=b=>b.made&&b.birth<1;
-const density=b=>b.n==='ZIELONA'?1:b.n==='LODOWA'?.84:.19;
+const density=b=>b.density??(b.n==='ZIELONA'?1:b.n==='LODOWA'?.84:.19);
 export function air(b,h){
  const u=Math.max(0,h/b.R);
  return density(b)*Math.exp(-u/.051)*(1-sm(.16,.29,u))
@@ -30,7 +30,7 @@ export function skyLayer(G,F){
     vec3 q=v*3.1/(.37+max(h,0.))+vec3(time*.015,0.,0.);
     float n=noise(q)*.55+noise(q*2.15)*.27+noise(q*5.)*.13+noise(q*11.)*.05;
     float clouds=smoothstep(.53,.72,n)*smoothstep(.0,.17,h)*low;
-    air=mix(air,mix(vec3(.045,.065,.14),vec3(.69,.78,.9)+.23*n,day),clouds*.85);
+    air=mix(air,mix(vec3(.045,.065,.14),vec3(.52,.63,.74)+.08*n,day),clouds*.85);
     gl_FragColor=vec4(air,clamp(opacity*(1.+.45*horizonK),0.,1.));}`
  }));
  sky.frustumCulled=false;sky.renderOrder=18;G.scene.add(sky);
@@ -44,14 +44,14 @@ export function skyLayer(G,F){
   sky.visible=false;F.air=null;
   if(!planet||best>.32)return;
   const b=planet,n=u.axis.value.subVectors(cam.position,b.ctr).normalize();
-  const day=sm(-.21,.23,n.dot(G.sunDir)),a=1-sm(.055,.32,best);
+  u.sun.value=b.sun||G.sunDir;const day=sm(-.21,.23,n.dot(u.sun.value)),a=1-sm(.055,.32,best);
   const thick=b.n!=='PIASKOWA';
-  u.opacity.value=a*(thick?(.78+.22*day):.19+.23*day);
+  u.opacity.value=a*(b.eco?.68+.32*day:thick?(.78+.22*day):.19+.23*day);
   u.day.value=day;u.time.value=G.S.t;u.low.value=(1-sm(.045,.12,best))*(thick?1:.27);
-  u.color.value.setHex(!thick?0xbb6044:b.n==='ZIELONA'?0x2376d5:0x5b8abd);
-  u.horizon.value.setHex(!thick?0xffca8b:b.n==='ZIELONA'?0xb8deef:0xdaecff);
+  u.color.value.setHex(b.eco?b.atm:!thick?0xbb6044:b.n==='ZIELONA'?0x2376d5:0x5b8abd);
+  u.horizon.value.setHex(b.eco?b.horizon:!thick?0xffca8b:b.n==='ZIELONA'?0xb8deef:0xdaecff);
   sky.position.copy(cam.position);sky.scale.setScalar(Math.max(320,b.R*.32));sky.visible=true;
-  F.air={world:b.n,opacity:u.opacity.value,layer:best<.055?'TROPOSFERA':best<.12?'STRATOSFERA':best<.17?'MEZOSFERA':best<.255?'TERMOSFERA':'EGZOSFERA'};
+  F.air={world:b.n,opacity:u.opacity.value,layer:b.eco?(best<.14?'TROPOSFERA':best<.195?'STRATOSFERA':best<.24?'MEZOSFERA':best<.29?'TERMOSFERA':'EGZOSFERA'):best<.055?'TROPOSFERA':best<.12?'STRATOSFERA':best<.17?'MEZOSFERA':best<.255?'TERMOSFERA':'EGZOSFERA'};
  }
 }
 // Lookup on the rendered Three SphereGeometry grid, including polar triangles.

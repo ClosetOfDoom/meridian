@@ -36,7 +36,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWid
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05040f);
 {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55}
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,1,80000);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,1,125000);
 const sunDir=new THREE.Vector3(.8,.35,-.5).normalize();
 const sun=new THREE.DirectionalLight(0xfff0d0,3.2);sun.position.copy(sunDir).multiplyScalar(1000);scene.add(sun);
 scene.add(new THREE.HemisphereLight(0x6a5cff,0x1a0f33,.9));
