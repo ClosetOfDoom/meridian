@@ -98,3 +98,25 @@ Zlecone 18.12: więcej statków latających, stacji kosmicznych itp. Stan:
 2. Uruchom lokalnie serwer statyczny w `C:\dev\meridian` i otwórz `index.html`.
 3. Testy: skrypty Playwright w katalogu testowym (Chrome swiftshader); czarne klatki w zrzutach to znany artefakt kompozytora, nie błąd gry.
 4. Każdy prompt dla agenta w VS Code: krok 0 diagnostyczny, jedno źródło prawdy, realny output testów, na końcu deploy.
+
+## 11. Praca na drugim komputerze (Git)
+
+Repo: https://github.com/ClosetOfDoom/meridian (prywatne; gałąź `main`, stan: commit `b37bb96`).
+
+**Klonowanie i start**
+1. `git clone https://github.com/ClosetOfDoom/meridian.git` (wymaga zalogowania do GitHuba na koncie z dostępem).
+2. Przeczytaj `CLAUDE.md`, `MERIDIAN-ZASADY.md` i ten raport. Stary `CLAUDE.md` projektu STANLEY leży w `docs/_obcy/` i dotyczy innego projektu.
+3. Lokalny podgląd: dowolny statyczny serwer w katalogu projektu (np. `python -m http.server 4173`), potem `http://127.0.0.1:4173/`.
+4. Sekretów nie ma w repo. Jeśli agent ma generować modele albo wdrażać, skopiuj ręcznie: `.meshykey` do katalogu projektu (jest w `.gitignore`) i token Netlify do `~/nl/.ntoken`.
+
+**Podział prac**
+- Jedna gałąź na zadanie (`git switch -c boss-x`), małe commity, scalanie do `main` po teście.
+- `free.js` i `game.js` są duże i dotykane przez wszystkich, więc przed scalaniem rób `git pull --rebase origin main`. Dwóch agentów nie powinno naraz edytować tego samego fragmentu.
+- Nowe systemy rób jako osobne moduły w `motion/` (jak `cosmos.js`, `orbits.js`) i podpinaj jedną linią w `free.js`.
+
+**Co leży poza repo**
+- `_archiwum/` (stare paczki, filmy, surowe modele Meshy, ok. 1,1 GB) jest tylko na dysku głównego komputera. Skopiuj je ręcznie, jeśli drugi agent ma ich potrzebować.
+- Oryginalne, nieskompresowane modele `assets/cosmos` (ok. 40 MB) są w sesji Claude'a; w repo są wersje 1024 px WebP (ok. 9 MB).
+
+**Uwaga o synchronizacji z Claude'em**
+Claude zapisuje zmiany do `C:\dev\meridian` przez most urządzenia, ale nie robi commitów. Po jego pracy uruchom agenta w VS Code: `git add -A`, `git commit`, `git push origin main`.

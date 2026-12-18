@@ -12,3 +12,7 @@ node_modules
 .ntoken
 *.token
 _archiwum/
+
+# paczki od agentow (male, do integracji)
+!paczki/
+!paczki/*.zip
