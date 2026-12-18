@@ -10,7 +10,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {readMotion,flightLayer} from './motion/motion.js';
 import {adjustSkin} from './motion/skin.js';
 import {makeSolarWake} from './motion/solar-wake.js';
-import {groundLayer} from './motion/ground.js';
+import {groundLayer,narrowLegs} from './motion/ground.js';
 import {footIK} from './motion/foot-ik.js';
 import {upperBody} from './motion/motion.js';
 import {makeBowContact,drawProgress} from './motion/bow-contact.js';
@@ -220,7 +220,7 @@ function mkUpper(mixer,cl){
 const _pv=new THREE.Vector3();const cloth=[],MS={ok:false,clips:null,flight:null,ground:null,wake:null,fw:0,gw:0,pp:new THREE.Vector3(),vT:0,gl:0};window.__MS=MS;
 async function loadHero(){return new Promise((res,rej)=>gl.load('assets/meridian_atk.glb',g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.envMapIntensity=.8;o.material.side=THREE.FrontSide}if(o.isSkinnedMesh){let p=null;try{p=window.__NOMS?null:adjustSkin(o)}catch(e){console.warn('adjustSkin',e)}if(p)cloth.push(p);else capeFix(o)}}});
   heroModel.add(m);mixer=new THREE.AnimationMixer(m);for(const c of g.animations)acts[c.name]=mixer.clipAction(c);heroLoaded=true;
-  if(!window.__NOMS)readMotion(m).then(cl=>{MS.clips=cl;{const wc=acts.Walking?.getClip();if(wc){cl.Walk=new THREE.AnimationClip('MS_Walk',wc.duration,wc.tracks.filter(t=>t.name.endsWith('.quaternion')&&!/Hand|Finger/.test(t.name)).map(t=>t.clone()))}}MS.flight=flightLayer(mixer,cl);MS.ground=groundLayer(mixer,cl);MS.up=mkUpper(mixer,cl);MS.ok=true;console.log('motion pack ok')}).catch(e=>console.warn('motion pack',e));
+  if(!window.__NOMS)readMotion(m).then(cl=>{MS.clips=cl;{const wc=acts.Walking?.getClip();if(wc){cl.Walk=new THREE.AnimationClip('MS_Walk',wc.duration,wc.tracks.filter(t=>t.name.endsWith('.quaternion')&&!/Hand|Finger/.test(t.name)).map(t=>t.clone()))}}{const rc=acts.Running?.getClip();if(rc){const rk=new THREE.AnimationClip('MS_Run',rc.duration,rc.tracks.filter(t=>(t.name.endsWith('.quaternion')||t.name.endsWith('Hips.position'))&&!/Hand|Finger/.test(t.name)).map(t=>t.clone()));cl.Run=rk;cl.Sprint=rk.clone();cl.Sprint.name="MS_Sprint"}}MS.flight=flightLayer(mixer,cl);MS.ground=groundLayer(mixer,cl);MS.up=mkUpper(mixer,cl);MS.ok=true;console.log('motion pack ok')}).catch(e=>console.warn('motion pack',e));
   const bb=new THREE.Box3().setFromObject(m);H.h=bb.max.y-bb.min.y;res(g)},undefined,rej))}
 const hscale=4.6; // metry modelu -> jednostki gry
 heroRoot.scale.setScalar(hscale);
@@ -619,7 +619,7 @@ function update(dt){
       const swm=gMS?(F.swim||0):0,air=gMS&&!swm&&F.ja>.25;
       if(window.F)window.F.stridePhase=MS.ground.phase;MS.ground.update(dt,{speed:(gMS&&F.dock?0:MS.vT),back:!!MS.back,air,rising:gMS&&F.jv>0,coil:(gMS&&F.jcOn&&F.jc>.2)?clamp((F.jc-.2)/1.3,0,1):(gMS&&F.windup>0)?clamp((.28-F.windup)/.28,0,1):-1,swim:swm,fresh:gMS&&F.lb<.6,scale:hscale*(S.grow||1)},MS.gw<.01?0:MS.gw)}
     if(MS.ok&&MS.up){const fr=S.mode==='free'&&!!window.F&&!!F.W;MS.up.update(dt,{W:fr?F.W:{},free:fr&&!S.over&&!S.clip,t:S.t,pulseAt:fr?(F.evPulse||0):0,createAt:fr?(F.evCreate||0):0})}
-    mixer.update(dt);if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,gMS&&MS.gw>.5&&!F.swim&&F.ja<.2&&!F.jcOn&&!(F.dock))}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd)}
+    mixer.update(dt);if(MS.ok&&MS.ground){MS.narrow??=narrowLegs(window.G);MS.narrow(gMS?(MS.ground.weights.Walk||0):0)}if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,gMS&&MS.gw>.5&&!F.swim&&F.ja<.2&&!F.jcOn&&!(F.dock))}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd)}
   CAPE.uTm.value=S.t;CAPE.uD.value=lerp(CAPE.uD.value,Math.min(.24,H.spd/520*.14+H.boost*.1)*(window.F&&(F.landed||F.dock||F.swim)?.15:1),clamp(dt*4,0,1));CAPE.uA.value=lerp(CAPE.uA.value,.012+Math.min(.03,H.spd/900*.03)+H.boost*.012,clamp(dt*3,0,1));
   applyPose(dt);if(!MS.ok)surfPose(dt);if(!MS.ok&&!window.F?.archer)bowPose(dt);if(!window.F?.archer)bowContact();
   if(MS.ok){if(!MS.wake)MS.wake=makeSolarWake(scene,renderer,{limit:720});MS.wake.update(dt,heroRoot,{speed:H.spd,boost:H.boost,ringScale:ring.scale.x,aim:S.aimK||0,flying:flyNow&&ring.visible})}ring.rotation.z+=dt*(2+H.boost*8);

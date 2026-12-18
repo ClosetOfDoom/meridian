@@ -1,0 +1,19 @@
+MERIDIAN • Poprawka chodu i biegu dla Claude Code
+
+Priorytetem jest usunięcie szerokiego rozkroku. Pracuj w C:\dev\meridian-frontier na integracja-frontier, po sprawdzeniu statusu i różnic. Zachowaj moje zmiany. Bez pushu i bez publikacji. Nie kasuj plików w Downloads.
+
+1. Porównaj motion/stride.js z tą paczką. Uruchom git apply --check <ścieżka-do-Stride.patch> w katalogu z game.js. Jeśli pasuje, zastosuj git apply. Jeśli u mnie jest motion/ground.js lub inna warstwa, przenieś logikę do aktywnego modułu. Nie nakładaj dwóch warstw lokomocji. Plik stride.js w paczce jest pełnym odpowiednikiem poprawki na bazie referencyjnej.
+
+2. Sprawdź, czy G.acts.Running i Walking pochodzą z meridian_atk.glb, mają klatki bioder i pasują do aktualnego szkieletu. Bieg i sprint używają klipu Running, rytm zależy od realnej prędkości. MS_Run jest tylko rezerwą. Jeśli nie ma Running, zgłoś to. W wolnym chodzie skoryguj boczny tor stóp z zachowaniem obrotu stawu skokowego. Nie ruszaj klipów ataków, skoków i lotu. W bazie game.js ustawia heroModel.position.y przed gait.update w każdej klatce, a punkt kolizji H.pos leży 1,1 jednostki nad podłożem. Zweryfikuj te dwa warunki przed przeniesieniem poprawki wysokości. Jeżeli Twoja wersja już ma kompensację wysokości, nie dodawaj jej drugi raz. Sprawdź nogi przy kroku w bok, biegu po łuku, celowaniu, zmianie kierunku, lądowaniu i pływaniu. Zmierz poślizg podeszwy w podporze. Nie maskuj go zwiększeniem prędkości bohatera.
+
+3. Testy w osobnym katalogu z Node 24, Playwright i Chromium. Uruchom lokalny serwer właściwej gry i podstaw jego URL za przykładowy. Skrypty mogą zapisywać screen.jpg i screen2.jpg w bieżącym katalogu. Zostaw przy nich offline.cjs i katalog three. Domyślna trasa przechwytuje adres jsDelivr dla Three 0.160.0, pozostałe zewnętrzne żądania są blokowane. Jeśli potrzebujesz innej lokalnej kopii r160, ustaw MERIDIAN_THREE na katalog tej paczki. Testy korzystają z debugowych __M i __MS. W smoke automatycznie pomijane jest intro.
+node gait.cjs http://127.0.0.1:4173/
+node smoke.cjs http://127.0.0.1:4173/
+node terra.cjs http://127.0.0.1:4173/
+
+W pomiarach i=0 oznacza Ctrl+W, 1 oznacza W, 2 oznacza Shift+W. Rejestrowane są maksymalne rozstawy w osi bocznej. BASELINE=1 znosi wyłącznie limit rozstawu przy rejestracji wersji wyjściowej. Własne repo sprawdzaj przy domyślnych ustawieniach. Na referencyjnej kopii bez muzyki smoke.log zarejestrowano z ALLOW_NO_MUSIC=1. play.log dotyczy dołączonego wcześniej wariantu demonstracyjnego po poprawce. Nie ignoruj błędów muzyki w docelowej grze.
+Terra zachowuje próby startu i lądowania. Nowy blok wzrostu dotyczy forge.js, sprawdza masę, promień, stałą skalę modelu, 191 połączeń, stygnięcie i finał. Grupa propsów może być schowana przy oddalonej kamerze. Nie zmieniaj gry tylko po to, aby spełnić poprzednią asercję skalowania.
+
+4. Zabezpiecz poprawkę pakowania. W C:\dev\meridian porównaj git diff HEAD -- deploy.sh z plikiem z worktree Frontier. Przenieś tylko brakujące zmiany pakujące assets/cosmos, assets/living oraz motion razem z .mjs i .glb. Nie podmieniaj całego skryptu ani nie uruchamiaj części wysyłającej. Sprawdź git ls-files dla tych zasobów. Zbuduj lokalnie sam artefakt i po rozpakowaniu uruchom node assets.cjs <katalog-źródeł> <katalog-rozpakowanego-wydania>. Test zakłada kopiowanie plików bajt w bajt i co najmniej 8 oraz 11 modeli. Przy bundlowaniu dostosuj kontrolę do manifestu. Zaraportuj zmiany oddzielnie od animacji.
+
+5. Do lokalnej diagnostyki dołącz camera.js do strony testowej. F8 w wolnym locie zapisze JSON z kamerą, graczem, planetami, soczewką i premiami. Przy mlecznej zasłonie zbierz też zrzut lub nagranie. Odtwórz stan, porównaj HUD i canvas, oddzielnie wyłączając na chwilę warstwę atmosfery, bloom i soczewkę. Nie publikuj diagnostyki w produkcji.
