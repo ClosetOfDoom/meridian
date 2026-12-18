@@ -36,7 +36,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWid
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05040f);
 {const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55}
-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,1,125000);
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,1,350000);
 const sunDir=new THREE.Vector3(.8,.35,-.5).normalize();
 const sun=new THREE.DirectionalLight(0xfff0d0,3.2);sun.position.copy(sunDir).multiplyScalar(1000);scene.add(sun);
 scene.add(new THREE.HemisphereLight(0x6a5cff,0x1a0f33,.9));
@@ -578,10 +578,10 @@ function update(dt){
   // asteroidy kolizja z bohaterem
   for(let i=0;i<(S.mode==="free"?A.length:AN);i++){const o=A[i];if(!o.alive)continue;if(H.pos.distanceTo(o.p)<o.s*1.1+8){astBreak(i,H.spd>240?0:5);H.spd*=.85}}
   // pociski
-  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;if(s.tgt){T3.copy(s.tgt).sub(s.m.position);const sp=s.v.length();T3.normalize().multiplyScalar(sp);s.v.lerp(T3,clamp(dt*3.2,0,1)).setLength(sp)}s.m.position.addScaledVector(s.v,dt);s.m.lookAt(T3.copy(s.m.position).add(s.v));{const p0=s.m.position;emit(p0.x,p0.y,p0.z,rnd(-10,10),rnd(-10,10),rnd(-10,10),.55,4.2,0xff7a10,2.2);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,rnd(-4,4),rnd(-4,4),rnd(-4,4),.7,2.6,0xff3a00,1.6);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,0,0,0,.25,2,0xfff2b0,3)}
+  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;if(s.tgt){T3.copy(s.tgt).sub(s.m.position);const sp=s.v.length();T3.normalize().multiplyScalar(sp);s.v.lerp(T3,clamp(dt*3.2,0,1)).setLength(sp)}(s.prev??=new THREE.Vector3()).copy(s.m.position);s.m.position.addScaledVector(s.v,dt);s.m.lookAt(T3.copy(s.m.position).add(s.v));{const p0=s.m.position;emit(p0.x,p0.y,p0.z,rnd(-10,10),rnd(-10,10),rnd(-10,10),.55,4.2,0xff7a10,2.2);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,rnd(-4,4),rnd(-4,4),rnd(-4,4),.7,2.6,0xff3a00,1.6);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,0,0,0,.25,2,0xfff2b0,3)}
     let hit=false;const p=s.m.position;
     for(const q of seals){if(q.alive&&p.distanceTo(q.wpos)<s.r+14){q.hp--;SFX.hit();burst(p,14,120,.4,4,0xffa040);if(q.hp<=0)sealBreak(q);hit=true;break}}
-    if(!hit&&S.mode==='free'&&F.shotHit(p,s.r))hit=true;
+    if(!hit&&S.mode==='free'&&F.shotHit(p,s.r,s.prev))hit=true;
     if(!hit)for(let k=0;k<(S.mode==="free"?A.length:AN);k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+s.r){astBreak(k,0);hit=true;break}}
     if(!hit&&fen.active&&p.distanceTo(fen.hd)<(S.seals<S.sealsTotal?108:64)+s.r){if(S.seals<S.sealsTotal){burst(p,10,120,.4,3,0x9fe8ff);SFX.hit()}else{fen.hp--;burst(p,20,160,.6,6,0x9fe8ff);SFX.hit();S.shake=Math.max(S.shake,.25);if(fen.hp<=0)fenDie()}hit=true}
     if(!hit&&apep.active&&apep.state!=='sleep'){for(let k=1;k<APN;k++){if(apep.alive[k]&&p.distanceTo(apep.pos[k])<apep.radius[k]+s.r){apepKillSeg(k);if(k>1&&apep.alive[k-1]&&Math.random()<.55)apepKillSeg(k-1);if(k<APN-1&&apep.alive[k+1]&&Math.random()<.55)apepKillSeg(k+1);hit=true;break}}

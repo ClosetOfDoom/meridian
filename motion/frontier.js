@@ -7,7 +7,7 @@ export function frontier(){
  ['SARGA',7400,[-34500,5300,20900],829,72,296,0xf28d54,0xefa772,0x358c99,0x153753,0xff5541,[0xf4c082,0xd99050,0xbc6538,0x9d4535,0x573135],.085,.43,.35],
  ['VELIN',9600,[38200,-2700,-3200],403,81,565,0x91bde7,0x94b9d6,0x4777ac,0x142947,0x69daff,[0x97b1af,0x86a795,0x446670,0x575778,0xe8edfa],.25,.34,.31]
  ].map(([n,R,c,seed,g,period,atm,horizon,water,deep,core,pal,cover,crust,inner],i)=>{
-  const sites=[];
+  R*=3.5;c=c.map(x=>x*3);const sites=[];
   for(let j=0;j<6;j++){
    const a=j*2.399963+seed,h=j===0?0:((j-1)/4-.5)*1.62,r=Math.sqrt(1-h*h);
    const axis=j===0?V(0,0,1):V(Math.cos(a)*r,h,Math.sin(a)*r);
@@ -15,19 +15,19 @@ export function frontier(){
    const east=V(0,1,0).cross(axis).normalize(),north=axis.clone().cross(east);
    sites.push({axis,east,north,id:j,seed:seed*239+j*101,quest:0,taken:0,defeated:new Set()})
   }
-  return {n,R,c,g,seed,atm,horizon,water,deep,core,pal,cover,inner,crust,period,sites,eco:i+1,sun:V(),sea:0,seg:[384,240],density:[1.1,.48,.92][i]}
+  return {n,R,c,g,seed,atm,horizon,water,deep,core,pal,cover,inner,crust,period,sites,eco:i+1,sun:V(),sea:0,seg:[512,320],density:[1.1,.48,.92][i]}
  })
 }
 export function elevation(b,d,fbm){
  const {x,y,z}=d,s=b.seed*.71;
  const r=fbm(2*x+s,2*y,2*z,4),p=fbm(x*5,y*5+s,z*5,3);
- let h=.057*r+.018*p+[0,.002,.021,.009][b.eco];
+ let h=.037*r+.013*p+[0,.002,.021,.009][b.eco];
  const m=Math.max(0,1-Math.abs(p*2.7));
- h+=.051*m*m*sm(-.14,.36,r);
+ h+=.029*m*m*sm(-.14,.36,r);
  if(b.eco===2)h=.6*h+.4*Math.floor(h*105)/105;
  for(const site of b.sites){
   const k=site.axis.distanceToSquared(d)*b.R*b.R;
-  if(k<1200**2)h=T.MathUtils.lerp(.013,h,sm(510,1160,Math.sqrt(k)))
+  if(k<2850**2)h=T.MathUtils.lerp(.013,h,sm(1480,2820,Math.sqrt(k)))
  }
  return h
 }
@@ -60,9 +60,11 @@ export function globe(b,G){
  }
  const m=b.mesh=layer(g,`
  float a=vn(v*.027),s=vn(v*.28+a);
- vec3 col=c*(.65+.55*a+.31*s)*L;
- float fog=smoothstep(420.,2600.,length(cameraPosition-w))*(1.-smoothstep(2200.,6500.,length(cameraPosition-w)));
- gl_FragColor=vec4(mix(col,vec3(.24,.38,.45)*L,fog*.56),1.);`);
+ float blades=vn(v*1.12+vec3(uT*.05,0.,0.));
+ vec3 col=c*(.49+.58*a+.31*s+blades*.19)*L;
+ col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
+ float fog=smoothstep(340.,1400.,length(cameraPosition-w))*(1.-smoothstep(4800.,15600.,length(cameraPosition-w)));
+ gl_FragColor=vec4(mix(col,vec3(.24,.38,.45)*L,fog*.86),1.);`);
  b.wm=layer(new T.SphereGeometry(R*(1+sea),288,192),`
  float rip=vn(v*.06+uT*.42)+.47*vn(v*.23-uT*.52);
  vec3 E=normalize(cameraPosition-w);
@@ -77,7 +79,7 @@ export function globe(b,G){
    vec3 a=D*10.+vec3(uT*.012,${j*.16},0.);
    float f=.58*vn(a)+.25*vn(a*2.51)+.12*vn(a*6.)+.05*vn(a*20.);
    float k=smoothstep(.57-cloud*.36,.76-cloud*.32,f);
-   gl_FragColor=vec4(mix(vec3(.52,.66,.82),vec3(1.,.98,.86),k)*L*.61,k*.70*smoothstep(12.,165.,distance(w,cameraPosition)));`,true);
+   gl_FragColor=vec4(mix(vec3(.52,.66,.82),vec3(1.,.98,.86),k)*L*.61,k*.62*smoothstep(12.,165.,distance(w,cameraPosition)));`,true);
   cl.renderOrder=19+j;m.add(cl);b.bands.push(cl)
  }
  b.atmM=layer(new T.SphereGeometry(R*1.155,80,48),`
@@ -93,11 +95,11 @@ export function frontierLife(G,F,ground,land,box){
  const mist=document.createElement('div');box.prepend(mist);mist.style.cssText='position:absolute;inset:0;pointer-events:none;background:#d3e6ee;opacity:0';
  const fill=new T.HemisphereLight(0xffefd2,0xaabbdc,0);scene.add(fill);
  let active=null,zone=null,trip=null,index=-1,interact=false;
- function travel(i,j=0){
+ function travel(i,j=0,river=false){
   const b=worlds[i];
   if(!b||!b.sites[j]||trip||b.absT||b.cutT||S.over||F.dock||F.talk||window.__PAUSE||F.W.ch||F.W.swing>0||F.W.lz)return false;
   index=i;F.landed=null;F.depart=null;F.swim=F.cp=F.lift=F.windup=F.megaT=F.ja=F.jv=0;F.megaFly=false;
-  S.hover=true;G.ring.visible=true;H.gv.setScalar(0);H.spd=H.boost=0;trip={b,t:0,j};return true
+  S.hover=true;G.ring.visible=true;H.gv.setScalar(0);H.spd=H.boost=0;trip={b,t:0,j,river};return true
  }
  function nextWorld(){
   for(let k=1;k<=worlds.length;k++){
@@ -109,13 +111,14 @@ export function frontierLife(G,F,ground,land,box){
  addEventListener('keydown',e=>{
   if(e.repeat||!S.running||S.mode!=='free'||window.__PAUSE||F.talk||S.over)return;
   if(e.code==='KeyJ'&&!trip)travel(nextWorld());
+  if(e.code==='KeyU')travel(0,0,true);
   if(e.code==='KeyK'&&active&&F.landed===active)travel(worlds.indexOf(active),((zone.site?.id??-1)+1)%6);
   if(e.code==='KeyG')interact=true
  });
  function descend(dt){
   const {b}=trip,s=b.sites[trip.j],u=Math.min(1,(trip.t+=dt)/6.5),v=1-u;
   if(b.absT||b.cutT||keys.KeyW||keys.KeyS||S.over){trip=null;return false}
-  const n=s.axis.clone().addScaledVector(s.north,(-105-b.R*.12*v*v)/b.R).normalize();
+  const n=s.axis.clone().addScaledVector(s.north,((trip.river?-238:-105)-b.R*.12*v*v)/b.R).addScaledVector(s.east,trip.river?-66/b.R:0).normalize();
   H.pos.copy(b.ctr).addScaledVector(n,ground(b,n)+1.1+b.R*.225*v*v);
   const f=s.north.clone().addScaledVector(n,-1.7*sm(0,.35,v)).normalize();
   H.q.setFromRotationMatrix(new T.Matrix4().makeBasis(s.east.clone().negate(),V().crossVectors(s.east,f).normalize(),f));
@@ -135,7 +138,7 @@ export function frontierLife(G,F,ground,land,box){
   }
   const b=near&&dist<near.R*.32?near:null;
   if(b!==active){if(b&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null}
-  if(!b){fill.intensity=0;panel.textContent='J   ·   Szlak osad   /   '+(worlds[nextWorld()]?.n||'—');mist.style.opacity=0;interact=false;return}
+  if(!b){fill.intensity=0;panel.textContent='L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—');mist.style.opacity=0;interact=false;return}
   const n=H.pos.clone().sub(b.ctr).normalize(),day=sm(-.2,.22,n.dot(b.sun));
   fill.position.copy(n);fill.intensity=.34+1.24*day;
   const h=camera.position.distanceTo(b.ctr)/b.R-1;

@@ -1,27 +1,39 @@
+import {aerie} from './aerie.js';
+import {channel,grow} from './green.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 export function habitat(b,G,F,ground){
  const {scene,S,H}=G,root=new T.Group(),bank=catalog(b),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
- scene.add(root);
+ scene.add(root);grow(bank,b);const walker={value:V()};
  const J=b.eco===1,D=b.eco===2;
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
+ bank.shade=bank.shadow.clone();
+ const sky=aerie(G,F,b,root,frame);
  function batch(name,count,anim=0){
   const glow=['flame','lights','gem','beacon'].includes(name);
-  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow',depthWrite:name!=='shadow',opacity:.34});
+  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade',depthWrite:name!=='shadow'&&name!=='shade',opacity:name==='shade'?.25:.34});
+  if(/^(grass|fern)/.test(name))mat.side=T.DoubleSide;
   if(!mat.transparent)mat.opacity=1;
   mat.onBeforeCompile=sh=>{
-   sh.uniforms.clock=clock;sh.vertexShader='uniform float clock;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+   sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.vertexShader='uniform float clock;uniform vec3 walker;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 base=instanceMatrix[3].xyz;
    float flow=clock*2.+base.x*.065+base.z*.11;
+   ${/^(grass|fern)/.test(name)?`
+   vec2 delta=base.xz-walker.xz;
+   float len=length(delta);
+   float weight=(1.-smoothstep(.6,5.1,len))*(1.-smoothstep(3.,10.,abs(base.y-walker.y)));
+   vec3 pushed=vec3(delta.x,0.,delta.y)/max(.1,len);
+   transformed+=transpose(mat3(instanceMatrix))*pushed*weight*max(0.,position.y)*.65;
+   transformed.y*=1.-weight*.49;`:""}
    transformed.x+=${anim.toFixed(3)}*max(0.,position.y)*(sin(flow)+.44*sin(flow*1.77));
    `)
   };mat.customProgramCacheKey=()=>name;
   mats.push(mat);
   const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.glow=glow;root.add(o)
  }
- for(const k in bank)batch(k,k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?200:160,k.startsWith('grass')?.21:k.startsWith('tree')?.017:0);
+ for(const k in bank)batch(k,k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?200:160,k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k==='palm')?.017:0);
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(o.count>=o.instanceMatrix.count)return;
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
@@ -47,7 +59,8 @@ export function habitat(b,G,F,ground){
   if(s){
    for(let j=0;j<10;j++){
     const a=1.02+j*.462+rand()*.07,r=(j%2&&D?92:68)+rand()*25;
-    const x=Math.sin(a)*r,z=Math.cos(a)*r,y=height(x,z),sc=.75+rand()*.52;
+    const z=Math.cos(a)*r,px=Math.sin(a)*r;
+    const x=!D&&px<-24?(-88-(j%2)*18):px,y=height(x,z),sc=.75+rand()*.52;
     homes.push({x,z});add('house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
     add('shadow',x,y+.05,z,15*sc);solid(x,y,z,11.86*sc,27*sc)
    }
@@ -60,7 +73,7 @@ export function habitat(b,G,F,ground){
    }
    for(let i=0;i<114;i++){
     const a=i/114*tau,r=38+rand()*3,x=Math.sin(a)*r,z=Math.cos(a)*r;
-    add('paver',x,height(x,z)-.08,z,1.28,a)
+    if(!D&&x< -31)continue;add('paver',x,height(x,z)-.08,z,1.28,a)
    }
    for(let j=0;j<8;j++){
     const x=j%2?14:-14,z=17+Math.floor(j/2)*30,y=height(x,z);
@@ -83,7 +96,7 @@ export function habitat(b,G,F,ground){
   b.col=colliders;refresh=0;flush()
  }
  function scatter(n){
-  for(const [key,o] of Object.entries(groups))if(/^(grass|stone|tree)/.test(key))o.count=0;
+  for(const [key,o] of Object.entries(groups))if(/^(grass|fern|stone|tree|palm|shade)/.test(key))o.count=0;
   const cols=colliders.slice(),origin=H.pos.clone().applyMatrix4(inv);
   // Stable global directions on a cube grid around the current view.
   const major=Math.abs(n.x)>Math.abs(n.y)?0:1,ax=Math.abs(n.getComponent(major))>Math.abs(n.z)?major:2;
@@ -100,10 +113,30 @@ export function habitat(b,G,F,ground){
     pos.copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv);
     const X0=pos.x,Z0=pos.z,dist=Math.hypot(X0-origin.x,Z0-origin.z);
     if(dist>step*lim)continue;
-    if(site&&((Math.abs(Math.hypot(X0,Z0)-39)<6)||(Math.abs(X0)<(grass?13:43)&&Z0>0&&Z0<214)||Math.hypot(X0,Z0)<(grass?21:110)||(!D&&Math.abs(X0+49)<18&&Z0<103&&Z0> -156)))continue;
+    if(site&&((Math.abs(Math.hypot(X0,Z0)-39)<6)||(Math.abs(X0)<(grass?13:43)&&Z0>0&&Z0<214)||Math.hypot(X0,Z0)<(grass?21:110)||(!D&&Math.abs(X0+49)<(grass?15:23)&&Z0<274&&Z0> -156)||(J&&Math.abs(X0+66)<(grass?3:12)&&Z0>110&&Z0<305)))continue;
     const k=rand()*4|0,tree=!grass&&rand()<(J?.9:D?.23:.68),scale=(.74+rand()*.82)*(tree&&J?1.43:1);
     add((grass?'grass':tree?'tree':'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
+    if(!grass&&J){
+     if(dist<220)add('fern'+k,X0+5,pos.y-.24,Z0+2,.65+rand()*.78,rand()*tau);
+     if(tree&&dist<280)add('fern'+k,X0,pos.y+scale*14,Z0,scale*1.38,rand()*tau)
+    }
+    if(grass&&!D&&site&&Math.abs(X0+49)<31&&rand()<.081)add('fern'+k,X0,pos.y,Z0,.49+rand()*.59,rand()*tau);
+    if(tree&&dist<179)add('shade',X0+scale*1.6,pos.y+.093,Z0,scale*(D?5:9),rand()*tau);
     if(tree&&dist<204){const q=pos.applyMatrix4(frame);cols.push(q.x,q.y,q.z,scale*1.43,scale*18)}
+   }
+  }
+  if(site&&J){
+   const rnd=random(site.seed+839);
+   for(let j=0;j<120;j++){
+    const side=j%2?1:-1,z=110+rnd()*245,x=-59+side*(23+rnd()*72),y=height(x,z);
+    if(Math.hypot(x-origin.x,z-origin.z)>265)continue;
+    add('fern'+(j%4),x,y-.25,z,.87+rnd()*1.1,rnd()*tau);
+    if(j%3===0){
+     const sc=1.18+rnd()*.55;
+     add('palm',x,y-.25,z,sc,rnd()*tau);
+     add('fern'+(j%4),x,y+sc*20,z,sc*1.35,rnd()*tau);
+     const q=V(x,y,z).applyMatrix4(frame);cols.push(q.x,q.y,q.z,sc*1.1,sc*18)
+    }
    }
   }
   b.col=cols;refresh=1;last.copy(n);flush()
@@ -135,7 +168,7 @@ export function habitat(b,G,F,ground){
    if(o.userData.glow)o.material.color.setScalar(1.37+1.6*(1-day));else o.material.color.copy(light.value)
   }
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site?8:0;
-  const local=H.pos.clone().applyMatrix4(inv),t=S.t;let warn=false;
+  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);let warn=false;
   for(const o of people){
    if(o.hp<=0)continue;
    const h=o.home,dx=local.x-o.x,dz=local.z-o.z,L=Math.hypot(dx,dz),close=L<83&&F.landed===b;
@@ -171,13 +204,15 @@ export function habitat(b,G,F,ground){
   }
   groups.sails.count=groups.wing.count=0;
   if(site&&D)add('sails',0,height(0,-121)+36,-110,1,0,0,t*.53);
-  if(site&&day>.24)for(let j=0;j<9;j++){
-   const a=t*.3+j*.14,flap=Math.sin(t*7+j)*.58;
-   for(let side=0;side<2;side++)add('wing',Math.sin(a)*100+j*6,56+Math.sin(j)*5+3*Math.sin(a*4),Math.cos(a)*84,1,a+side*Math.PI,0,flap)
+  const warning=sky.update(site,dt,day);
+  groups.sails.instanceMatrix.needsUpdate=true;
+  if(fall){
+   const f=stream(H.pos);
+   if(f&&Math.random()<dt*28)G.emit(...H.pos.toArray(),...site.axis.clone().multiplyScalar(5).toArray(),.42,.8,0xb4ffff);
+   if(Math.random()<dt*36){const p=V(-49+Math.sin(t*41)*6,height(-49,-104)+1,-104).applyMatrix4(frame);G.emit(...p.toArray(),...site.axis.clone().multiplyScalar(9).toArray(),.66,1.1,0xb4ffff)}
   }
-  groups.wing.instanceMatrix.needsUpdate=groups.sails.instanceMatrix.needsUpdate=true;
-  if(fall)fall(t,day);
   let text=hint;
+  const wet=stream(H.pos);
   if(site&&F.landed===b){
    const count=site.taken.toString(2).split('1').length-1,near=chief.world.distanceTo(H.pos)<19;
    text=['','Przystań Korzeni','Studnie Ochry','Port Mgieł'][b.eco]+'  ·  '+(site.id+1);
@@ -198,36 +233,26 @@ export function habitat(b,G,F,ground){
    const dist=arrow+' '+Math.round(vec.length())+' m';
    text+='\n'+(site.quest===2?'Szlak odnowiony':site.quest&&count<3?'Nasiona '+count+'/3   '+dist:near?'G  ·  Porozmawiaj':'Strażnik   '+dist)
   }
+  if(wet)text+='\nBród  ·  prąd wody';
+  if(warning)text+='\n'+warning;
   if(warn)text+='\n⚠  Atak! Odskocz';
   for(const k of [...actorKeys,'flame'])groups[k].instanceMatrix.needsUpdate=true;
   return text
  }
- return {update,hit,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
-  b.col=[];root.removeFromParent();for(const o of root.children){o.geometry.dispose();o.material.dispose();o.dispose?.()}
+ function stream(pos){
+  if(!fall||!site||!root.visible||F.landed!==b||F.ja>.55)return;
+  const q=pos.clone().applyMatrix4(inv),v=fall.flow(q);
+  if(!v)return;
+  const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
+ }
+ return {update,hit,sky,stream,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+  sky.dispose();b.col=[];root.removeFromParent();for(const o of root.children){o.geometry.dispose();o.material.dispose();o.dispose?.()}
  }}
  function waterfall(add,solid,height,b){
   const x=-49,z=-129,y=height(x,z);
   add('cliff',x,y,z);
   solid(x,y,z,24,39);for(const d of [-19,19])solid(x+d,y,z-4,12,31);
-  const pts=[],uv=[],ix=[];
-  for(let j=0;j<=128;j++){
-   const f=j/128,v=z+22+f*240,u=x+9*Math.sin(f*11),w=4+3*Math.sin(f*9)**2+5*Math.exp(-f*22);
-   for(const side of [-1,1]){
-    const q=u+side*w;
-    pts.push(q,height(q,v)+.49,v);uv.push((side+1)/2,f*12)
-   }
-   const i=j*2;if(j)ix.push(i-2,i-1,i,i,i-1,i+1)
-  }
-  const i=pts.length/3;
-  pts.push(x-6,y+34,z+12,x+6,y+34,z+12,x-6,y+.37,z+24,x+6,y+.37,z+24);
-  uv.push(0,0,1,0,0,3,1,3);ix.push(i,i+1,i+2,i+1,i+3,i+2);
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(ix);
-  const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{t:clock,light},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`varying vec2 v;uniform vec3 light;uniform float t;void main(){float a=v.y*16.-t*9.+sin(64.*v.x+sin(v.y*6.))*1.3+sin(v.x*91.-v.y*9.);
-   float k=.36+.23*sin(a)+.11*sin(v.y*47.-t*12.+v.x*30.);
-   float f=smoothstep(.93,1.13,abs(v.x-.5)*2.+k*.25);
-   gl_FragColor=vec4(mix(mix(vec3(.015,.23,.32),vec3(.051,.46,.54),k),vec3(.65,.77,.81),f)*light,1.);}`});
-  const m=new T.Mesh(g,mat);root.add(m);root.userData.river=m;
-  return (t,day)=>{if(Math.random()<.54&&m.visible){const p=V(x+Math.sin(t*41)*6,y+1,z+24).applyMatrix4(frame);G.emit(p.x,p.y,p.z,...site.axis.clone().multiplyScalar(5).toArray(),.64,.8,0xb4ffff)}}
+  const water=channel(),m=water.mesh(height,y,clock,light,walker);root.add(m);root.userData.river=m;
+  return water
  }
 }

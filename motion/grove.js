@@ -153,5 +153,13 @@ export function catalog(b){
  });
  models.beacon=model(p=>p('1,1,1,9',0xff9926,0,0,0,5.3,7,5.3));
  models.wing=model(p=>p('bud',J?0xe56731:0xd9e8ef,2,0,0,2.8,.23,1.33));
+ models.palm=model(p=>{
+  for(let j=0;j<11;j++)p('.81,1,1,8',j%2?0x674832:0x705038,.77*Math.sin(j*.33),j*1.9,0,1.08-j*.037,2.24,1.09-j*.038,0,0,-.12*Math.cos(j*.33));
+  for(let j=0;j<9;j++){
+   const a=j*2.4,x=Math.cos(a),z=Math.sin(a);
+   p('bud',j%3===0?0xc85518:0x84a83c,x*1.18,19.2,z*1.18,.48,.85,.48);
+   for(let k=0;k<4;k++)p('.13,1,1,4',0x563526,x*(k*.73+.55),1.88-k*.48,z*(k*.73+.55),.45,1.53,.39,0,-a,.94)
+  }
+ });
  return models
 }

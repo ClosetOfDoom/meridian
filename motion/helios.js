@@ -112,8 +112,9 @@ export function solar(G,F,targets){
  let len=reach,hit=null;
  function test(type,o,c,r){const d=entry(pt,dir,c,r);if(d<len){len=d;hit={type,o}}}
  for(const [i,o] of G.A.entries())if(o.alive)test('rock',i,o.p,o.s);
- for(const e of targets.ships())if(e.m.visible&&!e.dying&&!e.suck)test('ship',e,e.m.position,e.m.scale.x*1.1);
+ for(const e of targets.ships())if(e!==F.dock&&e.m.visible&&!e.dying&&!e.suck)test('ship',e,e.m.position,e.m.scale.x*1.1);
  for(const e of targets.beasts)if(targets.ok(e))test('beast',e,e.pos,e.L*.34);
+ if(F.life?.zone?.root.visible)for(const o of F.life.zone.sky.actors)if(o.hostile&&o.hp>0)test('manta',o,o.world,7);
  for(const o of F.life?.zone?.people||[])if(o.hostile&&o.hp>0&&o.world)test('local',o,o.world,7);
  ray.set(pt,dir);ray.near=.04;
  for(const b of F.planets){
@@ -142,6 +143,7 @@ export function solar(G,F,targets){
  z.acc+=dt;
  while(z.acc+1e-8>=.2){z.acc-=.2;if(!hit)continue;
  const mult=[1,1.35,1.8][tier],o=hit.o;
+ if(hit.type==='manta')F.life.zone?.sky.harm(o,2*mult);
  if(hit.type==='local')F.life.hit(o.world,1,2*mult);
  if(hit.type==='rock')G.astBreak(o,0);
  if(hit.type==='ship')targets.ship(o,2*mult,end);
