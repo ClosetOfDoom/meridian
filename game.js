@@ -115,8 +115,9 @@ const R0=400;
 /* ---------- cząsteczki ---------- */
 const PN=7000;const pPos=new Float32Array(PN*3),pCol=new Float32Array(PN*3),pSize=new Float32Array(PN),pVel=new Float32Array(PN*3),pLife=new Float32Array(PN),pMax=new Float32Array(PN),pDrag=new Float32Array(PN),pBase=new Float32Array(PN);let pHead=0;
 const pGeo=new THREE.BufferGeometry();pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));pGeo.setAttribute('size',new THREE.BufferAttribute(pSize,1));
-const pMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,uniforms:{},
-  vertexShader:`attribute float size;varying vec3 vC;void main(){vC=color;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=size*(520./-mv.z);}`,
+const pMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,vertexColors:true,uniforms:{cap:{value:0}},
+  vertexShader:`uniform float cap;attribute float size;varying vec3 vC;void main(){vC=color;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;if(size<=0.||mv.z>-.01){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+ gl_PointSize=size*(520./-mv.z);if(cap>0.)gl_PointSize=min(cap,gl_PointSize)*smoothstep(.1,6.,-mv.z);}`,
   fragmentShader:`varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d);if(r>.25)discard;float gl=exp(-r*16.);float core=exp(-r*95.);gl_FragColor=vec4(vC*gl*1.25+vec3(1.,.96,.88)*core*1.1,1.);}`});;
 const pts=new THREE.Points(pGeo,pMat);pts.frustumCulled=false;scene.add(pts);
 
@@ -124,7 +125,9 @@ const _gt=(()=>{const c=document.createElement('canvas');c.width=c.height=128;co
   x.globalCompositeOperation='lighter';{const h=x.createLinearGradient(0,0,128,0);h.addColorStop(0,'rgba(255,255,255,0)');h.addColorStop(.5,'rgba(255,255,255,.5)');h.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=h;x.fillRect(0,62,128,4);const v=x.createLinearGradient(0,0,0,128);v.addColorStop(0,'rgba(255,255,255,0)');v.addColorStop(.5,'rgba(255,255,255,.5)');v.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=v;x.fillRect(62,0,4,128)}return new THREE.CanvasTexture(c)})();
 const FL=[];for(let i=0;i<28;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:_gt,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.visible=false;s.renderOrder=6;scene.add(s);FL.push({s,t:0,d:0,sz:0,grow:1})}
 let flH=0;function flashSprite(p,size,color,life=.18,grow=1.6){const f=FL[flH];flH=(flH+1)%FL.length;f.s.position.copy(p);f.s.material.color.set(color);f.t=f.d=life;f.sz=size;f.grow=grow;f.s.visible=true}
-function updFlash(dt){for(const f of FL){if(!f.s.visible)continue;f.t-=dt;if(f.t<=0){f.s.visible=false;continue}const k=f.t/f.d;f.s.material.opacity=k*k;f.s.scale.setScalar(f.sz*(1+(1-k)*f.grow))}}
+function updFlash(dt){for(const f of FL){if(!f.s.visible)continue;f.t-=dt;if(f.t<=0){f.s.visible=false;continue}const k=f.t/f.d;f.s.material.opacity=k*k;const size=f.sz*(1+(1-k)*f.grow);
+ if(S.mode==='free'){const dist=camera.position.distanceTo(f.s.position);f.s.scale.setScalar(Math.min(size,dist*.19));f.s.material.opacity*=.68*Math.min(1,dist/10)}
+ else f.s.scale.setScalar(size)}}
 // smugi prędkości: cienkie linie lecące obok kamery
 const SLN=170,slPos=new Float32Array(SLN*6),slCol=new Float32Array(SLN*6),slP=[];for(let i=0;i<SLN;i++)slP.push({p:new THREE.Vector3(),v:new THREE.Vector3(),l:0,len:0,c:new THREE.Color()});
 const slGeo=new THREE.BufferGeometry();slGeo.setAttribute('position',new THREE.BufferAttribute(slPos,3));slGeo.setAttribute('color',new THREE.BufferAttribute(slCol,3));
@@ -140,7 +143,7 @@ function updStreaks(dt,rate){for(let n=0;n<rate;n++)spawnStreak();
 const _c=new THREE.Color();
 function emit(x,y,z,vx,vy,vz,life,size,color,drag=.6){const i=pHead;pHead=(pHead+1)%PN;pPos[i*3]=x;pPos[i*3+1]=y;pPos[i*3+2]=z;pVel[i*3]=vx;pVel[i*3+1]=vy;pVel[i*3+2]=vz;pLife[i]=pMax[i]=life;pSize[i]=size;pBase[i]=size;pDrag[i]=drag;_c.set(color);pCol[i*3]=_c.r;pCol[i*3+1]=_c.g;pCol[i*3+2]=_c.b}
 function burst(p,n,spd,life,size,color,drag=1.2){if(n>=6)flashSprite(p,size*(n>=10?9:5),color,n>=10?.28:.16,n>=10?2.2:1.2);if(n>=10){for(let i=0;i<Math.ceil(n/3);i++){const v=new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(spd*rnd(1,2.2));emit(p.x,p.y,p.z,v.x,v.y,v.z,life*rnd(.3,.6),size*.45,0xffffff,2.2)}emit(p.x,p.y,p.z,0,0,0,.18,size*3.2,color,0)}for(let i=0;i<n;i++){const v=new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(spd*rnd(.3,1));emit(p.x,p.y,p.z,v.x,v.y,v.z,life*rnd(.6,1),size*rnd(.6,1.2),color,drag)}}
-function updParticles(dt){for(let i=0;i<PN;i++){if(pLife[i]<=0){pSize[i]=0;continue}pLife[i]-=dt;const k=Math.exp(-pDrag[i]*dt);pVel[i*3]*=k;pVel[i*3+1]*=k;pVel[i*3+2]*=k;pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;const f=Math.max(0,pLife[i]/pMax[i]);pSize[i]=pBase[i]*(.18+.82*Math.pow(f,.55));pCol[i*3]*=1-dt*.9*(1-f);pCol[i*3+1]*=1-dt*.9*(1-f);pCol[i*3+2]*=1-dt*.9*(1-f);if(pLife[i]<=0)pSize[i]=0}
+function updParticles(dt){pMat.uniforms.cap.value=S.mode==="free"?16:0;for(let i=0;i<PN;i++){if(pLife[i]<=0){pSize[i]=0;continue}pLife[i]-=dt;const k=Math.exp(-pDrag[i]*dt);pVel[i*3]*=k;pVel[i*3+1]*=k;pVel[i*3+2]*=k;pPos[i*3]+=pVel[i*3]*dt;pPos[i*3+1]+=pVel[i*3+1]*dt;pPos[i*3+2]+=pVel[i*3+2]*dt;const f=Math.max(0,pLife[i]/pMax[i]);pSize[i]=pBase[i]*(.18+.82*Math.pow(f,.55));pCol[i*3]*=1-dt*.9*(1-f);pCol[i*3+1]*=1-dt*.9*(1-f);pCol[i*3+2]*=1-dt*.9*(1-f);if(pLife[i]<=0)pSize[i]=0}
   pGeo.attributes.position.needsUpdate=pGeo.attributes.color.needsUpdate=pGeo.attributes.size.needsUpdate=true}
 
 /* ---------- stan gry ---------- */
@@ -273,9 +276,10 @@ addEventListener('keydown',e=>{if(e.code==='KeyM'){AU.on=!AU.on;if(AU.m)AU.m.gai
 const shotGlow=new THREE.SpriteMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,250,200,1)');gr.addColorStop(.3,'rgba(255,190,60,.55)');gr.addColorStop(1,'rgba(255,120,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const shots=[];const shotGeo=new THREE.SphereGeometry(1.6,10,8),shotCore=new THREE.MeshBasicMaterial({color:0xffffff}),shotMid=new THREE.MeshBasicMaterial({color:0xffb030,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending});
 function fire(dir0){SFX.pew();const offs=S.multi>0?[0,-.11,.11]:[0];const base=dir0||fwd;
-  for(const o of offs){const m=new THREE.Group();{const core=new THREE.Mesh(shotGeo,shotCore);core.scale.set(.55,.55,5.2);const mid=new THREE.Mesh(shotGeo,shotMid);mid.scale.set(1.5,1.5,6.5);const gs=new THREE.Sprite(shotGlow);gs.scale.setScalar(26);m.add(mid,core,gs)}const dir=new THREE.Vector3().copy(base).applyAxisAngle(up,o);
-    m.position.copy(S.muzzle||H.pos).addScaledVector(dir,dir0?8:14).addScaledVector(up,dir0?0:-3);m.lookAt(m.position.clone().add(dir));scene.add(m);
+  for(const o of offs){const m=new THREE.Group();{const core=new THREE.Mesh(shotGeo,shotCore);core.scale.set(.55,.55,5.2);const mid=new THREE.Mesh(shotGeo,shotMid);mid.scale.set(1.5,1.5,6.5);const gs=new THREE.Sprite(shotGlow);gs.scale.setScalar(dir0?5:26);m.add(mid,core,gs)}const dir=new THREE.Vector3().copy(base).applyAxisAngle(up,o);
+    m.position.copy(S.muzzle||H.pos).addScaledVector(dir,dir0?5:14).addScaledVector(up,dir0?0:-3);m.lookAt(m.position.clone().add(dir));scene.add(m);
     shots.push({m,v:dir.clone().multiplyScalar(560+H.spd*.8),life:3.2,r:7,tgt:o?null:lock.p})}
+  if(dir0){burst(T2.copy(S.muzzle||H.pos).addScaledVector(dir0,4),4,23,.09,.38,0xffd686);return}
   const mp=T2.copy(H.pos).addScaledVector(fwd,15).addScaledVector(up,-3);
   burst(mp,8,70,.28,3.2,0xffe9a0,2.2);for(let i=0;i<6;i++)emit(mp.x,mp.y,mp.z,fwd.x*220+rnd(-40,40),fwd.y*220+rnd(-40,40),fwd.z*220+rnd(-40,40),.18,2.4,0xfff4c8,4);
   S.shake=Math.max(S.shake,.08);H.punch=.42}
@@ -521,7 +525,7 @@ function placeRet(){const el=$('ret');const tp=lock.p?lock.p:_pr.copy(H.pos).add
 const msBoom=new THREE.Vector3(),msBoomTarget=new THREE.Vector3(),msCamInv=new THREE.Quaternion();let msBoomOn=false;
 const camPos=new THREE.Vector3(),camQ=new THREE.Quaternion(),tmpQ=new THREE.Quaternion(),tmpM=new THREE.Matrix4();let camInit=false;
 function update(dt){
-  window.F?.solar?.reset();window.F?.archer?.restore();
+  window.F?.restoreCast?.();window.F?.solar?.reset();window.F?.archer?.restore();
   S.t+=dt;H.inv=Math.max(0,H.inv-dt);H.cd=Math.max(0,H.cd-dt);H.punch=Math.max(0,H.punch-dt);
   // sterowanie: mysz = wirtualny drążek (offset od środka), płynnie
   const dz=v=>{const a=Math.abs(v);return a<.03?0:Math.sign(v)*Math.pow((a-.03)/.97,1.15)};
@@ -657,7 +661,7 @@ function update(dt){
   if(!MS.ok&&dt>0&&H.boost>.3&&!(window.F&&S.mode==='free'&&(F.landed||F.dock))){for(let k=0;k<3;k++){T1.set(rnd(-1,1),rnd(-1,1),rnd(-.3,.3)).normalize().multiplyScalar(rnd(14,34));const bx=T2.copy(right).multiplyScalar(T1.x).addScaledVector(up,T1.y).addScaledVector(fwd,-rnd(4,26));emit(H.pos.x+bx.x,H.pos.y+bx.y,H.pos.z+bx.z,-fwd.x*H.spd*.6,-fwd.y*H.spd*.6,-fwd.z*H.spd*.6,rnd(.25,.5),rnd(1.6,3),Math.random()<.5?0x9fe8ff:0xffffff,.3)}}
   {const gnd=window.F&&S.mode==='free'&&(F.landed||F.dock);heroModel.position.y=(H.spd<8&&!gnd?Math.sin(S.t*2.2)*.12:0)+(gnd?(MS.ok?(F.swim?-.55:0):(F.swimDy||0)):0);heroModel.rotation.y=lerp(heroModel.rotation.y,gnd?(F.myaw||0):0,clamp(dt*10,0,1));heroModel.rotation.x=lerp(heroModel.rotation.x,gnd?(MS.ok?0:(F.swimRx||0)):(MS.ok?0:H.boost*.32)-(window.F&&F.slOn?.14:0),clamp(dt*6,0,1));heroModel.rotation.z=lerp(heroModel.rotation.z,gnd&&F.swim===2?Math.sin(S.t*3.2)*.16:0,clamp(dt*8,0,1))}
   window.F?.finishArcher?.(dt);
-  if(S.mode==='free')F.solar?.update(dt);
+  if(S.mode==='free'){F.solar?.update(dt);F.finishCast?.(dt)}
   // HUD
   $('hh').style.width=S.hp+'%';$('sv').textContent=Math.round(H.spd*3);if(S.mode==='free'){F.hud(dt);F.sky&&F.sky()}else objective();
   if(apep.active){$('bh').style.width=Math.max(0,apep.hpHead/S.bossMax*100)+'%'}else if(fen.active){$('bh').style.width=Math.max(0,fen.hp/10*100)+'%'}
