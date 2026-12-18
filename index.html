@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#05040f"><meta name="mobile-web-app-capable" content="yes">
+<title>MERIDIAN – Łamacz Światów</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#05040f;font-family:'Trebuchet MS','Segoe UI',sans-serif;color:#fff}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
+html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none}
+.ink{font-weight:900;letter-spacing:.06em;text-transform:uppercase;text-shadow:3px 3px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000}
+#load{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#1b1445,#05040f 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:50;transition:opacity .6s}
+#load .t{font-size:clamp(34px,7vw,84px);color:#ffc928;-webkit-text-stroke:3px #000;paint-order:stroke fill}
+#load .s{margin-top:14px;color:#cdbdff;font-size:15px;letter-spacing:.2em}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+#hud.on{opacity:1}
+#ret{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border:2px solid #ffe08a;border-radius:50%;opacity:.8;box-shadow:0 0 6px #000;transition:width .12s,height .12s,margin .12s,border-color .12s}
+#ret.lock{width:52px;height:52px;margin:-26px 0 0 -26px;border-color:#ff4a3a;border-radius:6px}
+#cur{position:absolute;left:0;top:0;width:10px;height:10px;margin:-5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #000;opacity:.55;pointer-events:none}
+#mid{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;background:#ffe08a;border-radius:50%;opacity:.5}
+#obj{position:absolute;top:22px;left:50%;transform:translateX(-50%);text-align:center}
+#obj .a{font-size:13px;color:#cdbdff}
+#obj .b{font-size:clamp(20px,3vw,34px);color:#ffc928}
+#hp{position:absolute;left:24px;bottom:24px;width:280px}
+.bar{height:20px;background:#000;border:3px solid #000;box-shadow:0 0 0 3px #ffc928;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(#ff7a2e,#ffc928);transition:width .15s}
+#hp .l,#boss .l{font-size:12px;margin-bottom:6px;color:#ffc928}
+#boss{position:absolute;top:92px;left:50%;transform:translateX(-50%);width:min(560px,70vw);display:none;text-align:center}
+#boss .bar i{background:linear-gradient(#b4122b,#ff4b3a)}
+#spd{position:absolute;right:26px;bottom:24px;text-align:right;font-size:13px;color:#cdbdff}
+#spd b{display:block;font-size:34px;color:#fff}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:clamp(20px,3.4vw,46px);color:#ffc928;-webkit-text-stroke:3px #000;paint-order:stroke fill;opacity:0;transition:opacity .4s;transform:rotate(-2deg)}
+#msg.on{opacity:1}
+#msg small{display:block;font-size:.28em;color:#fff;-webkit-text-stroke:0;margin-top:10px;letter-spacing:.2em}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:20}
+#help{position:absolute;left:24px;bottom:62px;font-size:10px;line-height:1.5;color:#cdbdff;background:#0005;border:0;padding:5px 9px;border-radius:3px;opacity:.55;text-shadow:1px 1px 0 #000;letter-spacing:.03em}
+#help b{color:#ffc928}
+#start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 35%,#1b1445cc,#05040ff2 75%);z-index:30;text-align:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
+#start canvas#sf{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+#start .wrap{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:min(820px,96vw);max-height:100%;overflow-x:hidden;overflow-y:auto;padding:10px 0}
+#start .kick{font-size:clamp(10px,1.6vw,13px);letter-spacing:.45em;color:#8fe6ff;margin-bottom:6px}
+#start .t{font-size:clamp(44px,12vw,112px);line-height:.95;color:#ffc928;-webkit-text-stroke:4px #000;paint-order:stroke fill;transform:rotate(-2deg);animation:tfl 5s ease-in-out infinite}
+@keyframes tfl{0%,100%{transform:rotate(-2deg) translateY(0)}50%{transform:rotate(-1.4deg) translateY(-5px)}}
+#start .s{margin-top:8px;font-size:clamp(13px,3.2vw,22px);color:#cdbdff;letter-spacing:.3em}
+#start .btns{margin-top:clamp(16px,4vh,36px);display:flex;flex-direction:column;gap:14px;width:min(560px,92vw)}
+#start .p{cursor:pointer;text-shadow:none;font-size:clamp(17px,4.6vw,22px);color:#000;background:#ffc928;padding:14px 22px;border:4px solid #000;box-shadow:6px 6px 0 #000;transition:transform .12s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#start .p small{display:block;margin-top:3px;font-size:11px;letter-spacing:.12em;opacity:.7;font-weight:700;text-transform:none}
+#start .p:hover,#start .p:active{transform:translate(-2px,-2px) scale(1.02)}
+#start .p.alt{background:#8fe6ff}
+#start .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+#start .q{cursor:pointer;font-size:13px;color:#cdbdff;letter-spacing:.2em;padding:10px 14px;border:2px solid #cdbdff55;border-radius:6px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#start .q:hover,#start .q:active{background:#cdbdff22}
+#start .ctrl{margin-top:18px;font-size:12px;line-height:1.7;color:#a99ee0;text-shadow:1px 1px 0 #000;letter-spacing:.04em}
+#start .ctrl b{color:#ffc928}
+@media (max-height:480px){#start .btns{margin-top:10px;gap:8px}#start .p{padding:8px 16px;font-size:16px}#start .ctrl{display:none}#start .t{font-size:48px}}
+#turn{position:fixed;inset:0;z-index:300;background:#05040f;display:none;align-items:center;justify-content:center;flex-direction:column;color:#ffc928;font-size:20px;text-align:center;padding:30px}
+#turn i{font-style:normal;font-size:64px;display:block;margin-bottom:12px;animation:rot 2.2s ease-in-out infinite}
+@keyframes rot{0%,30%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+@media (pointer:coarse),(max-height:560px){
+#msg{top:17%;font-size:clamp(15px,2.8vw,24px);-webkit-text-stroke:2px #000}#msg small{font-size:.5em;margin-top:3px;letter-spacing:.12em}
+#obj{top:4px}#obj .a{font-size:9px}#obj .b{font-size:14px}
+#hp{left:10px;bottom:10px;width:150px}#hp .l{font-size:10px;margin-bottom:3px}.bar{height:11px;border-width:2px;box-shadow:0 0 0 2px #ffc928}
+#boss{top:40px;width:min(320px,60vw)}#boss .l{font-size:10px}
+#hud .ink{text-shadow:2px 2px 0 #000,-1px -1px 0 #000}
+#hud div[style*="bottom: 96px"],#hud div[style*="bottom: 128px"],#hud div[style*="bottom: 158px"]{display:none}
+#hud div[style*="top: 86px"]{left:10px!important;top:34px!important;font-size:9px!important}
+#hud div[style*="top: 150px"]{top:70px!important;font-size:13px!important}
+#hud div[style*="top: 190px"]{top:92px!important;font-size:12px!important}
+#hud div[style*="translate(-50%, -50%)"]{font-size:8px!important;opacity:.8}
+#hud div[style*="translate(-50%, -50%)"]>div:first-child{font-size:11px!important}
+}
+@media (pointer:coarse) and (orientation:portrait){body.playing #turn{display:flex}}
+@media (pointer:coarse){#help,#spd{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load"><div class="t ink">Meridian</div><div class="s" id="loadt">KUJĘ GWIAZDY…</div></div>
+<canvas id="c" tabindex="0"></canvas>
+<div id="hud">
+  <div id="help" class="ink"><b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>PPM</b> celuj · <b>LPM</b> strzał · <b>SHIFT</b> dopalacz · <b>SPACJA</b> zawis · <b>M</b> dźwięk · <b>I</b> odwróć oś pionową<br>Kliknij w grę, aby złapać mysz (ESC zwalnia)</div>
+  <div id="obj" class="ink"><div class="a" id="oa"></div><div class="b" id="ob"></div></div>
+  <div id="boss"><div class="l ink" id="bn"></div><div class="bar"><i id="bh"></i></div></div>
+  <div id="ret"></div><div id="cur"></div><div id="mid"></div>
+  <div id="hp"><div class="l ink">Qi</div><div class="bar"><i id="hh"></i></div></div>
+  <div id="spd" class="ink"><b id="sv">0</b>km/s</div>
+  <div id="msg" class="ink"></div>
+</div>
+<div id="flash"></div>
+<div id="turn"><div><i>⟳</i>Obróć telefon poziomo,<br>żeby lecieć</div></div>
+<div id="start"><canvas id="sf"></canvas><div class="wrap">
+ <div class="t ink">Meridian</div><div class="s ink">Łamacz Światów</div>
+ <div class="btns">
+  <div class="p ink" id="bF">▶ Wolny lot<small id="bFs">planety · czarne dziury · 9 konstelacji · finał</small></div>
+  <div class="p alt ink" id="bC">Kampania<small>pieczęcie i bossowie</small></div>
+  <div class="row"><div class="q ink" id="bI">▶ Zobacz intro</div><div class="q ink" id="bFS">⛶ Pełny ekran</div></div>
+ </div>
+ <div class="ctrl" id="ctrl"></div>
+</div></div>
+<script>
+(function(){var c=document.getElementById('sf'),x=c.getContext('2d'),S=[],W,H,t=0;function rs(){W=c.width=innerWidth;H=c.height=innerHeight;S=[];for(var i=0;i<Math.min(220,W*H/6000|0);i++)S.push({x:Math.random()*W,y:Math.random()*H,z:Math.random()*.9+.1,p:Math.random()*6})}rs();addEventListener('resize',rs);
+function f(){if(!document.getElementById('start')||document.getElementById('start').style.display==='none'){requestAnimationFrame(f);return}t+=.016;x.clearRect(0,0,W,H);for(var i=0;i<S.length;i++){var s=S[i];s.x-=s.z*.35;if(s.x<0)s.x=W;x.globalAlpha=.4+.6*Math.abs(Math.sin(t*s.z+s.p));x.fillStyle=s.z>.8?'#ffe7a0':'#cdd8ff';x.fillRect(s.x,s.y,s.z*2.2,s.z*2.2)}requestAnimationFrame(f)}f();
+var T=matchMedia('(pointer:coarse)').matches;document.getElementById('ctrl').innerHTML=T?'<b>Lewy kciuk</b> lot · <b>prawy kciuk</b> kamera · przyciski: atak, celuj, skok, dopalacz<br>Najlepiej poziomo, na pełnym ekranie':'<b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>LPM</b> cięcie · <b>PPM</b> celuj · <b>SHIFT</b> dopalacz · <b>T</b> rozmowa · <b>P</b> pauza';
+try{var o=JSON.parse(localStorage.getItem('mer_save_v1'));if(o&&o.b){var n=0;for(var k in o.b)if(o.b[k].ally)n++;document.getElementById('bFs').textContent='KONTYNUUJ · sojusznicy '+n+'/9'+(o.fin===2?' · ukończono':'')}}catch(e){}
+document.getElementById('bFS').onclick=function(e){e.stopPropagation();var d=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen();else (d.requestFullscreen||d.webkitRequestFullscreen).call(d)}catch(_){}};
+})();
+</script>
+<script src="mus.js"></script>
+<script type="module" src="game.js"></script>
+</body>
+</html>

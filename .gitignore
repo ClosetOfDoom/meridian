@@ -1,0 +1,11 @@
+.siteid
+assets/meridian_raw.glb
+.meshykey
+
+.meshykey
+*.zip
+*.mp4
+Meshy_*.glb
+Universal*
+zrzuty.zip
+tools/
