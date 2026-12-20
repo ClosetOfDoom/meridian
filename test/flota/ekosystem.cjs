@@ -46,7 +46,9 @@ const out=[],ok=(n,c,x)=>{out.push([n,!!c,x]);console.log((c?'PASS ':'FAIL ')+n+
  /* 4. szyk eskorty */
  const FM=await ev(()=>{
    const cv=F.eco.convoys[2],es=cv.units.filter(x=>x.type==='fighter');for(const x of cv.units){if(x.dead>0||x.dying>0)F.fleet.respawn(x);x.dead=0;if(x.m)x.m.visible=true}
-   G.H.pos.set(500000,0,0);st(5);let maxErr=0;
+   for(const r of F.eco.raids){if(r.state!=='wait'){for(const u of r.units){if(!(u.dead>0))F.fleet.vanish(u),u.dead=1e9}r.target&&(r.target.hunted=null);r.state='wait';r.timer=1e9;r.resolved=true}}
+   for(const e of es)if(e.ai){e.ai.s='idle';e.ai.t=0}
+   G.H.pos.set(500000,0,0);st(30);let maxErr=0; // po ewentualnym ataku z poprzednich prob eskorta wraca do szyku
    for(let i=0;i<60;i++){st(1);for(const e of es){if(e.dead>0)continue;const want=e.form.clone().applyQuaternion(cv.q).add(cv.pos);maxErr=Math.max(maxErr,e.m.position.distanceTo(want))}}
    return {maxErr:Math.round(maxErr),n:es.length}});
  ok('eskorta utrzymuje szyk',FM.maxErr<120,FM);

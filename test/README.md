@@ -27,3 +27,12 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 
 ## Flota (test/flota)
 Uruchamianie: `node test/flota/<test>.cjs http://127.0.0.1:4173/` (zmienne MERIDIAN_CHROME, MERIDIAN_THREE, NODE_PATH jak wyżej). `lib.cjs` to wspólny launcher (opcje `storage`, `seed`). `zniszczenie` (typy, etapy, rozpad, nagroda raz, respawn, czarna dziura), `reakcje` (AI, 8 rodzajów obrażeń, kolizje), `ekosystem` (autonomia, ratunek, wraki, szyk), `zapis` (zapis v2 i migracja), `uklad` (układ planet ×3,5, brak obiektów we wnętrzach).
+
+## Sunblade (test/sunblade) i benchmark (test/bench)
+Uruchamianie jak wyżej, z jednym wyjątkiem: testy zapisują zrzuty do podfolderów bieżącego katalogu (`birth`, `blade`, `sequence`, `proof`, `jump`, `forge`, `jog`, `movie`), więc uruchamiaj je z pustego katalogu roboczego, w którym te podfoldery istnieją (nie z korzenia repo).
+- `duel.cjs`: stany duelu (Crown, West, East, Fall, Arc, Nova, zmiana broni, pauza, pojedyncze cięcie) przy 30/60/120 Hz.
+- `matrix.cjs`: 8 kombinacji (Świt, Zenit, Korona, Zachód, Wschód, Przesilenie, Supernowa, Salwa) × ziemia/lot × stoi/idzie/zmiana kierunku × 30/60/120 Hz (144 przebiegi, `--quick` to 32). Sprawdza ruch, dokładną liczbę trafień, brak trafień po zakończeniu, zgodność chwili trafienia z klatką kontaktu w `motion/duel.js`, przenikanie ostrza przez tułów i głowę, postawę po walce (brak pionowego miecza przy twarzy).
+- `objects.cjs`: prawdziwy cios przez `F.duel` na 7 typach statków, 3 stacjach i bramie, asteroidzie, mobie, bossie i planecie (fala Supernowej). Cios jest liczony raz, anulowanie przed chwilą trafienia nie rani, nagroda za zabicie raz. `HZ=60` i `ONLY=Brama` zawężają przebieg.
+- `target.cjs`: import 9 klipów z `MERIDIAN-Sunblade.glb` i salwa (wymaga `motion/test-only.glb`, serwowanego przez pomocniczy serwer, nie z repo).
+- `film.cjs`: nagranie rzeczywistego gameplayu (klatki z `G.composer`, 1× i 0,25×) strumieniem do FFmpeg. Wynik do `_archiwum/sunblade-film/` (poza gitem).
+- `test/bench/run.cjs`: jedno polecenie, `node test/bench/run.cjs` (GPU) albo `--mode=swiftshader`. Mierzy średni FPS, 1% low, p95 i p99 czasu klatki, draw calls, trójkąty i pamięć JS. Wyniki GPU i SwiftShader trafiają do osobnych plików (`test/bench/results/gpu-*.json` i `swiftshader-*.json`), oznaczonych rzeczywistym rendererem GL.

@@ -28,13 +28,14 @@ try{
   };
   window.runCombo=(combo,ctx,motion,hz)=>{
    const W=F.W,mv=window.__moves,t0=W.hits||0,prevNova=W.sunNova||0,prevSalvo=W.sunSalvo||0;
-   const log={hits:[],moves:[],minTorso:1e9,minHead:1e9,maxPostVertical:0,postTipHead:1e9,frames:0};
-   let t=0,startT=null,bladeSeen=0;
+   const log={starts:[],hits:[],moves:[],minTorso:1e9,minHead:1e9,maxPostVertical:0,postTipHead:1e9,frames:0};
+   let t=0,startT=null,bladeSeen=0,pend=false;
    const press=(aim=false)=>{S.aim=aim;S.lmbDown=S.lmb=true},release=()=>{S.lmb=false;S.lmbUp=true},tap=(aim=false)=>{press(aim);release()};
    const sw=wp('LeftArm').distanceTo(wp('RightArm'));
    let phase='attack';
    const sample=()=>{
     t+=1/hz;log.frames++;S.hp=100;H.inv=9; // test mechaniki ciosow: bohater nie ginie od moba na ziemi (obrazenia testuje sunblade/targets)
+    const np=!!(W.pq&&W.pq.some(q=>q.duel));if(np&&!pend)log.starts.push([W.sunMove,+t.toFixed(4)]);pend=np;
     const h=W.hits||0;while(log.hits.length<h-t0)log.hits.push(+t.toFixed(4));
     if(W.sunMove&&log.moves.at(-1)?.[0]!==W.sunMove){log.moves.push([W.sunMove,+t.toFixed(4)])}
     const bl=F.blade();if(!bl||!bl.visible||bl.scale.x<.01)return;
@@ -81,7 +82,7 @@ try{
    const atEnd=W.hits-t0;
    phase='post';wait(2.6);
    const afterWait=W.hits-t0;
-   const res={combo,ctx,motion,hz,hits:atEnd,expect,extra:afterWait-atEnd,move:W.sunMove,stage:F.duel.stage,held:F.duel.held,owner:F.duel.owner,minTorso:+(log.minTorso/sw).toFixed(3),minHead:+(log.minHead/sw).toFixed(3),postVertical:+log.maxPostVertical.toFixed(1),postTipHead:+log.postTipHead.toFixed(2),bladeFrames:bladeSeen,hitT:log.hits};
+   const res={combo,ctx,motion,hz,hits:atEnd,expect,extra:afterWait-atEnd,move:W.sunMove,stage:F.duel.stage,held:F.duel.held,owner:F.duel.owner,minTorso:+(log.minTorso/sw).toFixed(3),minHead:+(log.minHead/sw).toFixed(3),postVertical:+log.maxPostVertical.toFixed(1),postTipHead:+log.postTipHead.toFixed(2),bladeFrames:bladeSeen,hitT:log.hits,starts:log.starts};
    res.diag={talk:!!F.talk,trip:!!F.life?.trip,swim:!!F.swim,jc:!!F.jcOn,over:!!S.over,cd:+W.cd.toFixed(2),wpn:W.wpn,pause:!!window.__PAUSE,landed:F.landed?.n,aim:S.aim,lmb:S.lmb,hp:G.H.hp,wpnLock:W.lock};res.nova=(W.sunNova||0)-prevNova;res.salvo=(W.sunSalvo||0)-prevSalvo;res.moves=log.moves.map(m=>m[0]).join('>');
    return res;
   };
@@ -100,9 +101,10 @@ try{
   if(r.stage||r.held||r.owner)bad.push('stan duelu nie wrocil '+[r.stage,r.held,r.owner]);
   if(r.combo==='Nova'&&r.nova!==1)bad.push('nova '+r.nova);
   if(r.combo==='Arc'&&r.salvo!==1)bad.push('salwa '+r.salvo);
-  if(!['Nova','Arc'].includes(r.combo)){ // chwila trafienia ostatniego ciosu
-   const ms=r.moves.split('>').pop(),dt=r.hitT.at(-1)-(0);
-   r.lastHitAt=dt;
+  { // synchronizacja: czas od startu animacji ciosu do trafienia = chwila kontaktu z motion/duel.js (+-1,5 klatki)
+   const strikes=r.starts.filter(([m])=>m!=='Nova'&&m!=='Arc'&&m!=='Focus');
+   if(strikes.length!==r.hitT.length)bad.push('liczba startow '+strikes.length+' != trafien '+r.hitT.length);
+   else strikes.forEach(([m,t0],i)=>{const d=r.hitT[i]-t0,want=hitTimes[m];if(Math.abs(d-want)>1.5/hz+.012)bad.push('trafienie '+m+' po '+d.toFixed(3)+' s zamiast '+want)})
   }
   if(r.minTorso<-.12)bad.push('ostrze w tulowiu '+r.minTorso);
   if(r.minHead<-.05)bad.push('ostrze w glowie '+r.minHead);

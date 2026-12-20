@@ -77,6 +77,50 @@ try{
   ok(`${hz}Hz ${id}: dwa ciosy = dwukrotne obrazenia`,Math.abs((R.first.d1+R.second.d1)-2*f.d1)<1e-6||!R.second.alive,{a:R.first,b:R.second,f});
   ok(`${hz}Hz ${id}: nagroda za zabicie raz (kazde zabite 1 raz, drugi cios w martwy cel bez nagrody)`,(R.kill.again.dres===0||id.startsWith('statek'))&&R.kill.again.dk===0&&R.kill.dk===1,R.kill);
  }
+  /* asteroidy, moby (bestie), boss, planeta: cel prowadzony po linii ciosu, obrazenia liczone raz */
+ for(const hz of (process.env.HZ||'30,60,120').split(',').map(Number)){
+  if(process.env.ONLY)break;
+  const R=await p.evaluate(hz=>{
+   const {H,S}=G,T=G.THREE,W=F.W,res={};
+   const dirv=()=>{const d=new T.Vector3();G.camera.getWorldDirection(d);return (S.aim||F.landed?d:G.fwd.clone()).normalize()};
+   const prep=()=>{F.landed=null;S.hover=true;S.aim=false;F.duel.cancel();W.cd=0;W.wpn=0;S.hp=100;H.inv=9};
+   const strike=(pin,frames,cancelAt)=>{F.duel.down();F.duel.up();const h0=W.hits||0;for(let i=0;i<frames;i++){S.hp=100;H.inv=9;H.gv.set(0,0,0);H.spd=0;pin();__M.update(1/hz);pin();if(cancelAt&&i===cancelAt)F.duel.cancel()}return (W.hits||0)-h0};
+   /* asteroida */
+   {H.pos.set(-18000,26000,-63000);prep();for(let i=0;i<8;i++)__M.update(1/hz);
+    const idx=G.A.findIndex(a=>a.alive&&a.s<150&&a.s>5),a=G.A[idx];let breaks=[];const ob=G.astBreak;G.astBreak=(i,...r)=>{breaks.push(i);return ob(i,...r)};
+    const pin=()=>{H.pos.copy(a.p).addScaledVector(dirv(),-34)};
+    a.p.copy(H.pos).addScaledVector(dirv(),34);pin();const hits=strike(pin,Math.round(.9*hz));G.astBreak=ob;
+    res.asteroida={size:a.s,hits,alive:a.alive,breaks:breaks.filter(i=>i===idx).length}}
+   /* mob (bestia): ranna po 1 ciosie dokladnie o dmg, anulowanie przed trafieniem nie rani */
+   const beastCase=(be,label)=>{
+    H.pos.set(-18000,26000,-63000);prep();const P=H.pos.clone();
+    be.state=be.state==='hidden'?'idle':be.state;be.sc=1;be.angry=true;be.dead=0;be.g.visible=true;be.hp=be.max;be.pos.copy(P).addScaledVector(dirv(),34);be.g.position.copy(be.pos);
+    const pin=()=>{H.pos.copy(be.pos).addScaledVector(dirv(),-34)};
+    const hp0=be.hp;pin();const early=strike(pin,Math.round(.9*hz),Math.round(.1*hz));const hpE=be.hp;
+    be.hp=be.max;prep();const full=strike(pin,Math.round(.9*hz));const hpF=be.hp;
+    const later=(()=>{for(let i=0;i<Math.round(2*hz);i++){pin();__M.update(1/hz)}return be.hp})();
+    res[label]={hp0,early:{hits:early,dmg:hp0-hpE},full:{hits:full,dmg:be.max-hpF},later:hpF-later,state:be.state,boss:!!be.boss}};
+   const be=F.beasts.find(b=>!b.boss)||F.beasts[0];beastCase(be,'mob');
+   /* boss */
+   {F.boss=null;F.beasts.filter(b=>b.boss).forEach(b=>{b.dead=1});F.summonBoss(new T.Vector3(-18000,26000,-63000).addScaledVector(new T.Vector3(0,0,-1),34),150);
+    const b=F.boss;if(b){b.state='idle';beastCase(b,'boss')}else res.boss={missing:true}}
+   /* planeta: fala Nova */
+   {const b=F.planets.find(x=>x.n===['ZIELONA','LODOWA','PIASKOWA'][[30,60,120].indexOf(hz)]);const nova0=W.sunNova||0;b.cutT=0;let cl=0;const oc=F.cleave;F.cleave=(...a)=>{cl++;return oc(...a)};
+    const n=new T.Vector3(0,1,0);H.pos.copy(b.ctr).addScaledVector(n,b.R*(1+Math.max(.02,F.tH(b,n)))+250);H.gv.set(0,0,0);H.spd=0;S.hover=true;F.landed=null; // nad rzezba terenu, zeby bohater nie ladowal (wtedy fala nie tnie planety)
+    
+    H.q.setFromRotationMatrix(new T.Matrix4().lookAt(new T.Vector3(),n.clone(),new T.Vector3(0,0,1)));
+    prep();const P=H.pos.clone();for(let i=0;i<Math.round(1.5*hz);i++){S.hp=100;H.inv=9;H.pos.copy(P);H.gv.set(0,0,0);H.spd=0;__M.update(1/hz)} // kamera podaza za bohaterem: kierunek fali = kierunek kamery
+    F.duel.start('Nova');
+    for(let i=0;i<Math.round(6*hz);i++){S.hp=100;H.inv=9;H.pos.copy(P);H.gv.set(0,0,0);H.spd=0;__M.update(1/hz)}
+    F.cleave=oc;res.planeta={planet:b.n,cleaves:cl,cutT:+(b.cutT||0).toFixed(2),nova:(W.sunNova||0)-nova0};}
+   return res},hz);
+  console.log(hz,JSON.stringify(R));
+  const A=R.asteroida;ok(`${hz}Hz asteroida: cios niszczy raz`,A.hits===1&&!A.alive,A);
+  for(const k of ['mob','boss']){const m=R[k];if(m.missing){ok(`${hz}Hz ${k}: dostepny w ttescie`,false,m);continue}
+   ok(`${hz}Hz ${k}: cios rani dokladnie raz (2)`,m.full.hits===1&&m.full.dmg===2&&m.later===0,m);
+   ok(`${hz}Hz ${k}: anulowanie przed trafieniem nie rani`,m.early.hits===0&&m.early.dmg===0,m)}
+  ok(`${hz}Hz planeta: fala Nova rozcina raz`,R.planeta.cleaves>=1&&R.planeta.cutT>0&&R.planeta.nova===1,R.planeta);
+ }
  if(errors.length)fails.push('bledy strony '+errors.slice(0,3).join(' | '));
  console.log('testy',rows.length,'niepowodzenia',fails.length);if(fails.length){console.log(fails.join('\n'));process.exitCode=1}else console.log('PASS');
 }finally{await close()}})();
