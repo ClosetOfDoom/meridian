@@ -89,7 +89,7 @@ try{
  const metrics={cross,err,maxAngle};
  
  const hp=S.hp;
- if(hz===60){G.keys.KeyX=true;tick(2,hz);G.keys.KeyX=false}
+ if(hz===60){G.keys.KeyY=true;tick(2,hz);G.keys.KeyY=false}
  until(()=>b.state==='recover');
  check(hz===60?S.hp===hp:S.hp<hp,'avoid');
  function shoot(){F.shotHit(b.pos,2)}

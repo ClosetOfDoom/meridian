@@ -45,7 +45,7 @@ export function breach(G,F,b,source,animate,finish){
  let dodged=false,xHeld=false,dashTime=.32;
  const dash=V();
  function evade(dt){
-  const down=!!G.keys.KeyX;
+  const down=!!G.keys.KeyY;
   if(down&&!xHeld&&!dodged&&mark.visible){
    dodged=true;dashTime=0;
    const lateral=V().crossVectors(axis,up).normalize();
@@ -65,7 +65,7 @@ export function breach(G,F,b,source,animate,finish){
   }
  }
  const api={update,hit:damage,cancel:()=>close(b.hp<=0),open:false,source,get phase(){return phase}};
- const names={sink:'ZAPAŚĆ',emerge:'PRZEBUDZENIE',circle:'ŁOWY',tele:'SZARŻA  ·  X UNIK W BOK',lunge:'KŁY',recover:'ODSŁONIĘTY  ·  ×2',volley:'SALWA  ·  X W GÓRĘ',fall:'ROZPAD'};
+ const names={sink:'ZAPAŚĆ',emerge:'PRZEBUDZENIE',circle:'ŁOWY',tele:'SZARŻA  ·  Y UNIK W BOK',lunge:'KŁY',recover:'ODSŁONIĘTY  ·  ×2',volley:'SALWA  ·  Y W GÓRĘ',fall:'ROZPAD'};
  function enter(state){
   b.state=state;b.t=0;
   if(state==='tele'||state==='volley'){

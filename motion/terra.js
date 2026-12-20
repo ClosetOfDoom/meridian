@@ -11,11 +11,11 @@ export function gravity(b,d){
  return b.g*mass*(b.R/Math.max(r,d,1))**2*Math.min(1,d/Math.max(.001,r))*(1-sm(2.4,3.3,d/b.R))
 }
 export function skyLayer(G,F){
- const u={axis:{value:V()},sun:{value:G.sunDir},opacity:{value:0},color:{value:new T.Color()},horizon:{value:new T.Color()},time:{value:0},low:{value:0},day:{value:1}};
+ const u={eco:{value:0},axis:{value:V()},sun:{value:G.sunDir},opacity:{value:0},color:{value:new T.Color()},horizon:{value:new T.Color()},time:{value:0},low:{value:0},day:{value:1}};
  const sky=new T.Mesh(new T.SphereGeometry(1,48,32),new T.ShaderMaterial({
   transparent:true,depthWrite:false,side:T.BackSide,uniforms:u,
   vertexShader:`varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 d;uniform vec3 axis,sun,color,horizon;uniform float time,opacity,day,low;
+  fragmentShader:`varying vec3 d;uniform vec3 axis,sun,color,horizon;uniform float time,opacity,day,low,eco;
    float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
    float noise(vec3 p){vec3 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec3 i=vec3(1,0,0);
     return mix(mix(mix(hash(a),hash(a+i),f.x),mix(hash(a+i.yxz),hash(a+i+i.yxz),f.x),f.y),
@@ -31,6 +31,17 @@ export function skyLayer(G,F){
     float n=noise(q)*.55+noise(q*2.15)*.27+noise(q*5.)*.13+noise(q*11.)*.05;
     float clouds=smoothstep(.53,.72,n)*smoothstep(.0,.17,h)*low;
     air=mix(air,mix(vec3(.045,.065,.14),vec3(.52,.63,.74)+.08*n,day),clouds*.85);
+    if(eco>.5){
+     float e=dot(axis,sun),tw=1.-smoothstep(.012,.39,abs(e));
+     float haze=exp(-max(0.,h)*3.3);
+     vec3 rose=mix(vec3(.81,.196,.084),vec3(1.,.47,.135),s);
+     vec3 sunset=mix(vec3(.062,.061,.17),rose,pow(haze,.72));
+     sunset+=pow(s,14.)*vec3(1.,.41,.115)*.92;
+     air=mix(air,sunset,tw*(.68+.21*s));
+     air+=clouds*tw*(.25+.75*s)*vec3(.39,.11,.06);
+     air+=vec3(1.,.78,.42)*smoothstep(.99951,.99969,s)*smoothstep(-.04,.02,e)*2.8;
+     air+=vec3(.022,.048,.077)*(1.-day)*haze;
+    }
     gl_FragColor=vec4(air,clamp(opacity*(1.+.45*horizonK),0.,1.));}`
  }));
  sky.frustumCulled=false;sky.renderOrder=18;G.scene.add(sky);
@@ -44,7 +55,7 @@ export function skyLayer(G,F){
   sky.visible=false;F.air=null;
   if(!planet||best>.32)return;
   const b=planet,n=u.axis.value.subVectors(cam.position,b.ctr).normalize();
-  u.sun.value=b.sun||G.sunDir;const day=sm(-.21,.23,n.dot(u.sun.value)),a=1-sm(.055,.32,best);
+  u.eco.value=b.eco||0;u.sun.value=b.sun||G.sunDir;const day=sm(-.21,.23,n.dot(u.sun.value)),a=1-sm(.055,.32,best);
   const thick=b.n!=='PIASKOWA';
   u.opacity.value=a*(b.eco?.68+.32*day:thick?(.78+.22*day):.19+.23*day);
   u.day.value=day;u.time.value=G.S.t;u.low.value=(1-sm(.045,.12,best))*(thick?1:.27);

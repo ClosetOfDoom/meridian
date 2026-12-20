@@ -100,12 +100,12 @@ try{
  const zone=F.life.zone;window.zone=zone;
  window.move=p=>{H.pos.copy(p);F.ja=F.jv=0;F.gy=undefined;tick(2,60)};
  window.chief=()=>move(zone.people[0].world);
- chief();key('KeyG');tick(2,60);
+ chief();key('Digit6');tick(2,60);
  check(zone.site.quest===1,'accepted');
  const before=F.res;
  for(const v of zone.tokens)move(v.clone().applyMatrix4(zone.frame));
  check(zone.site.taken===7,'collected');
- chief();key('KeyG');tick(2,60);key('KeyG');tick(2,60);
+ chief();key('Digit6');tick(2,60);key('Digit6');tick(2,60);
  check(zone.site.quest===2&&F.res===before+55,'one reward');
  const foe=zone.people.find(o=>o.hostile);
  H.inv=0;const hp=S.hp;

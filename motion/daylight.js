@@ -1,0 +1,158 @@
+import {motes} from './motes.js';
+import * as T from 'three';
+import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
+const vertexShader='varying vec2 uv0; void main(){uv0=uv; gl_Position=vec4(position.xy,0.,1.);}';
+const common=`
+varying vec2 uv0;
+uniform sampler2D depthTex,shadowTex;
+uniform mat4 invP,toWorld,toSun;
+uniform vec3 sun,axis,air;
+uniform float time,day,dusk,fade,density;
+uniform vec2 pixel;
+vec3 positionAt(vec2 uv){
+ vec4 p=invP*vec4(uv*2.-1.,texture2D(depthTex,uv).r*2.-1.,1.);
+ return p.xyz/p.w;
+}
+float shadow(vec3 q){
+ vec2 a=abs(q.xy-.5);
+ return mix(step(q.z,texture2D(shadowTex,q.xy).x),1.,smoothstep(.41,.5,max(a.x,a.y)));
+}
+float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+`;
+// Half-resolution integration of the illuminated part of the view ray.
+const shafts=common+`
+void main(){
+ vec3 v=positionAt(uv0);float len=min(length(v),295.);
+ vec3 ray=mat3(toWorld)*normalize(v);
+ float jitter=hash(gl_FragCoord.xy),flux=0.;
+ vec3 start=(toSun*vec4(0.,0.,0.,1.)).xyz,delta=mat3(toSun)*ray*len;
+ for(int i=0;i<16;i++){
+  float t=(float(i)+jitter)/16.;
+  vec3 p=ray*(len*t);
+  float veil=exp(-max(0.,dot(p,axis))*.018);
+  flux+=shadow(start+delta*t)*veil;
+ }
+ gl_FragColor=vec4(flux/16.*(1.-exp(-len*.008)),len/295.,0.,1.);
+}`;
+const resolve=common+`
+uniform sampler2D sceneTex,volume;
+uniform vec3 lamps[8];uniform float lit;
+vec3 slope(vec3 v,vec2 off){
+ vec3 a=positionAt(uv0+off)-v,b=v-positionAt(uv0-off);
+ return abs(a.z)<abs(b.z)?a:b;
+}
+void main(){
+ vec3 c=texture2D(sceneTex,uv0).rgb;
+ vec3 v=positionAt(uv0);float len=length(v);
+ vec3 ray=mat3(toWorld)*normalize(v);
+ vec3 result=c;
+ if(len<850.){
+  vec3 n=normalize(cross(slope(v,vec2(pixel.x,0.)),slope(v,vec2(0.,pixel.y))));
+  vec3 w=mat3(toWorld)*v,N=mat3(toWorld)*n;
+  float ao=0.,r=clamp(2.6/-v.z,.006,.105);
+  vec2 dir=vec2(.707,.707);
+  for(int i=0;i<12;i++){
+   vec2 uv=uv0+dir*vec2(pixel.x/pixel.y,1.)*r*(.07+.078*float(i));
+   vec3 d=positionAt(uv)-v;float l=length(d);
+   ao+=max(0.,dot(n,d)/max(.001,l)-.08)*(1.-smoothstep(.35,6.8,l));
+   dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
+  }
+  float occlusion=clamp(1.-ao*.18,.41,1.);
+  vec3 p=(toSun*vec4(w+N*.29+sun*.21,1.)).xyz;
+  float vis=0.;
+  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+   vis+=shadow(p+vec3(float(i),float(j),0.)/1536.)/9.;
+  float incidence=max(dot(N,sun),0.);
+  vec3 tint=mix(vec3(1.,.98,.93),vec3(1.48,.61,.27),dusk);
+  vec3 irradiance=vec3(.39,.49,.64)+tint*(.16+.81*incidence)*vis;
+  result=c*mix(vec3(.79,.91,1.08),irradiance,day)*occlusion;
+  if(lit>0.){
+   for(int i=0;i<8;i++){
+    vec3 d=lamps[i]-w;
+    float l=length(d),a=max(0.,dot(N,d/max(.01,l)));
+    result+=lit*vec3(1.,.40,.085)*(.25+a)*pow(max(0.,1.-l/21.),2.)*(.46+2.6*c);
+   }
+  }
+  float fog=(1.-exp(-density*max(0.,len-16.)*.00126))*(1.-smoothstep(530.,850.,len));
+  result=mix(result,air,fog);
+ }
+ float sum=0.,wt=0.;
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+  vec2 f=texture2D(volume,uv0+vec2(float(i),float(j))*pixel*1.35).rg;
+  float k=1./(.016+abs(f.g-min(len/295.,1.)));sum+=k*f.r;wt+=k;
+ }
+ float phase=pow(max(0.,dot(ray,sun)),6.);
+ result+=mix(vec3(1.,.89,.61),vec3(1.,.41,.12),dusk)*day*density*(.019+.56*phase+.047*dusk)*sum/wt;
+ gl_FragColor=vec4(mix(c,result,fade),1.);
+}`;
+function target(size,depth){
+ const rt=new T.WebGLRenderTarget(size,size,{type:T.HalfFloatType,depthBuffer:depth});
+ if(depth)rt.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType);
+ return rt
+}
+export function daylight(G,F){
+ const {composer,scene,camera,H,S}=G;
+ const index=composer.passes.findIndex(x=>x.scene===scene&&x.camera===camera);
+ if(index<0||!G.renderer.capabilities.isWebGL2)return ()=>{};
+ const dust=motes(G);
+ const base=composer.passes[index],color=target(1,true),map=target(1536,true),vol=target(1,false);
+ const ortho=new T.OrthographicCamera(-191,191,191,-191,1,950);
+ ortho.layers.set(27);
+ const V=()=>new T.Vector3(),cam=V(),M=new T.Matrix4(),bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5);
+ const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,sceneTex:color.texture,volume:vol.texture,
+ invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0}))u[k]={value};
+ function quad(fragmentShader){return new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false}))}
+ const march=quad(shafts),finish=quad(resolve);
+ const lights=scene.children.filter(x=>x.isDirectionalLight||x.isHemisphereLight).filter(x=>x.intensity>0);
+ const save=lights.map(x=>[x.position.clone(),x.color.clone(),x.intensity]);
+ const flags=new Set(),temp=new T.Color();
+ const comic=composer.passes.find(x=>x.uniforms?.uHero&&x.uniforms.uSpeed);
+ if(comic&&comic.material.fragmentShader.includes('col*=1.-dots;')){
+  comic.uniforms.planetBlend=u.fade;
+  comic.material.fragmentShader='uniform float planetBlend;\n'+comic.material.fragmentShader.replace('col*=1.-dots;','col*=1.-dots*(1.-planetBlend);').replace('/7.,.25);','/7.,.25*(1.-planetBlend));');
+  comic.material.needsUpdate=true
+ }
+ let active=null;
+ const pass={enabled:true,needsSwap:false,setSize(){},render(renderer,write,read,dt,mask){
+  if(!active||S.mode!=='free')return base.render(renderer,write,read,dt,mask);
+  const w=read.width,h=read.height;
+  color.setSize(w,h);vol.setSize(Math.ceil(w/2),Math.ceil(h/2));u.pixel.value.set(1/w,1/h);
+  camera.updateMatrixWorld();cam.copy(camera.position);
+  const sun=u.sun.value;
+  ortho.position.copy(H.pos).addScaledVector(sun,465);
+  ortho.up.copy(active.east);ortho.lookAt(H.pos);ortho.updateMatrixWorld();
+  u.toSun.value.copy(bias).multiply(ortho.projectionMatrix).multiply(ortho.matrixWorldInverse).multiply(M.makeTranslation(cam.x,cam.y,cam.z));
+  const root=active.zone.root;
+  function tag(x){if(x.isMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);flags.add(x)}}
+  root.traverseVisible(tag);G.heroRoot.traverseVisible(tag);
+  const lamps=root.children.find(x=>x.userData.lanterns);
+  u.lit.value=0;
+  if(lamps&&active.zone.site&&lamps.count>=8){
+   root.updateMatrixWorld(true);
+   for(let i=0;i<8;i++){lamps.getMatrixAt(i,M);u.lamps.value[i].set(0,9,0).applyMatrix4(M).applyMatrix4(root.matrixWorld).sub(cam)}
+   u.lit.value=1-u.day.value
+  }
+  try{
+   renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,ortho);
+  }finally{for(const x of flags)x.layers.disable(27);flags.clear()}
+  base.render(renderer,write,color,dt,mask);
+  renderer.setRenderTarget(vol);march.render(renderer);renderer.setRenderTarget(read);finish.render(renderer);
+ }};
+ composer.passes[index]=pass;
+ return (b,zone,n,alt)=>{
+  if(!b?.eco||alt>1120||!zone){
+   if(active)lights.forEach((l,i)=>{const [p,c,a]=save[i];l.position.copy(p);l.color.copy(c);l.intensity=a});
+   dust(null);active=null;u.fade.value=0;return
+  }
+  const fade=1-T.MathUtils.smoothstep(alt,510,1120),e=n.dot(b.sun),day=T.MathUtils.smoothstep(e,-.17,.23),dusk=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);
+  dust(b,zone,day);active={zone,east:b.sites[0].north};
+  u.fade.value=fade;u.axis.value.copy(n);u.sun.value.copy(b.sun);u.time.value=S.t;
+  u.day.value=day;u.dusk.value=dusk;u.density.value=[0,1.03,.82,.96][b.eco];
+  u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);
+  lights.forEach((l,i)=>{
+   const [p,c,a]=save[i];l.color.copy(c);l.position.copy(p);
+   if(i===0){l.position.lerp(b.sun.clone().multiplyScalar(1000),fade);l.color.lerp(temp.setHex(0xff8745),dusk*fade)}
+   l.intensity=T.MathUtils.lerp(a,i===0?day*2.35:.10+day*.21,fade)
+  });
+ }
+}

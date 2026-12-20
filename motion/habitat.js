@@ -1,3 +1,4 @@
+import {canopy} from './canopy.js';
 import {aerie} from './aerie.js';
 import {channel,grow} from './green.js';
 import * as T from 'three';
@@ -10,6 +11,7 @@ export function habitat(b,G,F,ground){
  const {scene,S,H}=G,root=new T.Group(),bank=catalog(visual),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
  scene.add(root);grow(bank,visual);const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
+ if(J)canopy(bank,b.seed);
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
  bank.shade=bank.shadow.clone();
  const sky=aerie(G,F,visual,root,frame);
@@ -22,7 +24,8 @@ export function habitat(b,G,F,ground){
    sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.vertexShader='uniform float clock;uniform vec3 walker;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 base=instanceMatrix[3].xyz;
-   float flow=clock*2.+base.x*.065+base.z*.11;
+   float gust=.65+.35*sin(clock*.81+base.z*.027+base.x*.038);
+   float flow=clock*1.93+base.x*.065+base.z*.11;
    ${/^(grass|fern)/.test(name)?`
    vec2 delta=base.xz-walker.xz;
    float len=length(delta);
@@ -30,11 +33,12 @@ export function habitat(b,G,F,ground){
    vec3 pushed=vec3(delta.x,0.,delta.y)/max(.1,len);
    transformed+=transpose(mat3(instanceMatrix))*pushed*weight*max(0.,position.y)*.65;
    transformed.y*=1.-weight*.49;`:""}
-   transformed.x+=${anim.toFixed(3)}*max(0.,position.y)*(sin(flow)+.44*sin(flow*1.77));
+   transformed.x+=${anim.toFixed(3)}*max(0.,position.y)*gust*(sin(flow)+.44*sin(flow*1.77));
+   transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
    `)
   };mat.customProgramCacheKey=()=>name;
   mats.push(mat);
-  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.glow=glow;root.add(o)
+  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.userData.glow=glow;o.userData.lanterns=name==='flame';root.add(o)
  }
  for(const k in bank)batch(k,k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?200:160,k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k==='palm')?.017:0);
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
@@ -132,13 +136,13 @@ export function habitat(b,G,F,ground){
   if(site&&J){
    const rnd=random(site.seed+839);
    for(let j=0;j<120;j++){
-    const side=j%2?1:-1,z=110+rnd()*245,x=-59+side*(23+rnd()*72),y=height(x,z);
+    const side=j%2?1:-1,z=110+rnd()*245,rx=-59+side*(23+rnd()*72),x=(Math.abs(rx)<17&&z<160)?(rx<0?-19:19):rx,y=height(x,z);
     if(Math.hypot(x-origin.x,z-origin.z)>265)continue;
     add('fern'+(j%4),x,y-.25,z,.87+rnd()*1.1,rnd()*tau);
     if(j%3===0){
      const sc=1.18+rnd()*.55;
      add('palm',x,y-.25,z,sc,rnd()*tau);
-     add('fern'+(j%4),x,y+sc*20,z,sc*1.35,rnd()*tau);
+     rnd(); // preserve the seeded layout after switching to integrated palm fronds
      const q=V(x,y,z).applyMatrix4(frame);cols.push(q.x,q.y,q.z,sc*1.1,sc*18)
     }
    }
@@ -235,7 +239,7 @@ export function habitat(b,G,F,ground){
    const vec=dest.clone().applyMatrix4(frame).sub(H.pos),a=Math.atan2(-vec.dot(G.right),vec.dot(G.fwd));
    const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(a*4/Math.PI)+8)%8];
    const dist=arrow+' '+Math.round(vec.length())+' m';
-   text+='\n'+(site.quest===2?'Szlak odnowiony':site.quest&&count<3?'Nasiona '+count+'/3   '+dist:near?'G  ·  Porozmawiaj':'Strażnik   '+dist)
+   text+='\n'+(site.quest===2?'Szlak odnowiony':site.quest&&count<3?'Nasiona '+count+'/3   '+dist:near?'6  ·  Porozmawiaj':'Strażnik   '+dist)
   }
   if(wet)text+='\nBród  ·  prąd wody';
   if(warning)text+='\n'+warning;
