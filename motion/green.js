@@ -1,3 +1,4 @@
+import {mineral} from './mineral.js';
 import * as T from 'three';
 import {V,tau,random} from './grove.js';
 // Curved leaf strips with a central crease, a darker base and tapered tips.
@@ -30,7 +31,7 @@ export function grow(bank,b){
 export function channel(){
  const pos=[],tex=[],idx=[],min=-107,len=240;
  function cross(f){return [-49+9*Math.sin(f*11),6+3*Math.sin(f*9)**2+7*Math.exp(-f*22)+10*Math.exp(-((f-1)**2)*180)]}
- function mesh(height,y,clock,light,walker){
+ function mesh(height,y,clock,light,walker,sun){
   for(let j=0;j<=128;j++){
    const f=j/128,z=min+f*len,[x,width]=cross(f);
    for(let l=0;l<=10;l++){
@@ -45,13 +46,13 @@ export function channel(){
    const q=i+2*j+l;if(j&&l)idx.push(q-3,q-2,q-1,q-1,q-2,q)
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(tex,2));g.setIndex(idx);
-  const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{t:clock,light,walker},vertexShader:`
-    varying vec2 v; varying vec3 p;uniform float t;uniform vec3 walker;
+  const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{grit:{value:mineral()},t:clock,light,walker,sun:{value:sun||V(0,1,0)}},vertexShader:`
+    varying vec2 v; varying vec3 p,viewL,sunL;uniform vec3 sun;uniform float t;uniform vec3 walker;
     void main(){p=position;v=uv;
     float d=distance(p.xz,walker.xz);
     p.y+=.078*sin(1.7*p.x+t*2.)+.07*sin(p.z*.8-t*5.)+.17*sin(d*2.6-t*9.)*exp(-d*.26);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-   fragmentShader:`varying vec2 v;varying vec3 p;uniform float t;uniform vec3 light,walker;
+    viewL=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz)-p;sunL=transpose(mat3(modelMatrix))*sun;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
+   fragmentShader:`varying vec2 v;varying vec3 p,viewL,sunL;uniform float t;uniform vec3 light,walker;uniform sampler2D grit;
     void main(){
      float x=v.x,s=v.y,drop=step(12.5,s),edge=abs(x*2.-1.);
      float d=distance(p.xz,walker.xz),wave=sin(2.6*d-9.*t)*exp(-d*.17)*(.5+.5*step(abs(walker.y-p.y),3.));
@@ -62,6 +63,25 @@ export function channel(){
      vec3 col=mix(vec3(.006,.126,.19),vec3(.039,.6,.54),.22+.55*edge+.08*a);
      col=mix(col,vec3(.28,.65,.76)+a*.055,drop);
      col=mix(col,vec3(.79,.93,.91),clamp(foam+.39*glint+.16*drop*rip,0.,1.));
+     if(drop<.5){
+      vec3 eye=normalize(viewL);
+      vec2 wr=texture2D(grit,p.xz*vec2(.056,.116)-vec2(.018,.21)*t).rg+
+        texture2D(grit,p.zx*vec2(.074,.029)-vec2(.077,-.004)*t).gr-1.;
+      vec3 N=normalize(vec3(.28*wr.x+.11*wave,1.,.31*wr.y-.16*wave));
+      glint=smoothstep(.22,.41,wr.y+.06*rip);
+      vec3 R=reflect(-eye,N),T=refract(-eye,N,.751);
+      float depth=(1.-edge*edge)*2.3+.14;
+      vec2 bed=p.xz+T.xz*depth/max(.2,-T.y);
+      float stones=texture2D(grit,bed*.14).b*2.-1.;
+      vec3 bottom=vec3(.39,.29,.145)*(.86+.26*stones);
+      vec3 trans=exp(-depth*vec3(1.7,.61,.58));
+      vec3 water=mix(vec3(.008,.22,.21),bottom,trans);
+      float fresnel=.04+.96*pow(1.-clamp(dot(N,eye),0.,1.),5.);
+      vec3 sky=mix(vec3(.17,.43,.49),vec3(.10,.32,.54),smoothstep(.0,.52,R.y));
+      float flash=pow(max(0.,dot(R,normalize(sunL))),185.);
+      col=mix(water,sky,fresnel*.86)+flash*vec3(2.,1.54,.9)+.23*glint;
+      col=mix(col,vec3(.78,.97,.94),clamp(foam*(.54+.33*rip)+.16*glint+wave*.37,0.,1.));
+     }
      gl_FragColor=vec4(col*light,1.);}`});
   return new T.Mesh(g,mat)
  }

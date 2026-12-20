@@ -1,3 +1,4 @@
+import {woodland} from './woodland.js';
 import {canopy} from './canopy.js';
 import {aerie} from './aerie.js';
 import {channel,grow} from './green.js';
@@ -11,14 +12,14 @@ export function habitat(b,G,F,ground){
  const {scene,S,H}=G,root=new T.Group(),bank=catalog(visual),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
  scene.add(root);grow(bank,visual);const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
- if(J)canopy(bank,b.seed);
+ if(J)canopy(bank,b.seed);if(b.eco)woodland(bank,b);
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
  bank.shade=bank.shadow.clone();
  const sky=aerie(G,F,visual,root,frame);
  function batch(name,count,anim=0){
   const glow=['flame','lights','gem','beacon'].includes(name);
   const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade',depthWrite:name!=='shadow'&&name!=='shade',opacity:name==='shade'?.25:.34});
-  if(/^(grass|fern)/.test(name))mat.side=T.DoubleSide;
+  if(/^(grass|leaves|fern)/.test(name))mat.side=T.DoubleSide;
   if(!mat.transparent)mat.opacity=1;
   mat.onBeforeCompile=sh=>{
    sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.vertexShader='uniform float clock;uniform vec3 walker;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
@@ -38,9 +39,9 @@ export function habitat(b,G,F,ground){
    `)
   };mat.customProgramCacheKey=()=>name;
   mats.push(mat);
-  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.userData.glow=glow;o.userData.lanterns=name==='flame';root.add(o)
+  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';root.add(o)
  }
- for(const k in bank)batch(k,k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?200:160,k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k==='palm')?.017:0);
+ for(const k in bank)batch(k,k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?200:160,k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0);
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(o.count>=o.instanceMatrix.count)return;
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
@@ -53,7 +54,18 @@ export function habitat(b,G,F,ground){
  function solid(x,y,z,r,h){
   const p=V(x,y,z).applyMatrix4(frame);colliders.push(p.x,p.y,p.z,r,h)
  }
+ let raid=null;
+ function defend(){
+  if(!b.eco||F.landed!==b||raid||!site||site.safe||F.life.trip||!chief?.world||chief.world.distanceTo(H.pos)>19)return;
+  raid={time:45,breach:0};
+  for(let i=0;i<3;i++){
+   const x=(i-1)*9,z=99+i*11;
+   people.push({raid:true,x,z,id:100+i,home:{x,z},hostile:true,phase:i,yaw:Math.PI,sc:1.55,walk:0,hp:4,cool:0,warn:0})
+  }
+  G.msg('Obrona osady','Trzy bestie na trakcie · osłoń strażnika')
+ }
  function rebuild(s,n){
+  raid=null;
   if(root.userData.river){const m=root.userData.river;m.removeFromParent();m.geometry.dispose();m.material.dispose();root.userData.river=null}site=s;center=n.clone();colliders=[];people=[];tokens=[];chief=null;fall=null;
   const axis=s?s.axis:n,e=s?s.east:V(0,1,0).cross(axis);
   if(e.lengthSq()<.001)e.set(1,0,0).cross(axis);e.normalize();
@@ -68,7 +80,7 @@ export function habitat(b,G,F,ground){
     const a=1.02+j*.462+rand()*.07,r=(j%2&&D?92:68)+rand()*25;
     const z=Math.cos(a)*r,px=Math.sin(a)*r;
     const x=!D&&px<-24?(-88-(j%2)*18):px,y=height(x,z),sc=.75+rand()*.52;
-    homes.push({x,z});add('house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
+    homes.push({x,z});if(b.eco)add('roof'+((j+site.id)%3),x,y-.35,z,sc,a+Math.PI);add('house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
     add('shadow',x,y+.05,z,15*sc);solid(x,y,z,11.86*sc,27*sc)
    }
    const h=height(0,-121);
@@ -103,7 +115,7 @@ export function habitat(b,G,F,ground){
   b.col=colliders;refresh=0;flush()
  }
  function scatter(n){
-  for(const [key,o] of Object.entries(groups))if(/^(grass|fern|stone|tree|palm|shade)/.test(key))o.count=0;
+  for(const [key,o] of Object.entries(groups))if(/^(grass|leaves|fern|stone|tree|palm|shade)/.test(key))o.count=0;
   const cols=colliders.slice(),origin=H.pos.clone().applyMatrix4(inv);
   // Stable global directions on a cube grid around the current view.
   const major=Math.abs(n.x)>Math.abs(n.y)?0:1,ax=Math.abs(n.getComponent(major))>Math.abs(n.z)?major:2;
@@ -122,7 +134,8 @@ export function habitat(b,G,F,ground){
     if(dist>step*lim)continue;
     if(site&&((Math.abs(Math.hypot(X0,Z0)-39)<6)||(Math.abs(X0)<(grass?13:43)&&Z0>0&&Z0<214)||Math.hypot(X0,Z0)<(grass?21:110)||(!D&&Math.abs(X0+49)<(grass?15:23)&&Z0<274&&Z0> -156)||(J&&Math.abs(X0+66)<(grass?3:12)&&Z0>110&&Z0<305)))continue;
     const k=rand()*4|0,tree=!grass&&rand()<(J?.9:D?.23:.68),scale=(.74+rand()*.82)*(tree&&J?1.43:1);
-    add((grass?'grass':tree?'tree':'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
+    add((grass?'grass':tree?(b.eco&&dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
+    if(tree&&b.eco&&dist<165&&groups['tree'+k].count<200)add('leaves'+k,X0,pos.y-.85,Z0,scale,offset.rotation.y);
     if(!grass&&J){
      if(dist<220)add('fern'+k,X0+5,pos.y-.24,Z0+2,.65+rand()*.78,rand()*tau);
      if(tree&&dist<280)add('fern'+k,X0,pos.y+scale*14,Z0,scale*1.38,rand()*tau)
@@ -130,6 +143,18 @@ export function habitat(b,G,F,ground){
     if(grass&&!D&&site&&Math.abs(X0+49)<31&&rand()<.081)add('fern'+k,X0,pos.y,Z0,.49+rand()*.59,rand()*tau);
     if(tree&&dist<179)add('shade',X0+scale*1.6,pos.y+.093,Z0,scale*(D?5:9),rand()*tau);
     if(tree&&dist<204){const q=pos.applyMatrix4(frame);cols.push(q.x,q.y,q.z,scale*1.43,scale*18)}
+   }
+  }
+  if(site&&fall){
+   const rng=random(site.seed+675);
+   for(let q=0;q<170;q++){
+    const f=(q+.5)/170,z=-107+240*f,[mid,width]=fall.cross(f);
+    for(const side of [-1,1]){
+     const x=mid+side*(width+rng()*2.2),sc=.48+rng()*.56;
+     if(Math.abs(x)<20)continue;
+     add('grass'+(q%3),x,height(x,z),z,sc,rng()*tau);
+     if(q%13===0)add('stone'+(q%4),x,height(x,z)-.39,z,.36,rng()*tau)
+    }
    }
   }
   if(!site&&J){for(let j=0;j<90;j++){const a=j*2.39996,r=30+1.9*j,x=Math.cos(a)*r,z=Math.sin(a)*r,y=height(x,z);if(ground(b,V(x,b.R,z).transformDirection(frame))>tide+.9)add("palm",x,y-.35,z,1.1+.63*Math.sin(j),a)}}
@@ -155,7 +180,7 @@ export function habitat(b,G,F,ground){
    if(!root.visible||!o.hostile||o.hp<=0||!o.world)continue;
    const v=o.world.clone().sub(p);if(v.length()>r+6||dir&&v.normalize().dot(dir)<.12)continue;
    o.hp-=dmg;G.burst(o.world,5,21,.23,1.3,0xff8844);
-   if(o.hp<=0){(site||wild).defeated.add(o.id);F.res+=6;G.SFX.hit?.()}
+   if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);F.res+=6;}G.SFX.hit?.()}
    return true
   }
   return false
@@ -181,9 +206,19 @@ export function habitat(b,G,F,ground){
    if(o.hp<=0)continue;
    const h=o.home,dx=local.x-o.x,dz=local.z-o.z,L=Math.hypot(dx,dz),close=L<83&&F.landed===b;
    let tx=h.x*(o.person?.53:1)+Math.sin(t*.21+o.phase)*17,tz=h.z*(o.person?.53:1)+Math.cos(t*.17+o.phase)*14,speed=o.person?5:7;
-   if(o.person&&day<.23){tx=h.x*.75;tz=h.z*.75}
+   if(o.person&&b.eco&&o!==chief){
+    const threat=people.find(q=>q.hostile&&q.hp>0&&Math.hypot(q.x-o.x,q.z-o.z)<47);
+    const rest=day<.23;
+    const a=o.phase+t*.05;
+    o.activity=threat?'shelter':rest?'home':day<.75?'square':o.id%2?'work':'trade';
+    if(threat||rest){tx=h.x*.71;tz=h.z*.71;speed=threat?12:5}
+    else if(o.activity==='square'){tx=23*Math.sin(a);tz=23*Math.cos(a)}
+    else if(o.activity==='trade'){tx=14*Math.sign(h.x)+3*Math.cos(a);tz=31+4*o.id+5*Math.sin(a)}
+    else{tx=h.x*.63+8*Math.cos(a);tz=h.z*.63+9*Math.sin(a)}
+   }
+   if(o.raid){tx=0;tz=21;speed=8.5}
    if(o===chief){tx=0;tz=21}
-   if(!o.person&&close){
+   if(!o.person&&close&&(!o.raid||L<33)){
     if(o.hostile){
      tx=local.x;tz=local.z;speed=23;o.cool=Math.max(0,o.cool-dt);
      if(L<14&&!o.cool&&!o.warn)o.warn=.74;
@@ -241,6 +276,18 @@ export function habitat(b,G,F,ground){
    const dist=arrow+' '+Math.round(vec.length())+' m';
    text+='\n'+(site.quest===2?'Szlak odnowiony':site.quest&&count<3?'Nasiona '+count+'/3   '+dist:near?'6  ·  Porozmawiaj':'Strażnik   '+dist)
   }
+  if(raid){
+   const live=people.filter(o=>o.raid&&o.hp>0);
+   raid.time-=dt;
+   raid.breach+=dt*live.filter(o=>Math.hypot(o.x,o.z-21)<12).length;
+   text+='\nObrona · '+live.length+'/3   '+Math.ceil(raid.time)+' s   Strażnik '+Math.max(0,Math.ceil(100-raid.breach*10))+'%';
+   const failed=raid.breach>=10||raid.time<=0||S.over||F.landed!==b||F.life.trip||Math.hypot(local.x,local.z)>205;
+   if(failed||live.length===0){
+    people=people.filter(o=>!o.raid);raid=null;
+    if(!failed){site.safe=true;F.res+=90;G.SFX.win?.();G.msg('Osada ocalona','+90 materii')}
+    else if(!S.over&&!F.life.trip)G.msg('Obrona przerwana','Wróć do strażnika, żeby spróbować ponownie')
+   }
+  }else if(site&&b.eco&&F.landed===b&&chief?.world?.distanceTo(H.pos)<19)text+=site.safe?'\nOsada ocalona':'\n7  ·  Obrona osady';
   if(wet)text+='\nBród  ·  prąd wody';
   if(warning)text+='\n'+warning;
   if(warn)text+='\n⚠  Atak! Odskocz';
@@ -253,14 +300,14 @@ export function habitat(b,G,F,ground){
   if(!v)return;
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
- return {update,hit,sky,stream,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {update,hit,sky,stream,defend,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   sky.dispose();b.col=baseCols;root.removeFromParent();for(const o of root.children){o.geometry.dispose();o.material.dispose();o.dispose?.()}
  }}
  function waterfall(add,solid,height,b){
   const x=-49,z=-129,y=height(x,z);
   add('cliff',x,y,z);
   solid(x,y,z,24,39);for(const d of [-19,19])solid(x+d,y,z-4,12,31);
-  const water=channel(),m=water.mesh(height,y,clock,light,walker);root.add(m);root.userData.river=m;
+  const water=channel(),m=water.mesh(height,y,clock,light,walker,b.sun);root.add(m);root.userData.river=m;
   return water
  }
 }

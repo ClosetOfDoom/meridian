@@ -1,3 +1,4 @@
+import {mineral,surface} from './mineral.js';
 import {daylight} from './daylight.js';
 import * as T from 'three';
 import {habitat} from './habitat.js';
@@ -28,7 +29,12 @@ export function elevation(b,d,fbm){
  if(b.eco===2)h=.6*h+.4*Math.floor(h*105)/105;
  for(const site of b.sites){
   const k=site.axis.distanceToSquared(d)*b.R*b.R;
-  if(k<2850**2)h=T.MathUtils.lerp(.013,h,sm(1480,2820,Math.sqrt(k)))
+  if(k<2850**2){
+   const radius=Math.sqrt(k),ridge=Math.abs(fbm(x*43+s,y*43,z*43,3));
+   const rise=sm(730,1490,radius)*(1-sm(1500,2770,radius));
+   const massif=(.0023+ridge*.011)*rise;
+   h=T.MathUtils.lerp(.013,h,sm(1480,2820,radius))+massif
+  }
  }
  return h
 }
@@ -49,10 +55,12 @@ export function globe(b,G){
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
  function layer(geo,body,transparent=false){
   const mat=new T.ShaderMaterial({transparent,depthWrite:!transparent,side:transparent?T.DoubleSide:T.FrontSide,
-   uniforms:{uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
+   uniforms:{grain:{value:mineral()},uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
    vertexShader:`attribute vec3 color;varying vec3 v,w,n,c;void main(){v=position;c=color;n=normal;w=(modelMatrix*vec4(v,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
    fragmentShader:`varying vec3 v,w,n,c;uniform vec4 uCut;uniform vec3 uSun,tint,deep;uniform float uT,cloud;
    ${noise}
+   uniform sampler2D grain;
+   ${surface}
    void main(){if(dot(uCut.xyz,w)+uCut.w<0.)discard;
    vec3 N=normalize(n),D=normalize(v);float day=smoothstep(-.17,.23,dot(D,uSun));
    vec3 L=mix(vec3(.073,.10,.19),vec3(.52,.56,.63)+max(0.,dot(N,uSun))*vec3(.91,.84,.64),day);
@@ -63,6 +71,7 @@ export function globe(b,G){
  float a=vn(v*.027),s=vn(v*.28+a);
  float blades=vn(v*1.12+vec3(uT*.05,0.,0.));
  vec3 col=c*(.49+.58*a+.31*s+blades*.19)*L;
+ if(distance(w,cameraPosition)<900.)col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),(1.-smoothstep(530.,900.,distance(w,cameraPosition)))*day);
  col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
  float fog=smoothstep(340.,1400.,length(cameraPosition-w))*(1.-smoothstep(4800.,15600.,length(cameraPosition-w)));
  gl_FragColor=vec4(mix(col,vec3(.24,.38,.45)*L,fog*.86),1.);`);
@@ -122,6 +131,7 @@ export function frontierLife(G,F,ground,land,box){
   if(e.code==='KeyJ'&&!trip)travel(nextWorld());
   if(e.code==='KeyU')travel(0,0,true);
   if(e.code==='KeyK'&&active?.eco&&F.landed===active)travel(worlds.indexOf(active),((zone.site?.id??-1)+1)%6);
+  if(e.code==='Digit7'&&!trip)zone?.defend();
   if(e.code==='Digit6')interact=true
  });
  function descend(dt){
