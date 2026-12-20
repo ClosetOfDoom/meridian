@@ -429,7 +429,36 @@ function bladeUpdate(dt){findHand();if(!blade)return;
 }
 // pomocnicze
 function muzzle(o){if(hand){hand.getWorldPosition(o);if(o.distanceToSquared(H.pos)>2500)o.copy(H.pos)}else o.copy(H.pos).addScaledVector(fwd,8)}
-function aimDir(o,from){camera.getWorldDirection(_cd);_ap.copy(camera.position).addScaledVector(_cd,1400);if(lock.p&&S.aim&&lock.kind!=='peace'&&lock.kind!=='ast')_ap.copy(lock.p);return o.copy(_ap).sub(from).normalize()}
+// Keep the identity of the intersected object for the ship HUD, never steer toward its centre.
+const sightRay=V(),sightDelta=V();
+F.sightline=()=>{
+ camera.getWorldDirection(sightRay);
+ const eye=camera.position;
+ let best=4200;
+ lock.p=null;lock.kind='';
+ const near=Math.max(.1,sightDelta.subVectors(H.pos,eye).dot(sightRay));
+ function offer(p,r,kind){
+  if(!p||kind==='peace')return;
+  const along=sightDelta.subVectors(p,eye).dot(sightRay);
+  if(along<=near)return;
+  const q=r*r-sightDelta.lengthSq()+along*along;
+  if(q<0)return;
+  const depth=along-Math.sqrt(q);
+  if(depth<=near||depth>=best)return;
+  best=depth;lock.p=p;lock.kind=kind
+ }
+ F.lockT(offer);
+ for(const a of G.A)if(a.alive)offer(a.p,a.s,'ast');
+ F.solids?.each((o,c,r)=>offer(c,r,'solid'));
+ const zone=F.life?.zone;
+ if(zone?.root.visible)for(const o of zone.people)if(o.hostile&&o.hp>0)offer(o.world,6,'local');
+ lock.depth=lock.p?best:Infinity
+};
+function aimDir(o,from,range=1400){
+ camera.getWorldDirection(_cd);
+ _ap.copy(camera.position).addScaledVector(_cd,Math.min(range,lock.depth??Infinity));
+ return o.copy(_ap).sub(from).normalize()
+}
 const beastOK=be=>be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5;
 function hitBeast(be,dmg,p){if(be.encounter)return be.encounter.hit(dmg,p);be.hp-=dmg;be.angry=true;be.trust=0;((W.swing>0||S.t-(W.lastHit||-9)<.4)?SFX.swordHit():SFX.hit());burst(p,22,200,.6,6,0xff3aa0);if(W.swing>0||S.t-(W.lastHit||-9)<.4){burst(p,18,320,.35,3,0xffffff);burst(p,10,260,.5,5,0xffd070)}S.shake=Math.max(S.shake,.2);
   if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}if(be.hp<=0)beastDie(be)}
@@ -530,7 +559,7 @@ F.finishArcher=function(dt){if(!F.archer)return;
   F.archer.update(dt,{drawing,seconds:W.hold,charge:W.bhK||0,time:S.t,
     steady:!!(F.landed||F.dock)&&!F.swim&&!(F.ja>.05)&&Math.abs(F.ts||0)<.12,
     aiming:S.aim,enabled:W.wpn===1&&!S.over&&S.mode==='free',aim:bowAim,normal:bowNormal})};
-function spark(k=0){texInit();camera.getWorldDirection(_ad);if(!F.archer?.release(_tip,H.pos))tipPos(_tip);if(bhP)bhP.g.visible=false;k=clamp(k,0,1);
+function spark(k=0){texInit();camera.getWorldDirection(_ad);if(!F.archer?.release(_tip,H.pos))tipPos(_tip);if(Number.isFinite(lock.depth))aimDir(_ad,_tip,4200);if(bhP)bhP.g.visible=false;k=clamp(k,0,1);
   const big=k>=.5,r=6+k*k*640,rS=Math.min(r,2.8);W.cd=.75+k*1.4;W.rec=4;W.castT=.35;SFX.bowShot&&SFX.bowShot(k);if(big)setTimeout(()=>SFX.bhGrow&&SFX.bhGrow(),250);burst(_tip,4,34,.10,.46,0x9a5cff);
   const o=mkSpk(rS);o.g.scale.setScalar(.105);o.g.position.copy(_tip).addScaledVector(_ad,rS*1.05);
   const spd=big?1500+H.spd*.3:1900+H.spd*.4;

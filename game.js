@@ -279,7 +279,7 @@ const shots=[];const shotGeo=new THREE.SphereGeometry(1.6,10,8),shotCore=new THR
 function fire(dir0){SFX.pew();const offs=S.multi>0?[0,-.11,.11]:[0];const base=dir0||fwd;
   for(const o of offs){const m=new THREE.Group();{const core=new THREE.Mesh(shotGeo,shotCore);core.scale.set(.55,.55,5.2);const mid=new THREE.Mesh(shotGeo,shotMid);mid.scale.set(1.5,1.5,6.5);const gs=new THREE.Sprite(shotGlow);gs.scale.setScalar(dir0?5:26);m.add(mid,core,gs)}const dir=new THREE.Vector3().copy(base).applyAxisAngle(up,o);
     m.position.copy(S.muzzle||H.pos).addScaledVector(dir,dir0?5:14).addScaledVector(up,dir0?0:-3);m.lookAt(m.position.clone().add(dir));scene.add(m);
-    shots.push({m,v:dir.clone().multiplyScalar(560+H.spd*.8),life:3.2,r:7,tgt:o?null:lock.p})}
+    shots.push({m,v:dir.clone().multiplyScalar(560+H.spd*.8),life:3.2,r:7,tgt:o||S.mode==='free'?null:lock.p})}
   if(dir0){burst(T2.copy(S.muzzle||H.pos).addScaledVector(dir0,4),4,23,.09,.38,0xffd686);return}
   const mp=T2.copy(H.pos).addScaledVector(fwd,15).addScaledVector(up,-3);
   burst(mp,8,70,.28,3.2,0xffe9a0,2.2);for(let i=0;i<6;i++)emit(mp.x,mp.y,mp.z,fwd.x*220+rnd(-40,40),fwd.y*220+rnd(-40,40),fwd.z*220+rnd(-40,40),.18,2.4,0xfff4c8,4);
@@ -512,16 +512,24 @@ const dust=new THREE.LineSegments(dustG,new THREE.LineBasicMaterial({color:0xcfd
 function updDust(){const len=clamp(H.spd*.02,.4,14);for(let i=0;i<DN;i++){let x=((dustP[i*3]-H.pos.x)%(2*DB)+3*DB)%(2*DB)-DB,y=((dustP[i*3+1]-H.pos.y)%(2*DB)+3*DB)%(2*DB)-DB,z=((dustP[i*3+2]-H.pos.z)%(2*DB)+3*DB)%(2*DB)-DB;
   const X=H.pos.x+x,Y=H.pos.y+y,Z=H.pos.z+z;dustPos.set([X,Y,Z,X-fwd.x*len,Y-fwd.y*len,Z-fwd.z*len],i*6)}dustG.attributes.position.needsUpdate=true;dust.material.opacity=clamp(.18+H.spd/1400,.18,.38)}
 const lock={p:null,kind:''};const _pr=new THREE.Vector3();
-function findLock(){let best=null,ba=.16;const test=(p,r,k)=>{T2.copy(p).sub(H.pos);const d=T2.length();if(d<40||d>1800)return;const a=Math.acos(clamp(T2.dot(fwd)/d,-1,1))-Math.atan2(r,d);if(a<ba){ba=a;best={p,kind:k}}};
+function findLock(){
+  if(S.mode==='free'){F.sightline();return}
+  let best=null,ba=.16;const test=(p,r,k)=>{T2.copy(p).sub(H.pos);const d=T2.length();if(d<40||d>1800)return;const a=Math.acos(clamp(T2.dot(fwd)/d,-1,1))-Math.atan2(r,d);if(a<ba){ba=a;best={p,kind:k}}};
   for(const q of seals)if(q.alive)test(q.wpos,16,'seal');
   if(fen.active&&S.seals>=S.sealsTotal)test(fen.hd,64,'head');
   if(apep.active&&apep.state!=='dead'){test(apep.pos[0],46,'head');for(let k=1;k<APN;k+=2)if(apep.alive[k])test(apep.pos[k],apep.radius[k],'seg')}
   for(let k=0;k<(S.mode==="free"?A.length:AN);k++){const o=A[k];if(o.alive&&o.s>26)test(o.p,o.s,'ast')}
   if(S.mode==='free')F.lockT(test);
   lock.p=best?best.p:null;lock.kind=best?best.kind:''}
-function placeRet(){const el=$('ret');const tp=lock.p?lock.p:_pr.copy(H.pos).addScaledVector(fwd,700);_pr.copy(tp).project(camera);
+function placeRet(){const el=$('ret');
+  if(S.mode==='free'){
+    el.className='manual'+(S.aim?' precise':'')+(lock.p?' over':'');
+    el.style.transform='';el.style.display=window.__PAUSE||S.over||F.talk||!S.running?'none':'block';return
+  }
+  el.classList.remove('manual','precise','over');
+  const tp=lock.p?lock.p:_pr.copy(H.pos).addScaledVector(fwd,700);_pr.copy(tp).project(camera);
   if(_pr.z>1){el.style.display='none';return}el.style.display='block';el.style.transform='translate('+((_pr.x*.5+.5)*innerWidth)+'px,'+((-_pr.y*.5+.5)*innerHeight)+'px)'+(lock.p?' rotate(45deg)':'')+(S.aim?' scale(1.5)':'');el.classList.toggle('lock',!!lock.p);
-  $('cur').style.display='none'}
+  }
 /* ---------- aktualizacja ---------- */
 const msBoom=new THREE.Vector3(),msBoomTarget=new THREE.Vector3(),msCamInv=new THREE.Quaternion();let msBoomOn=false;const transitLine=new THREE.Line3(),nearestTransit=new THREE.Vector3();
 const camPos=new THREE.Vector3(),camQ=new THREE.Quaternion(),tmpQ=new THREE.Quaternion(),tmpM=new THREE.Matrix4();let camInit=false;

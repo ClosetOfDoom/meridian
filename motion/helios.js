@@ -107,7 +107,7 @@ export function solar(G,F,targets){
  if(z.t>=z.dur){W.lz=null;cloud.visible=false;return}
  const reach=Math.min(4200,16000*z.t);
  const target=camera.position.clone().addScaledVector(dir,4200);
- if(G.lock?.p&&S.aim&&G.lock.kind!=='peace')target.copy(G.lock.p);
+ if(Number.isFinite(G.lock?.depth))target.copy(camera.position).addScaledVector(dir,G.lock.depth);
  dir.subVectors(target,pt).normalize();
  let len=reach,hit=null;
  function test(type,o,c,r){const d=entry(pt,dir,c,r);if(d<len){len=d;hit={type,o}}}

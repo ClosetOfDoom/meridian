@@ -274,3 +274,12 @@ Niezweryfikowane (wymaga GPU i ręcznej gry): czasy klatek (mediana, p95), koszt
 Testy: `wild/flight` PASS, `wild/star` PASS (30/60/120 Hz ok. 11 970 j./s przy celu 12 000, podejście z ograniczeniem prędkości), pełna regresja (37 testów) PASS. Jednorazowo `rozlam/fleet` zgłosił „restore"; przy dwóch powtórkach PASS (niestabilność, nie odtworzona).
 
 Niezweryfikowane: lot z rzeczywistą myszą przy 12 000 j./s, pauza/menu przy tej prędkości, trasa między planetami ręcznie, balans lotu, hamowanie przed planetami i konstrukcjami w grze, animacje zwierząt na stromych zboczach, czasy klatek (mediana, p95) przy rozszerzonym zasięgu rysowania, skoki czasu nad lasem (brak GPU).
+
+
+## 23. Focus (gałąź `integracja-focus`, od `integracja-wild` `909e3ac`, 20.12.2026)
+
+`Focus.patch` zastosowany bez fuzz dla `index.html`, `motion/helios.js` i `test/focus/hud.cjs`. Hunki `game.js` (`findLock` w wolnym locie woła `F.sightline()`, `placeRet` rysuje jeden celownik `#ret` z klasami `manual/precise/over`) i `free.js` (`spark`: `aimDir` po `lock.depth`) przeniesiono ręcznie, bo kontekst różnił się od bazy patcha. `style.js` i `cosmos.js` nie odwołują się do `#mid`, `#cur`, `#ret` ani `G.lock`. Test `focus/hud` PASS (1919×983, 1280×720, 860×860); kampania zachowuje dotychczasowe namierzanie.
+
+**Otwarty problem (regresja do decyzji):** `biosfera/weapons` i delegujący do niego `rozlam/weapons` padają na kroku „Błysk": po usunięciu samonaprowadzania pojedynczy naładowany Błysk skierowany ręcznie na nieruchomy statek zadaje 1 obrażenie zamiast go zniszczyć (`Blysk 2,0`; przed Focus: zabicie). Próbowałem w teście celować kamerą w cel; to nie przywraca zabicia, więc asercji nie zmieniałem ani nie osłabiałem i test zostaje czerwony. Wymaga decyzji, czy ładunek ma detonować w punkcie celowania (`lock.depth`), czy test ma być przepisany na dwa strzały. `flota/ekosystem` („eskorta utrzymuje szyk") zawiódł w tym przebiegu, wcześniej bywał niestabilny także na bazie.
+
+Pozostała regresja (36 z 39 testów) PASS. Niezweryfikowane: ręczna mysz z pointer lock na PIASKOWEJ, łuk, Błysk, promień, strzał obok dwóch celów, pozycja celownika w ruchu, pauza i powrót z dialogu.
