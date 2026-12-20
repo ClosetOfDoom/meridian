@@ -32,14 +32,14 @@ export function groundLayer(mixer,clips){
     }else if(st.coil>=0){
       g.Coil=1;
     }else{
-      const mv=s(sp,1.5,12),spr=s(sp,56,70);
+      const mv=s(sp,1.5,12),spr=s(sp,38,50);
       const wk=A.Walk?1-s(sp,19,32):0;g.Stand=1-mv;g.Walk=mv*wk;g.Run=mv*(1-spr)*(1-wk);g.Sprint=mv*spr*(1-wk);
       if(landT>=0){const lk=Math.sin(Math.min(1,landT/DUR.Land)*Math.PI);const f=.15+.85*lk;for(const k of ['Stand','Walk','Run','Sprint'])g[k]*=1-f;g.Land=f}
     }
     // tempo biegu
     const dir=st.back?-1:1;
     // faza wspólna: długość kroku w jednostkach świata (chód 14, bieg 20, sprint 32.76) => stopy nie ślizgają się
-    const mix=s(sp,56,70),wkp=A.Walk?1-s(sp,19,32):0;
+    const mix=s(sp,38,50),wkp=A.Walk?1-s(sp,19,32):0;
     const stride=(20*(1-mix)+32.76*mix)*(1-wkp)+14*wkp;
     if(sp>1.5)phase=(phase+dir*Math.min(.25,sp*dt/(stride*sc)))%1;if(phase<0)phase+=1;
     A.Run.time=phase*DUR.Run;A.Sprint.time=phase*DUR.Sprint;if(A.Walk)A.Walk.time=phase*DUR.Walk;

@@ -4,12 +4,15 @@ import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 export function habitat(b,G,F,ground){
- const {scene,S,H}=G,root=new T.Group(),bank=catalog(b),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
- scene.add(root);grow(bank,b);const walker={value:V()};
- const J=b.eco===1,D=b.eco===2;
+ const visual=b.eco?b:{...b,eco:({ZIELONA:1,PIASKOWA:2,LODOWA:3})[b.n]||1};
+ const tide=b.sea===undefined?-Infinity:b.R*(1+b.sea);
+ const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
+ const {scene,S,H}=G,root=new T.Group(),bank=catalog(visual),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
+ scene.add(root);grow(bank,visual);const walker={value:V()};
+ const J=visual.eco===1,D=visual.eco===2;
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
  bank.shade=bank.shadow.clone();
- const sky=aerie(G,F,b,root,frame);
+ const sky=aerie(G,F,visual,root,frame);
  function batch(name,count,anim=0){
   const glow=['flame','lights','gem','beacon'].includes(name);
   const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade',depthWrite:name!=='shadow'&&name!=='shade',opacity:name==='shade'?.25:.34});
@@ -90,7 +93,7 @@ export function habitat(b,G,F,ground){
   for(let i=0;i<16;i++){
    const a=tau*i/16,d=s?125+rand()*92:42+rand()*124;
    const x=d*Math.sin(a),z=d*Math.cos(a),hostile=i>0&&i<=(D?5:J?2:3);
-   if(s?.defeated.has(i)||(!s&&ground(b,V(x,b.R,z).transformDirection(frame))<=b.R+.65))continue;
+   if((s||wild).defeated.has(i)||(!s&&ground(b,V(x,b.R,z).transformDirection(frame))<=tide+.65))continue;
    people.push({x,z,id:i,home:{x,z},hostile,phase:a,yaw:a,sc:hostile?1.4:1,walk:0,hp:3,cool:0,warn:0})
   }
   b.col=colliders;refresh=0;flush()
@@ -109,7 +112,7 @@ export function habitat(b,G,F,ground){
     const rand=random(Math.imul(x,73856093)^Math.imul(y,19349663)^b.seed);
     if(rand()<(grass?(D?.78:.19):.21))continue;
     d.setComponent(ax,sign).setComponent(i,(x+rand())/N).setComponent(j,(y+rand())/N).normalize();
-    const r=ground(b,d);if(r<b.R+.6)continue;
+    const r=ground(b,d);if(r<tide+.6||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05))continue;
     pos.copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv);
     const X0=pos.x,Z0=pos.z,dist=Math.hypot(X0-origin.x,Z0-origin.z);
     if(dist>step*lim)continue;
@@ -125,6 +128,7 @@ export function habitat(b,G,F,ground){
     if(tree&&dist<204){const q=pos.applyMatrix4(frame);cols.push(q.x,q.y,q.z,scale*1.43,scale*18)}
    }
   }
+  if(!site&&J){for(let j=0;j<90;j++){const a=j*2.39996,r=30+1.9*j,x=Math.cos(a)*r,z=Math.sin(a)*r,y=height(x,z);if(ground(b,V(x,b.R,z).transformDirection(frame))>tide+.9)add("palm",x,y-.35,z,1.1+.63*Math.sin(j),a)}}
   if(site&&J){
    const rnd=random(site.seed+839);
    for(let j=0;j<120;j++){
@@ -139,7 +143,7 @@ export function habitat(b,G,F,ground){
     }
    }
   }
-  b.col=cols;refresh=1;last.copy(n);flush()
+  root.userData.pits=b.pits?.length||0;b.col=baseCols.concat(cols);refresh=1;last.copy(n);flush()
  }
  const last=V(),actorKeys=['body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
  function hit(p,r,dmg=1,dir=null){
@@ -147,22 +151,22 @@ export function habitat(b,G,F,ground){
    if(!root.visible||!o.hostile||o.hp<=0||!o.world)continue;
    const v=o.world.clone().sub(p);if(v.length()>r+6||dir&&v.normalize().dot(dir)<.12)continue;
    o.hp-=dmg;G.burst(o.world,5,21,.23,1.3,0xff8844);
-   if(o.hp<=0){site?.defeated.add(o.id);F.res+=6;G.SFX.hit?.()}
+   if(o.hp<=0){(site||wild).defeated.add(o.id);F.res+=6;G.SFX.hit?.()}
    return true
   }
   return false
  }
  function update(dt,n,day,use,alt){
   clock.value=S.t;
-  const s=b.sites.reduce((a,x)=>x.axis.distanceToSquared(n)<a.axis.distanceToSquared(n)?x:a);
-  const distance=n.distanceTo(s.axis)*b.R,here=distance<590?s:null;
+  const s=b.sites?.reduce((a,x)=>x.axis.distanceToSquared(n)<a.axis.distanceToSquared(n)?x:a);
+  const distance=s?n.distanceTo(s.axis)*b.R:Infinity,here=distance<590?s:null;
   root.visible=alt<1120;
-  const toward=s.axis.clone().sub(n);
+  const toward=(s?.axis||n).clone().sub(n);
   const bearing=Math.atan2(-toward.dot(G.right),toward.dot(G.fwd));
-  const hint='Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
-  if(!root.visible){b.col=[];refresh=0;return hint}
+  const hint=!s?'Dzika kraina': 'Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
+  if(!root.visible){b.col=baseCols;refresh=0;return hint}
   if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
-  if(!refresh||last.distanceTo(n)*b.R>42)scatter(n);
+  if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0))scatter(n);
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
   for(const o of Object.values(groups)){
    if(o.userData.glow)o.material.color.setScalar(1.37+1.6*(1-day));else o.material.color.copy(light.value)
@@ -188,7 +192,7 @@ export function habitat(b,G,F,ground){
    const x=o.x+Math.sin(yaw)*ds,z=o.z+Math.cos(yaw)*ds;
    const probe=V(x,0,z).applyMatrix4(frame);let blocked=false;
    for(let k=0;k<colliders.length;k+=5)if((probe.x-colliders[k])**2+(probe.y-colliders[k+1])**2+(probe.z-colliders[k+2])**2<(colliders[k+3]+2)**2){blocked=true;break}
-   if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<b.R+.6)blocked=true;
+   if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6)blocked=true;
    if(!blocked){o.x=x;o.z=z;o.walk+=ds*.46}
    const y=height(o.x,o.z),sc=o.sc,phase=ds>.01&&!blocked?Math.sin(o.walk)*.68:0;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
@@ -204,7 +208,7 @@ export function habitat(b,G,F,ground){
   }
   groups.sails.count=groups.wing.count=0;
   if(site&&D)add('sails',0,height(0,-121)+36,-110,1,0,0,t*.53);
-  const warning=sky.update(site,dt,day);
+  const warning=sky.update(site||wild,dt,day);
   groups.sails.instanceMatrix.needsUpdate=true;
   if(fall){
    const f=stream(H.pos);
@@ -246,7 +250,7 @@ export function habitat(b,G,F,ground){
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
  return {update,hit,sky,stream,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
-  sky.dispose();b.col=[];root.removeFromParent();for(const o of root.children){o.geometry.dispose();o.material.dispose();o.dispose?.()}
+  sky.dispose();b.col=baseCols;root.removeFromParent();for(const o of root.children){o.geometry.dispose();o.material.dispose();o.dispose?.()}
  }}
  function waterfall(add,solid,height,b){
   const x=-49,z=-129,y=height(x,z);

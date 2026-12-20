@@ -1,3 +1,4 @@
+import {shell} from './solid.js';
 import * as T from 'three';
 const V=(...a)=>new T.Vector3(...a),tau=Math.PI*2,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 let glowMap;
@@ -69,6 +70,9 @@ export function cosmos(G,F,opt={}){
   /* brama */
   const gate=add({m:make('warpgate'),kind:'st',spin:0,pos:V(5200,900,-5200),tilt:V(0,.9,0)});gate.m.position.copy(gate.pos);gate.m.rotation.set(0,.9,0);
   const gl=spr(0x6fd6ff,SPEC.warpgate.len*.8);gate.m.add(gl);gate.core=gl;
+  /* kolizje i zniszczalnosc rzeczywistych konstrukcji (F.solids): kadlub z probkowanej geometrii GLB, otwor bramy i obreczy pozostaje wolny */
+  if(F.solids){const reg=(en,name,hp,div)=>{try{en.solid=F.solids.register(en.m,{name,hp,respawn:45,parts:shell(en.m,div)})}catch(err){console.warn('solid',name,err.message)}};
+   reg(stRing,'Stacja pierscieniowa',12,40);reg(stSpire,'Stacja iglicowa',12,40);reg(stDesert,'Stacja pustynna',12,40);reg(gate,'Brama',8,36)}
   /* satelity */
   for(let i=0;i<10;i++){const p=P[i%3];const en=add({m:make('satellite'),kind:'sat',path:orbitPath(p.ctr,p.R*rnd(1.25,1.6),rnd(.02,.045)*(i%2?1:-1),rnd(0,tau),plane(i+1),.3),spin:rnd(.2,.5)});rig(en,{beacon:1});en.m.userData.size.z=en.m.userData.size.z}
   /* frachtowce — wahadłowe trasy między stacjami i bramą */
@@ -129,6 +133,7 @@ export function cosmos(G,F,opt={}){
    if(!en.reg)link(en);
    const m=en.m,d0=m.position.distanceTo(hp),rg=en.reg;
    if(rg&&rg.dead>0){m.visible=false;if(en.beam)en.beam.visible=false;continue}
+   if(en.solid&&en.solid.dead>0){m.visible=false;continue}
    if(en.kind==='eph'){m.visible=true;if(en.lights)for(const s of en.lights){s.material.opacity=Math.sin(t*3+s.userData.ph)>.55?1:.25}continue}
    /* autonomia: frachtowce płyną też gdy gracza nie ma w pobliżu */
    if(en.kind==='lane'&&d0>=80000){en.u+=en.v*dt*en.dir;if(en.u>1){en.u=1;en.dir=-1}if(en.u<0){en.u=0;en.dir=1}}
@@ -139,7 +144,7 @@ export function cosmos(G,F,opt={}){
     if(en.core){en.core.material.opacity=.55+.25*Math.sin(t*1.7);en.core.scale.setScalar(SPEC.warpgate.len*(.7+.08*Math.sin(t*2.3)))}}
    else if(en.kind==='sat'){m.position.copy(en.path(t));m.rotation.y+=en.spin*dt;m.rotation.x+=en.spin*.3*dt}
    else if(en.kind==='lane'){en.u+=en.v*dt*en.dir;if(en.u>1){en.u=1;en.dir=-1}if(en.u<0){en.u=0;en.dir=1}
-    const k=en.u*en.u*(3-2*en.u),a=en.a.pos,b=en.b.pos;v2.copy(a).lerp(b,k);v2.y+=Math.sin(k*Math.PI)*320;
+    const k=en.u*en.u*(3-2*en.u),a=en.a.pos,b=en.b.pos;{const sc=x=>Math.max(x.m.userData.size.x,x.m.userData.size.z)*.5*(x.m.scale.x||1)+420;v1.copy(b).sub(a).normalize();v2.copy(a).addScaledVector(v1,sc(en.a));v3.copy(b).addScaledVector(v1,-sc(en.b));v2.lerp(v3,k)}v2.y+=Math.sin(k*Math.PI)*320;
     steer(en,dt,v2);if(en.dir<0)0}
    else if(en.kind==='mother'){steer(en,dt,en.path(t),0)}
    else if(en.kind==='fight'){

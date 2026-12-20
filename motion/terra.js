@@ -72,15 +72,16 @@ export function ground(b,n,fallback){
  return b.sea===undefined?r:Math.max(r,b.R*(1+b.sea))
 }
 function offset(c,n,R){
- const q=n.distanceTo(c.n)*R/c.r;
+ let q=n.distanceTo(c.n)*R/c.r;
  if(q>1.3)return 0;
- const a=Math.atan2(c.v.dot(n),c.u.dot(n)),rough=.011*Math.sin(a*7)+.008*Math.sin(13*a)+.019*Math.cos(a*4);
+ const a=Math.atan2(c.v.dot(n),c.u.dot(n)),rough=.019*Math.sin(a*7)+.024*Math.sin(13*a)+.031*Math.cos(a*4);
+ q*=1+rough*1.52+.049*Math.sin(5*a+q*4)+.021*Math.cos(a*27+q*7);
  if(q>1.3)return 0;
- return c.r*((.092+rough)*Math.exp(-((q-.88-rough)**2)/.018)-.21*(1-sm(.18,.835,q)))*(1-sm(1.16,1.3,q))
+ return c.r*((.113+rough*1.6)*Math.exp(-((q-.88-rough)**2)/.018)-.235*(1-sm(.13,.85,q))+.032*Math.sin(7*a+q*13+2*Math.cos(a*9))*sm(.17,.61,q)*(1-sm(.75,1.22,q)))*(1-sm(1.16,1.3,q))
 }
 export function excavate(b,normal,power,G,water){
  if(!b||unfinished(b)||b.cutT>0)return;
- const r=26+power*53,base=G.H.pos.clone(),n=normal.clone();
+ const r=33+power*78,base=G.H.pos.clone(),n=normal.clone();
  if(!water){
   b.reference??=b.mesh.geometry;b.pits??=[];
   if(!b.pits.some(c=>n.distanceTo(c.n)*b.R<c.r*.55)){
@@ -99,7 +100,7 @@ export function excavate(b,normal,power,G,water){
 function retessellate(b){
  const src=b.reference,p=src.attributes.position,c=src.attributes.color,I=src.index.array;
  const pts=Array.from(p.array),colors=Array.from(c.array),indices=[];
- const A=V(),B=V(),C=V(),d=V(),q=V(),N=V(),step=22;
+ const A=V(),B=V(),C=V(),d=V(),q=V(),N=V(),step=Math.min(60,Math.max(22,Math.ceil(b.R*6/src.parameters.widthSegments/9)));
  const margin=b.R*8/src.parameters.widthSegments;
  for(let j=0;j<I.length;j+=3){
   const ia=I[j],ib=I[j+1],ic=I[j+2];A.fromBufferAttribute(p,ia);N.copy(A).normalize();
@@ -114,14 +115,16 @@ function retessellate(b){
     d.copy(q).normalize();let shade=1,rock=0,light=0;
     for(const pit of b.pits){const y=offset(pit,d,b.R);q.addScaledVector(d,y);const radius=d.distanceTo(pit.n)*b.R/pit.r;
     const ang=Math.atan2(pit.v.dot(d),pit.u.dot(d));
-    const grit=.45+.21*Math.cos(17*ang+radius*8)+.22*Math.sin(74*ang-14*radius);
-    const rim=Math.exp(-((radius-.9)**2)/.018);
-    light=Math.max(light,.19*rim*(.37+grit)+.065*grit*sm(.22,.62,radius)*(1-sm(.66,.93,radius)));
+    const x=pit.u.dot(d)*b.R/pit.r,z=pit.v.dot(d)*b.R/pit.r;
+    const grit=.45+.23*Math.cos(17*x+12*z+Math.sin(z*12))+.25*Math.sin(34*z-6*Math.cos(x*9));
+    const vein=Math.abs(Math.sin(5.5*ang+2.6*radius+Math.sin(7*ang-5*radius)+.32*Math.sin(24*radius+9*ang)));
+    const rim=Math.exp(-((radius-.89-.074*Math.sin(ang*5)-.08*grit)**2)/.02);
+    light=Math.max(light,.16*rim*(.37+grit)+.065*grit*sm(.22,.62,radius)*(1-sm(.66,.93,radius))+.69*(1-sm(.01,.17,vein))*(1-sm(.45,.88,radius))+.22*(1-sm(.02,.2,radius)));
     rock=Math.max(rock,1-sm(.86,1.09+.18*grit,radius));shade*=1-.7*(1-sm(.45,1.17,radius))}
     row.push(pts.length/3);pts.push(q.x,q.y,q.z);
     for(let k=0;k<3;k++){
       const original=(c.array[3*ia+k]*w+c.array[3*ib+k]*u+c.array[3*ic+k]*v)*shade;
-      colors.push(T.MathUtils.lerp(original,(light+.028)*[1.42,.84,.52][k],rock))
+      colors.push(T.MathUtils.lerp(original,(light+.028)*[1.65,.55,.19][k],rock))
     }
     if(a){indices.push(prev[z],row[z],prev[z+1]);if(z)indices.push(prev[z],row[z-1],row[z])}
    }prev=row

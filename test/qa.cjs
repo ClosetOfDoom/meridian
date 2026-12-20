@@ -117,7 +117,7 @@ try{
  });await save('bird');
  await run(()=>{const {S}=G;F.spWant=false;tick(90,60);S.aim=true;F.W.wpn=0;F.W.cd=0;S.lmbDown=S.lmb=true;tick(1,60);check(G.S.hp===100&&!G.S.shake&&!G.H.punch&&!F.blade().visible&&G.shots.length,'shot');return report()});await save('shot');
  await run(()=>{const {S}=G;S.lmb=false;S.lmbUp=true;tick(60,60);S.aim=false;S.lmbDown=S.lmb=true;tick(9,60);check(F.blade().visible,'sword');return report()});await save('slash');
- await run(()=>{const {S}=G;S.lmb=false;S.lmbUp=true;tick(120,60);check(!F.blade().visible,'sheathe');return report()});
+ await run(()=>{const {S}=G;S.lmb=false;S.lmbUp=true;tick(200,60);check(!F.blade().visible,'sheathe');return report()});
  await run(()=>{const {S}=G;F.W.wpn=1;S.aim=true;S.lmbDown=S.lmb=true;tick(177,60);S.lmb=false;S.lmbUp=true;tick(1,60);
  const s=F.sparks.at(-1),v=s.v.clone(),p=s.g.position.clone();tick(60,60);const err=p.add(v).distanceTo(s.g.position);check(err<.01,'trajectory '+err);return [s.big,err]});
  await run(()=>{

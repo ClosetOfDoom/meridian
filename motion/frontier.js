@@ -7,7 +7,7 @@ export function frontier(){
  ['SARGA',7400,[-34500,5300,20900],829,72,296,0xf28d54,0xefa772,0x358c99,0x153753,0xff5541,[0xf4c082,0xd99050,0xbc6538,0x9d4535,0x573135],.085,.43,.35],
  ['VELIN',9600,[38200,-2700,-3200],403,81,565,0x91bde7,0x94b9d6,0x4777ac,0x142947,0x69daff,[0x97b1af,0x86a795,0x446670,0x575778,0xe8edfa],.25,.34,.31]
  ].map(([n,R,c,seed,g,period,atm,horizon,water,deep,core,pal,cover,crust,inner],i)=>{
-  R*=3.5;c=c.map(x=>x*3);const sites=[];
+  R*=5.25;c=c.map(x=>x*4.5);const sites=[];
   for(let j=0;j<6;j++){
    const a=j*2.399963+seed,h=j===0?0:((j-1)/4-.5)*1.62,r=Math.sqrt(1-h*h);
    const axis=j===0?V(0,0,1):V(Math.cos(a)*r,h,Math.sin(a)*r);
@@ -112,7 +112,7 @@ export function frontierLife(G,F,ground,land,box){
   if(e.repeat||!S.running||S.mode!=='free'||window.__PAUSE||F.talk||S.over)return;
   if(e.code==='KeyJ'&&!trip)travel(nextWorld());
   if(e.code==='KeyU')travel(0,0,true);
-  if(e.code==='KeyK'&&active&&F.landed===active)travel(worlds.indexOf(active),((zone.site?.id??-1)+1)%6);
+  if(e.code==='KeyK'&&active?.eco&&F.landed===active)travel(worlds.indexOf(active),((zone.site?.id??-1)+1)%6);
   if(e.code==='KeyG')interact=true
  });
  function descend(dt){
@@ -136,16 +136,28 @@ export function frontierLife(G,F,ground,land,box){
    if(b.cutT||b.absT)continue;
    const d=H.pos.distanceTo(b.ctr)-b.R;if(d<dist){near=b;dist=d}
   }
+  for(const q of F.planets){
+   if(q.eco||q.absT||q.cutT||(q.made&&q.birth<1))continue;
+   const d=H.pos.distanceTo(q.ctr)-q.R;
+   if(d<q.R*.24&&d<dist){near=q;dist=d}
+  }
   const b=near&&dist<near.R*.32?near:null;
-  if(b!==active){if(b&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null}
+  if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null}
   if(!b){fill.intensity=0;panel.textContent='L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—');mist.style.opacity=0;interact=false;return}
+  if(!b.eco){
+   const axis=H.pos.clone().sub(b.ctr).normalize(),a=H.pos.distanceTo(b.ctr)-ground(b,axis);
+   const light=sm(-.33,.26,axis.dot(G.sunDir));
+   fill.position.copy(axis);fill.intensity=.32+light*.83;mist.style.opacity=0;
+   const text=zone.update(dt,axis,light,false,a);interact=false;
+   panel.textContent=b.n+'  ·  '+text+'\nJ  ·  osady';return
+  }
   const n=H.pos.clone().sub(b.ctr).normalize(),day=sm(-.2,.22,n.dot(b.sun));
   fill.position.copy(n);fill.intensity=.34+1.24*day;
   const h=camera.position.distanceTo(b.ctr)/b.R-1;
   const cloud=sm(.079,.101,h)*(1-sm(.115,.134,h));
   mist.style.opacity=cloud*(.12+b.cover*.79)*(.25+.75*day);
   const label=h>.15?'STRATOSFERA':cloud>.1?'CHMURY':h>.046?'TROPOSFERA':day>.8?'DZIEŃ':day<.15?'NOC':Math.cos(tau*S.t/b.period-.99)*n.x-Math.sin(tau*S.t/b.period-.99)*n.z>0?'ŚWIT':'ZMIERZCH';
-  const info=zone.update(dt,n,day,interact,dist);
+  const info=zone.update(dt,n,day,interact,H.pos.distanceTo(b.ctr)-ground(b,n));
   interact=false;
   panel.textContent=b.n+'   /   '+label+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':''))
  }

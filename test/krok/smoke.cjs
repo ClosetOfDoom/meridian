@@ -14,7 +14,7 @@ const assert=require('node:assert/strict');const {chromium}=require('playwright'
  console.log(await p.evaluate(()=>{if(!F.life.trip)throw Error('keyboard');for(let i=0;i<426;i++){__M.update(1/60);G.camera.updateMatrixWorld()}G.composer.render();if(F.landed?.n!=='NEMEA'||document.pointerLockElement!==G.renderer.domElement||F.life.zone.site.id!==0)throw Error('arrival or lock');return [F.landed.n,document.pointerLockElement?.id,F.life.zone.site.id]}))
  await p.screenshot({path:'screen.jpg'});
  await p.keyboard.down('w');
- console.log(await p.evaluate(()=>{const a=G.H.pos.clone();for(let i=0;i<121;i++){__M.update(1/60);G.camera.updateMatrixWorld()}if(a.distanceTo(G.H.pos)<65)throw Error("walk");return a.distanceTo(G.H.pos)}))
+ console.log(await p.evaluate(()=>{const a=G.H.pos.clone();for(let i=0;i<181;i++){__M.update(1/60);G.camera.updateMatrixWorld()}if(a.distanceTo(G.H.pos)<80)throw Error("walk");return a.distanceTo(G.H.pos)}))
  await p.keyboard.up('w');await p.keyboard.press('g');console.log(await p.evaluate(()=>{__M.update(1/60);G.composer.render();if(F.life.zone.site.quest!==1)throw Error("quest");return F.life.zone.site.quest}));await p.screenshot({path:'screen2.jpg'});
  assert.deepEqual(errors,[]);console.log('PASS smoke')
  }finally{await b.close()}

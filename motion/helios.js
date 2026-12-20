@@ -112,6 +112,7 @@ export function solar(G,F,targets){
  let len=reach,hit=null;
  function test(type,o,c,r){const d=entry(pt,dir,c,r);if(d<len){len=d;hit={type,o}}}
  for(const [i,o] of G.A.entries())if(o.alive)test('rock',i,o.p,o.s);
+ F.solids?.each((o,c,r)=>test("solid",o,c,r));
  for(const e of targets.ships())if(e!==F.dock&&e.m.visible&&!e.dying&&!e.suck)test('ship',e,e.m.position,(e.hr??e.m.scale.x)*1.1);
  for(const e of targets.beasts)if(targets.ok(e))test('beast',e,e.pos,e.L*.34);
  if(F.life?.zone?.root.visible)for(const o of F.life.zone.sky.actors)if(o.hostile&&o.hp>0)test('manta',o,o.world,7);
@@ -146,6 +147,7 @@ export function solar(G,F,targets){
  if(hit.type==='manta')F.life.zone?.sky.harm(o,2*mult);
  if(hit.type==='local')F.life.hit(o.world,1,2*mult);
  if(hit.type==='rock')G.astBreak(o,0);
+ if(hit.type==='solid')F.solids.hit(o,2*mult,end);
  if(hit.type==='ship')targets.ship(o,2*mult,end,'beam');
  if(hit.type==='beast')targets.beast(o,1.4*mult,end)}
  }

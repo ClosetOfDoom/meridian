@@ -1,3 +1,4 @@
+import {turnArc} from './motion/coronal.js';
 import {perform} from './motion/actors.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -525,7 +526,7 @@ function placeRet(){const el=$('ret');const tp=lock.p?lock.p:_pr.copy(H.pos).add
 const msBoom=new THREE.Vector3(),msBoomTarget=new THREE.Vector3(),msCamInv=new THREE.Quaternion();let msBoomOn=false;
 const camPos=new THREE.Vector3(),camQ=new THREE.Quaternion(),tmpQ=new THREE.Quaternion(),tmpM=new THREE.Matrix4();let camInit=false;
 function update(dt){
-  window.F?.restoreCast?.();window.F?.solar?.reset();window.F?.archer?.restore();
+  window.F?.restoreGuard?.();window.F?.restoreCast?.();window.F?.solar?.reset();window.F?.archer?.restore();
   S.t+=dt;H.inv=Math.max(0,H.inv-dt);H.cd=Math.max(0,H.cd-dt);H.punch=Math.max(0,H.punch-dt);
   // sterowanie: mysz = wirtualny drążek (offset od środka), płynnie
   const dz=v=>{const a=Math.abs(v);return a<.03?0:Math.sign(v)*Math.pow((a-.03)/.97,1.15)};
@@ -564,7 +565,7 @@ function update(dt){
     H.pos.addScaledVector(fwd,H.spd*dt*S.slow);if(str)H.pos.addScaledVector(right,-str*95*dt*S.slow);
   }
   H.strV=lerp(H.strV||0,str,clamp(dt*8,0,1));
-  if(S.mode==='free')F.post(dt);
+  if(S.mode==='free'){F.post(dt);F.solids?.update(dt)}
   H.bank=lerp(H.bank,clamp(-H.yawV/Math.max(dt,.001)*.14+(H.strV||0)*.34,-.7,.7),clamp(dt*5,0,1));
   // kolizje: planeta
   const L=H.pos.length();if(S.phase!=='after'&&planet.visible&&L<R0+14){T1.copy(H.pos).normalize();H.pos.copy(T1).multiplyScalar(R0+14);
@@ -622,8 +623,10 @@ function update(dt){
     mixer.update(dt);if(MS.ok&&MS.ground){MS.narrow??=narrowLegs(window.G);MS.narrow(gMS?(MS.ground.weights.Walk||0):0)}if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,gMS&&MS.gw>.5&&!F.swim&&F.ja<.2&&!F.jcOn&&!(F.dock))}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd)}
   CAPE.uTm.value=S.t;CAPE.uD.value=lerp(CAPE.uD.value,Math.min(.24,H.spd/520*.14+H.boost*.1)*(window.F&&(F.landed||F.dock||F.swim)?.15:1),clamp(dt*4,0,1));CAPE.uA.value=lerp(CAPE.uA.value,.012+Math.min(.03,H.spd/900*.03)+H.boost*.012,clamp(dt*3,0,1));
   applyPose(dt);if(!MS.ok)surfPose(dt);if(!MS.ok&&!window.F?.archer)bowPose(dt);if(!window.F?.archer)bowContact();
+
   if(MS.ok){if(!MS.wake)MS.wake=makeSolarWake(scene,renderer,{limit:720});MS.wake.update(dt,heroRoot,{speed:H.spd,boost:H.boost,ringScale:ring.scale.x,aim:S.aimK||0,flying:flyNow&&ring.visible})}ring.rotation.z+=dt*(2+H.boost*8);
   ring.scale.setScalar(1+H.boost*.3);
+  MS.turnArc??=turnArc(scene);MS.turnArc(dt,heroRoot,H,!!(flyNow&&ring.visible&&S.mode==='free'),ring.scale.x);
   // kamera
   S.aimK=lerp(S.aimK,S.aim&&S.mode==='free'?1:0,clamp(dt*9,0,1));
   const gk=Math.pow(S.grow||1,.95);
@@ -661,7 +664,7 @@ function update(dt){
   if(!MS.ok&&dt>0&&H.boost>.3&&!(window.F&&S.mode==='free'&&(F.landed||F.dock))){for(let k=0;k<3;k++){T1.set(rnd(-1,1),rnd(-1,1),rnd(-.3,.3)).normalize().multiplyScalar(rnd(14,34));const bx=T2.copy(right).multiplyScalar(T1.x).addScaledVector(up,T1.y).addScaledVector(fwd,-rnd(4,26));emit(H.pos.x+bx.x,H.pos.y+bx.y,H.pos.z+bx.z,-fwd.x*H.spd*.6,-fwd.y*H.spd*.6,-fwd.z*H.spd*.6,rnd(.25,.5),rnd(1.6,3),Math.random()<.5?0x9fe8ff:0xffffff,.3)}}
   {const gnd=window.F&&S.mode==='free'&&(F.landed||F.dock);heroModel.position.y=(H.spd<8&&!gnd?Math.sin(S.t*2.2)*.12:0)+(gnd?(MS.ok?(F.swim?-.55:0):(F.swimDy||0)):0);heroModel.rotation.y=lerp(heroModel.rotation.y,gnd?(F.myaw||0):0,clamp(dt*10,0,1));heroModel.rotation.x=lerp(heroModel.rotation.x,gnd?(MS.ok?0:(F.swimRx||0)):(MS.ok?0:H.boost*.32)-(window.F&&F.slOn?.14:0),clamp(dt*6,0,1));heroModel.rotation.z=lerp(heroModel.rotation.z,gnd&&F.swim===2?Math.sin(S.t*3.2)*.16:0,clamp(dt*8,0,1))}
   window.F?.finishArcher?.(dt);
-  if(S.mode==='free'){F.solar?.update(dt);F.finishCast?.(dt)}
+  if(S.mode==='free'){F.solar?.update(dt);F.finishCast?.(dt);F.finishGuard?.(dt);F.sampleBlade?.(dt)}else window.F?.sampleBlade?.(.12);
   // HUD
   $('hh').style.width=S.hp+'%';$('sv').textContent=Math.round(H.spd*3);if(S.mode==='free'){F.hud(dt);F.sky&&F.sky()}else objective();
   if(apep.active){$('bh').style.width=Math.max(0,apep.hpHead/S.bossMax*100)+'%'}else if(fen.active){$('bh').style.width=Math.max(0,fen.hp/10*100)+'%'}

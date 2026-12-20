@@ -115,7 +115,7 @@ async function launch(browser,normal=false){
  console.log('waves',await p.evaluate(()=>G.scene.children.filter(c=>c.material?.uniforms?.cut?.value).map(c=>c.position.clone().project(G.camera).toArray())));await snap('wave');await p.evaluate(()=>meridianProbe.step(6,60));await snap('wave2');
  const tests=await p.evaluate(()=>{
  const {S,H,THREE:T}=G,w=F.W,step=n=>meridianProbe.step(n,60);
- step(150);S.aim=true;w.wpn=1;step(15);
+ step(150);F.cp=.2;F.ja=90;F.jv=0;S.aim=true;w.wpn=1;step(15);
  function fire(){w.cd=0;S.lmbDown=S.lmb=true;step(6);S.lmb=false;S.lmbUp=true;step(1);
  const s=F.sparks.at(-1);return s}
  const sp=fire(),a=G.A[0];a.alive=true;a.p.copy(sp.g.position).addScaledVector(sp.v,.047);a.s=11;a.rr=Math.hypot(a.p.x,a.p.z);a.a=Math.atan2(a.p.z,a.p.x);a.orb=0;step(6);

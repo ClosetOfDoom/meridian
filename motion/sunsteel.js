@@ -1,0 +1,89 @@
+import * as T from 'three';
+const common={transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending};
+const path=`
+uniform float uT,age,power,signX;
+vec3 arc(float x){
+ float k=max(0.,1.-x*x);
+ return vec3(170.*x,k*(32.+3.*sin(x*6.+uT*14.)), -x*x*72.);
+}
+float gate(float x){
+ float tip=1.-smoothstep(.72,1.,abs(x));
+ return tip*smoothstep(-.18,.08,age*(power>.5?19.:14.)-(x*signX*.5+.5));
+}`;
+export function sunArc(power=false,sign=1){
+ const uniforms={uA:{value:1},uT:{value:0},age:{value:0},power:{value:+power},signX:{value:sign}};
+ const mat=new T.ShaderMaterial({...common,uniforms,
+ vertexShader:path+`
+ varying vec2 st;
+ void main(){
+  st=uv*2.-1.;float x=st.x;float w=.19+.81*(1.-x*x);
+  vec3 p=arc(x)+vec3(0.,1.,.53)*st.y*w*(37.+power*9.);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ }`,
+ fragmentShader:path+`
+ varying vec2 st;uniform float uA;
+ void main(){
+  float x=st.x,y=st.y,t=uT;
+  float a=sin(x*18.-t*12.+sin(x*11.+t*7.)),b=sin(55.*x-t*17.+2.*a);
+  float z=y-.024*a-.009*b;
+  float w=max(.014,fwidth(z)*.7);
+  float line=exp(-abs(z)/w);
+  float fringe=exp(-abs(z-.14-.073*a)/w)*.56+exp(-abs(z+.29+.12*a+.06*b)/w)*.31;
+  float dust=exp(-5.*abs(z))*(.83+.18*b+.12*sin(144.*x+t*36.));
+  float point=exp(-10.*abs(x*signX+1.-age*(power>.5?38.:28.))-abs(y)*5.);
+  vec3 c=vec3(1.,.19,.012)*(dust*1.52+fringe)+vec3(1.,.56,.15)*fringe+vec3(1.,.89,.64)*(line*2.35+point*2.);
+  gl_FragColor=vec4(c,uA*gate(x)*(1.-smoothstep(.68,1.,abs(y))));
+ }`});
+ mat.forceSinglePass=true;
+ const m=new T.Mesh(new T.PlaneGeometry(1,1,112,1),mat);
+ m.frustumCulled=false;m.name=power?'SolarWave':'SolarSlash';
+ const count=power?184:70,g=new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(1,1));
+ const seed=new Float32Array(count*4);for(let i=0;i<seed.length;i++)seed[i]=Math.random();
+ g.setAttribute('seed',new T.InstancedBufferAttribute(seed,4));g.instanceCount=count;
+ const sparks=new T.ShaderMaterial({...common,uniforms,vertexShader:path+`
+ attribute vec4 seed;varying vec2 v;varying float alpha,heat;
+ void main(){
+  v=uv*2.-1.;float x=seed.x*1.92-.96;
+  float a=power>.5?fract(age*3.4+seed.y):clamp((age-seed.y*.066)*5.,0.,1.);
+  float s=seed.z*2.-1.;
+  vec3 p=arc(x)+vec3(x*43.+signX*21.,s*69.,-32.-seed.w*130.)*a;
+  vec3 d=normalize(vec3(x*.65+signX*.36,s,-.57));
+  p+=d*v.x*(1.5+seed.w*6.)+vec3(-d.y,d.x,0.)*v.y*(.52+seed.w*.76);
+  alpha=gate(x)*sin(3.14159*a);heat=seed.w;
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ }`,fragmentShader:`
+ uniform float uA;varying vec2 v;varying float alpha,heat;
+ void main(){gl_FragColor=vec4(mix(vec3(1.,.2,.01),vec3(1.7,1.3,.55),heat),uA*alpha*max(0.,1.-dot(v,v)));}
+ `});sparks.forceSinglePass=true;
+ const shower=new T.Mesh(g,sparks);shower.frustumCulled=false;m.add(shower);
+ return m
+}
+export function disposeArc(m){m.removeFromParent();m.traverse(o=>{o.geometry.dispose();o.material.dispose()})}
+
+// Sample only after mixer and final hand pose. Use real blade coordinates.
+export function bladeWake(scene){
+ const geom=new T.PlaneGeometry(1,1,1,21),attr=geom.attributes.position;
+ const mat=new T.ShaderMaterial({...common,vertexShader:`
+ varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 v;void main(){float a=v.y*v.y*pow(v.x,1.6);
+ gl_FragColor=vec4(mix(vec3(1.,.23,.015),vec3(1.8,1.34,.66),smoothstep(.89,1.,v.x)),a*.83);}`});
+ mat.forceSinglePass=true;
+ const mesh=new T.Mesh(geom,mat);mesh.name='SwordWake';mesh.frustumCulled=false;scene.add(mesh);mesh.visible=false;
+ const sample=Array.from({length:22},()=>({a:new T.Vector3(),b:new T.Vector3(),t:-1}));
+ let now=0,len=0;
+ return (dt,blade,enabled)=>{
+  if(dt<=0)return;now+=dt;
+  if(!enabled||!blade?.visible||dt>.1){len=0;mesh.visible=false;return}
+  blade.updateWorldMatrix(true,false);const e=sample.pop();
+  e.a.set(0,4,0).applyMatrix4(blade.matrixWorld);e.b.set(0,2.9+blade.userData.L,0).applyMatrix4(blade.matrixWorld);e.t=now;
+  if(len&&e.b.distanceTo(sample[0].b)>4*e.a.distanceTo(e.b))len=0;
+  sample.unshift(e);len=Math.min(len+1,22);
+  while(len>1&&now-sample[len-1].t>.118)len--;
+  mesh.visible=len>1;
+  for(let i=0;i<len;i++){
+   const {a,b,t}=sample[i];attr.setXYZ(i*2,a.x,a.y,a.z);attr.setXYZ(i*2+1,b.x,b.y,b.z);
+   for(let j=0;j<2;j++)geom.attributes.uv.setY(i*2+j,1-(now-t)/.118);
+  }
+  geom.setDrawRange(0,6*(len-1));geom.attributes.uv.needsUpdate=attr.needsUpdate=true
+ }
+}

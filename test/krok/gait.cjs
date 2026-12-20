@@ -107,7 +107,7 @@ for(const hz of [30,60,120])for(let i=0;i<3;i++){
   feet=Math.max(feet,Math.abs(m[4][0]-m[5][0]));
   hip=Math.max(hip,Math.abs(m[0][0]-m[1][0]));
  }
- if(!F.landed||Math.abs(F.stepInfo.v-[17,40,78][i])>.3)throw Error('blocked');
+ if(!F.landed||Math.abs(F.stepInfo.v-[17,32,50][i])>.3)throw Error('blocked');
  return {hz,i,knee,feet,hip}
  },[hz,i]);
  console.log(result);
