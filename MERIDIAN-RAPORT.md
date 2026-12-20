@@ -136,3 +136,39 @@ Paczki `paczki/MERIDIAN-Terra.zip` i `paczki/MERIDIAN-Corona.zip`. Żaden `.patc
 - `deploy.mjs` pomijał `assets/cosmos` i `assets/living` (gra je ładuje): dodane.
 
 **Nieudowodnione:** „mleczna zasłona” nad PIASKOWĄ nie odtworzyła się w teście (patrz `test/zaslona-piaskowa.cjs`); wymaga sprawdzenia na GPU.
+
+
+## 13. Flota, ekosystem, skala ×3,5 i zapis v2 (gałąź `integracja-biosfera`, 20.12.2026)
+
+Baza: `555f0e8` (Biosfera) + `26a4bde` (handoff). Gałąź `integracja-frontier` istnieje tylko lokalnie, a jej worktree jest zablokowany (ścieżka VM), więc pracowałem na `integracja-biosfera` utworzonej z jej czubka. Bez deployu.
+
+**Nowe moduły:** `motion/ships.js` (typy, HP, AI, etapy zniszczenia, rozpad, czarna dziura, kolizje, odłamki i surowce), `motion/ecology.js` (konwoje, piraci, ratunek, bez udziału gracza). `cosmos.js`/`armada.js` rejestrują wszystkie statki przez `F.armada.register` → `F.fleet.register`.
+
+| Jednostka | HP | Zachowanie |
+|---|---|---|
+| Myśliwiec | 4 | unik → kontratak → pościg → spoczynek; ucieczka poniżej 35% HP |
+| Kuter | 5 | patrol, unik |
+| Transportowiec | 8 | ucieka po trafieniu |
+| Górniczy | 12 | kopie asteroidy (bez teleportów), ucieka po trafieniu |
+| Frachtowiec | 20 | wzywa eskortę, powolny odwrót poniżej 50% HP |
+| Okręt-matka | 100 | broni się, wypuszcza myśliwce (2–6) |
+
+Wartości HP są punktem wyjścia do balansu. Każda jednostka reaguje na wszystkie rodzaje obrażeń (blade, arrow, beam, blast, energy, laser, collision, ram), na grawitację czarnej dziury i na kolizje (planety, asteroidy, bohater, jednostka–jednostka).
+
+**Etapy zniszczenia** (z ułamka HP): 100–75% iskry w punkcie trafienia; 75–50% nierówne silniki i drobne odłamki; 50–25% uszkodzony kadłub, wycieki energii, utrata stabilności; 25–0% awaria napędu, obrót bezwładny, lokalne wybuchy; 0 HP rozpad, odłamki dziedziczą prędkość i dostają własny moment, materiały do zebrania. Bez słupów dymu i grzybów ognia (próżnia). Czarna dziura ma osobną sekwencję: zakrzywienie toru, przyspieszenie, rozciąganie geometrii, rozpad (bez nagrody, `natural`).
+
+**Ekosystem:** 4 konwoje między planetami (frachtowiec, 2 transportowce, 2 eskorty w szyku), 3 grupy piratów. Dalekie jednostki są symulowane uproszczeniem (`LOD_SIM`), pełna fizyka i AI tylko blisko gracza (`LOD_FULL`). Gracz, który pomoże konwojowi, dostaje nagrodę dokładnie raz („KONWÓJ URATOWANY”). Zabicie przez NPC zostawia wrak i surowce, ale bez nagrody dla gracza.
+
+**Decyzje do wiadomości:**
+- Ogień wrogów jest tylko wizualny (smugi), nie rani bohatera, żeby nie zmieniać balansu.
+- Miecz (99 obrażeń) zostawia okręt-matkę z 1 HP z 100. Typy o niskim HP (myśliwiec 4) pomijają późne etapy zniszczenia przy obecnych obrażeniach (łuk 3, wybuch 3+); potrzebny balans.
+- Planety fabularne (ZIELONA, LODOWA, PIASKOWA) nie mają osad ani NPC (te są tylko na światach Frontier, już ×3,5), więc nie było czego migrować poza obiektami niżej.
+
+**Skala ×3,5** (`STORY_K`): ZIELONA R=14700 c=(0,-2100,-31500), LODOWA R=10850 c=(38500,5250,-42000), PIASKOWA R=16800 c=(-45500,-1400,-17500), siatka 448×280. Warstwy (ocean, atmosfera, chmury, strefy grawitacji, znaczniki) liczone względem R. Przesunięte lub przeliczone: ścieżka akceleratorów (`edge()`), liczba rekwizytów (×K²), trasy konstelacji (podział na odcinki ≤500 i wypchnięcie poza 1,12R+300). Najmniejsza przerwa między planetami: 15027 (ZIELONA–LODOWA). Komety: minimalna wysokość nad ZIELONĄ 329 (brak przecięcia).
+
+**Zapis v2:** `SAVE_VERSION=2`, `LAYOUT=2`, klucz `mer_save_v1` zostaje (czytają go `intro.js` i `mus.js`). Pozycja: najbliższa planeta w 6R jako `{pl, rel (w R), q, h, landed}`, inaczej `{abs}`. Migracja `MIGRATE[1]`, kopia `mer_save_v1_v<N>` przed migracją, zapis z przyszłej wersji blokuje nadpisanie (`saveLocked`), uszkodzony trafia do `mer_save_v1_bad`. Stare zapisy v1 nie zawierały pozycji.
+
+**Testy:** `test/flota/{zniszczenie,reakcje,ekosystem,zapis,uklad}.cjs`, adaptacje `test/biosfera/{fleet,weapons}.cjs`, audyty pozycji (puste `rows`). Wszystko tylko w SwiftShader: gra na GPU, mysz z pointer lock i realne czasy klatek są niezweryfikowane. „Mleczna zasłona” nadal nieodtworzona.
+
+**Poprawki z końcowej regresji (20.12.2026):** (1) okręt-matka, której nikt nie trafił, miała `dead===undefined`, więc wypuszczone myśliwce od razu przechodziły w tryb swobodny i odlatywały (warunek `!(mother.dead>0)`); (2) tempo odrywania kawałków przy czarnej dziurze 26→60/s (wcześniej 2–4 kawałki, teraz więcej); (3) trasy konstelacji dzielone na odcinki ≤500 i wypychane poza planety; (4) testy: `lib.cjs` robi 6 kroków startowych (jednostki są ustawiane przez kontrolery dopiero w pierwszej klatce), `reakcje` liczy eskortę przez `F.fleet.all()` i czeka 45 s, `ekosystem` ożywia przez `respawn`, `konstelacje.cjs` ustawia bohatera przy dziurze (po ×3,5 zostawał lądowany na ZIELONEJ, 21 km od bestii).
+**Znane:** `test/terra.cjs` (sekcja „growth”: `invalid growth`) pada tak samo na bazie `26a4bde`, więc nie jest skutkiem tych zmian. `flota/zniszczenie` raz na kilka uruchomień zgłasza „odrodzenie czyste” (0,5 obrażeń od otoczenia w sekundzie po respawnie).

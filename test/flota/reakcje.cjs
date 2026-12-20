@@ -24,8 +24,8 @@ const hz=+process.argv[3]||60,out=[],ok=(n,c,x)=>{out.push([n,!!c,x]);console.lo
  ok('transport: ucieczka po trafieniu',tr.s==='flee'&&tr.d1>tr.d0+1200,tr);
  /* 3. frachtowiec wzywa eskortę */
  const fr=await ev(()=>{const e=U('lane');beside(e,3000);st(.1);const msg0=document.getElementById('msg')?.textContent;F.fleet.hit(e,1,e.m.position,'blast','player');
-   const tasks=F.ships.filter(x=>x.task&&x.task.tgt===e).length;for(const x of F.ships.filter(x=>x.task&&x.task.tgt===e))x.ai.d0=x.m.position.distanceTo(e.m.position);st(25);
-   let near=0;for(const x of F.ships.filter(x=>x.task&&x.task.tgt===e)){const d=x.m.position.distanceTo(e.m.position);if(d<e.hr*3.5+700||d<x.ai.d0-3000)near++}
+   const tasks=F.fleet.all().filter(x=>x.task&&x.task.tgt===e).length;for(const x of F.fleet.all().filter(x=>x.task&&x.task.tgt===e))x.ai.d0=x.m.position.distanceTo(e.m.position);st(45);
+   let near=0;for(const x of F.fleet.all().filter(x=>x.task&&x.task.tgt===e)){const d=x.m.position.distanceTo(e.m.position);if(d<e.hr*3.5+700||d<x.ai.d0-3000)near++}
    return {tasks,near,escorts:e.escorts,msg:document.getElementById('msg')?.textContent.slice(0,40)}});
  ok('freighter: wzywa eskortę, eskorta dolatuje',fr.tasks>=1&&fr.near>=1,fr);
  /* 4. okręt-matka: obrona, myśliwce */

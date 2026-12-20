@@ -20,7 +20,7 @@ const out=await p.evaluate(()=>{
     if(e.m){for(const q of P){const al=e.m.position.distanceTo(q.ctr)-q.R;if(al<q.R*.08+300)rows.push({kind:e.kind+'-poz',planet:q.n,alt:Math.round(al)})}}
   }
   // statki konstelacji na calej trasie
-  for(const s of F.ships){const c=s.c;for(let u=0;u<=2*c.L;u+=c.L/200){const out=new T.Vector3(),tn=new T.Vector3();
+  for(const s of F.ships){const c=s.c;if(!c)continue;for(let u=0;u<=2*c.L;u+=c.L/200){const out=new T.Vector3(),tn=new T.Vector3();
      // pathAt niedostepne: interpolacja po c.path
      let d=u%(2*c.L);d=d<c.L?d:2*c.L-d;let i=1;while(i<c.len.length-1&&c.len[i]<d)i++;const t=(d-c.len[i-1])/(c.len[i]-c.len[i-1]||1);out.copy(c.path[i-1]).lerp(c.path[i],t);
      for(const q of P){const al=out.distanceTo(q.ctr)-q.R;if(al<q.R*.08+300){rows.push({kind:'trasa-konstelacji',planet:q.n,alt:Math.round(al)});u=1e9;break}}if(u>1e8)break}}

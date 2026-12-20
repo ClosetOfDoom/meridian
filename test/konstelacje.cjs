@@ -105,7 +105,7 @@ try{
  console.log('combat',await p.evaluate(()=>{
  const {step}=meridianProbe,{apep,fen}=__M;const times=[];
  const beast=F.beasts[0];if(!beast?.mx)throw Error('Missing leviathan');
- beast.state='tele';beast.t=0;beast.angry=true;beast.sc=1;beast.pos.copy(beast.bh.ctr).addScaledVector(beast.bh.u,beast.bh.Rs*3);beast.tgt.copy(G.H.pos);step(1,60);
+ F.landed=null;G.H.pos.copy(beast.bh.ctr).addScaledVector(beast.bh.v,beast.bh.Rs*9);G.H.gv.set(0,0,0);G.H.spd=0;beast.state='tele';beast.t=0;beast.angry=true;beast.sc=1;beast.pos.copy(beast.bh.ctr).addScaledVector(beast.bh.u,beast.bh.Rs*3);beast.tgt.copy(G.H.pos);step(1,60);
  if(beast.cur!=='Rage')throw Error('windup '+beast.cur);
  beast.t=1.249;step(2,60);if(beast.cur!=='Lunge')throw Error('lunge '+beast.cur);
  for(const hz of [30,60,120]){

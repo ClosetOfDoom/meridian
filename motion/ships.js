@@ -202,7 +202,7 @@ export function shipSystem(G,F,env){
     if(e.off.lengthSq()>4||e.ov.lengthSq()>4)seek(e,t3.set(0,0,0),120,40,dt);
     break}}
   /* eskortowane myśliwce z okrętu-matki: po czasie wracają */
-  if(e.mother&&e.mother.dead<=0){if(a.s==='idle'||now-(e.born||0)>70){t3.set(0,0,0);seek(e,t3,650,800,dt);faceVel(e,dt,e.ov,4);if(e.off.length()<rad(e)*3&&now-(e.born||0)>70)dispose(e)}}
+  if(e.mother&&!(e.mother.dead>0)){if(a.s==='idle'||now-(e.born||0)>70){t3.set(0,0,0);seek(e,t3,650,800,dt);faceVel(e,dt,e.ov,4);if(e.off.length()<rad(e)*3&&now-(e.born||0)>70)dispose(e)}}
   else if(e.mother&&!e.free){toFree(e);e.vl.copy(e.ov);e.mother=null}}
  function dispose(e){e.gone=true;e.m.visible=false;const i=ships.indexOf(e);if(i>=0)ships.splice(i,1);F.cosmos?.drop?.(e)}
  /* ——— czarna dziura: zakrzywienie, przyspieszenie, rozciąganie, dezintegracja ——— */
@@ -219,7 +219,7 @@ export function shipSystem(G,F,env){
   t3.copy(t1).negate();mx.lookAt(t4.set(0,0,0),t3,UP);qb.setFromRotationMatrix(mx);e.m.quaternion.slerp(qb,1-Math.exp(-dt*(1.5+q*7)));
   const s0=e.sc0,st=1+q*q*3.2,th=1-q*.6;e.m.scale.set(s0*th,s0*th,s0*st);
   /* dezintegracja: odrywają się kawałki kadłuba i spadają do dziury */
-  if(d<2.2*Rs){B.dis=(B.dis||0)+dt;const rate=(1-d/(2.2*Rs))*26;B.acc=(B.acc||0)+dt*rate;
+  if(d<2.2*Rs){B.dis=(B.dis||0)+dt;const rate=(1-d/(2.2*Rs))*60;B.acc=(B.acc||0)+dt*rate;
    while(B.acc>=1&&DEB.length<110){B.acc--;shed(e,c,Rs)}}
   const fin=d<Rs*1.04||B.t>16||(B.dis||0)>4.5;
   if(fin){e.natural=fixed?true:e.natural;e.dis=1;if(B.src)B.src.absorbed=(B.src.absorbed||0)+1;kill(e,true)}

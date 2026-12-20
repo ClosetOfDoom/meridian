@@ -24,3 +24,6 @@ node <repo>\test\qa.cjs http://127.0.0.1:4173/
 | kamera-gracza.cjs | klatki z kamery gracza: duża czarna dziura z łuku, 1× i 0,25× |
 
 Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe (SwiftShader) nie zastępuje gry na GPU.
+
+## Flota (test/flota)
+Uruchamianie: `node test/flota/<test>.cjs http://127.0.0.1:4173/` (zmienne MERIDIAN_CHROME, MERIDIAN_THREE, NODE_PATH jak wyżej). `lib.cjs` to wspólny launcher (opcje `storage`, `seed`). `zniszczenie` (typy, etapy, rozpad, nagroda raz, respawn, czarna dziura), `reakcje` (AI, 8 rodzajów obrażeń, kolizje), `ekosystem` (autonomia, ratunek, wraki, szyk), `zapis` (zapis v2 i migracja), `uklad` (układ planet ×3,5, brak obiektów we wnętrzach).
