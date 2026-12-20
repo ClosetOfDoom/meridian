@@ -188,3 +188,12 @@ Paczka `MERIDIAN-Rozlam-Studio.zip` (patch + moduły). Patch nie przechodził `g
 **Testy (SwiftShader, 0 pageerror):** `test/rozlam/real.cjs` (oryginalne modele: rejestracja, lot w środek bramy przy 30/60/120 Hz, zatrzymanie na obwodzie, cięcie, fala, pociski, czarna dziura, nagroda raz, odrodzenie, odrodzenie wstrzymane, dwa obiekty na linii strzału), osobno `solid.cjs ?yard=1` (model demonstracyjny). Z paczki: hit, clip, birth, jog, launch, time, sword, checks, sites. Zaktualizowane oczekiwania: `qa` (miecz widoczny ~2,65 s po cięciu), `helios` (strzał pod kątem, bo płaska planeta chwytała pocisk), `krok/gait` i `krok/smoke` (prędkości 32/50), `flota/zapis` (v3 + migracja v2). Nie działa: `test/terra.cjs` sekcja „growth” (test starego `forge.js`, padał też przed zmianą; zastępuje go `rozlam/birth`).
 **Niezweryfikowane:** czasy klatek na RTX przy narodzinach planety, przebudowie terenu i wczytywaniu colliderów; ocena biegu 32/sprintu 50; film z gry (zrobiłem tylko zrzuty: brama nietknięta i zniszczona, krzywizna planety).
 **Do posprzątania ręcznie (rm-logged odmawia w C:\dev):** pliki `free.js.rej`, `game.js.rej`, `motion/helios.js.rej` w repo (są w `.git/info/exclude`) oraz `test/_kdbg.cjs`.
+
+## 15. SUNBLADE (gałąź `integracja-sunblade`, od `integracja-rozlam`, 20.12.2026)
+
+`motion/duel.js` + patch `free.js` (5 hunków; 3 przeszły po `patch -l -F3`, dwa — `slash/solar` i `combat` — przeniosłem ręcznie, zachowując `smashAhead`, `laserSmash`, `shellFade`, `meleeRocks`, kolizje i zapis). Dziewięć klipów `Sun_*` powstaje przy pierwszym użyciu miecza z `Slash_2`/`Slash_C`/`Slash_L` w `G.acts` (nazwy kości i klipy zweryfikowane testem). `MERIDIAN-Sunblade.glb` jest tylko do inspekcji (nie trafia do repo ani do gry).
+
+Kombinacje: Świt (LPM), Zenit (×2), Korona (×3), Zachód (A+LPM), Wschód (D+LPM), Przesilenie (W+LPM), Supernowa (przytrzymanie, 0,68 s w kombinacji, 1,5 s samodzielnie), Salwa (PPM+LPM, trzy ostrza przez `F.shotHit`). Bufor wejścia 260 ms; pauza i zmiana broni anulują ładowanie.
+
+Testy: `test/sunblade/duel.cjs` (30/60/120 Hz, Nova, swap, pause, single) i `target.cjs` (import 9 klipów z GLB, salwa = 3 trafienia w cel). `target.cjs` wymaga `motion/test-only.glb`; uruchomiłem go na serwerze pomocniczym z katalogu roboczego, bez kopiowania pliku do repo.
+Niezweryfikowane: mysz z pointer lock, bieg podczas ciosów, nalot na ruchomy cel, film z profilu i z kamery gracza, GPU.
