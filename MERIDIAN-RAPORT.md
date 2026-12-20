@@ -216,3 +216,22 @@ Niezweryfikowane: mysz z pointer lock, bieg podczas ciosów, nalot na ruchomy ce
 
 **Regresja:** pełny zestaw (biosfera, qa, helios, luk, zoom, konstelacje, krok, terra, rozlam/*, flota/*, audyty pozycji, sunblade/duel, matrix, objects) przechodzi. `flota/ekosystem` „eskorta utrzymuje szyk” była niestabilna (zależała od losowego ataku piratów z poprzedniej próby w tej samej stronie): test czyści teraz naloty i daje eskorcie 30 s, 3 przebiegi z rzędu 37–38 j. błędu szyku wobec progu 120.
 Niezweryfikowane: GPU (RTX 5060), mysz z pointer lock, bieg podczas ciosów w prawdziwej grze, moby atakujące gracza podczas combo (test używa nieśmiertelnego bohatera).
+
+## 17. System walki Sunblade (gałąź `integracja-sunblade`, 20.12.2026)
+
+Na wyraźne polecenie właściciela („wdrażaj wszystko”) dodałem siedem zdolności. Kod: nowy `motion/style.js`; podpięcia: `free.js` (import, `F.style`, `tick`, wejście LPM przed `duel.down`, mnożnik Rezonansu w `slashHit`, `cancel`), `game.js` (`hurt` pyta `F.style.onHurt`). Miecz, kombinacje, lokomocja i balans zwykłych ciosów bez zmian (Rezonans zwiększa obrażenia tylko po serii ciosów bez przerwy).
+
+| Zdolność | Wejście | Działanie |
+|---|---|---|
+| Solar Step | X (kierunek WSAD, domyślnie w tył) | skok ok. 22 j., 0,45 s nietykalności, złote odbicia (kapsuły addytywne), cooldown 1,1 s; obrażenia w trakcie kroku to „idealny unik” i otwierają kontrę |
+| Perfect Parry | F | okno 0,26 s, cooldown 0,9 s (0,7 s po chybieniu); pochłania dowolne `hurt()` (pocisk Apepa, gryzienie bestii, pierścień…) i odbija cios w najbliższy cel (×4, wyrzut), +2 do Rezonansu, kontra. Nie chroni przed `hurt(999)` (czarna dziura, pustka) |
+| Eclipse Counter | LPM w 1,7 s po paradzie/uniku | bohater pojawia się za najbliższym celem (≤900 j.) i zadaje jedno trafienie ×5 w obszarze celu |
+| Solar Ascension | G (S+LPM to nadal Korona w biegu wstecz, więc nie mogło być zajęte) | klip Zenit; trafione statki dostają impuls w górę (900) i w przód, bestie ogłuszenie 1,1 s i przesunięcie; cele wchodzą na 2,4 s do okna powietrznego |
+| Aerial Execution | LPM w oknie po Ascension | skok do wyrzuconego celu i trzy ciosy (Świt, Zenit, Korona), każdy liczony raz; bohater zawisa na czas serii (`F.jv` ≥ 0) |
+| Helios Descent | Z (tylko na planecie) | z ziemi: wzbicie ok. 70 j.; w powietrzu od razu nurkowanie 1250 j./s, nietykalność, uderzenie: krater (`excavate`), obrażenia obszarowe 190 j. (konstrukcje, moby, skały, statki, bestie), wstrząs, +3 Rezonansu |
+| Solar Resonance | seria ciosów | co 3 cios w ciągu 2,2 od poprzedniego: poziom 0..3, obrażenia ×1,00/1,25/1,50/1,75; klinga złota → złoto-biała → niebiesko-biała; trafienie bohatera zeruje serię; napis na HUD |
+
+Reakcje fizyczne: statki dostają impuls w `ov`, bestie ogłuszenie plus własne przemieszczenie z tłumieniem. Moby naziemne (`habitat.people`) dostają tylko obrażenia, bez wyrzutu: ich pozycje liczy `habitat.js` co klatkę i nie mają prędkości, którą dałoby się bezpiecznie wstrzyknąć.
+
+**Testy:** `test/sunblade/style.cjs` (37 asercji × 30/60/120 Hz = 111, ziemia PIASKOWA i lot): rezonans (próg, wygaszanie, kolor B>R, pojedyncze liczenie ciosu LPM), krok (dystans, cooldown, unik, brak ochrony poza oknem), parada (za późno nie chroni, pochłania, odbicie dokładnie raz), kontra (lądowanie za celem, jedno trafienie), Ascension (jedno trafienie, impuls), Aerial (trzy trafienia, bohater przy celu), Descent (wzbicie >30, krater w miejscu uderzenia, stan wyczyszczony, +3 rezonansu). Wynik: 111/111, 0 błędów strony.
+**Uczciwie o ograniczeniach:** pociski wrogich statków (`tracer`) są tylko efektem wizualnym i nie ranią bohatera, więc „parada pocisku” działa na realne źródła obrażeń (Apep, bestie, plwociny, pierścień), a nie na lasery statków. W locie bohater w odległości ~66 j. od statku jest po klatce ściągany do 8 j. od jego środka (zachowanie sprzed zmian, nie ruszałem); test Eclipse w locie sprawdza więc wyliczone miejsce lądowania (`st.lastEclipse`), a nie pozycję po kolejnych klatkach. Niezweryfikowane: odczucie na klawiaturze i myszy w prawdziwej grze, balans (okna czasowe i mnożniki to moje pierwsze wartości), film z nowymi zdolnościami.

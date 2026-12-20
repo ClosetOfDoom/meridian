@@ -1,4 +1,5 @@
 import {duel,bladeCharge} from './motion/duel.js';
+import {style} from './motion/style.js';
 import {solids} from './motion/solid.js';
 import {eruption} from './motion/coronal.js';
 import {lowGuard} from './motion/guard.js';
@@ -362,7 +363,7 @@ const W={wpn:0,hold:0,ch:false,cd:0,cK:0,lzK:0,rec:0,swing:0,cnt:0,lz:null,blade
 F.W=W;F.blade=()=>blade;const WN=['BŁYSK','ŁUK STELARNY','COSMIC BOLT','STWÓRCA'];
 function chooseMeridianWeapon(next){
   if(next===W.wpn)return;
-  F.duel?.cancel();F.archer?.cancel();W.lz=null;
+  F.duel?.cancel();F.style?.cancel();F.archer?.cancel();W.lz=null;
   W.wpn=next;S.lmbDown=false;
   W.pending=false;W.castT=0;W.ch=false;W.hold=0;W.bhK=0;W.cK=0;W.lzK=0;W._bd=0;W._bf=0;W.bowT=0;
   S.bow=0;S.bowPull=0;
@@ -444,7 +445,7 @@ function slashHit(legacy,k,tlo,side=0){k=k||1;smashAhead(k);W.hits=(W.hits||0)+1
   const m=sunArc(false,tl<0?-1:1);m.position.copy(H.pos).addScaledVector(dir,24).addScaledVector(up,6);m.up.copy(camera.up).applyQuaternion(camera.quaternion);m.lookAt(T1.copy(m.position).add(dir));m.rotateZ(tl);m.scale.setScalar(.096*k);scene.add(m);
   swings.push({m,t:0,life:.29,tl,k});SFX.sword&&SFX.sword(W.cnt%3);
   const c=V().copy(H.pos).addScaledVector(dir,34);
-  S.shake=Math.max(S.shake,.12);meleeHit(c,dir,58*k,k>1.2?3:2);
+  S.shake=Math.max(S.shake,.12);meleeHit(c,dir,58*k,(k>1.2?3:2)*(F.style?.mul()||1));F.style?.strike();
   for(const s of sparks){if(s.captured||s.ph!==0)continue;const rc=s.rc||s.r;if(s.g.position.distanceTo(H.pos)<rc*1.25+170+(s.big?0:40)){s.v.copy(dir).multiplyScalar(Math.max(s.v.length()*1.4,s.big?1100:1500));s.t=Math.max(0,s.t-.8);burst(s.g.position,24,300,.6,7,0xffd070);flash(.18,'#ffe7a0');S.shake=Math.max(S.shake,.5);SFX.hit&&SFX.hit()}}}
 function solarCut(){if(!W.sc)F.duel.start('Nova')}
 const rays=[];
@@ -686,10 +687,12 @@ F.smash=function(pos,rad,maxN=60){let n=0;
 function smashAhead(k){const gs=Math.max(1,S.grow||1);camera.getWorldDirection(_cd);T1.copy(H.pos).addScaledVector(_cd,55*gs);F.smash(T1,(60+25*k)*gs)}
 function shellFade(){for(const b of defs){const d=camera.position.distanceTo(b.ctr);const f=clamp((d-b.R*1.0)/(b.R*.2),0,1);const u=b.atmM&&b.atmM.material.uniforms.uF;if(u)u.value=f;const v=b.cl&&b.cl.material.uniforms.uF;if(v)v.value=clamp((d-b.R*1.02)/(b.R*.16),0,1)}}
 F.duel=duel(G,F,{strike:slashHit,nova:solarCutFx,salvo:sunSalvo});
+F.style=style(G,F,{beasts,beastOK,ships:tgtsShips,FS,hitBeast,hitShip,bladeParts,excavate});
 function combat(dt){shellFade();findHand();
   if(W.cmbT>0)W.cmbT-=dt;if(W.sc&&!(W.pq&&W.pq.length))W.sc=0;if(W.pq&&W.pq.length){for(const p of W.pq)p.t-=dt;while(W.pq.length&&W.pq[0].t<=0){const f=W.pq.shift().fn;if(!S.over)f()}}W.cd-=dt;W.rec=Math.max(0,W.rec-dt);W.swing=Math.max(0,W.swing-dt);W.castT=Math.max(0,(W.castT||0)-dt);muzzle(_mz);S.muzzle=_mz;
   rayUpdate(dt);wavesUpdate(dt);sparksUpdate(dt);laserSmash(dt);bladeUpdate(dt);poseUpdate();bowFxEnd(dt);
-  F.duel.tick(dt);if(S.over){W.lz=null;W.ch=false;S.lmbDown=S.lmbUp=false;return}
+  F.duel.tick(dt);F.style.tick(dt);if(S.over){W.lz=null;W.ch=false;S.lmbDown=S.lmbUp=false;return}
+  if(S.lmbDown&&F.style.lmb()){S.lmbDown=false;W.ch=false}
   if(S.lmbDown){
     S.lmbDown=false;W.hold=0;W.lzK=0;W.mode=S.aim?1:0;
     const wasOpen=W.cd<=.0001,stage=F.duel.stage;
