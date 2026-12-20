@@ -15,19 +15,19 @@ const hz=+process.argv[3]||60,out=[],ok=(n,c,x)=>{out.push([n,!!c,x]);console.lo
    const dChase=(()=>{let m=1e9;return m})();
    return {seq,ov0:+ov0.toFixed(0),tracers:F.fleet.stats.hits,hp:e.hp}});
  ok('fighter: uniki → kontratak → pościg → powrót',['dodge','counter','chase','idle'].every((k,i)=>f.seq[i]===k),f);
- const fc=await ev(()=>{const e=U('fight');e.hp=undefined;e.stg=0;e.ai.s='idle';e.ai.t=0;e.off.set(0,0,0);e.ov.set(0,0,0);beside(e,3000);st(.1);F.fleet.hit(e,1,e.m.position,'arrow','player');st(6);const out={s:e.ai.s};
-   let dmin=1e9;for(let i=0;i<12;i++){st(1);dmin=Math.min(dmin,e.m.position.distanceTo(G.H.pos))}out.dmin=Math.round(dmin);out.s2=e.ai.s;return out});
- ok('fighter: pościg zbliża się do gracza',fc.dmin<1800&&fc.s2==='chase',fc);
+ const fc=await ev(()=>{const e=U('fight');e.hp=undefined;e.stg=0;e.ai.s='idle';e.ai.t=0;e.off.set(0,0,0);e.ov.set(0,0,0);beside(e,3000);st(.1);F.fleet.log.length=0;F.fleet.logOn=true;F.fleet.hit(e,1,e.m.position,'arrow','player');st(6);const out={s:e.ai.s};
+   let dmin=1e9;for(let i=0;i<12;i++){st(1);dmin=Math.min(dmin,e.m.position.distanceTo(G.H.pos))}out.dmin=Math.round(dmin);out.s2=e.ai.s;out.log=(F.fleet.logOn=false,F.fleet.log.slice());return out});
+ const fcOK=fc.dmin<1800&&fc.s2==='chase';if(fcOK)delete fc.log;ok('fighter: pościg zbliża się do gracza',fcOK,fc);
  /* 2. transportowiec ucieka */
  const tr=await ev(()=>{const e=F.ships.find(x=>!x.external&&!x.route);F.fleet.ensure(e);beside(e,2500);st(.1);const d0=e.m.position.distanceTo(G.H.pos);
    F.fleet.hit(e,1,e.m.position,'beam','player');st(12);const d1=e.m.position.distanceTo(G.H.pos);return {d0:Math.round(d0),d1:Math.round(d1),s:e.ai.s,off:Math.round(e.off.length())}});
  ok('transport: ucieczka po trafieniu',tr.s==='flee'&&tr.d1>tr.d0+1200,tr);
  /* 3. frachtowiec wzywa eskortę */
- const fr=await ev(()=>{const e=U('lane');beside(e,3000);st(.1);const msg0=document.getElementById('msg')?.textContent;F.fleet.hit(e,1,e.m.position,'blast','player');
-   const tasks=F.fleet.all().filter(x=>x.task&&x.task.tgt===e).length;for(const x of F.fleet.all().filter(x=>x.task&&x.task.tgt===e))x.ai.d0=x.m.position.distanceTo(e.m.position);st(45);
+ const fr=await ev(()=>{const e=U('lane');beside(e,3000);st(.1);const msg0=document.getElementById('msg')?.textContent;F.fleet.log.length=0;F.fleet.logOn=true;F.fleet.hit(e,1,e.m.position,'blast','player');
+   const tasks=F.fleet.all().filter(x=>x.task&&x.task.tgt===e).length;for(const x of F.fleet.all().filter(x=>x.task&&x.task.tgt===e))x.ai.d0=x.m.position.distanceTo(e.m.position);const trace=[];const esc=F.fleet.all().filter(x=>x.task&&x.task.tgt===e);const snap=t=>trace.push({t,fr:e.m.position.toArray().map(Math.round),d:esc.map(x=>Math.round(x.m.position.distanceTo(e.m.position))),s:esc.map(x=>x.ai.s)});snap(0);for(let k=1;k<=9;k++){st(5);snap(k*5)}
    let near=0;for(const x of F.fleet.all().filter(x=>x.task&&x.task.tgt===e)){const d=x.m.position.distanceTo(e.m.position);if(d<e.hr*3.5+700||d<x.ai.d0-3000)near++}
-   return {tasks,near,escorts:e.escorts,msg:document.getElementById('msg')?.textContent.slice(0,40)}});
- ok('freighter: wzywa eskortę, eskorta dolatuje',fr.tasks>=1&&fr.near>=1,fr);
+   return {tasks,near,escorts:e.escorts,msg:document.getElementById('msg')?.textContent.slice(0,40),log:(F.fleet.logOn=false,F.fleet.log.slice()),hr:Math.round(e.hr),d0:esc.map(x=>Math.round(x.ai.d0)),trace}});
+ const frOK=fr.tasks>=1&&fr.near>=1;if(frOK){delete fr.log;delete fr.trace}ok('freighter: wzywa eskortę, eskorta dolatuje',frOK,fr);
  /* 4. okręt-matka: obrona, myśliwce */
  const mo=await ev(()=>{const e=U('mother');beside(e,6000);st(.1);const n0=F.ships.length;F.fleet.hit(e,1,e.m.position,'beam','player');st(2);
    const kids=(e.kids||[]).length,live=F.ships.filter(x=>x.eph&&!x.gone&&!(x.dead>0)).length;

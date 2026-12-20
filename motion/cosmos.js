@@ -125,6 +125,7 @@ export function cosmos(G,F,opt={}){
   en.reg=reg;ents.push(en);
   const a=rnd(0,tau);reg.ov.set(Math.cos(a)*520,rnd(-120,120),Math.sin(a)*520);reg.ai.s='idle';
   return reg}
+ const ENGAGED=new Set(['dodge','counter','chase','flee']);
  function drop(reg){const en=reg.cos;if(!en)return;const i=ents.indexOf(en);if(i>=0)ents.splice(i,1);root.remove(en.m)}
  function update(dt){
   if(!protos._ready)return;dt=Math.min(dt,.05);t+=dt;
@@ -148,14 +149,20 @@ export function cosmos(G,F,opt={}){
     steer(en,dt,v2);if(en.dir<0)0}
    else if(en.kind==='mother'){steer(en,dt,en.path(t),0)}
    else if(en.kind==='fight'){
-    const l=en.lead,w=sm(4200,1500,hp.distanceTo(l.c)); /* eskorta bohatera */
+    /* eskorta frachtowca: punkt nominalny formacji krąży z prędkością ~r*rate (setki u/s, rośnie ze skalą układu) i zjadałby
+       większość prędkości dolotu (620-700 u/s). Na czas zadania 'guard' oraz walki (unik/kontratak/pościg/ucieczka) zamrażamy punkt nominalny, a przy końcu zadania
+       przeliczamy offset tak, by pozycja była ciągła (bez teleportu). */
+    const tk=rg?.task,held=!!rg&&!rg.free&&!rg.bh&&(ENGAGED.has(rg.ai.s)||!!(tk&&tk.k==='guard'&&G.S.t<tk.until&&tk.tgt&&!(tk.tgt.dead>0)&&!(tk.tgt.dying>0)&&tk.tgt.m.visible));
+    if(held){if(!en.hold)en.hold=rg.nom.clone();steer(en,dt,en.hold)}
+    else{const l=en.lead,w=sm(4200,1500,hp.distanceTo(l.c)); /* eskorta bohatera */
     const cc=v3.copy(l.c).lerp(hp,w*.9);
     const rr=l.r*(1-.55*w),a=l.ph+t*l.rate*(1+w*.8);
     v2.set(Math.cos(a)*rr,Math.sin(a*2)*rr*.15,Math.sin(a)*rr).applyQuaternion(l.pl).add(cc);
     /* kierunek lotu lidera → offset formacji */
     const a2=a+.02*Math.sign(l.rate);v1.set(Math.cos(a2)*rr,Math.sin(a2*2)*rr*.15,Math.sin(a2)*rr).applyQuaternion(l.pl).add(cc).sub(v2).normalize();
     e.set(0,Math.atan2(v1.x,v1.z),0);q.setFromEuler(e);v2.add(v1.set(en.off.x,en.off.y,en.off.z).applyQuaternion(q));
-    steer(en,dt,v2)}
+    if(en.hold){if(rg)rg.off.copy(m.position).sub(v2);en.hold=null}
+    steer(en,dt,v2)}}
    else if(en.kind==='miner'){minerStep(en,dt,false);if(en.pos)steer(en,dt,en.pos)}
    if(en.kind==='miner')mineFx(en,dt);
    if(en.lights)for(const s of en.lights){const on=Math.sin(t*3+s.userData.ph)>.55?1:.25;s.material.opacity=on}

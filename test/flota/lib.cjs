@@ -8,6 +8,7 @@ exports.open=async function(url,opt={}){
   p.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e.message)});
   p.on('console',m=>{if(m.type()==='error'&&!/404|403|accounts.google/.test(m.text())){errors.push(m.text());console.error('console',m.text().slice(0,250))}});
   if(process.env.MERIDIAN_THREE)await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',r=>{const f=r.request().url().split('@0.160.0/')[1].split('?')[0];return r.fulfill({path:path.join(process.env.MERIDIAN_THREE,f),headers:{'Access-Control-Allow-Origin':'*','content-type':'application/javascript'}})});
+  if(process.env.MERIDIAN_RNG)await p.addInitScript(sd=>{let a=sd>>>0;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}},+process.env.MERIDIAN_RNG);
   await p.addInitScript(()=>{window.__NORAF=true;window.__NOREN=true;window.__MUSOFF=true});if(!opt.storage&&!opt.seed)await p.addInitScript(()=>{try{if(!sessionStorage.__init){localStorage.clear();sessionStorage.__init=1}}catch(e){}});
   if(opt.seed)await p.addInitScript(seed=>{try{if(!sessionStorage.__init){localStorage.clear();for(const k in seed)localStorage.setItem(k,seed[k]);sessionStorage.__init=1}}catch(e){}},opt.seed);
   await p.goto(u.href,{waitUntil:'domcontentloaded'});

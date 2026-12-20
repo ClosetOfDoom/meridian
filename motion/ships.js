@@ -125,6 +125,10 @@ export function shipSystem(G,F,env){
   if(TRC.length>40)return;stats.tracers=(stats.tracers||0)+1;const s=sprite(col,16,1);s.position.copy(from);scene.add(s);
   const v=t1.copy(to).sub(from).normalize().multiplyScalar(1100);v.x+=rnd(-spread,spread);v.y+=rnd(-spread,spread);v.z+=rnd(-spread,spread);TRC.push({s,v:v.clone(),t:0,life:1.6})}
  /* ——— sterowanie przesunięciem AI ——— */
+ /* telemetria testowa: F.fleet.logOn=true -> F.fleet.log (zdarzenia zmian stanu AI, zadan eskorty); bez wplywu na symulacje */
+ const LOG=[];function lg(e,ev,x){if(!api.logOn)return;if(LOG.length>6000)LOG.shift();LOG.push({t:+S.t.toFixed(2),id:e.tick??e.id,type:e.type,ev,...x})}
+ function go(e,s,why,t){const a=e.ai;if(a.s!==s)lg(e,'state',{from:a.s,to:s,why,pos:e.m.position.toArray().map(Math.round),d:Math.round(e.m.position.distanceTo(H.pos)),dt:e.task?.tgt?Math.round(e.m.position.distanceTo(e.task.tgt.m.position)):null});a.s=s;if(t!==undefined)a.t=t}
+ function endTask(e,why){if(e.task){lg(e,'task-end',{why,tgt:e.task.tgt?.tick??e.task.tgt?.id,dt:e.task.tgt?Math.round(e.m.position.distanceTo(e.task.tgt.m.position)):null});e.task=null}}
  function seek(e,tgt,maxV,acc,dt){
   t1.copy(tgt).sub(e.off);const d=t1.length();const want=d>1e-3?t1.multiplyScalar(Math.min(maxV,d*1.6)/d):t1.set(0,0,0);
   t2.copy(want).sub(e.ov);const l=t2.length(),lim=acc*dt;if(l>lim)t2.multiplyScalar(lim/l);e.ov.add(t2)}
@@ -133,20 +137,26 @@ export function shipSystem(G,F,env){
  function react(e){
   const a=e.ai,T0=e.type;
   if(e.free||e.ctlLocked)return;
-  if((T0==='fighter'||T0==='cutter')&&hpFrac(e)<.35&&a.s!=='flee'){a.s='flee';a.t=20}
-  else if(T0==='fighter'&&a.s==='idle'){a.s='dodge';a.t=.9;jink(e,rad(e)*7)}
-  else if(T0==='cutter'&&a.s==='idle'){a.s='dodge';a.t=1.2;jink(e,rad(e)*3)}
-  else if(T0==='transport'&&a.s!=='flee'){a.s='flee';a.t=25}
-  else if(T0==='miner'&&a.s!=='flee'){a.s='flee';a.t=20;e.mining=false}
-  else if(T0==='freighter'){if(a.s==='idle'||a.s==='dodge'){a.s='dodge';a.t=1}callEscort(e)}
+  if((T0==='fighter'||T0==='cutter')&&hpFrac(e)<.35&&a.s!=='flee'){go(e,'flee','hp<35%',20)}
+  else if(T0==='fighter'&&a.s==='idle'){go(e,'dodge','trafiony',.9);jink(e,rad(e)*7)}
+  else if(T0==='cutter'&&a.s==='idle'){go(e,'dodge','trafiony',1.2);jink(e,rad(e)*3)}
+  else if(T0==='transport'&&a.s!=='flee'){go(e,'flee','trafiony',25)}
+  else if(T0==='miner'&&a.s!=='flee'){go(e,'flee','trafiony',20);e.mining=false}
+  else if(T0==='freighter'){if(a.s==='idle'||a.s==='dodge'){go(e,'dodge','trafiony',1)}callEscort(e)}
   else if(T0==='mother'){callEscort(e);launch(e)}
   if(e.convoy)e.convoy.alarm?.(e)}
  function jink(e,mag){t1.copy(e.ai.att).sub(e.m.position).normalize();t2.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));t3.crossVectors(t1,t2).normalize();e.ov.addScaledVector(t3,mag)}
  /* ——— eskorta, okręt-matka ——— */
+ /* Wybuch (i najazd piratów) obejmuje kilka frachtowców naraz; każdy woła eskortę i odbierał sobie nawzajem tych samych myśliwców
+    (ostatni wołający wygrywał, pierwszy zostawał bez eskorty). Wolni myśliwcy mają pierwszeństwo; zajęty ochroną innego żywego
+    celu jest brany dopiero, gdy wolnych w zasięgu brakuje. */
+ function defending(x,e,now){return busyElsewhere(x,e,now)&&now-(x.task.tgt.ai?.hurtT??-1e9)<30}
+ function busyElsewhere(x,e,now){const k=x.task;return !!(k&&k.k==='guard'&&k.tgt!==e&&now<k.until&&k.tgt&&!(k.tgt.dead>0)&&!(k.tgt.dying>0))}
  function callEscort(e){
   const now=S.t;if(now-(e.callT??-1e9)<30)return;e.callT=now;
-  const pool=all().filter(x=>x!==e&&x.type==='fighter'&&x.faction!=='pirate'&&!x.free&&!x.eph&&x.m.visible&&!(x.dead>0)&&x.m.position.distanceTo(e.m.position)<30000).sort((a,b)=>a.m.position.distanceTo(e.m.position)-b.m.position.distanceTo(e.m.position)).slice(0,e.type==='mother'?4:3);
-  pool.forEach((x,i)=>{ensure(x);x.task={k:'guard',tgt:e,until:now+60,i}});
+  const pool=all().filter(x=>x!==e&&x.type==='fighter'&&x.faction!=='pirate'&&!x.free&&!x.eph&&x.m.visible&&!(x.dead>0)&&x.m.position.distanceTo(e.m.position)<30000&&!defending(x,e,now)).sort((a,b)=>(busyElsewhere(a,e,now)?1e5:0)+a.m.position.distanceTo(e.m.position)-(busyElsewhere(b,e,now)?1e5:0)-b.m.position.distanceTo(e.m.position)).slice(0,e.type==='mother'?4:3);
+  lg(e,'escort-call',{fr:e.m.position.toArray().map(Math.round),pool:pool.map(x=>({id:x.tick??x.id,d:Math.round(x.m.position.distanceTo(e.m.position)),s:x.ai.s}))});
+  pool.forEach((x,i)=>{ensure(x);if(busyElsewhere(x,e,now))lg(x,'task-steal',{from:x.task.tgt.tick??x.task.tgt.id});x.task={k:'guard',tgt:e,until:now+60,i};lg(x,'task-start',{tgt:e.tick??e.id,i,d:Math.round(x.m.position.distanceTo(e.m.position)),s:x.ai.s})});
   if(e.m.position.distanceTo(H.pos)<30000){G.msg(e.tp.n+' WZYWA ESKORTĘ',pool.length?pool.length+' myśliwców w drodze':'brak wolnej eskorty');pulse(e.m.position,rad(e)*1.6,0xffd070)}
   e.escorts=pool.length}
  function launch(e){
@@ -164,34 +174,34 @@ export function shipSystem(G,F,env){
   const hurtAgo=now-a.hurtT;
   if(a.t>0)a.t-=dt;
   const wants=e.task;
-  if(wants&&now>wants.until){e.task=null}
+  if(wants&&now>wants.until){endTask(e,'wygasło (60 s)')}
   switch(e.type){
    case 'fighter':case 'cutter':{
-    if(a.s==='flee'){flee(e,dt,e.type==='fighter'?640:480);if(a.t<=0&&hurtAgo>12)a.s='idle';break}
-    if(a.s==='dodge'&&a.t<=0){a.s=e.type==='fighter'&&hpFrac(e)>.25?'counter':'idle';a.t=4.5}
+    if(a.s==='flee'){flee(e,dt,e.type==='fighter'?640:480);if(a.t<=0&&hurtAgo>12)go(e,'idle','koniec ucieczki');break}
+    if(a.s==='dodge'&&a.t<=0){go(e,e.type==='fighter'&&hpFrac(e)>.25?'counter':'idle','koniec uniku',4.5)}
     else if(a.s==='counter'){e.ov.multiplyScalar(Math.exp(-dt*2.5));faceVel(e,dt,t1.copy(hp).sub(e.m.position),5);
      if(near&&(a.n-=dt)<=0){a.n=.55;tracer(e.m.position,hp)}
-     if(a.t<=0){a.s='chase';a.t=22}}
+     if(a.t<=0){go(e,'chase','koniec kontrataku',22)}}
     else if(a.s==='chase'){
      const ang=now*.6+e.tick*6.28,rr=700;t2.set(Math.cos(ang)*rr,rnd(-1,1)*20+Math.sin(ang*1.7)*160,Math.sin(ang)*rr);
      t3.copy(hp).add(t2).sub(e.nom);seek(e,t3,620,900,dt);faceVel(e,dt,e.ov,5);
      if(near&&(a.n-=dt)<=0){a.n=1.1;tracer(e.m.position,hp,0xff7a50,70)}
-     if(a.t<=0||F.landed||e.m.position.distanceTo(hp)>12000||e.hp/maxHp(e)<.25){a.s='idle'}}
+     if(a.t<=0||F.landed||e.m.position.distanceTo(hp)>12000||e.hp/maxHp(e)<.25){go(e,'idle',a.t<=0?'koniec pościgu (czas)':F.landed?'gracz wylądował':e.m.position.distanceTo(hp)>12000?'cel dalej niż 12000':'hp<25%')}}
     else if(a.s==='dodge'){faceVel(e,dt,e.ov,5)}
     if(a.s==='idle'&&wants?.k==='guard'){
-     const g=wants.tgt;if(!g||g.dead>0||g.dying>0||!g.m.visible){e.task=null}
+     const g=wants.tgt;if(!g||g.dead>0||g.dying>0||!g.m.visible){endTask(e,!g?'brak celu':(g.dead>0||g.dying>0)?'cel zniszczony':'cel niewidoczny (LOD)')}
      else{const ang=now*.25+wants.i*2.1,rr=rad(g)*1.9+250;t2.set(Math.cos(ang)*rr,Math.sin(ang*1.3)*rr*.25,Math.sin(ang)*rr);
       t3.copy(g.m.position).add(t2).sub(e.nom);seek(e,t3,700,700,dt);faceVel(e,dt,e.ov,3);
-      if(now-g.ai.hurtT<8&&g.ai.src==='player'&&g.ai.att.distanceTo(g.m.position)<4000){a.s='chase';a.t=14;e.ai.att.copy(g.ai.att)}}}
+      if(now-g.ai.hurtT<8&&g.ai.src==='player'&&g.ai.att.distanceTo(g.m.position)<4000){go(e,'chase','obrona celu: gracz trafil frachtowiec',14);e.ai.att.copy(g.ai.att)}}}
     else if(a.s==='idle'&&(e.off.lengthSq()>4||e.ov.lengthSq()>4)){seek(e,t3.set(0,0,0),500,500,dt)}
     break}
    case 'transport':case 'miner':{
     const spd=e.type==='miner'?260:520;
-    if(a.s==='flee'){flee(e,dt,spd);if(a.t<=0&&hurtAgo>15)a.s='idle'}
+    if(a.s==='flee'){flee(e,dt,spd);if(a.t<=0&&hurtAgo>15)go(e,'idle','koniec ucieczki')}
     else if(e.off.lengthSq()>4||e.ov.lengthSq()>4)seek(e,t3.set(0,0,0),380,260,dt);
     break}
    case 'freighter':{
-    if(a.s==='dodge'&&a.t<=0)a.s='idle';
+    if(a.s==='dodge'&&a.t<=0)go(e,'idle','koniec uniku');
     if(hpFrac(e)<.5&&hurtAgo<30){t1.copy(e.nom).sub(a.att).normalize().multiplyScalar(5000);seek(e,t1,150,60,dt);faceVel(e,dt,e.ov,2)}
     else if(e.off.lengthSq()>4||e.ov.lengthSq()>4)seek(e,t3.set(0,0,0),160,60,dt);
     if(near&&hurtAgo<6&&(a.n-=dt)<=0){a.n=1.4;t2.copy(e.m.position).addScaledVector(t3.set(rnd(-1,1),rnd(-.3,.3),rnd(-1,1)),rad(e)*.4);tracer(t2,hp,0xffd070,90)}
@@ -345,5 +355,6 @@ export function shipSystem(G,F,env){
   if(hp!==undefined&&(opts.hpExplicit||!opts.type)){e.max=hp;e.maxSet=true}
   Object.assign(e,opts.extra||{});ensure(e);ships.push(e);return e}
  function hudLine(e){ensure(e);const mh=maxHp(e);return e.tp.n+(e.faction==='pirate'?' · PIRAT':'')+'   ·   '+Math.max(0,Math.ceil(e.hp??mh))+' / '+mh+'   ·   '+Math.round(H.pos.distanceTo(e.m.position))+' m'+(STAGE[Math.min(e.stg||0,4)]||'')}
- return {TYPES,dispose,pulse,releaseBH,ensure,available,hit,kill,update,attract,register,rad,stageOf,hpFrac,breakup,tracer,addMat,bhStep,callEscort,launch,hudLine,stats,debris:DEB,pickups:PKM,tracers:TRC,toFree,cripple,maxHp,LOD_FULL,LOD_SIM,all,respawn,vanish}
+ const api={TYPES,log:LOG,logOn:false,dispose,pulse,releaseBH,ensure,available,hit,kill,update,attract,register,rad,stageOf,hpFrac,breakup,tracer,addMat,bhStep,callEscort,launch,hudLine,stats,debris:DEB,pickups:PKM,tracers:TRC,toFree,cripple,maxHp,LOD_FULL,LOD_SIM,all,respawn,vanish};
+ return api
 }
