@@ -28,7 +28,7 @@ export function armada(G,F,ships,derel,box){
  const hud=document.createElement('div');hud.style.cssText='position:absolute;top:60%;left:50%;transform:translateX(-50%);color:#fff3cd;background:#091423cc;border-bottom:2px solid #ffbd45;font:600 13px system-ui;padding:6px 12px;display:none';box.append(hud);
  function update(dt){
   for(const e of fleet){
-   if(e.suck>0||e.dead>0||e.dying>0)continue;
+   if(e.suck>0||e.dead>0||e.dying>0||e.free)continue;
    const a=e.angle+=dt*e.v/e.rad;
    e.m.position.copy(e.ctr).add(V(Math.sin(a)*e.rad,Math.sin(a*2)*e.rad*.071,Math.cos(a)*e.rad));
    e.m.lookAt(e.m.position.clone().add(V(Math.cos(a),.142*Math.cos(a*2),-Math.sin(a))));
@@ -38,19 +38,11 @@ export function armada(G,F,ships,derel,box){
   for(const e of ships.concat(derel)){
    if(!e.m.visible||e.dying>0||e.dead>0)continue;
    if(lock===e.m.position)focus=e;
-   if(e.hp>0&&e.hp<=(e.max||4)*.5&&Math.random()<dt*12){
-    const p=e.m.position;G.emit(p.x,p.y,p.z,10,26,-32,1,e.m.scale.x*.18,0xff8637)
-   }
   }
   hud.style.display=focus?'block':'none';
-  if(focus){const hp=focus.max||(ships.includes(focus)?4:6);
-   hud.textContent=(focus.route?'KUTER':ships.includes(focus)?'TRANSPORTOWIEC':'WRAK')+'   ·   '+Math.ceil(focus.hp??hp)+' / '+hp+'   ·   '+Math.round(G.H.pos.distanceTo(focus.m.position))+' m'}
+  if(focus)hud.textContent=F.fleet.hudLine(focus)
  }
  update(0);
- function register(m,hp=5){
-  if(m.parent!==G.scene)throw Error('Use a scene-level ship root');
-  const existing=ships.concat(derel).find(e=>e.m===m);if(existing)return existing;
-  const e={m,max:hp,route:true,external:true,home:m.position.clone()};ships.push(e);return e
- }
+ function register(m,hp=5,opts){return F.fleet.register(m,hp,opts)}
  return {update,fleet,register}
 }

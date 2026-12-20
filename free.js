@@ -1,4 +1,6 @@
 import {armada} from './motion/armada.js';
+import {shipSystem} from './motion/ships.js';
+import {ecology} from './motion/ecology.js';
 import {frontier,frontierLife,elevation,globe} from './motion/frontier.js';
 import {phoenix,fracture,casting,reveal,constellation} from './motion/corona.js';
 import {startGrowth} from './motion/forge.js';
@@ -174,7 +176,7 @@ function sunUpdate(dt,on){const S2=SUN;S2.k=lerp(S2.k,on?1:0,clamp(dt*(on?4:3),0
   for(let i=SPR.bolts.length-1;i>=0;i--){const b=SPR.bolts[i];b.t+=dt;const tp=b.tg.p,live=b.tg.k==='b'?beastOK(b.tg.o):b.tg.o.m.visible;
     if(live){T3.copy(tp).sub(b.s.position);const d=T3.length();T3.multiplyScalar(1/Math.max(d,1));b.v.lerp(T3.multiplyScalar(1900),clamp(dt*6,0,1));
       const rad=b.tg.k==='b'?b.tg.o.L*.3+20:b.tg.o.m.scale.x*1.1+20;
-      if(d<rad){if(b.tg.k==='b')hitBeast(b.tg.o,b.tg.o.boss?1.1:2.4,b.s.position);else hitShip(b.tg.o,3,b.s.position);burst(b.s.position,16,220,.5,6,0xffd070);b.t=99}}
+      if(d<rad){if(b.tg.k==='b')hitBeast(b.tg.o,b.tg.o.boss?1.1:2.4,b.s.position);else hitShip(b.tg.o,3,b.s.position,'arrow');burst(b.s.position,16,220,.5,6,0xffd070);b.t=99}}
     b.s.position.addScaledVector(b.v,dt);emit(b.s.position.x,b.s.position.y,b.s.position.z,rnd(-30,30),rnd(-30,30),rnd(-30,30),.25,.65*gs,0xffc450,.8);
     if(b.t>2.6){scene.remove(b.s);b.s.material.dispose();SPR.bolts.splice(i,1)}}}
 F.SPR=SPR;const SPR_I=14;
@@ -421,7 +423,7 @@ const crescMat=()=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,s
   fragmentShader:'uniform float uA,uT;varying vec2 vU;void main(){float v=vU.y,u=vU.x;float tip=pow(sin(3.14159*u),.55);vec3 c=mix(vec3(1.,.42,.04),vec3(1.,.97,.8),pow(v,2.2));float a=(.18+.82*pow(v,1.6))*tip*uA;a*=.85+.15*sin(u*40.-uT*30.);gl_FragColor=vec4(c*1.25,a);}'});
 const CR_S=mkCrescent(30,9,1.25),CR_L=mkCrescent(150,32,1.2,64);
 const swings=[],waves=[];window.__WV=waves;
-function meleeHit(c,dir,reach,dmg){F.life.hit(c,reach,dmg*1.6,dir);meleeRocks(c,dir,reach);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+e.m.scale.x*1.1&&(d<e.m.scale.x||v.dot(dir)/d>.2))hitShip(e,dmg*1.5,e.m.position)}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p)}}}
+function meleeHit(c,dir,reach,dmg){F.life.hit(c,reach,dmg*1.6,dir);meleeRocks(c,dir,reach);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2))hitShip(e,dmg*1.5,e.m.position,'blade')}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p)}}}
 function meleeRocks(c,dir,reach){const A=G.A;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive)continue;const v=_p1.copy(o.p).sub(c),d=v.length();if(d<reach+o.s*1.05+30&&(d<o.s||v.dot(dir)/Math.max(d,1)>.1))G.astBreak(i,0)}
   F.orbits?.hitJunk(T3.copy(c).addScaledVector(dir,reach*.4),reach+20)}
 const COMBO=[{n:'Slash_L',from:.5,dur:1.05,ts:1.7,hits:[.27],k:1,tl:.62},
@@ -463,7 +465,7 @@ function wavesUpdate(dt){
     for(const sp of sparks.slice()){if(sp.ph!==0||w.hit.has(sp))continue;const rc=sp.rc||sp.r;if(rc<14||sp.fragment)continue;if(p.distanceTo(sp.g.position)<rc+reach){w.hit.add(sp);splitBH(sp,w)}}
     {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+reach)G.astBreak(k,0)}F.orbits?.hitJunk(p,reach)}
     for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);hitBeast(be,7,be.pos)}}
-    for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<e.m.scale.x*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position)}}
+    for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
     for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh)continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
       if(Math.abs(al)<b.R*.5+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();F.cleave(b,n)}}
     if(w.t>3.2){scene.remove(w.m);w.m.material.dispose();waves.splice(i,1)}}}
@@ -517,45 +519,16 @@ function splitBH(s,w){const rc=s.rc||s.r,r2=Math.max(5,rc*.62),pos=s.g.position.
   scene.remove(s.g);const i=sparks.indexOf(s);if(i>=0)sparks.splice(i,1);for(const b of defs)if(b.absT>0&&b.absS===s&&b.absPh===0)b.absPh=1}
 function sparkBoom(s){if(!s.big){burst(s.g.position,14,80,.3,2,0xffcf84);for(const be of beasts)if(beastOK(be)&&be.pos.distanceTo(s.g.position)<be.L*.3+s.r+16)hitBeast(be,1+s.k*3,be.pos);return}const p=s.g.position,r=s.r,k=s.k;F.smash(p,r*1.4+110,200);burst(p,80+k*60,420+r,1.2,10+k*30,0xffd070,1.1);burst(p,40,300+r,.9,7+k*20,0xffffff,1.2);SFX.boom&&SFX.boom(.9+k);
   for(const be of beasts)if(beastOK(be)&&p.distanceTo(be.pos)<be.L*.3+230+r*1.2)hitBeast(be,4+k*20,be.pos);
-  for(const e of tgtsShips())if(e.m.visible&&p.distanceTo(e.m.position)<230+r*1.2)hitShip(e,3+k*10);
+  for(const e of tgtsShips())if(e.m.visible&&p.distanceTo(e.m.position)<230+r*1.2+FS.rad(e)*.5)hitShip(e,3+k*10,null,'blast');
   for(let i=0;i<40;i++){const a=rnd(0,6.283),u=rnd(-1,1),q=Math.sqrt(1-u*u);emit(p.x,p.y,p.z,Math.cos(a)*q*(300+r),u*(300+r),Math.sin(a)*q*(300+r),rnd(.5,1),3.4+k*6,0xffe08a,.9)}}
 // statki i wraki: obrażenia / pochłanianie
+const ships=[],derel=[];
 const tgtsShips=()=>ships.concat(derel);
-const available=e=>e.m.visible&&!(e.dead>0||e.suck>0||e.dying>0)&&e!==F.dock;
-function hitShip(e,dmg,p){if(!available(e))return;if(e.hp===undefined)e.hp=e.m.userData.dm=(e.max||(ships.includes(e)?4:6));e.hp-=dmg;const q=p||e.m.position;burst(q,14,160,.5,5,0xffa030);SFX.hit&&SFX.hit();
-  if(e.hp<=0)killShip(e,false)}
-F.kills=0;F.quest=null;F.killShip=(e)=>killShip(e,false);
-function killShip(e,sucked){if(!e.m.visible||e.dead>0||e.dying>0)return;
-  if(!e.natural){F.kills++;qProg();F.res+=sucked?15:8}
-  e.natural=false;
-  if(sucked){const q=e.m.position;burst(q,60,200,1.1,8,0xffd070);burst(q,50,260,.9,9,0xffffff);SFX.boom&&SFX.boom(.6);e.m.visible=false;e.dead=45;e.suck=0;if(e.home)e.m.position.copy(e.home);if(F.dock===e){F.dock=null;ring.visible=true}return}
-  e.dying=1.25;e.dyT=0;e.hp=-1;if(F.dock===e){undock()}SFX.boom&&SFX.boom(.5)}
-const DEB=[],_dg=new THREE.IcosahedronGeometry(1,0),_dm=[new THREE.MeshLambertMaterial({color:0x4a2c1e}),new THREE.MeshLambertMaterial({color:0x2a2a30}),new THREE.MeshLambertMaterial({color:0x7a1f12,emissive:0x7a2208})];
-function shipBlast(e){texInit();const q=e.m.position,sc=e.m.scale.x;burst(q,160,420,1.3,16,0xff7a30);burst(q,70,300,1,10,0xffffff);burst(q,50,520,1.6,7,0xffc060);SFX.boom&&SFX.boom(1);
-  for(let i=0;i<16;i++){const m=new THREE.Mesh(_dg,_dm[i%3]);const r=sc*rnd(.05,.16);m.scale.set(r*rnd(.6,1.6),r*rnd(.4,1),r*rnd(.6,1.4));m.position.copy(q).add(V(rnd(-1,1),rnd(-.4,.6),rnd(-1,1)).multiplyScalar(sc*.5));scene.add(m);DEB.push({m,v:V(rnd(-1,1),rnd(-.3,1),rnd(-1,1)).normalize().multiplyScalar(rnd(60,260)),w:V(rnd(-3,3),rnd(-3,3),rnd(-3,3)),t:0,life:rnd(2.2,3.6),r})}
-  const ring=new THREE.Sprite(sprMat(TX.glow||TX.ring,{color:0xffa050,opacity:.9}));ring.position.copy(q);ring.scale.setScalar(sc);scene.add(ring);DEB.push({m:ring,sp:1,t:0,life:.8,r:sc})}
-function debrisUpdate(dt){for(let i=DEB.length-1;i>=0;i--){const d=DEB[i];d.t+=dt;const k=d.t/d.life;if(d.sp){d.m.scale.setScalar(d.r*(1+k*9));d.m.material.opacity=.9*(1-k)}else{d.m.position.addScaledVector(d.v,dt);d.v.multiplyScalar(1-dt*.25);d.m.rotation.x+=d.w.x*dt;d.m.rotation.y+=d.w.y*dt;d.m.rotation.z+=d.w.z*dt;d.m.scale.multiplyScalar(1-dt*.18*k);if(Math.random()<dt*14)emit(d.m.position.x,d.m.position.y,d.m.position.z,rnd(-10,10),rnd(-10,10),rnd(-10,10),rnd(.3,.7),d.r*.9,Math.random()<.5?0xff8a30:0x442211,.5)}
-  if(k>=1){scene.remove(d.m);if(d.m.material&&d.sp)d.m.material.dispose();DEB.splice(i,1)}}}
-function shipsUpdate(dt){debrisUpdate(dt);
- for(const e of tgtsShips()){
-  if(!e.m.visible||e.dying>0||e.dead>0)continue;
-  for(const h of bhs){
-   const d=e.m.position.distanceTo(h.ctr);
-   if(d>h.Rs*3.3)continue;
-   if(e===F.dock)undock();
-   e.sc0??=e.m.scale.x;e._s=S.t;
-   e.suck=clamp((e.suck||0)+dt*(.24+h.Rs/Math.max(1,d)),0,1);
-   e.m.position.lerp(h.ctr,1-Math.exp(-dt*(.26+e.suck*1.36)));
-   e.m.lookAt(h.ctr);e.m.rotateZ(S.t*4);e.m.scale.set(e.sc0*(1-e.suck*.86),e.sc0*(1-e.suck*.86),e.sc0*(1+e.suck*.42));
-   if(d<h.Rs*1.01||e.suck>=1){e.natural=true;killShip(e,true)}
-   break
-  }
- }
- for(const e of tgtsShips()){if(e.dying>0){e.dying-=dt;e.dyT+=dt;const h=e.m.userData.hull,k=e.dyT/1.25,sc=e.m.scale.x;if(h){h.position.set(rnd(-.02,.02)*k*2,rnd(-.02,.02)*k*2,rnd(-.02,.02)*k*2);h.rotation.z=Math.sin(e.dyT*40)*.05*k;h.rotation.x=Math.sin(e.dyT*33)*.04*k}e.m.position.y-=dt*sc*.12;e.m.rotation.z+=dt*.4*(e.dyT>.3?1:0);
-    if(Math.random()<dt*(10+k*30)){const p=V(rnd(-1,1),rnd(-.4,.6),rnd(-1,1)).multiplyScalar(sc*.8).add(e.m.position);burst(p,10,120,.6,7,Math.random()<.5?0xffa030:0xff5020);emit(p.x,p.y,p.z,rnd(-20,20),rnd(10,50),rnd(-20,20),1.2,sc*.08,0x221810,.4);if(Math.random()<.3)SFX.hit&&SFX.hit()}
-    if(e.dying<=0){e.dying=0;shipBlast(e);if(h){h.position.set(0,0,0);h.rotation.set(0,e.route?0:-Math.PI/2,0)}e.m.rotation.z=0;e.m.visible=false;e.dead=45;e.suck=0;e.qi=0}}}
-  for(const e of tgtsShips()){if(e.suck>0&&e.m.visible&&S.t-(e._s||0)>.25){e.suck=Math.max(0,e.suck-dt*.5);const q=e.suck,s0=e.sc0||e.m.scale.x;e.m.scale.set(s0*(1-.7*q),s0*(1-.7*q),s0*(1+.52*q));if(q<=0)e.m.scale.setScalar(s0)}
-    if(e.dead>0){e.dead-=dt;if(e.dead<=0){e.dead=0;e.hp=undefined;e.m.visible=true;e.m.scale.setScalar(e.sc0||e.m.scale.x);if(e.home)e.m.position.copy(e.home);e.hp=undefined}}}}
+const FS=shipSystem(G,F,{ships,derel,defs,bhs,undock:()=>undock(),qProg:()=>qProg()});F.fleet=FS;
+const available=e=>FS.available(e);
+function hitShip(e,dmg,p,kind,src){return FS.hit(e,dmg,p,kind,src)}
+F.kills=0;F.quest=null;F.killShip=(e)=>FS.kill(e,false);
+function killShip(e,sucked){FS.kill(e,sucked)}
 function grantTitan(b){TITAN_PK();S.stk=Math.min(3,(S.stk||0)+1);S.buffs.titan=60;S.buffs.light=Math.max(S.buffs.light||0,60);S.hp=100;F.sl=100;
   SFX.win&&SFX.win()}
 const _asv=V(),_aM=new THREE.Matrix4(),_aT=new THREE.Matrix4(),_aMi=new THREE.Matrix4(),_aq=new THREE.Quaternion(),_az=V(0,0,1),_ad1=V(),_ad2=V(),_ad3=V(),_ac=V();
@@ -590,7 +563,7 @@ function absorbUpdate(dt){for(let bi=defs.length-1;bi>=0;bi--){const b=defs[bi];
 
 function fixedBHAbsorb(){for(const bh of bhs){if(!bh.fs){const g=new THREE.Object3D();g.position.copy(bh.ctr);bh.fs={fixed:true,ph:0,g,rc:bh.Rs*2.4,flare:0}}
   for(const b of defs){if(!b.made||b.absT>0||F.landed===b)continue;if(b.ctr.distanceTo(bh.ctr)<bh.Rs*9+b.R){b.absT=1;b.absS=bh.fs;b.absPh=0;b.absK=0;b.absTo=null;b.absP=null;if(!(b.cutT>0))b.cutT=1e-6;if(b.atmM)b.atmM.visible=false}}}}
-function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);shipsUpdate(dt);F.lens=bhP&&bhP.g.visible&&F.lens&&W.ch?F.lens:null;
+function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.visible&&F.lens&&W.ch?F.lens:null;
   for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt;const p=s.g.position,r=s.r;s.r1.material.rotation+=dt*5;s.r2.material.rotation-=dt*2;
   if(s.ph===0){s.g.scale.setScalar(.105+.895*sm(0,s.big?.46:.12,s.t));const prev=p.clone();p.addScaledVector(s.v,dt);    const gr=s.big?1-Math.pow(1-Math.min(1,s.t/2.6),3):1,rc=s.big?s.rS+(r-s.rS)*gr:r;if(s.flare>0){s.flare=Math.max(0,s.flare-dt);}setBH(s,rc*(1+(s.flare||0)*.18),1+(s.flare||0)*1.4);s.r1.material.opacity=.32+.22*sm(.15,1,s.t)+(s.flare||0);s.r2.material.opacity=.09+.10*sm(.15,1,s.t);
     if(s.big&&defs.some(b=>b.absT>0&&b.absS===s&&b.absPh===0))s.v.multiplyScalar(Math.pow(.04,dt));
@@ -617,10 +590,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);shipsUpdate(dt);F.len
         }
       }
       for(const e of tgtsShips()){if(!e.m.visible||e.dying>0||e.dead>0||e===F.dock)continue;const d=p.distanceTo(e.m.position),zone=rc*s.g.scale.x*4+300;
-        if(d<zone){if(e.sc0===undefined)e.sc0=e.m.scale.x;e._s=S.t;e.suck=Math.min(1,(e.suck||0)+dt*(.5+zone/Math.max(d,30)*.6));const q=e.suck;
-          e.m.position.lerp(p,clamp(dt*(.6+3.5*q*q),0,1));e.m.lookAt(p);e.m.scale.set(e.sc0*(1-.7*q),e.sc0*(1-.7*q),e.sc0*(1+.52*q));e.m.rotateZ(S.t*8*q);
-          if(Math.random()<.5)emit(e.m.position.x+rnd(-20,20),e.m.position.y+rnd(-20,20),e.m.position.z+rnd(-20,20),(p.x-e.m.position.x)*1.5,(p.y-e.m.position.y)*1.5,(p.z-e.m.position.z)*1.5,.5,2.2,0xffb050,.5);
-          if(q>=.97||d<rc*s.g.scale.x*.7+e.sc0*.5){e.m.scale.setScalar(e.sc0);killShip(e,true);s.absorbed++}}}
+        if(d<zone)FS.attract(e,p,(rc*s.g.scale.x*.7+FS.rad(e)*.5)/1.04,5,s)}
       if(G.A)for(let k2=0;k2<G.AN;k2++){const o=G.A[k2];if(o.alive&&p.distanceTo(o.p)<rc*1.6+60)G.astBreak(k2,0)}
     }else{
       if(!hit&&!s.boss){for(const g of sparks){if(g.big&&g.ph===0&&!g.boss&&g!==s&&g.t>1.2&&p.distanceTo(g.g.position)<(g.rc||g.r)*1.05){g.boss=true;g.life=0;summonBoss(g.g.position,g.rc||g.r);hit=true;break}}
@@ -631,7 +601,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);shipsUpdate(dt);F.len
         const d=p.clone().sub(prev),L=d.length();d.normalize();
         let best=L+1,consume=null,source=null;
         const offer=(c,R,fn)=>{const t=entry(prev,d,c,R+Math.min(32,r));if(t<=L&&t<best){consume=fn;source=c;best=t}};
-        for(const e of tgtsShips())if(e.m.visible&&e!==F.dock&&!(e.dying>0)&&!(e.suck>0))offer(e.m.position,e.m.scale.x*1.1,()=>{killShip(e,true)});
+        for(const e of tgtsShips())if(e.m.visible&&e!==F.dock&&!(e.dying>0)&&!(e.suck>0))offer(e.m.position,FS.rad(e)*1.1,()=>{killShip(e,true)});
         {const sky=F.life.zone?.sky;if(F.life.zone?.root.visible)for(const o of sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>sky.harm(o,9))}
         if(G.A)for(let k2=0;k2<G.AN;k2++){const a=G.A[k2];if(a.alive)offer(a.p,a.s,()=>{a.alive=false})}
         if(consume){p.copy(prev).addScaledVector(d,best);for(let j=0;j<20;j++){
@@ -806,7 +776,7 @@ function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
   F.sl=clamp(F.sl+(want?(S.buffs&&S.buffs.light?0:-5):11)*dt,0,100);
   sunUpdate(dt,want);
   if(!beasts.some(b=>b.state==='tamed'))lanternLight.intensity=lerp(lanternLight.intensity,0,dt*3)}
-F.post=function(dt){F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);if(F.vd)F.vd(dt);
+F.post=function(dt){F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
   let nearBH=null,dBH=1e9;
   for(const b of bhs){const d=H.pos.distanceTo(b.ctr);if(d<dBH){dBH=d;nearBH=b}}
@@ -875,7 +845,7 @@ F.shotHit=(p,r,prev=p)=>{
   const u=len?entry(prev,ray,pos,radius+r):(p.distanceTo(pos)<=radius+r?0:Infinity);
   if(u<=len&&u<best){best=u;fn=callback}
  }
- for(const e of tgtsShips())if(available(e))offer(e.m.position,e.m.scale.x*.93,q=>hitShip(e,1,q));
+ for(const e of tgtsShips())if(available(e))offer(e.m.position,FS.rad(e)*.93,q=>hitShip(e,1,q,'beam'));
  const zone=F.life.zone;
  if(zone?.root.visible){
   for(const o of zone.sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>zone.sky.harm(o,1));
@@ -891,7 +861,7 @@ F.shotHit=(p,r,prev=p)=>{
       if(be.hp<=0)beastDie(be);return true}}
   return false};
 F.lockT=test=>{
-  for(const e of tgtsShips())if(available(e))test(e.m.position,e.m.scale.x*.82,'ship');
+  for(const e of tgtsShips())if(available(e))test(e.m.position,FS.rad(e)*.82,'ship');
   for(const o of F.life?.zone?.sky.actors||[])if(o.hostile&&o.hp>0&&o.m.visible&&F.life.zone.root.visible)test(o.world,8,'hunter');
   for(const be of beasts)if(be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5)test(be.pos,be.L*.3,be.angry?'head':'peace')};
 
@@ -1011,20 +981,20 @@ for(const c of CON){
   c.path=c.p.map(i=>c.pts[i]);c.len=[0];for(let i=1;i<c.path.length;i++)c.len.push(c.len[i-1]+c.path[i].distanceTo(c.path[i-1]));c.L=c.len[c.len.length-1];
 }
 function pathAt(c,u,out,tan){let d=u;const L=c.L,k=d%(2*L);d=k<L?k:2*L-k;const fw=k<L?1:-1;let i=1;while(i<c.len.length-1&&c.len[i]<d)i++;const t=(d-c.len[i-1])/(c.len[i]-c.len[i-1]||1);out.copy(c.path[i-1]).lerp(c.path[i],t);tan.copy(c.path[i]).sub(c.path[i-1]).normalize().multiplyScalar(fw)}
-const ships=[],derel=[];let shipSrc=null;
+let shipSrc=null;
 function mkShip(sc){const c=shipSrc.clone(true);c.rotation.y=-Math.PI/2;c.traverse(o=>{if(o.isMesh)o.frustumCulled=false});const m=new THREE.Group();m.add(c);m.scale.setScalar(sc);m.userData.hull=c;scene.add(m);return m}
 gl.load('assets/skyjunk.glb',g=>{shipSrc=g.scene;
   for(const c of CON){const n=c.L>5000?3:2;for(let k=0;k<n;k++)ships.push({c,m:mkShip(rnd(170,230)),u:rnd(0,2*c.L),v:rnd(230,330)})}
   [[1900,250,-1500],[-2300,400,900],[900,-600,-2900],[3500,900,1300],[-4200,-300,3000],[3080,2100,-6300],[-1740,1020,-4715],[600,500,2600]].forEach(p=>{const m=mkShip(105);m.position.set(...p);derel.push({m,home:m.position.clone(),vel:V(rnd(-1,1),rnd(-.3,.3),rnd(-1,1)).normalize().multiplyScalar(rnd(7,13)),spin:rnd(.03,.07)*(Math.random()<.5?-1:1)})})},undefined,e=>console.error('skyjunk',e));
 const _tn=V(),_pp=V(),_so=new THREE.Object3D(),_sa=V(),_sb=V(),_sc=V(),_sv=V(),_sf=V(),_sf0=V(),_upw=V(0,1,0);
 const DOCKH=.55;
-function nearDerel(){let best=null,bd=1e9;for(const d of tgtsShips()){if(!d.m.visible||d.dying>0||d.dead>0||d.suck>0)continue;const q=d.m.position.distanceTo(H.pos)-d.m.scale.x*.9;if(q<bd){bd=q;best=d}}return bd<130&&H.spd<(ships.includes(best)?420:260)?best:null}
+function nearDerel(){let best=null,bd=1e9;for(const d of tgtsShips()){if(!d.m.visible||d.dying>0||d.dead>0||d.suck>0)continue;const q=d.m.position.distanceTo(H.pos)-FS.rad(d)*.9;if(q<bd){bd=q;best=d}}return bd<130&&H.spd<(ships.includes(best)?420:260)?best:null}
 function tryDock(){const d=nearDerel();if(!d)return;F.dock=d;F.act='Walking';F.ts=.05;ring.visible=false;H.gv.set(0,0,0);H.spd=0;ships.includes(d)?msg('Zacumowano na statku','Płyniesz po konstelacji — odpocznij'):msg('Zacumowano','Wrak dryfuje przez galaktykę — odpocznij');SFX.win()}
 function undock(){const d=F.dock;if(!d)return;F.dock=null;ring.visible=true;T1.set(0,1,0).applyQuaternion(H.q);H.pos.addScaledVector(T1,60);H.spd=160;H.gv.set(0,0,0);burst(H.pos,20,80,.8,6,0xffe08a)}
 function dockUpdate(dt){const d=F.dock;H.pos.copy(d.m.position);H.pos.y+=d.m.scale.y*DOCKH;
   _tn.set(0,0,1).applyQuaternion(H.q);H.q.setFromAxisAngle(YA.set(0,1,0),Math.atan2(_tn.x,_tn.z));YA.set(0,0,1);H.spd=0;H.gv.set(0,0,0);
   S.hp=Math.min(100,S.hp+7*dt);F.sl=Math.min(100,F.sl+10*dt)}
-F.sector=null;F.derel=derel;F.ships=ships;
+F.sector=null;F.derel=derel;F.ships=ships;F.mkShip=mkShip;F.shipSrc=()=>shipSrc;
 const sectTargets=CON.map(c=>({o:{R:1500},el:mk(0,'#b9c6ff'),pos:c.ctr,name:'SEKTOR · '+c.n,sec:c}));targets.push(...sectTargets);
 /* ===== ISTOTY KONSTELACJI — gwiazdy matki =====
    Każda konstelacja ma jedną gwiazdę matkę zamieszkaną przez istotę. Dane (dialog/zadania/sklep/sojusz) to sloty pod fabułę. */
@@ -1250,7 +1220,7 @@ function sectorUpdate(dt){beingsUpdate(dt);goalUpdate(dt);
   let inn=null;for(const c of CON){for(const p of c.pts)if(H.pos.distanceTo(p)<4800){inn=c;break}if(inn)break}
   if(inn&&F.sector!==inn){F.sector=inn;msg('SEKTOR · '+inn.n,inn.en+' · '+inn.s.filter(s=>s[3]>=1.3).map(s=>s[2]).join(' · '));SFX.win&&0}
   else if(!inn&&F.sector&&H.pos.distanceTo(F.sector.ctr)>11000)F.sector=null;
-  for(const s of ships){if(s.route||s.dead>0||s.suck>0||s.dying>0)continue;
+  for(const s of ships){if(s.route||s.external||s.dead>0||s.suck>0||s.dying>0)continue;
     if(!s.pos){s.pos=V();s.vel=V();pathAt(s.c,s.u,_pp,_tn);s.pos.copy(_pp);s.vel.copy(_tn).multiplyScalar(s.v);s.ph=rnd(0,100);s.ph2=rnd(0,100);s.roll=0;s.fw=_tn.clone()}
     s.u+=s.v*dt*(.9+.25*Math.sin(S.t*.2+s.ph));
     pathAt(s.c,s.u+700,_pp,_tn);_sa.crossVectors(_tn,_upw);if(_sa.lengthSq()<1e-4)_sa.set(1,0,0);_sa.normalize();_sb.crossVectors(_sa,_tn).normalize();
@@ -1374,7 +1344,7 @@ const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;for(const g of propGroups
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
 F.life=frontierLife(G,F,heightAt,land,box);
-F.armada=armada(G,F,ships,derel,box);
+F.armada=armada(G,F,ships,derel,box);F.eco=ecology(G,F,FS);
 addEventListener('keydown',e=>{
  if(e.code!=='KeyL'||e.repeat||!S.running||S.mode!=='free'||S.over||F.dock||F.talk||paused||F.life.trip||W.ch||W.swing>0||W.lz)return;
  const q=F.armada.fleet.find(x=>!x.b&&available(x));if(!q)return;

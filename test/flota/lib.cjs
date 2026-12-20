@@ -1,0 +1,18 @@
+'use strict';
+/* Wspólny launcher testów floty: node <test>.cjs http://127.0.0.1:4173/  (MERIDIAN_CHROME, MERIDIAN_THREE, NODE_PATH jak w test/README.md) */
+const path=require('node:path');const {chromium}=require('playwright');
+exports.open=async function(url,opt={}){
+  const u=new URL(url||'http://127.0.0.1:4173/');u.searchParams.set('test','1');
+  const browser=await chromium.launch({headless:true,executablePath:process.env.MERIDIAN_CHROME||undefined,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist']});
+  const errors=[];const p=await browser.newPage({viewport:{width:opt.w||640,height:opt.h||360}});p.setDefaultTimeout(60000);
+  p.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e.message)});
+  p.on('console',m=>{if(m.type()==='error'&&!/404|403|accounts.google/.test(m.text())){errors.push(m.text());console.error('console',m.text().slice(0,250))}});
+  if(process.env.MERIDIAN_THREE)await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',r=>{const f=r.request().url().split('@0.160.0/')[1].split('?')[0];return r.fulfill({path:path.join(process.env.MERIDIAN_THREE,f),headers:{'Access-Control-Allow-Origin':'*','content-type':'application/javascript'}})});
+  await p.addInitScript(()=>{window.__NORAF=true;window.__NOREN=true;window.__MUSOFF=true;try{localStorage.clear()}catch(e){}});
+  await p.goto(u.href,{waitUntil:'domcontentloaded'});
+  await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
+  await p.evaluate(()=>window.__M.startFree());
+  await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');
+  await p.waitForFunction(()=>F.cosmos?.protos?._ready&&F.shipSrc?.()&&F.fleet&&F.ships.length>0,null,{timeout:60000});
+  await p.evaluate(()=>{window.step=(n,hz=60)=>{for(let i=0;i<n;i++)__M.update(1/hz)}});
+  return {browser,p,errors,close:()=>browser.close()}};

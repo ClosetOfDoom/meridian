@@ -110,7 +110,7 @@ try{
  await run(()=>{
  const e=F.derel[0],n=F.kills;e.m.position.copy(F.bhs[0].ctr);tick(1,60);check(!e.m.visible&&F.kills===n,'natural hole');
  const q=F.derel[1];const p=q.m.position.clone();F.shotHit(p.clone().addScalar(300),1,p.clone().addScalar(-300));check(q.hp===5,'sweep');
- const tr=F.ships.find(o=>!o.route);check(tr,'missing');F.shotHit(tr.m.position,1);check(tr.hp===3,'transport');
+ const tr=F.ships.find(o=>!o.route&&!o.external);check(tr,'missing');F.fleet.ensure(tr);F.shotHit(tr.m.position,1);check(tr.hp===F.fleet.maxHp(tr)-1,'transport');
  return ['natural, wreck, transport',q.hp,tr.hp]
  });
  if(errors.length)throw Error(errors.join(','));console.log('PASS')

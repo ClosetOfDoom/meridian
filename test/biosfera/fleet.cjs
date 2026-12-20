@@ -92,21 +92,21 @@ try{
  });
  const run=async fn=>console.log(await p.evaluate(fn));
  const save=async name=>require('fs').writeFileSync(name+'.jpg',Buffer.from((await p.evaluate(()=>snap())).split(',')[1],'base64'));
- await p.waitForFunction(()=>F.derel.length>0);
+ await p.waitForFunction(()=>F.derel.length>0&&F.cosmos?.protos?._ready&&F.cosmos.ents.length>20,null,{timeout:60000});
  await run(()=>{
- const all=[...F.ships,...F.derel],n=F.kills;tick(3,60);
+ tick(4,60);const all=[...F.ships,...F.derel].filter(e=>{F.fleet.ensure(e);return e.m.visible&&!(e.dead>0)}),n=F.kills;
  const check=(v,m)=>{if(!v)throw Error(m)};
  const start=G.H.pos.clone(),row=[];
  for(const [i,e] of all.entries()){
-   const q=e.m.position.clone(),hp=e.max||(e.c?4:6);e.m.position.set(12300,22000,800);
+   const q=e.m.position.clone(),hp=F.fleet.maxHp(e);e.m.position.set(12300,22000,800);
    for(let j=0;j<hp;j++)check(F.shotHit(e.m.position,1),'ship hit '+i+'/'+j);
-   check(e.dying>0,'hull '+i);F.killShip(e);check(F.kills===n+i+1,'double reward');
-   e.m.position.copy(q);row.push(e.route?'cutter':e.c?'transport':'wreck')
+   check(e.dying>0,'hull '+i+' '+e.type+' hp'+e.hp+'/'+e.max+' near:'+[...F.ships,...F.derel].filter(x=>x!==e&&F.fleet.available(x)&&x.m.position.distanceTo(e.m.position)<F.fleet.rad(x)*1.1).map(x=>[x.type,x.faction,x.eph,all.indexOf(x),x.hp,x.dying,x.dead,x.m.position.toArray().map(Math.round)].join('|')));F.killShip(e);check(F.kills===n+i+1,'double reward');
+   e.m.position.copy(q);row.push(e.type);for(const k of F.ships.filter(x=>x.eph))F.fleet.dispose(k)
  }
  tick(91,60);check(all.every(e=>!e.m.visible),'visible');
  for(const e of all)e.dead=.02;
  tick(4,60);check(all.every(e=>e.m.visible&&!e.dying&&!e.suck&&e.hp===undefined),'restore');
- return [all.length,row.filter(x=>x==='transport').length,row.filter(x=>x==='wreck').length,row.filter(x=>x==='cutter').length,F.kills-n]
+ const cnt={};for(const t of row)cnt[t]=(cnt[t]||0)+1;return [all.length,cnt,F.kills-n]
  });
  if(errors.length)throw Error(errors.join(','));console.log('PASS')
 }finally{await browser.close()}})()

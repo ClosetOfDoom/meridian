@@ -37,7 +37,12 @@ export function cosmos(G,F,opt={}){
   if(o.nav){for(const [x,c] of [[-1,0xff3a3a],[1,0x3aff6a]]){const s=spr(c,L*.1);s.position.set(x*sz.x*.5,0,-L*.1);s.userData.ph=Math.random()*6;lights.push(s);en.m.add(s)}}
   if(o.beacon){const s=spr(0xff7a30,L*.07);s.position.set(0,sz.y*.5,0);s.userData.ph=Math.random()*6;lights.push(s);en.m.add(s)}
   en.lights=lights}
- function add(en){root.add(en.m);ents.push(en);return en}
+ const KIND_TYPE={lane:'freighter',fight:'fighter',miner:'miner',mother:'mother'};
+ function link(en){
+  if(en.reg||!F.armada)return;const type=KIND_TYPE[en.kind];if(!type)return;
+  const sz=en.m.userData.size,r=Math.max(sz.x,sz.z,sz.y)*.42;
+  en.reg=F.armada.register(en.m,undefined,{type,rad:r,root:true,home:false,respawn:type==='mother'?240:type==='freighter'?120:70,extra:{cos:en}})}
+ function add(en){root.add(en.m);ents.push(en);link(en);return en}
  /* — ślady silników: jeden Points dla wszystkich statków — */
  const TR=14,trailShips=[];let trail,tpos,tcol,tacc=0;
  function initTrail(){
@@ -81,13 +86,54 @@ export function cosmos(G,F,opt={}){
   initTrail()}
  /* — aktualizacja — */
  let t=0,burstT=0;
- function pickRock(en){const A=G.A||[];for(let k=0;k<30;k++){const o=A[(Math.random()*A.length)|0];if(o&&o.alive&&o.s>30&&o.p&&o.p.distanceTo(H.pos)<30000){en.rock=o;return}}}
+ function pickRock(en){const A=G.A||[];const live=[];for(let k=0;k<A.length;k++){const o=A[k];if(o&&o.alive&&o.s>30&&o.p)live.push(o)}
+  if(!live.length){en.rock=null;return}
+  let best=null,bd=1e18;for(let k=0;k<4;k++){const o=live[(Math.random()*live.length)|0];if(o===en.rock)continue;const d=o.p.distanceToSquared(en.pos||o.p);if(d<bd){bd=d;best=o}}en.rock=best}
+ /* górnik: leci do asteroidy (bez teleportu), obiega ją i wydobywa wiązką, potem wybiera następną */
+ function minerStep(en,dt,far){
+  if(!en.pos){const g0=en.m.position.lengthSq()>1?en.m.position:V(rnd(-1500,1500),rnd(-100,100),rnd(-1500,1500));en.pos=g0.clone();en.mode='pick';en.t0=0}
+  if(en.reg&&(en.reg.ai.s==='flee'||en.reg.free)){en.mining=false;return}
+  const A=G.A;
+  if(!en.rock||!en.rock.alive||en.mode==='pick'){pickRock(en);en.mode=en.rock?'travel':'pick';en.t0=0;if(!en.rock)return}
+  const o=en.rock,r=o.s*1.5+90;
+  if(en.mode==='travel'){
+   v1.copy(o.p).sub(en.pos);const d=v1.length();const sp=Math.min(420,60+d*.5);
+   if(d<r*1.25){en.mode='mine';en.t0=rnd(20,45)}else{v1.multiplyScalar(sp*dt/d);en.pos.add(v1)}
+   en.mining=false;return}
+  /* wydobycie: orbita wokół skały */
+  en.t0-=dt;en.ph+=dt*.25;const a=en.ph;v2.set(Math.cos(a)*r,o.s*.4,Math.sin(a)*r).add(o.p);en.pos.lerp(v2,Math.min(1,dt*2));
+  en.mining=!far;en.mined=(en.mined||0)+dt;
+  if(en.t0<=0)en.mode='pick'}
+ function mineFx(en,dt){
+  if(!en.beam){const g=new T.BufferGeometry().setFromPoints([V(),V(0,0,1)]);en.beam=new T.Line(g,new T.LineBasicMaterial({color:0xffb050,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false}));en.beam.frustumCulled=false;root.add(en.beam)}
+  en.beam.visible=!!en.mining&&!!en.rock&&en.m.visible;if(!en.beam.visible)return;
+  const p=en.beam.geometry.attributes.position;p.setXYZ(0,en.m.position.x,en.m.position.y,en.m.position.z);v1.copy(en.rock.p).addScaledVector(v2.copy(en.m.position).sub(en.rock.p).normalize(),en.rock.s);p.setXYZ(1,v1.x,v1.y,v1.z);p.needsUpdate=true;
+  en.beam.material.opacity=.55+.3*Math.sin(t*40);
+  burstT-=dt;if(burstT<0&&G.burst&&en.m.position.distanceTo(H.pos)<5000){burstT=rnd(.3,.8);G.burst(v1.clone(),5,60,.5,4,0xffb050)}}
+ /* myśliwce wypuszczane z okrętu-matki: tymczasowe, nominalna pozycja = pozycja matki */
+ function spawn(kind,mother){
+  if(!protos._ready||!F.armada)return null;
+  const m=make('fighter');m.position.copy(mother.m.position);root.add(m);m.quaternion.copy(mother.m.quaternion);
+  const en={m,kind:'eph',spin:0};rig(en,{engine:2,eCol:0x7fe8ff,eSize:.55,nav:1});
+  const sz=m.userData.size;
+  const reg=F.armada.register(m,undefined,{type:'fighter',rad:Math.max(sz.x,sz.z)*.42,root:true,home:false,respawn:1e9,extra:{cos:en,born:G.S.t,eph:true,mother,faction:mother.faction}});
+  reg.ctl=()=>{if(mother.free||mother.dead>0||mother.dying>0){reg.m.position.copy(reg.fp)}else reg.m.position.copy(mother.m.position)};
+  en.reg=reg;ents.push(en);
+  const a=rnd(0,tau);reg.ov.set(Math.cos(a)*520,rnd(-120,120),Math.sin(a)*520);reg.ai.s='idle';
+  return reg}
+ function drop(reg){const en=reg.cos;if(!en)return;const i=ents.indexOf(en);if(i>=0)ents.splice(i,1);root.remove(en.m)}
  function update(dt){
   if(!protos._ready)return;dt=Math.min(dt,.05);t+=dt;
   const hp=H.pos;
   for(const en of ents){
-   const m=en.m,d0=m.position.distanceTo(hp);
-   m.visible=d0<80000;if(!m.visible)continue;
+   if(!en.reg)link(en);
+   const m=en.m,d0=m.position.distanceTo(hp),rg=en.reg;
+   if(rg&&rg.dead>0){m.visible=false;if(en.beam)en.beam.visible=false;continue}
+   if(en.kind==='eph'){m.visible=true;if(en.lights)for(const s of en.lights){s.material.opacity=Math.sin(t*3+s.userData.ph)>.55?1:.25}continue}
+   /* autonomia: frachtowce płyną też gdy gracza nie ma w pobliżu */
+   if(en.kind==='lane'&&d0>=80000){en.u+=en.v*dt*en.dir;if(en.u>1){en.u=1;en.dir=-1}if(en.u<0){en.u=0;en.dir=1}}
+   if(en.kind==='miner'&&d0>=80000)minerStep(en,dt,true);
+   m.visible=d0<80000;if(!m.visible){if(en.beam)en.beam.visible=false;continue}
    if(en.kind==='st'){m.rotateOnWorldAxis?0:0;
     if(en.spin){m.rotateY(en.spin*dt)}
     if(en.core){en.core.material.opacity=.55+.25*Math.sin(t*1.7);en.core.scale.setScalar(SPEC.warpgate.len*(.7+.08*Math.sin(t*2.3)))}}
@@ -105,15 +151,13 @@ export function cosmos(G,F,opt={}){
     const a2=a+.02*Math.sign(l.rate);v1.set(Math.cos(a2)*rr,Math.sin(a2*2)*rr*.15,Math.sin(a2)*rr).applyQuaternion(l.pl).add(cc).sub(v2).normalize();
     e.set(0,Math.atan2(v1.x,v1.z),0);q.setFromEuler(e);v2.add(v1.set(en.off.x,en.off.y,en.off.z).applyQuaternion(q));
     steer(en,dt,v2)}
-   else if(en.kind==='miner'){
-    if(!en.rock||!en.rock.alive||en.t0<=0){pickRock(en);en.t0=rnd(40,90)}en.t0-=dt;
-    if(en.rock){const o=en.rock,r=o.s*1.5+90,a=en.ph+t*.25;v2.set(Math.cos(a)*r,o.s*.4,Math.sin(a)*r).add(o.p);steer(en,dt,v2)}
-    if(en.rock&&d0<4000){burstT-=dt;if(burstT<0){burstT=rnd(.5,1.2);G.burst&&G.burst(en.rock.p.clone().addScaledVector(v1.copy(m.position).sub(en.rock.p).normalize(),en.rock.s),5,60,.5,4,0xffb050)}}}
+   else if(en.kind==='miner'){minerStep(en,dt,false);if(en.pos)steer(en,dt,en.pos)}
+   if(en.kind==='miner')mineFx(en,dt);
    if(en.lights)for(const s of en.lights){const on=Math.sin(t*3+s.userData.ph)>.55?1:.25;s.material.opacity=on}
    if(en.eng)for(const s of en.eng)s.scale.setScalar(m.userData.size.z*(.45+.05*Math.sin(t*30+s.id)))}
   trailStep(dt)}
  /* — ładowanie — */
  const names=Object.keys(SPEC);let left=names.length;
  for(const n of names){G.gl.load('assets/cosmos/'+n+'.glb',g=>{protos[n]=prep(n,g);if(--left===0){protos._ready=1;populate()}},undefined,err=>{console.warn('cosmos',n,err);protos[n]=new T.Group();protos[n].userData.size=V(1,1,1);if(--left===0){protos._ready=1;populate()}})}
- return {update,ents,root,protos}
+ return {update,ents,root,protos,spawn,drop,make,rig,add}
 }
