@@ -28,7 +28,7 @@ export function woodland(bank,b){
     const rad=w?len*.56+1.1:(d?4.6:4.15)+r()*1.7;
     for(let n=0;n<3;n++){
      const a2=a+n*2.1,X=x+Math.cos(a2)*rad*.45,Y=y+r()*(w?1:2),Z=z+Math.sin(a2)*rad*.45;
-     part('bud',palette[(i+n)%3],X,Y,Z,rad*.81,w?1.55:d?.86:1.9,rad*.7,0,a2,.19);
+     if(!j)part('bud',palette[(i+n)%3],X,Y,Z,rad*.81,w?1.55:d?.86:1.9,rad*.7,0,a2,.19);
      if(w&&n!==2)part('bud',0xe8f5f7,X,Y+1.02,Z,rad*.75,.78,rad*.67,0,a2,.19);
      for(let l=0;l<19;l++){
       const az=r()*6.283,t=r()*1.76-.77,R=rad*Math.sqrt(Math.max(0,1-t*t))*(.52+.39*r());

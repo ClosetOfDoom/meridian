@@ -1,3 +1,4 @@
+import {clearView,detailedTree} from './sight.js';
 import {court,pose,joints} from './court.js';
 import {soundscape} from './soundscape.js';
 import {woodland} from './woodland.js';
@@ -14,7 +15,7 @@ export function habitat(b,G,F,ground){
  const {scene,S,H}=G,root=new T.Group(),bank=catalog(visual),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
  const ambience=soundscape(G,b);court(bank,visual);scene.add(root);grow(bank,visual);const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
- if(J)canopy(bank,b.seed);if(b.eco)woodland(bank,b);
+ if(J)canopy(bank,b.seed);if(b.eco||J)woodland(bank,visual);
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
  bank.shade=bank.shadow.clone();
  const sky=aerie(G,F,visual,root,frame);
@@ -40,6 +41,7 @@ export function habitat(b,G,F,ground){
    transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
    `)
   };mat.customProgramCacheKey=()=>name;
+  if(/^(tree|leaves|fern|palm|grass)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
   mats.push(mat);
   const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';root.add(o)
  }
@@ -136,11 +138,14 @@ export function habitat(b,G,F,ground){
     if(dist>step*lim)continue;
     if(site&&((Math.abs(Math.hypot(X0,Z0)-39)<6)||(Math.abs(X0)<(grass?13:43)&&Z0>0&&Z0<214)||Math.hypot(X0,Z0)<(grass?21:110)||(!D&&Math.abs(X0+49)<(grass?15:23)&&Z0<274&&Z0> -156)||(J&&Math.abs(X0+66)<(grass?3:12)&&Z0>110&&Z0<305)))continue;
     const k=rand()*4|0,tree=!grass&&rand()<(J?.9:D?.23:.68),scale=(.74+rand()*.82)*(tree&&J?1.43:1);
-    add((grass?'grass':tree?(b.eco&&dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
-    if(tree&&b.eco&&dist<165&&groups['tree'+k].count<200)add('leaves'+k,X0,pos.y-.85,Z0,scale,offset.rotation.y);
+    // Thin the extra wild layer by stable grid cell, never by frame.
+    if(tree&&J&&!b.eco&&((Math.imul(x,31)^Math.imul(y,17))&1)===0)continue;
+    const detailed=tree&&J&&groups.treeMeshy&&dist<112&&groups.treeMeshy.count<180;
+    add(detailed?'treeMeshy':(grass?'grass':tree?((b.eco||J)&&dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
+    if(tree&&!detailed&&(b.eco||J)&&dist<218&&groups['tree'+k].count<200)add('leaves'+k,X0,pos.y-.85,Z0,scale,offset.rotation.y);
     if(!grass&&J){
      if(dist<220)add('fern'+k,X0+5,pos.y-.24,Z0+2,.65+rand()*.78,rand()*tau);
-     if(tree&&dist<280)add('fern'+k,X0,pos.y+scale*14,Z0,scale*1.38,rand()*tau)
+     if(tree&&!detailed&&dist<280)add('fern'+k,X0,pos.y+scale*14,Z0,scale*1.38,rand()*tau)
     }
     if(grass&&!D&&site&&Math.abs(X0+49)<31&&rand()<.081)add('fern'+k,X0,pos.y,Z0,.49+rand()*.59,rand()*tau);
     if(tree&&dist<179)add('shade',X0+scale*1.6,pos.y+.093,Z0,scale*(D?5:9),rand()*tau);
@@ -159,7 +164,7 @@ export function habitat(b,G,F,ground){
     }
    }
   }
-  if(!site&&J){for(let j=0;j<90;j++){const a=j*2.39996,r=30+1.9*j,x=Math.cos(a)*r,z=Math.sin(a)*r,y=height(x,z);if(ground(b,V(x,b.R,z).transformDirection(frame))>tide+.9)add("palm",x,y-.35,z,1.1+.63*Math.sin(j),a)}}
+  if(!site&&J){for(let j=0;j<90;j+=2){const a=j*2.39996,r=30+1.9*j,x=Math.cos(a)*r,z=Math.sin(a)*r,y=height(x,z);if(ground(b,V(x,b.R,z).transformDirection(frame))>tide+.9)add("palm",x,y-.35,z,1.1+.63*Math.sin(j),a)}}
   if(site&&J){
    const rnd=random(site.seed+839);
    for(let j=0;j<120;j++){
@@ -197,6 +202,9 @@ export function habitat(b,G,F,ground){
   const hint=!s?'Dzika kraina': 'Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
   if(!root.visible){b.col=baseCols;refresh=0;return hint}
   if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
+  if(J&&!groups.treeMeshy&&F.vistaTree?.map){
+   groups.treeMeshy=detailedTree(F.vistaTree,H);root.add(groups.treeMeshy);refresh=0
+  }
   if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0))scatter(n);
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
   for(const o of Object.values(groups)){

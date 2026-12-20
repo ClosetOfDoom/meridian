@@ -1,3 +1,4 @@
+import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
 import {duel,bladeCharge} from './motion/duel.js';
 import {style} from './motion/style.js';
@@ -1420,8 +1421,9 @@ for(const b of defs){
    const sm=mesh.material,map=sm.map;if(map)map.colorSpace=THREE.SRGBColorSpace;
    res({geo,map,wid:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/(bb.max.y-bb.min.y)})},undefined,()=>res(null)));
  const T={};for(const n of ['tree','crystal','boulder','pillar','mushroom'])T[n]=await loadProp(n);
+ F.vistaTree=T.tree;
  const CF={tree:.2,mushroom:.42,boulder:.8,crystal:.55,pillar:.7};
- const mk=(n,tint,glow,b)=>{const t=T[n];if(!t)return null;return {geo:t.geo,wid:t.wid,mat:cutify(new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow}),b.cutU)}};
+ const mk=(n,tint,glow,b)=>{const t=T[n];if(!t)return null;const mat=cutify(new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow}),b.cutU);return {geo:t.geo,wid:t.wid,mat:n==='tree'?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]
  const kinds={
   ZIELONA:[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]],
