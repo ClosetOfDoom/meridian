@@ -1,3 +1,4 @@
+import {breach} from './motion/abyss.js';
 import {duel,bladeCharge} from './motion/duel.js';
 import {style} from './motion/style.js';
 import {solids} from './motion/solid.js';
@@ -196,11 +197,11 @@ function makeBeast(bh,L,hp){const tpl=beastTpl;const g=tpl.skinned?skClone(tpl.g
     const eyeMats=[];g.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.material.emissive)eyeMats.push(o.material)});
     const be={bh,g,L,hp,max:hp,state:'hidden',t:0,a:rnd(0,6),pos:V(),vel:V(),tgt:V(),fwdv:V(0,0,1),rad:1.1,sc:0,dead:0,mats:eyeMats,rest:rnd(3,5),mx,acts,cur:'Idle'};beasts.push(be);return be}
 async function mkBeasts(){const tpl=await loadBeast();beastTpl=tpl;
-  for(const [i,b] of bhs.entries())makeBeast(b,i?560:400,8)}
+  for(const [i,b] of bhs.entries())makeBeast({...b,ctr:b.ctr.clone().addScaledVector(b.u,4100)},i?560:400,8)}
 mkBeasts();
 F.beasts=beasts;
 const tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion();
-function beastUpdate(be,dt){const b=be.bh,hd=H.pos.distanceTo(b.ctr);const Rs=b.Rs;be.t+=dt;
+function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distanceTo(b.ctr);const Rs=b.Rs;be.t+=dt;
   if(be.boss&&be.state!=='dead'&&hd>Rs*3.2&&be.state!=='emerge')b.ctr.addScaledVector(T0.copy(H.pos).sub(b.ctr).normalize(),Math.min(hd-Rs*3.2,230*dt));
   if(be.mx)leviathan(be,dt);
   if(be.g.visible&&be.state!=='hidden'&&be.state!=='dead'&&be.fwdv){for(let k=0;k<3;k++){const u=rnd(-.5,.5);const col=be.state==='tamed'?0xe8d0ff:(be.angry?0xff3aa0:(Math.random()<.5?0x9a4aff:0x5a1a9a));emit(be.pos.x+be.fwdv.x*be.L*u+rnd(-1,1)*be.L*.06,be.pos.y+be.fwdv.y*be.L*u+rnd(-1,1)*be.L*.06,be.pos.z+be.fwdv.z*be.L*u+rnd(-1,1)*be.L*.06,rnd(-12,12),rnd(8,30),rnd(-12,12),rnd(.9,1.8),rnd(3,7)*(be.sc||1),col,.5)}}
@@ -261,7 +262,7 @@ function beastDie(be){if(be.boss){be.state='dead';be.g.visible=false;scene.remov
 
 /* --- fizyka --- */
 const acc=V();
-function respawn(){F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1}
+function respawn(){F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1}
 F.respawn=respawn;respawn();
 function land(b,dir){const vel=T1.copy(fwd).multiplyScalar(H.spd).add(H.gv),vin=-vel.dot(dir);
   F.windup=0;F.impact=Math.max(0,vin);F.gy=undefined;F.depart=null;F.lift=0;F.megaT=0;F.megaFly=false;F.landed=b;F.lq=(F.lq||new THREE.Quaternion()).copy(H.q);F.lb=0;F.lp=(F.lp||V()).copy(H.pos);H.spd=0;H.gv.set(0,0,0);S.hover=false;ring.visible=false;
@@ -428,7 +429,7 @@ function bladeUpdate(dt){findHand();if(!blade)return;
 function muzzle(o){if(hand){hand.getWorldPosition(o);if(o.distanceToSquared(H.pos)>2500)o.copy(H.pos)}else o.copy(H.pos).addScaledVector(fwd,8)}
 function aimDir(o,from){camera.getWorldDirection(_cd);_ap.copy(camera.position).addScaledVector(_cd,1400);if(lock.p&&S.aim&&lock.kind!=='peace'&&lock.kind!=='ast')_ap.copy(lock.p);return o.copy(_ap).sub(from).normalize()}
 const beastOK=be=>be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5;
-function hitBeast(be,dmg,p){be.hp-=dmg;be.angry=true;be.trust=0;((W.swing>0||S.t-(W.lastHit||-9)<.4)?SFX.swordHit():SFX.hit());burst(p,22,200,.6,6,0xff3aa0);if(W.swing>0||S.t-(W.lastHit||-9)<.4){burst(p,18,320,.35,3,0xffffff);burst(p,10,260,.5,5,0xffd070)}S.shake=Math.max(S.shake,.2);
+function hitBeast(be,dmg,p){if(be.encounter)return be.encounter.hit(dmg,p);be.hp-=dmg;be.angry=true;be.trust=0;((W.swing>0||S.t-(W.lastHit||-9)<.4)?SFX.swordHit():SFX.hit());burst(p,22,200,.6,6,0xff3aa0);if(W.swing>0||S.t-(W.lastHit||-9)<.4){burst(p,18,320,.35,3,0xffffff);burst(p,10,260,.5,5,0xffd070)}S.shake=Math.max(S.shake,.2);
   if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}if(be.hp<=0)beastDie(be)}
 const wake=bladeWake(scene),sunFire=bladeCharge();
 F.sampleBlade=dt=>{sunFire(blade,W.cK,S.t);wake(dt,blade,!S.over&&!F.duel.held&&W.swing>0&&W.blade>.82)};
@@ -529,6 +530,24 @@ function spark(k=0){texInit();camera.getWorldDirection(_ad);if(!F.archer?.releas
   sparks.push({...o,launch:F.landed,v:_ad.clone().multiplyScalar(spd),t:0,ph:0,r,rS,k,big,life:big?9+k*6:3,absorbed:0});burst(_tip,3,18,.12,.34,0xffd070);
   if(big){SFX.boom&&SFX.boom(.9)}}
 F.mkSpk=mkSpk;F.slash=slash;F.slashLegacy=()=>slashHit(true);F.SLASH=SLASH;F.solarCut=solarCut;F.res=170;F.unl=['ZIELONA'];F.boss=null;F.sparks=sparks;F.summonBoss=(p,r)=>summonBoss(p,r);
+function abyssHit(a,p,r){
+ const v=p.clone().sub(a),len=v.length();if(!len)return false;v.normalize();
+ let best=Infinity,src=null;
+ for(const h of bhs){
+  const k=entry(a,v,h.ctr,h.Rs+r);
+  if(k<=len&&k<best){best=k;src=h}
+ }
+ if(!src)return false;
+ if(F.boss||!beastTpl){msg('Otchłań',F.boss?'Najpierw pokonaj obecną bestię':'Bestia się budzi · powtórz strzał');return true}
+ const be=makeBeast(src,745,84);
+ src.consumed=true;bhs.splice(bhs.indexOf(src),1);
+ be.boss=be.angry=true;be.pos.copy(src.ctr);F.boss=be;
+ be.encounter=breach(G,F,be,src,leviathan,win=>{
+   be.state='dead';scene.remove(be.g);beasts.splice(beasts.indexOf(be),1);F.boss=null;$('boss').style.display='none';
+   if(win){F.res+=700;burst(be.pos,180,780,1.8,14,0xffbc55);SFX.win?.();msg('Otchłań ucichła','+700 materii')}
+ });
+ return true
+}
 function summonBoss(pos,rc){if(!beastTpl||F.boss)return;
   const bh={ctr:pos.clone(),Rs:Math.max(260,Math.min(420,rc*.5)),u:V(1,0,0),v:V(0,0,1),ax:V(0,1,0),n:'WŁADCA OTCHŁANI'};
   const be=makeBeast(bh,1900,90);be.boss=true;be.angry=true;be.state='emerge';be.t=0;be.sc=0;be.rest=1.4;be.pos.copy(pos);be.g.position.copy(pos);be.g.visible=true;F.boss=be;
@@ -595,9 +614,18 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
     if(camera.position.distanceTo(p)>rc*2.7)F.lens={pos:p,r:rc*s.g.scale.x,k:.55*sm(.09,.55,s.t)};s.rc=rc;
     s.embers=(s.embers||0)+(s.t<.15?0:dt*(s.big?110:48));const emitCount=Math.floor(s.embers);s.embers-=emitCount;for(let q=0;q<emitCount;q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=rc*rnd(1.7,3.2);emit(p.x+Math.cos(a)*qq*R,p.y+u*R,p.z+Math.sin(a)*qq*R,-Math.cos(a)*qq*R*3.2-s.v.x*.25+Math.sin(a)*R*.9,-u*R*3.2-s.v.y*.25,-Math.sin(a)*qq*R*3.2-s.v.z*.25-Math.cos(a)*R*.9,.38,2.4+(s.big?Math.min(rc*.02,14):0),q%2?0xffc040:0xffffff,.5)}
     let hit=s.t>s.life;
+    if(!hit&&!s.captured){
+      const boss=F.boss;
+      if(abyssHit(prev,p,rc*s.g.scale.x)){
+        scene.remove(s.g);sparks.splice(i,1);F.lens=null;continue
+      }
+      if(boss?.encounter?.open&&p.distanceTo(boss.pos)<boss.L*.34+rc*s.g.scale.x){
+        hitBeast(boss,s.big?7:2,p);scene.remove(s.g);sparks.splice(i,1);F.lens=null;continue
+      }
+    }
     if(s.big){
       if(F.life.zone?.root.visible)for(const o of F.life.zone.sky.actors)if(o.hostile&&o.hp>0&&p.distanceTo(o.world)<rc*s.g.scale.x*1.4)F.life.zone.sky.harm(o,9);
-      for(const be of beasts)if(beastOK(be)&&p.distanceTo(be.pos)<rc*1.5+be.L*.3){hitBeast(be,99,be.pos);s.absorbed+=.5}
+      for(const be of beasts)if(!be.encounter&&beastOK(be)&&p.distanceTo(be.pos)<rc*1.5+be.L*.3){hitBeast(be,99,be.pos);s.absorbed+=.5}
       if(!s.captured&&!hit){
         const d=p.clone().sub(prev),L=d.length();d.normalize();
         let best=Infinity,b=null;
@@ -618,7 +646,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
       if(G.A)for(let k2=0;k2<G.AN;k2++){const o=G.A[k2];if(o.alive&&p.distanceTo(o.p)<rc*1.6+60)G.astBreak(k2,0)}
     }else{
       if(!hit&&!s.boss){for(const g of sparks){if(g.big&&g.ph===0&&!g.boss&&g!==s&&g.t>1.2&&p.distanceTo(g.g.position)<(g.rc||g.r)*1.05){g.boss=true;g.life=0;summonBoss(g.g.position,g.rc||g.r);hit=true;break}}
-        if(!hit)for(const bh of bhs){if(!bh.boss&&p.distanceTo(bh.ctr)<bh.Rs*1.15){bh.boss=true;summonBoss(bh.ctr,bh.Rs*2.2);hit=true;break}}}
+        }
       if(!hit)for(const b of defs){if(unfinished(b)||b.cutT>0)continue;T1.copy(p).sub(b.ctr);const L=T1.length();if(L<b.R*1.06&&L<heightAt(b,T1.normalize())+4){hit=true;break}}
       if(!hit)for(const be of beasts)if(beastOK(be)&&p.distanceTo(be.pos)<be.L*.3+10+r){hit=true;break}
       if(!hit){
@@ -809,7 +837,7 @@ function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
   F.sl=clamp(F.sl+(want?(S.buffs&&S.buffs.light?0:-5):11)*dt,0,100);
   sunUpdate(dt,want);
   if(!beasts.some(b=>b.state==='tamed'))lanternLight.intensity=lerp(lanternLight.intensity,0,dt*3)}
-F.post=function(dt){F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);if(F.vd)F.vd(dt);
+F.post=function(dt){F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
   let nearBH=null,dBH=1e9;
   for(const b of bhs){const d=H.pos.distanceTo(b.ctr);if(d<dBH){dBH=d;nearBH=b}}
@@ -885,6 +913,12 @@ F.shotHit=(p,r,prev=p)=>{
   const u=len?entry(prev,ray,pos,radius+r):(p.distanceTo(pos)<=radius+r?0:Infinity);
   if(u<=len&&u<best){best=u;fn=callback}
  }
+ for(const be of beasts)if(be.encounter?.open){
+  offer(be.pos,be.L*.32,q=>hitBeast(be,1,q));
+  for(const name of ['Spine05','Spine10','Spine15','Spine20','Spine23']){
+   const bone=be.g.getObjectByName(name);if(bone)offer(bone.getWorldPosition(V()),be.L*.145,q=>hitBeast(be,1,q))
+  }
+ }
  F.solids.each((o,c,r)=>offer(c,r,q=>F.solids.hit(o,1,q)));
  for(const e of tgtsShips())if(available(e))offer(e.m.position,FS.rad(e)*.93,q=>hitShip(e,1,q,'beam'));
  const zone=F.life.zone;
@@ -895,7 +929,7 @@ F.shotHit=(p,r,prev=p)=>{
  if(fn){const point=prev.clone().addScaledVector(ray,best);fn(point);return true}
   for(const b of defs){if(unfinished(b)||b.cutT>0)continue;T1.copy(p).sub(b.ctr);const d=T1.length();if(d<b.R*1.06){const hh=heightAt(b,T1.normalize());if(d<hh+1){burst(p,16,120,.6,5,b.atm);return true}}}
   for(const b of bhs)if(p.distanceTo(b.ctr)<b.Rs*1.05)return true;
-  for(const be of beasts){if(be.state==='hidden'||be.state==='dead'||be.state==='tamed'||be.sc<.5)continue;
+  for(const be of beasts){if(be.encounter||be.state==='hidden'||be.state==='dead'||be.state==='tamed'||be.sc<.5)continue;
     const head=T1.copy(be.fwdv).multiplyScalar(be.L*.3).add(be.pos);
     if(p.distanceTo(head)<be.L*.2+r||p.distanceTo(be.pos)<be.L*.28+r){be.hp--;be.angry=true;be.trust=0;SFX.hit();burst(p,22,200,.6,6,0xff3aa0);S.shake=Math.max(S.shake,.2);
       if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}
@@ -915,7 +949,7 @@ const warn=document.createElement('div');warn.className='ink';warn.style.cssText
 $('help').innerHTML='<b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>PPM</b> celuj · <b>LPM</b> cięcie / strzał (przytrzymaj: Solar Cut) · <b>KÓŁKO</b> broń · <b>H</b> pomoc · <b>SPACJA</b> skok (przytrzymaj: mega skok; w locie zawis) · <b>SHIFT</b> dopalacz · <b>Q</b> Stellar Light · <b>E</b> start · <b>M</b> dźwięk';
 const _p=V();
 F.hud=function(dt){
-  bendU.uT.value=S.t;const ds=bhs[0].disk.material.uniforms;
+  bendU.uT.value=S.t;lens.uniforms.uR.value.fill(0);
   for(const b of bhs){b.disk.material.uniforms.uT.value=S.t;b.halo.material.uniforms.uT.value=S.t;b.halo.lookAt(camera.position);b.pr.rotation.set(Math.PI/2,0,0)}
   // soczewka
   const asp=innerWidth/innerHeight,th=Math.tan(camera.fov*Math.PI/360);let i=0;
@@ -925,7 +959,7 @@ F.hud=function(dt){
   lens.uniforms.uAsp.value=asp;
   // markery
   const camP=camera.position;
-  for(const t of targets){const d=H.pos.distanceTo(t.pos);_p.copy(t.pos).project(camera);let x=_p.x,y=_p.y;const behind=_p.z>1;if(behind){x=-x;y=-y}
+  for(const t of targets){if(t.o?.consumed){t.el.style.opacity=0;continue}const d=H.pos.distanceTo(t.pos);_p.copy(t.pos).project(camera);let x=_p.x,y=_p.y;const behind=_p.z>1;if(behind){x=-x;y=-y}
     const m=.8;let off=false;if(Math.abs(x)>m||Math.abs(y)>m||behind){off=true;const k=Math.max(Math.abs(x),Math.abs(y))||1;x=x/k*m;y=y/k*m*.88}
     t.el.style.transform='translate('+((x*.5+.5)*innerWidth)+'px,'+((-y*.5+.5)*innerHeight)+'px) translate(-50%,-50%)';
     const far=d>(t.o.Rs?t.o.Rs*14:t.o.R*4);{const fade=clamp(1.15-d/45000,.35,.85),mine=F.landed&&F.gb===t.o,nearOnly=t.sec&&d>11000;t.el.style.opacity=((off||far)&&!mine&&!nearOnly)?(off?fade*.8:fade):0}t.el.querySelector('.n').textContent=t.name+' · '+Math.round(d/10)+' km'}
@@ -1429,7 +1463,15 @@ const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070
 F.solids=solids(G,F,tgtsShips,shipBlast);
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{
- if(e.code!=='KeyL'||e.repeat||!S.running||S.mode!=='free'||S.over||F.dock||F.talk||paused||F.life.trip||W.ch||W.swing>0||W.lz)return;
+ if(!['Digit8','KeyL'].includes(e.code)||e.repeat||!S.running||S.mode!=='free'||S.over||F.dock||F.talk||paused||F.life.trip||W.ch||W.swing>0||W.lz)return; 
+ if(e.code==='Digit8'){
+   if(!bhs.length||F.boss||F.finale===1)return;
+   const h=bhs[0],d=V(.42,-.54,-1).normalize();
+   F.landed=F.depart=null;F.lift=F.windup=F.ja=F.jv=F.megaT=F.swim=0;F.megaFly=false;
+   S.hover=true;ring.visible=true;H.spd=H.boost=0;H.gv.setScalar(0);
+   H.pos.copy(h.ctr).addScaledVector(d,2250);H.q.setFromUnitVectors(V(0,0,1),d.negate());
+   F.solids?.reset?.();chooseMeridianWeapon(1);msg(h.n,'PPM + LPM · traf w czarną dziurę');return
+ }
  const q=F.armada.fleet.find(x=>!x.b&&available(x));if(!q)return;
  F.landed=F.depart=null;F.lift=F.windup=F.ja=F.jv=F.megaT=F.swim=0;F.megaFly=false;
  S.hover=true;ring.visible=true;H.spd=H.boost=0;H.gv.setScalar(0);
