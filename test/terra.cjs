@@ -97,9 +97,9 @@ try{
  };
  window.snap=()=>{G.composer.render();return G.renderer.domElement.toDataURL('image/jpeg',.92)};
  window.e=()=>dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE'}));
- window.grow=()=>{
+ window.grow=(k=0)=>{
  F.landed=null;F.windup=0;F.W.cd=0;F.W.wpn=3;S.lmbDown=S.lmb=true;S.aim=true;S.hover=true;
- H.pos.set(4200,14000,2300);H.q.identity();H.spd=0;H.gv.set(0,0,0);c.position.copy(H.pos);c.quaternion.identity();step(1,60);S.lmb=false;S.lmbUp=true;
+ H.pos.set(4200+k*40000,14000,2300);H.q.identity();H.spd=0;H.gv.set(0,0,0);c.position.copy(H.pos);c.quaternion.identity();step(1,60);S.lmb=false;S.lmbUp=true;
  const b=F.planets.at(-1);if(!b.made)throw Error('no birth');
  window.newborn=b;window.look=()=>{H.pos.copy(b.ctr).add(V(0,900,3520));H.gv.set(0,0,0);H.spd=0;S.hover=true;
  c.position.copy(H.pos);c.up.set(0,1,0);c.lookAt(b.ctr);c.updateMatrixWorld();F.sky();G.heroRoot.visible=false;G.ring.visible=false};
@@ -121,16 +121,24 @@ try{
  step(hz*9,hz);if(F.landed||F.alt<550)throw Error("departure failed "+F.alt);
  return {hz,impact,sky,seconds:i/hz,depth,height,after10:F.alt,landed:F.landed?.n}
  },hz));
- console.log('growth',await p.evaluate(()=>{
+ for(const [hz,k] of [[30,0],[120,1]])console.log('accretion',await p.evaluate(([hz,k])=>{
  const {step}=meridianProbe;
- G.S.hover=true;F.megaT=0;grow();const b=newborn;
- let prev=0,max=0;
- for(let i=0;i<720;i++){step(1,30);look();const k=b.size;
- if(k<prev||k>1.00001||Math.abs(k*k*k-b.mass)>.00001||b.mesh.scale.y!==k||b.mesh.scale.z!==k)throw Error('invalid growth');
+ G.S.hover=true;F.megaT=0;F.res=1000;const n0=F.planets.length;grow(k);const b=newborn;
+ if(F.planets.length!==n0+1||b.birth>=1)throw Error('no fresh planet');
+ const order=['dust','planetesimals','accretion','magma','crust'];
+ let prev=0,prevPhase=0,prevMass=0,prevObj=1e9,tDone=null,max=0;
+ for(let i=1;i<=hz*8;i++){step(1,hz);look();const t=i/hz,k=b.birth;
+ if(!(k>=prev&&k<=1))throw Error('birth not monotone '+[t,prev,k]);
+ if(k===1&&tDone===null){tDone=t}
+ if(b.stats){const ph=order.indexOf(b.stats.phase);if(ph<prevPhase)throw Error('phase order '+b.stats.phase);prevPhase=ph;
+ if(b.stats.objects>prevObj)throw Error('objects grew');prevObj=b.stats.objects;
+ if(b.mass<prevMass-1e-6)throw Error('mass fell '+[prevMass,b.mass]);prevMass=b.mass}
  max=Math.max(max,k-prev);prev=k}
- if(!b.made||b.evolve||b.birth!==1)throw Error('formation incomplete');
- return {r:b.R,final:b.birth,max,minScale:b.mesh.scale.x}
- }));
+ if(tDone===null)throw Error('never finished');
+ if(Math.abs(tDone-5)>.15)throw Error('accretion should take 5 s, took '+tDone);
+ if(!b.made||b.evolve||b.birth!==1||b.mass!==1||b.size!==1||!b.grp.visible)throw Error('formation incomplete');
+ return {hz,r:b.R,seconds:tDone,max,mass:b.mass}
+ },[hz,k]));
  if(errors.length)throw Error(errors.join());
 }finally{await browser.close()}
 })()
