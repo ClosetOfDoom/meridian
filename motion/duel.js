@@ -55,7 +55,7 @@ export function duel(G,F,{strike,nova,salvo}){
   const dir=id==='West'?1:id==='East'?-1:0;
   step=id==='Dawn'?1:id==='Zenith'?2:0;remaining=step?lock+.82:0;
   W.cmbI=step===1?0:step===2?1:2;W.cmbT=remaining;W.cd=lock;W.sc=id==='Nova'?1:0;
-  W.pq=[{t:hit,fn:()=>{
+  W.pq=[{t:hit,duel:1,fn:()=>{
    W.sc=0;
    if(id==='Nova'){nova();W.sunNova=(W.sunNova||0)+1}
    else if(id==='Arc'){salvo();W.sunSalvo=(W.sunSalvo||0)+1}
@@ -71,6 +71,8 @@ export function duel(G,F,{strike,nova,salvo}){
   start(step===1&&remaining>0?'Zenith':'Dawn')
  }
  function cancel(){
+  // Anulowany cios nie moze trafic: usuwamy zakolejkowane trafienie tego modulu i niewystrzelona Nova/salwe.
+  if(W.pq?.some(q=>q.duel)){W.pq=W.pq.filter(q=>!q.duel);W.sc=0}
   if(focus){W.swing=0;if(S.clip?.n==='Sun_Focus')S.clip=null}
   focus=null;buffer=null;owner=false;step=remaining=0;W.cK=0;W.cmbT=0;
   label.style.display='none'
