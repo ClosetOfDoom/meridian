@@ -1,0 +1,32 @@
+import {model,random,V} from './grove.js';
+export function horizon(bank,b){
+ const D=b.eco===2,J=b.eco===1;
+ bank.skyline=model(p=>{
+  p('.44,1,1,4',0x60423b,0,9,0,1.8,24,1.8);
+  for(let i=0;i<3;i++){
+   const a=i*2.094;
+   p('bud',D?0x848249:J?0x306451:0x36616b,4*Math.cos(a),20+i*1.6,4*Math.sin(a),7,D?2.8:J?6:9,7)
+  }
+ });
+ bank.scree=model(p=>p('bud',D?0x985139:J?0x516253:0x788d99,0,1,0,6,5,7));
+ bank.tuft=model(p=>{for(let i=0;i<4;i++)p('0,1,1,3',D?0xd4a948:J?0x548937:0x85aaa8,Math.cos(i*2)*2,.66,Math.sin(i*2)*2,.88,2.25,.78,.26,i)});
+}
+export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D}){
+ const dir=V(),pos=V();
+ for(const grass of [false,true]){
+  const spacing=grass?11:D?71:J?59:66,R=grass?365:1950,N=b.R/spacing;
+  const X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N),lim=Math.ceil(R/spacing*1.5);
+  for(let x=X-lim;x<=X+lim;x++)for(let y=Y-lim;y<=Y+lim;y++){
+   const r=random(Math.imul(x,131071)^Math.imul(y,184231)^b.seed);
+   if(r()<(grass?(D?.78:.47):D?.46:.31))continue;
+   dir.setComponent(ax,sign).setComponent(i,(x+r())/N).setComponent(j,(y+r())/N).normalize();
+   const dist=dir.distanceTo(n)*b.R,min=grass?118:D?505:J?305:386;
+   if(dist>R||dist<min||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05))continue;
+   const h=ground(b,dir);if(h<tide+.7)continue;
+   pos.copy(dir).multiplyScalar(h).add(b.ctr).applyMatrix4(inv);
+   const s=Math.min(1,(dist-min)/(grass?30:90),(R-dist)/(grass?80:415));
+   const tree=!grass&&r()<(D?.51:J?.91:.75);
+   add(grass?'tuft':tree?'skyline':'scree',pos.x,pos.y-.3,pos.z,s*(.72+r()*.94)*(tree&&J?1.44:1),r()*6.283)
+  }
+ }
+}

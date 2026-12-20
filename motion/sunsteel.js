@@ -26,7 +26,7 @@ export function sunArc(power=false,sign=1){
   float x=st.x,y=st.y,t=uT;
   float a=sin(x*18.-t*12.+sin(x*11.+t*7.)),b=sin(55.*x-t*17.+2.*a);
   float z=y-.024*a-.009*b;
-  float w=max(.014,fwidth(z)*.7);
+  float w=max(mix(.048,.014,power),fwidth(z)*.86);
   float line=exp(-abs(z)/w);
   float fringe=exp(-abs(z-.14-.073*a)/w)*.56+exp(-abs(z+.29+.12*a+.06*b)/w)*.31;
   float dust=exp(-5.*abs(z))*(.83+.18*b+.12*sin(144.*x+t*36.));
@@ -61,21 +61,24 @@ export function sunArc(power=false,sign=1){
 export function disposeArc(m){m.removeFromParent();m.traverse(o=>{o.geometry.dispose();o.material.dispose()})}
 
 // Sample only after mixer and final hand pose. Use real blade coordinates.
-export function bladeWake(scene){
+export function bladeWake(scene,root=null){
  const geom=new T.PlaneGeometry(1,1,1,21),attr=geom.attributes.position;
  const mat=new T.ShaderMaterial({...common,vertexShader:`
  varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 v;void main(){float a=v.y*v.y*pow(v.x,1.6);
- gl_FragColor=vec4(mix(vec3(1.,.23,.015),vec3(1.8,1.34,.66),smoothstep(.89,1.,v.x)),a*.83);}`});
+ fragmentShader:`varying vec2 v;void main(){float a=v.y*v.y*smoothstep(.02,.46,v.x)*(.68+.32*v.x);
+ gl_FragColor=vec4(mix(vec3(1.,.23,.015),vec3(1.8,1.34,.66),smoothstep(.76,.98,v.x)),a*.83);}`});
  mat.forceSinglePass=true;
  const mesh=new T.Mesh(geom,mat);mesh.name='SwordWake';mesh.frustumCulled=false;scene.add(mesh);mesh.visible=false;
  const sample=Array.from({length:22},()=>({a:new T.Vector3(),b:new T.Vector3(),t:-1}));
- let now=0,len=0;
+ let now=0,len=0;const anchor=new T.Vector3(),prev=new T.Vector3();
  return (dt,blade,enabled)=>{
   if(dt<=0)return;now+=dt;
   if(!enabled||!blade?.visible||dt>.1){len=0;mesh.visible=false;return}
+  if(root)anchor.copy(root);
+  if(anchor.distanceToSquared(prev)>40000)len=0;
+  mesh.position.copy(anchor);prev.copy(anchor);
   blade.updateWorldMatrix(true,false);const e=sample.pop();
-  e.a.set(0,4,0).applyMatrix4(blade.matrixWorld);e.b.set(0,2.9+blade.userData.L,0).applyMatrix4(blade.matrixWorld);e.t=now;
+  e.a.set(0,4,0).applyMatrix4(blade.matrixWorld).sub(anchor);e.b.set(0,2.9+blade.userData.L,0).applyMatrix4(blade.matrixWorld).sub(anchor);e.t=now;
   if(len&&e.b.distanceTo(sample[0].b)>4*e.a.distanceTo(e.b))len=0;
   sample.unshift(e);len=Math.min(len+1,22);
   while(len>1&&now-sample[len-1].t>.118)len--;

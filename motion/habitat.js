@@ -1,3 +1,5 @@
+import {horizon,distanceBand} from './horizon.js';
+import {fauna,stride,limbs} from './wild.js';
 import {clearView,detailedTree} from './sight.js';
 import {court,pose,joints} from './court.js';
 import {soundscape} from './soundscape.js';
@@ -13,7 +15,7 @@ export function habitat(b,G,F,ground){
  const tide=b.sea===undefined?-Infinity:b.R*(1+b.sea);
  const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
  const {scene,S,H}=G,root=new T.Group(),bank=catalog(visual),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
- const ambience=soundscape(G,b);court(bank,visual);scene.add(root);grow(bank,visual);const walker={value:V()};
+ const ambience=soundscape(G,b);court(bank,visual);fauna(bank,visual);horizon(bank,visual);scene.add(root);grow(bank,visual);const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
  if(J)canopy(bank,b.seed);if(b.eco||J)woodland(bank,visual);
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
@@ -45,7 +47,7 @@ export function habitat(b,G,F,ground){
   mats.push(mat);
   const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';root.add(o)
  }
- for(const k in bank)batch(k,k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?200:160,k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0);
+ for(const k in bank)batch(k,['skyline','scree','tuft'].includes(k)?9000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?200:160,k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0);
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(o.count>=o.instanceMatrix.count)return;
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
@@ -124,6 +126,8 @@ export function habitat(b,G,F,ground){
   // Stable global directions on a cube grid around the current view.
   const major=Math.abs(n.x)>Math.abs(n.y)?0:1,ax=Math.abs(n.getComponent(major))>Math.abs(n.z)?major:2;
   const i=(ax+1)%3,j=(ax+2)%3,a=Math.abs(n.getComponent(ax)),sign=Math.sign(n.getComponent(ax));
+  for(const name of ['skyline','scree','tuft'])groups[name].count=0;
+  distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D});
   const d=V(),pos=V();
   for(const grass of [false,true]){
    const step=grass?3.7:D?36:J?22:27,N=b.R/step,X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N);
@@ -181,7 +185,7 @@ export function habitat(b,G,F,ground){
   }
   root.userData.pits=b.pits?.length||0;b.col=baseCols.concat(cols);refresh=1;last.copy(n);flush()
  }
- const last=V(),actorKeys=[...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
+ const last=V(),actorKeys=[...limbs,...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
  function hit(p,r,dmg=1,dir=null){
   for(const o of people){
    if(!root.visible||!o.hostile||o.hp<=0||!o.world)continue;
@@ -196,7 +200,7 @@ export function habitat(b,G,F,ground){
   clock.value=S.t;
   const s=b.sites?.reduce((a,x)=>x.axis.distanceToSquared(n)<a.axis.distanceToSquared(n)?x:a);
   const distance=s?n.distanceTo(s.axis)*b.R:Infinity,here=distance<590?s:null;
-  root.visible=alt<1120;
+  root.visible=alt<1880;
   const toward=(s?.axis||n).clone().sub(n);
   const bearing=Math.atan2(-toward.dot(G.right),toward.dot(G.fwd));
   const hint=!s?'Dzika kraina': 'Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
@@ -242,16 +246,17 @@ export function habitat(b,G,F,ground){
    const probe=V(x,0,z).applyMatrix4(frame);let blocked=false;
    for(let k=0;k<colliders.length;k+=5)if((probe.x-colliders[k])**2+(probe.y-colliders[k+1])**2+(probe.z-colliders[k+2])**2<(colliders[k+3]+2)**2){blocked=true;break}
    if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6)blocked=true;
-   if(!blocked){o.x=x;o.z=z;o.walk+=ds*(o.person?Math.PI/(2.42*o.sc):.46)}
-   const y=height(o.x,o.z),sc=o.sc,phase=ds>.01&&!blocked?Math.sin(o.walk)*.68:0;
+   if(!blocked){o.x=x;o.z=z;o.walk+=ds*(o.person?Math.PI/(2.42*o.sc):Math.PI/(2.48*o.sc))}
+   const y=height(o.x,o.z),sc=o.sc;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
-   const put=(name,a,h,z,rx=0,rz=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw,rx,rz);
-   const bob=.12*Math.sin(t*2+o.phase)+.29*Math.abs(phase);
-   if(o.person)pose(o,put,t,dt,ds>0&&!blocked,o===chief&&L<34);else put(o.hostile?'beast1':'beast0',0,3.05+bob,0,o.warn?-.32:0);
-   add('shadow',o.x,y+.12,o.z,o.person?2.54:4.38);
-   for(const side of [-1,1]){
-    if(!o.person) for(const pair of [-1,1])put('leg',side*1.28,3,pair*2.35,phase*side*pair)
+   const put=(name,a,h,z,rx=0,rz=0,turn=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw+turn,rx,rz);
+   if(o.person)pose(o,put,t,dt,ds>0&&!blocked,o===chief&&L<34);
+   else{
+    const c=Math.cos(o.yaw),s=Math.sin(o.yaw);
+    const floor=(x,z)=>(height(o.x+sc*(x*c+z*s),o.z+sc*(z*c-x*s))-y)/sc;
+    stride(o,put,t,dt,blocked?0:ds,floor)
    }
+   add('shadow',o.x,y+.12,o.z,o.person?2.54:3.64*sc);
    if(o.warn)add('flame',o.x,y+6,o.z,.99);
   }
   groups.sails.count=groups.wing.count=0;

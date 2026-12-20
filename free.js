@@ -1,3 +1,4 @@
+import {starflight} from './motion/starflight.js';
 import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
 import {duel,bladeCharge} from './motion/duel.js';
@@ -263,7 +264,7 @@ function beastDie(be){if(be.boss){be.state='dead';be.g.visible=false;scene.remov
 
 /* --- fizyka --- */
 const acc=V();
-function respawn(){F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1}
+function respawn(){F.stellar?.reset();F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1}
 F.respawn=respawn;respawn();
 function land(b,dir){const vel=T1.copy(fwd).multiplyScalar(H.spd).add(H.gv),vin=-vel.dot(dir);
   F.windup=0;F.impact=Math.max(0,vin);F.gy=undefined;F.depart=null;F.lift=0;F.megaT=0;F.megaFly=false;F.landed=b;F.lq=(F.lq||new THREE.Quaternion()).copy(H.q);F.lb=0;F.lp=(F.lp||V()).copy(H.pos);H.spd=0;H.gv.set(0,0,0);S.hover=false;ring.visible=false;
@@ -432,7 +433,7 @@ function aimDir(o,from){camera.getWorldDirection(_cd);_ap.copy(camera.position).
 const beastOK=be=>be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5;
 function hitBeast(be,dmg,p){if(be.encounter)return be.encounter.hit(dmg,p);be.hp-=dmg;be.angry=true;be.trust=0;((W.swing>0||S.t-(W.lastHit||-9)<.4)?SFX.swordHit():SFX.hit());burst(p,22,200,.6,6,0xff3aa0);if(W.swing>0||S.t-(W.lastHit||-9)<.4){burst(p,18,320,.35,3,0xffffff);burst(p,10,260,.5,5,0xffd070)}S.shake=Math.max(S.shake,.2);
   if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}if(be.hp<=0)beastDie(be)}
-const wake=bladeWake(scene),sunFire=bladeCharge();
+const wake=bladeWake(scene,H.pos),sunFire=bladeCharge();
 F.sampleBlade=dt=>{sunFire(blade,W.cK,S.t);wake(dt,blade,!S.over&&!F.duel.held&&W.swing>0&&W.blade>.82)};
 const swings=[],waves=[];window.__WV=waves;
 function meleeHit(c,dir,reach,dmg){F.solids.area(c,reach,dmg);F.life.hit(c,reach,dmg*1.6,dir);meleeRocks(c,dir,reach);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2))hitShip(e,dmg*1.5,e.m.position,'blade')}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p)}}}
@@ -445,7 +446,7 @@ function slashHit(legacy,k,tlo,side=0){k=k||1;smashAhead(k);W.hits=(W.hits||0)+1
   if(side){dir.applyAxisAngle(up,.52*side).normalize()}
   const tilts=[.62,-.5,.08];const tl=tlo!==undefined?tlo:tilts[W.cnt%3];W.cnt++;
   const m=sunArc(false,tl<0?-1:1);m.position.copy(H.pos).addScaledVector(dir,24).addScaledVector(up,6);m.up.copy(camera.up).applyQuaternion(camera.quaternion);m.lookAt(T1.copy(m.position).add(dir));m.rotateZ(tl);m.scale.setScalar(.096*k);scene.add(m);
-  swings.push({m,t:0,life:.29,tl,k});SFX.sword&&SFX.sword(W.cnt%3);
+  swings.push({m,t:0,life:.29,tl,k,offset:F.landed?null:m.position.clone().sub(H.pos),last:H.pos.clone()});SFX.sword&&SFX.sword(W.cnt%3);
   const c=V().copy(H.pos).addScaledVector(dir,34);
   S.shake=Math.max(S.shake,.12);meleeHit(c,dir,58*k,(k>1.2?3:2)*(F.style?.mul()||1));F.style?.strike();
   for(const s of sparks){if(s.captured||s.ph!==0)continue;const rc=s.rc||s.r;if(s.g.position.distanceTo(H.pos)<rc*1.25+170+(s.big?0:40)){s.v.copy(dir).multiplyScalar(Math.max(s.v.length()*1.4,s.big?1100:1500));s.t=Math.max(0,s.t-.8);burst(s.g.position,24,300,.6,7,0xffd070);flash(.18,'#ffe7a0');S.shake=Math.max(S.shake,.5);SFX.hit&&SFX.hit()}}}
@@ -476,7 +477,12 @@ function solarCutFx(){W.cd=Math.max(W.cd,1.1);W.rec=4;W.swing=.36;W.var=2;const 
   waves.push({m,dir,axis,vert,t:0,g:1,dist:0,hit:new Set()});
   burst(m.position,15,145,.23,1.35,0xffd070);SFX.boom&&SFX.boom(1)}
 function wavesUpdate(dt){
-  for(let i=swings.length-1;i>=0;i--){const s=swings[i];s.t+=dt;const k=s.t/s.life;s.m.material.uniforms.uA.value=Math.max(0,1-k*k);s.m.material.uniforms.uT.value=S.t;s.m.material.uniforms.age.value=s.t;s.m.scale.setScalar((.096+.119*(1-(1-k)**2))*(s.k||1));
+  for(let i=swings.length-1;i>=0;i--){const s=swings[i];
+    if(s.offset){
+     if(s.last.distanceToSquared(H.pos)>40000||F.landed){disposeArc(s.m);swings.splice(i,1);continue}
+     s.m.position.copy(H.pos).add(s.offset);s.last.copy(H.pos)
+    }
+    s.t+=dt;const k=s.t/s.life;s.m.material.uniforms.uA.value=Math.max(0,1-k*k);s.m.material.uniforms.uT.value=S.t;s.m.material.uniforms.age.value=s.t;s.m.scale.setScalar((.096+.119*(1-(1-k)**2))*(s.k||1));
     if(k>=1){disposeArc(s.m);swings.splice(i,1)}}
   for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;F.smash(w.m.position,Math.min(450,40+w.g*9),120);
     /* proceduralny wzrost: im dalej i szybciej leci, tym większe ostrze (do rozmiaru planet) */
@@ -1320,7 +1326,7 @@ const setEl=document.createElement('div');setEl.style.cssText='position:fixed;in
 setEl.innerHTML='<div style="background:#1a1440;border:3px solid #000;border-radius:14px;box-shadow:0 0 0 3px #ffcf5a;padding:18px 22px;width:min(380px,92vw);max-height:92vh;overflow:auto"><div style="font:900 26px Playfair Display,Georgia,serif;margin-bottom:14px;color:#ffcf5a">PAUZA</div><div id="sv"></div><div style="margin-top:16px;display:flex;gap:10px"><div id="sr" style="text-shadow:none;font-weight:900;letter-spacing:.06em;flex:1;text-align:center;cursor:pointer;background:#ffcf5a;color:#000;border:2px solid #000;border-radius:8px;padding:8px">WZNÓW [P]</div><div id="sn" style="cursor:pointer;border:2px solid #ff6a6a;color:#ff9a9a;border-radius:8px;padding:8px 12px">NOWA GRA</div></div><div style="margin-top:10px;font-size:11px;opacity:.7">P pauza · O ustawienia · T rozmowa · postęp zapisuje się sam</div></div>';document.body.appendChild(setEl);
 const svEl=setEl.querySelector('#sv');
 for(const [k,l] of [['m','Muzyka'],['v','Głosy'],['s','Efekty']]){const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:10px;margin:6px 0';r.innerHTML='<span style="width:110px">'+l+'</span><input type="range" min="0" max="1" step=".05" style="flex:1;accent-color:#ffc928">';const i=r.querySelector('input');i.oninput=()=>{F.vol[k]=+i.value;applyVol();F.save()};r._i=i;r.dataset.k=k;svEl.appendChild(r)}
-function setPause(p){if(p){F.duel?.cancel();W.ch=false;W.cK=0;S.lmbDown=S.lmbUp=S.lmb=false}paused=p;window.__PAUSE=p;setEl.style.display=p?'flex':'none';if(p){for(const r of svEl.children)r._i.value=F.vol[r.dataset.k];try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}for(const k in G.keys)G.keys[k]=false;G.S.aim=false;G.S.lmb=false}}
+function setPause(p){if(p){F.stellar?.reset();F.duel?.cancel();W.ch=false;W.cK=0;S.lmbDown=S.lmbUp=S.lmb=false}paused=p;window.__PAUSE=p;setEl.style.display=p?'flex':'none';if(p){for(const r of svEl.children)r._i.value=F.vol[r.dataset.k];try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}for(const k in G.keys)G.keys[k]=false;G.S.aim=false;G.S.lmb=false}}
 setEl.querySelector('#sr').onclick=()=>setPause(false);
 let nsArm=0;setEl.querySelector('#sn').onclick=function(){if(!nsArm){nsArm=1;this.textContent='NA PEWNO? KLIKNIJ PONOWNIE';setTimeout(()=>{nsArm=0;this.textContent='NOWA GRA'},4000);return}try{localStorage.removeItem(SKEY)}catch(e){}location.reload()};
 addEventListener('keydown',e=>{if(S.mode!=='free'||F.talk)return;if(e.code==='KeyP'&&!e.repeat){setPause(!paused);e.stopImmediatePropagation();e.preventDefault()}else if(e.code==='KeyO'&&!e.repeat){setPause(true);e.stopImmediatePropagation()}else if(paused){e.stopImmediatePropagation()}},true);
@@ -1459,7 +1465,7 @@ const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;for(const g of propGroups
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
-F.life=frontierLife(G,F,heightAt,land,box);
+F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);
 F.armada=armada(G,F,ships,derel,box);F.eco=ecology(G,F,FS);
 const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);SFX.boom&&SFX.boom(.8)};
 F.solids=solids(G,F,tgtsShips,shipBlast);

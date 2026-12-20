@@ -266,9 +266,9 @@ const SFX={shot(){tone(900,260,.13,'square',.07);tone(1500,500,.08,'triangle',.0
  create(){[392,523,659,784,1047].forEach((f,i)=>tone(f,f*1.01,.5,'sine',.09,i*.07));nz(.5,.1,3000,800,.1,'bandpass')}};
 function auUpdate(){if(!AU.ctx)return;const t=AU.ctx.currentTime,on=AU.on;const sp=clamp(H.spd/420,0,1.2),pit=1+sp*.55+H.boost*.25;
   for(const [o,fr] of AU.eng)o.frequency.setTargetAtTime(fr*pit,t,.25);
-  AU.engF.frequency.setTargetAtTime(420+H.spd*2.2+H.boost*700,t,.2);AU.engG.gain.setTargetAtTime(on?.02+sp*.022+H.boost*.02:0,t,.3);
+  AU.engF.frequency.setTargetAtTime(420+Math.min(H.spd,1650)*2.2+H.boost*700,t,.2);AU.engG.gain.setTargetAtTime(on?.02+sp*.022+H.boost*.02:0,t,.3);
   AU.shG.gain.setTargetAtTime(on?.004+sp*.007+H.boost*.014:0,t,.35);
-  AU.wind.gain.setTargetAtTime(on?clamp((H.spd-120)/2400,0,.035)+H.boost*.008:0,t,.3);AU.windF.frequency.setTargetAtTime(380+H.spd*3.2,t,.3);
+  AU.wind.gain.setTargetAtTime(on?clamp((H.spd-120)/2400,0,.035)+H.boost*.008:0,t,.3);AU.windF.frequency.setTargetAtTime(380+Math.min(H.spd,1650)*3.2,t,.3);
   const bs=H.boost>.6;if(bs&&!AU._bs&&on){tone(160,1500,1.3,'sine',.03);tone(240,2200,1.1,'triangle',.012,.05);nz(1.3,.035,500,3500)}AU._bs=bs}
 try{S.invY=localStorage.invY==='1'}catch(_){}
 addEventListener('keydown',e=>{if(e.code==='KeyI'){S.invY=!S.invY;try{localStorage.invY=S.invY?1:0}catch(_){}}});
@@ -523,9 +523,9 @@ function placeRet(){const el=$('ret');const tp=lock.p?lock.p:_pr.copy(H.pos).add
   if(_pr.z>1){el.style.display='none';return}el.style.display='block';el.style.transform='translate('+((_pr.x*.5+.5)*innerWidth)+'px,'+((-_pr.y*.5+.5)*innerHeight)+'px)'+(lock.p?' rotate(45deg)':'')+(S.aim?' scale(1.5)':'');el.classList.toggle('lock',!!lock.p);
   $('cur').style.display='none'}
 /* ---------- aktualizacja ---------- */
-const msBoom=new THREE.Vector3(),msBoomTarget=new THREE.Vector3(),msCamInv=new THREE.Quaternion();let msBoomOn=false;
+const msBoom=new THREE.Vector3(),msBoomTarget=new THREE.Vector3(),msCamInv=new THREE.Quaternion();let msBoomOn=false;const transitLine=new THREE.Line3(),nearestTransit=new THREE.Vector3();
 const camPos=new THREE.Vector3(),camQ=new THREE.Quaternion(),tmpQ=new THREE.Quaternion(),tmpM=new THREE.Matrix4();let camInit=false;
-function update(dt){
+function update(dt){transitLine.start.copy(H.pos);
   window.F?.restoreGuard?.();window.F?.restoreCast?.();window.F?.solar?.reset();window.F?.archer?.restore();
   S.t+=dt;H.inv=Math.max(0,H.inv-dt);H.cd=Math.max(0,H.cd-dt);H.punch=Math.max(0,H.punch-dt);
   // sterowanie: mysz = wirtualny drążek (offset od środka), płynnie
@@ -536,7 +536,7 @@ function update(dt){
   if(S.invY){pitch=-pitch}
   const kb=!lk;
   if(kb){if(keys.KeyA||keys.ArrowLeft)yaw+=2.8*dt;if(keys.KeyD||keys.ArrowRight)yaw-=2.8*dt;}
-  if(kb){if(keys.KeyW||keys.ArrowUp)pitch-=2.4*dt;if(keys.KeyS||keys.ArrowDown)pitch+=2.4*dt;}
+  if(kb){if((keys.KeyW||keys.ArrowUp)&&!(S.mode==='free'&&(keys.ShiftLeft||keys.ShiftRight)))pitch-=2.4*dt;if(keys.KeyS||keys.ArrowDown)pitch+=2.4*dt;}
   H.yawV=lerp(H.yawV,yaw,clamp(dt*30,0,1));H.pitchV=lerp(H.pitchV,pitch,clamp(dt*30,0,1));
   tmpQ.setFromAxisAngle(T1.set(0,1,0),H.yawV);H.q.multiply(tmpQ);tmpQ.setFromAxisAngle(T1.set(1,0,0),H.pitchV);H.q.multiply(tmpQ);
   {fwd.set(0,0,1).applyQuaternion(H.q);if(!(S.mode==="free"&&(F.depart||F.landed||F.near&&F.alt<F.near.R*.36))&&Math.abs(fwd.y)>.9&&Math.sign(fwd.y)===Math.sign(-H.pitchV)){tmpQ.setFromAxisAngle(T1.set(1,0,0),-H.pitchV);H.q.multiply(tmpQ);H.pitchV=0}}
@@ -558,9 +558,9 @@ function update(dt){
   const boosting=!gndNow&&(keys.ShiftLeft||keys.ShiftRight)&&!S.over;
   const thr=lk&&!gndNow?((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)):0,str=lk&&!gndNow?((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)):0;
   // walk() i dockUpdate() same przesuwają po powierzchni — nie całkować lotu przed nimi
-  if(gndNow){H.spd=0;H.boost=0}
+  if(gndNow){F.stellar?.reset();H.spd=0;H.boost=0}
   else{
-    const tgt=S.hover&&!boosting?0:(boosting?560:130*(thr>0?1.45:thr<0?.4:1))*(S.spdMul||1);
+    let tgt=S.hover&&!boosting?0:(boosting?560:130*(thr>0?1.45:thr<0?.4:1))*(S.spdMul||1);if(S.mode==='free'&&F.stellar)tgt=F.stellar.advance(dt,boosting,tgt);
     H.spd=lerp(H.spd,tgt,clamp(dt*(boosting?2.2:(tgt===0?2.6:1.4)),0,1));if(tgt===0&&H.spd<1)H.spd=0;H.boost=lerp(H.boost,boosting?1:0,clamp(dt*3,0,1));
     H.pos.addScaledVector(fwd,H.spd*dt*S.slow);if(str)H.pos.addScaledVector(right,-str*95*dt*S.slow);
   }
@@ -576,8 +576,11 @@ function update(dt){
   // Pieczęcie
   for(const s of seals){if(!s.alive)continue;s.orb.scale.setScalar(1+Math.sin(S.t*5+s.g.id)*.08);s.rg.rotation.z+=dt*1.2;s.rg.rotation.x=Math.PI/2+Math.sin(S.t*2+s.g.id)*.25;
     if(H.pos.distanceTo(s.wpos)<30+8&&H.spd>240){sealBreak(s);H.spd*=.65;H.pos.addScaledVector(T1.copy(H.pos).sub(s.wpos).normalize(),24)}}
+  transitLine.end.copy(H.pos);
+  const transitDist=transitLine.distanceSq();
+  const sweepAst=S.mode==='free'&&H.spd>560&&transitDist>1&&transitDist<(H.spd*dt*1.6+50)**2;
   // asteroidy kolizja z bohaterem
-  for(let i=0;i<(S.mode==="free"?A.length:AN);i++){const o=A[i];if(!o.alive)continue;if(H.pos.distanceTo(o.p)<o.s*1.1+8){astBreak(i,H.spd>240?0:5);H.spd*=.85}}
+  for(let i=0;i<(S.mode==="free"?A.length:AN);i++){const o=A[i];if(!o.alive)continue;if((sweepAst?transitLine.closestPointToPoint(o.p,true,nearestTransit):H.pos).distanceTo(o.p)<o.s*1.1+8){astBreak(i,H.spd>240?0:5);H.spd*=.85}}
   // pociski
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;if(s.tgt){T3.copy(s.tgt).sub(s.m.position);const sp=s.v.length();T3.normalize().multiplyScalar(sp);s.v.lerp(T3,clamp(dt*3.2,0,1)).setLength(sp)}(s.prev??=new THREE.Vector3()).copy(s.m.position);s.m.position.addScaledVector(s.v,dt);s.m.lookAt(T3.copy(s.m.position).add(s.v));{const p0=s.m.position;emit(p0.x,p0.y,p0.z,rnd(-10,10),rnd(-10,10),rnd(-10,10),.55,4.2,0xff7a10,2.2);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,rnd(-4,4),rnd(-4,4),rnd(-4,4),.7,2.6,0xff3a00,1.6);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,0,0,0,.25,2,0xfff2b0,3)}
     let hit=false;const p=s.m.position;
