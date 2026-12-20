@@ -1,3 +1,5 @@
+import {court,pose,joints} from './court.js';
+import {soundscape} from './soundscape.js';
 import {woodland} from './woodland.js';
 import {canopy} from './canopy.js';
 import {aerie} from './aerie.js';
@@ -10,7 +12,7 @@ export function habitat(b,G,F,ground){
  const tide=b.sea===undefined?-Infinity:b.R*(1+b.sea);
  const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
  const {scene,S,H}=G,root=new T.Group(),bank=catalog(visual),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
- scene.add(root);grow(bank,visual);const walker={value:V()};
+ const ambience=soundscape(G,b);court(bank,visual);scene.add(root);grow(bank,visual);const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
  if(J)canopy(bank,b.seed);if(b.eco)woodland(bank,b);
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
@@ -80,7 +82,7 @@ export function habitat(b,G,F,ground){
     const a=1.02+j*.462+rand()*.07,r=(j%2&&D?92:68)+rand()*25;
     const z=Math.cos(a)*r,px=Math.sin(a)*r;
     const x=!D&&px<-24?(-88-(j%2)*18):px,y=height(x,z),sc=.75+rand()*.52;
-    homes.push({x,z});if(b.eco)add('roof'+((j+site.id)%3),x,y-.35,z,sc,a+Math.PI);add('house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
+    homes.push({x,z});if(b.eco)add('roof'+((j+site.id)%3),x,y-.35,z,sc,a+Math.PI);add(b.eco&&((j+site.id)%3)?'villa'+((j+site.id)%3):'house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
     add('shadow',x,y+.05,z,15*sc);solid(x,y,z,11.86*sc,27*sc)
    }
    const h=height(0,-121);
@@ -174,7 +176,7 @@ export function habitat(b,G,F,ground){
   }
   root.userData.pits=b.pits?.length||0;b.col=baseCols.concat(cols);refresh=1;last.copy(n);flush()
  }
- const last=V(),actorKeys=['body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
+ const last=V(),actorKeys=[...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
  function hit(p,r,dmg=1,dir=null){
   for(const o of people){
    if(!root.visible||!o.hostile||o.hp<=0||!o.world)continue;
@@ -201,7 +203,7 @@ export function habitat(b,G,F,ground){
    if(o.userData.glow)o.material.color.setScalar(1.37+1.6*(1-day));else o.material.color.copy(light.value)
   }
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site?8:0;
-  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);let warn=false;
+  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
   for(const o of people){
    if(o.hp<=0)continue;
    const h=o.home,dx=local.x-o.x,dz=local.z-o.z,L=Math.hypot(dx,dz),close=L<83&&F.landed===b;
@@ -232,16 +234,15 @@ export function habitat(b,G,F,ground){
    const probe=V(x,0,z).applyMatrix4(frame);let blocked=false;
    for(let k=0;k<colliders.length;k+=5)if((probe.x-colliders[k])**2+(probe.y-colliders[k+1])**2+(probe.z-colliders[k+2])**2<(colliders[k+3]+2)**2){blocked=true;break}
    if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6)blocked=true;
-   if(!blocked){o.x=x;o.z=z;o.walk+=ds*.46}
+   if(!blocked){o.x=x;o.z=z;o.walk+=ds*(o.person?Math.PI/(2.42*o.sc):.46)}
    const y=height(o.x,o.z),sc=o.sc,phase=ds>.01&&!blocked?Math.sin(o.walk)*.68:0;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
    const put=(name,a,h,z,rx=0,rz=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw,rx,rz);
    const bob=.12*Math.sin(t*2+o.phase)+.29*Math.abs(phase);
-   put(o.person?'body'+o.id%3:o.hostile?'beast1':'beast0',0,3.05+bob,0,o.warn?-.32:0);
+   if(o.person)pose(o,put,t,dt,ds>0&&!blocked,o===chief&&L<34);else put(o.hostile?'beast1':'beast0',0,3.05+bob,0,o.warn?-.32:0);
    add('shadow',o.x,y+.12,o.z,o.person?2.54:4.38);
    for(const side of [-1,1]){
-    if(o.person){put('leg',side*.75,3,0,phase*side);put('arm',side*1.71,5.75+bob,0,-phase*side,o===chief&&side===1&&L<34?2.17+.27*Math.sin(t*6):side*.14)}
-    else for(const pair of [-1,1])put('leg',side*1.28,3,pair*2.35,phase*side*pair)
+    if(!o.person) for(const pair of [-1,1])put('leg',side*1.28,3,pair*2.35,phase*side*pair)
    }
    if(o.warn)add('flame',o.x,y+6,o.z,.99);
   }
@@ -301,7 +302,7 @@ export function habitat(b,G,F,ground){
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
  return {update,hit,sky,stream,defend,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
-  sky.dispose();b.col=baseCols;root.removeFromParent();for(const o of root.children){o.geometry.dispose();o.material.dispose();o.dispose?.()}
+  ambience.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const o of root.children){o.geometry.dispose();o.material.dispose();o.dispose?.()}
  }}
  function waterfall(add,solid,height,b){
   const x=-49,z=-129,y=height(x,z);

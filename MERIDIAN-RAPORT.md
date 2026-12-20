@@ -251,3 +251,10 @@ Niezweryfikowane: nagranie z GPU, ręczna gra, wizualna ocena ruchu z boku w 0,2
 **Genesis** (`Genesis.patch`, bez fuzz): `motion/woodland.js`, `motion/mineral.js`, zmiany w `frontier.js`, `habitat.js`, `green.js`, klawisz `7` (obrona osady, nie koliduje z żadną inną funkcją). Testy: `genesis/check`, `genesis/sites` PASS; nowy `test/genesis/obrona.cjs` (miecz przez F.duel, Błysk i promień przez wejścia broni, porażka, ponowna próba, premia +90 tylko raz) PASS. Pełna regresja (krok, biosfera, frontier-light, otchłań, sunblade, flota, rozłam) PASS; `rozlam/solid` wymaga adresu z `?yard=1`.
 
 Niezweryfikowane: czasy klatek na GPU (mediana, p95; tu tylko SwiftShader), ręczna gra, zapis starszy niż Genesis w odległości 730–2850 j. od środków osad (brak automatycznej migracji), skoki LOD drzew na granicach stref.
+
+
+## 20. Genesis II (gałąź `integracja-genesis-ii`, od `integracja-genesis` `c1557cc`, 20.12.2026)
+
+`Genesis-II.patch` zastosowany bez fuzz: `motion/court.js` (mieszkańcy, poza i stawy), `motion/soundscape.js` (dźwięk przestrzenny, syntetyczny), zmiany w `grove.js` i `habitat.js`, testy `test/genesis2/pose.cjs` (30/60/120 Hz) i `audio.cjs`. W `audio.cjs` dodano przechwycenie `/three/build/three.module.js` przez `MERIDIAN_THREE` (zgodnie z START.txt). Sprawdzone w kodzie: `G.AU` udostępnia ctx, nb, m, on; `G.right` jest wektorem kamery; pauza ustawia `__PAUSE`, a soundscape się wycisza przy `AU.on=false`, `__PAUSE`, `S.over` i wysokości ≥250. Pełna regresja (34 testy, w tym Genesis, obrona prawdziwymi atakami, Sunblade, Lewiatan, Frontier Light, Biosfera, Rozłam, flota, wejścia w 18 osad) PASS.
+
+Niezweryfikowane: odsłuch i poziom dźwięku na tle muzyki i ataków, wyciszenie w menu/po starcie/przy teleporcie/M w prawdziwej przeglądarce z dźwiękiem, wygląd ruchu z boku (chód, ucieczka, powitanie), kontakt stóp z nierównym terenem, nadmierna poświata na SARDZE, mediana i p95 czasu klatek (brak GPU).

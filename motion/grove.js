@@ -59,12 +59,18 @@ export function catalog(b){
   });
   models['stone'+k]=model(p=>{for(let i=0;i<4;i++)p('rock',stone,rand()*8-4,0,rand()*8-4,2+rand()*3,1+rand()*5,3,i,i,i)});
  }
- models.house=model(p=>{
+ for(let style=0;style<3;style++)models[style?'villa'+style:'house']=model(p=>{
   if(D){
    p('box',0xb4532e,0,.4,0,12,1.8,11);p('box',plaster,0,7,0,10,7,9);
    p('box',wood,0,13,0,10.6,.45,9.5);p('box',edge,0,14,0,11,.68,10);
    p('box',plaster,-3,17,-2,6,3,6);p('box',roof,-3,20,-2,6.6,.44,6.6);
-   p('rock',0x2d98a2,-3,20,-2,5,4.7,5);p('0,1,1,7',edge,-3,25,-2,.54,4,.54);
+   if(style===1){
+    for(let i=0;i<5;i++)p('1,1,1,12',i%2?edge:wood,-3,20+i*.52,-2,7-i*.78,.58,7-i*.78)
+    for(const x of [-7,6])p('.73,1,1,4',plaster,x,21,4,3.8,15,3.8,0,.785)
+   }else if(style===2){
+    for(let i=0;i<6;i++)p('1,1.14,1,16',i===0?edge:0x148687,-3,20+i*1.14,-2,6.1-i*i*.21,1.25,6.1-i*i*.21)
+    p('0,1,1,8',edge,-3,28,-2,.68,5,.68)
+   }else p('rock',0x2d98a2,-3,20,-2,5,4.7,5);p('0,1,1,7',edge,-3,25,-2,.54,4,.54);
    p('box',wood,0,4.32,9,2.4,4.32,.37);
    for(const s of [-1,1])for(const x of [-5,5]){p('box',wood,s*10,6,x,.28,2.4,1.3);p('box',wood,x,6,s*9,1.4,2.4,.28)}
    for(let i=-4;i<=4;i++)p('box',i%2?0xb34328:0xf8c275,i*1.12,9.7,12,.57,.26,3.8,.26);
@@ -81,6 +87,23 @@ export function catalog(b){
   }
   p('box',wood,0,5,10.48,3.8,5,.9);p('box',0x2a2029,0,4.35,11.38,2.85,4.3,.24);
   for(let i=0;i<3;i++)p('box',wood,0,i*.53,15-i*1.32,4,.37,1.54);
+  if(style){
+   const height=J?(style===1?10:17):(style===1?15:23);
+   for(let j=0;j<6;j++){
+    const u=j/6,r=15*(1-u)+1.2;
+    const c=j===0?edge:j%2?roof:J?0x12706b:0x456182;
+    p(((r-2.6)/r)+',1,1,12',c,0,13+(j+.5)*height/6,0,r,height/6+.08,r)
+   }
+   for(let i=0;i<12;i++){
+    const a=i*tau/12,x=Math.sin(a),z=Math.cos(a);
+    p('box',edge,8.65*x,13+height*.5,8.65*z,.13,Math.hypot(14.9,height)/2,.14,-Math.atan2(14.9,height),a);
+    if(i%2)p('box',wood,12*x,7,12*z,.29,6.4,.29,0,a)
+   }
+   p('rock',edge,0,height+13,0,1.45,1.65,1.45);
+   p('0,1,1,8',wood,0,height+15,0,.52,6,.52);
+   if(style===1)for(const x of [-6,6])p('box',edge,x,7,10,.39,6,.38);
+   return
+  }
   for(let i=0;i<(D?1:2);i++){
    const r=16-i*6,h=D?3:J?8:12,base=13+i*(h-.66);
    p('1,1,1,'+roofSide,edge,0,base,0,r,.96,r,0,.39);
