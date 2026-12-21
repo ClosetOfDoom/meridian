@@ -56,7 +56,7 @@ export function clearView(mat,H,height=0){
 }
 // The single GLB already parsed by free.js stays owned by the prop registry.
 // Clone the geometry once per active habitat, sharing its sRGB texture.
-export function detailedTree(asset,H){
+export function detailedTree(asset,H,cap=180,name='treeMeshy'){
  const g=asset.geo.clone();g.scale(26,26,26);
  if(!g.attributes.normal)g.computeVertexNormals();
  const pos=g.attributes.position,n=g.attributes.normal,c=new Float32Array(pos.count*3);
@@ -66,6 +66,6 @@ export function detailedTree(asset,H){
  }
  g.setAttribute('color',new T.BufferAttribute(c,3));
  const mat=clearView(new T.MeshBasicMaterial({map:asset.map,vertexColors:true}),H,26);
- const o=new T.InstancedMesh(g,mat,180);o.name='treeMeshy';o.frustumCulled=false;o.count=0;
+ const o=new T.InstancedMesh(g,mat,cap);o.name=name;o.frustumCulled=false;o.count=0;
  return o
 }

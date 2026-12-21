@@ -1,6 +1,7 @@
 import {echoes} from './motion/echoes.js';
 import {blink} from './motion/blink.js';
 import {sea} from './motion/sea.js';
+import {cast as castMeshy} from './motion/cast.js';
 import {CON} from './sectors.js';
 import {starflight} from './motion/starflight.js';
 import {clearView} from './motion/sight.js';
@@ -1501,7 +1502,7 @@ const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;for(const g of propGroups
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
-F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.echoes=echoes(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});
+F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.echoes=echoes(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
 F.armada=armada(G,F,ships,derel,box);F.eco=ecology(G,F,FS);
 const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);SFX.boom&&SFX.boom(.8)};
 F.solids=solids(G,F,tgtsShips,shipBlast);

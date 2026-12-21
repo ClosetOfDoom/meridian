@@ -144,8 +144,8 @@ export function habitat(b,G,F,ground){
     const k=rand()*4|0,tree=!grass&&rand()<(J?.9:D?.23:.68),scale=(.74+rand()*.82)*(tree&&J?1.43:1);
     // Thin the extra wild layer by stable grid cell, never by frame.
     if(tree&&J&&!b.eco&&((Math.imul(x,31)^Math.imul(y,17))&1)===0)continue;
-    const detailed=tree&&J&&groups.treeMeshy&&dist<112&&groups.treeMeshy.count<180;
-    add(detailed?'treeMeshy':(grass?'grass':tree?((b.eco||J)&&dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
+    const tg=groups.treeMeshyB&&(k&1)?groups.treeMeshyB:groups.treeMeshy,detailed=tree&&tg&&dist<(tg.instanceMatrix.count>180?150:112)&&tg.count<tg.instanceMatrix.count;
+    add(detailed?tg.name:(grass?'grass':tree?((b.eco||J)&&dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
     if(tree&&!detailed&&(b.eco||J)&&dist<218&&groups['tree'+k].count<320)add('leaves'+k,X0,pos.y-.85,Z0,scale,offset.rotation.y);
     if(!grass&&J){
      if(dist<220)add('fern'+k,X0+5,pos.y-.24,Z0+2,.65+rand()*.78,rand()*tau);
@@ -185,6 +185,13 @@ export function habitat(b,G,F,ground){
   }
   root.userData.pits=b.pits?.length||0;b.col=baseCols.concat(cols);refresh=1;last.copy(n);flush()
  }
+ const used=new Set(),live=new Set();
+ // model z Meshy dla postaci: mieszkancy wedlug klimatu, straznik, moby (na przemian), zwierzeta
+ function castKind(o){
+  if(o.person)return o===chief?'npc_guard':['npc_nemea','npc_sarga','npc_velin'][(visual.eco||1)-1]||'npc_nemea';
+  if(o.hostile)return o.raid||o.id%2?'mob_brute':'mob_raider';
+  return 'animal_grazer'
+ }
  const last=V(),actorKeys=[...limbs,...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
  // Trafienie: wrogowie i zwierzeta (nie mieszkancy). Kierunek ciosu liczony od bohatera, zeby mob tuz przy nim tez obrywal.
  // seen: zbior juz trafionych (fala ciecia trafia wiele celow, kazdy raz).
@@ -210,8 +217,11 @@ export function habitat(b,G,F,ground){
   const hint=!s?'Dzika kraina': 'Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
   if(!root.visible){b.col=baseCols;refresh=0;return hint}
   if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
-  if(J&&!groups.treeMeshy&&F.vistaTree?.map){
-   groups.treeMeshy=detailedTree(F.vistaTree,H);root.add(groups.treeMeshy);refresh=0
+  if(!groups.treeMeshy){
+   // drzewa z Meshy wedlug klimatu (dzungla: dwa gatunki na przemian); bez nich stare drzewo vista na dzungli
+   const tr=F.cast?.trees,names=J?['tree_jungle','tree_broad']:D?['tree_desert']:visual.eco===3?['tree_ice']:['tree_broad'],got=names.map(n=>tr?.[n]);
+   if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm);root.add(groups[nm])});refresh=0}
+   else if(J&&F.vistaTree?.map&&(!F.cast||F.cast.ready)){groups.treeMeshy=detailedTree(F.vistaTree,H);root.add(groups.treeMeshy);refresh=0}
   }
   if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0))scatter(n);
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
@@ -219,7 +229,7 @@ export function habitat(b,G,F,ground){
    if(o.userData.glow)o.material.color.setScalar(1.37+1.6*(1-day));else o.material.color.copy(light.value)
   }
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site?8:0;
-  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
+  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
   for(const o of people){
    if(o.hp<=0)continue;
    const h=o.home,dx=local.x-o.x,dz=local.z-o.z,L=Math.hypot(dx,dz),close=L<83&&F.landed===b;
@@ -255,7 +265,14 @@ export function habitat(b,G,F,ground){
    const y=height(o.x,o.z),sc=o.sc;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
    const put=(name,a,h,z,rx=0,rz=0,turn=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw+turn,rx,rz);
-   if(o.person)pose(o,put,t,dt,ds>0&&!blocked,o===chief&&L<34);
+   const kind=F.cast&&castKind(o),inst=kind&&(o.rig?.n===kind?o.rig:(F.cast.give(o.rig),o.rig=F.cast.take(kind)));
+   if(inst){
+    inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:ds/Math.max(dt,1e-4),gait=Math.min(1,sp/6);
+    // zwierze bez szkieletu: podskok i kolysanie w rytmie kroku
+    const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=inst.act.walk?(o.warn?.18:0):.05*Math.sin(2*o.walk)*gait;
+    F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,dt,tilt)
+   }
+   else if(o.person)pose(o,put,t,dt,ds>0&&!blocked,o===chief&&L<34);
    else{
     const c=Math.cos(o.yaw),s=Math.sin(o.yaw);
     const floor=(x,z)=>(height(o.x+sc*(x*c+z*s),o.z+sc*(z*c-x*s))-y)/sc;
@@ -264,6 +281,8 @@ export function habitat(b,G,F,ground){
    add('shadow',o.x,y+.12,o.z,o.person?2.54:3.64*sc);
    if(o.warn)add('flame',o.x,y+6,o.z,.99);
   }
+  // egzemplarze, ktorych nikt nie uzyl w tej klatce (zabici, po przebudowie, po obronie), wracaja do puli
+  for(const i of live)if(!used.has(i)){live.delete(i);if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}
   groups.sails.count=groups.wing.count=0;
   if(site&&D)add('sails',0,height(0,-121)+36,-110,1,0,0,t*.53);
   const warning=sky.update(site||wild,dt,day);
@@ -320,7 +339,7 @@ export function habitat(b,G,F,ground){
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
  return {update,hit,sky,stream,defend,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
-  ambience.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const o of root.children){o.geometry.dispose();o.material.dispose();o.dispose?.()}
+  ambience.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();o.material.dispose();o.dispose?.()}
  }}
  function waterfall(add,solid,height,b){
   const x=-49,z=-129,y=height(x,z);
