@@ -36,6 +36,11 @@ export function starflight(G,F){
   for(const b of F.planets)if(!b.absT&&!b.cutT)avoid(b.ctr,b.R*(b.size??1),Math.max(950,b.R*.085));
   for(const b of F.bhs)avoid(b.ctr,b.Rs*5,1200);
   F.solids?.each((o,p,r)=>avoid(p,r,800));
+  if(F.echoes?.active){
+   const d=G.echoPoint?.distanceTo(H.pos)??Infinity;
+   gap=Math.min(gap,d-2100);
+   if(d<3300)gate.visible=false
+  }
   const cap=gap<0?560:Math.sqrt(560*560+2*5800*gap);
   if(gate.visible){
    age+=dt;
@@ -43,7 +48,7 @@ export function starflight(G,F){
    const hit=tmp.copy(last).addScaledVector(step,f).distanceTo(gate.position)<270;
    const ahead=v.subVectors(gate.position,H.pos).dot(aim);
    if(hit&&gap>2500){
-    charge=4.8;level=Math.min(2,level+1);hits++;cool=.64;gate.visible=false;
+    charge=4.8+.4*Math.floor((F.echoes?.count()||0)/3);level=Math.min(2,level+1);hits++;cool=.64;gate.visible=false;
     G.burst(H.pos,24,90,.33,1.8,0x81efff)
    }else if(ahead<0||age>4||fwd.dot(aim)<.77||gap<2500){gate.visible=false;cool=.45}
    arcs[1].rotation.z=age*1.9;arcs[2].rotation.z=3.14+age*1.9;

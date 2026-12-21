@@ -53,6 +53,7 @@ export function atlas(G,release){
  #atlas #route{background:#ffcf77;color:#1f1420}
  #atlas canvas{width:100%;height:100%;min-width:0;min-height:0;touch-action:none;display:block}
  #atlas hr{border:0;border-top:1px solid #95c7ff36;margin:18px 0}
+ @media(min-width:741px) and (max-height:820px){#atlas aside{padding:12px 17px;font-size:13px}#atlas p{margin:5px 0 7px;line-height:1.32}#atlas hr{margin:10px 0}#atlas h2{margin:4px 0}#atlas aside button,#atlas select{padding:7px;margin-top:5px}}
  @media(max-width:740px){#atlas:not([hidden]){grid-template-columns:1fr;grid-template-rows:auto 1fr 30% auto}#atlas header,#atlas footer{padding:8px}#atlas footer span,#atlas header small{display:none}#atlas aside{padding:10px 18px}}
  </style><header><strong>✧ ATLAS NIEBA</strong><small></small><button id="leave">Wróć do gry　 M</button></header>
  <canvas></canvas><aside></aside><footer><span>WYBIERZ KONSTELACJĘ　 /　 KÓŁKO • ZBLIŻENIE</span><button id="prev">←</button><button id="zoom"></button><button id="next">→</button></footer>`;
@@ -61,9 +62,11 @@ export function atlas(G,release){
  const marker=document.createElement('div');document.body.append(marker);
  marker.style.cssText='position:fixed;pointer-events:none;z-index:52;text-shadow:0 1px 5px #000,0 0 6px #000;color:#ffe38d;font:bold 13px system-ui;text-align:center;transform:translate(-50%,-50%)';
  let sel=4,zoom=0,detail=false,hover=-1,star=-1,route=null,paused,locked,w,h,bg,spots=[],last=0;
+ G.echoRoute=q=>{route=q;G.echoPoint=q?.p;marker.hidden=true};
  const being=i=>window.F?.beings?.find(b=>b.c===CON[i]);
  const distance=p=>Math.round(H.pos.distanceTo(p)).toLocaleString('pl-PL')+' j.';
  function panel(){
+  const ex=S.mode==='free'&&window.F?.echoes,mission=ex?ex.info(sel):null;
   const c=CON[sel],b=being(sel),idx=star<0?(b?.d.star??0):star,s=c.s[idx],p=c.pts?.[idx];
   $('header small').textContent=window.F?'SOJUSZE   '+F.beings.filter(x=>x.ally).length+' / '+CON.length:'ARCHIWUM GWIAZD';
   $('#zoom').textContent=detail?'Wszystkie sektory  −':'Zbliżenie  +';
@@ -74,11 +77,18 @@ export function atlas(G,release){
   <select aria-label="Gwiazda">${c.s.map((s,i)=>'<option '+(i===idx?'selected':'')+' value="'+i+'">'+s[2]+(i===b?.d.star?'　✦':'')+'</option>').join('')}</select>
   <p>RA ${s[0]} h　 DEC ${s[1]}°<br>${p?'Odległość　'+distance(p):''}</p>
   ${p?'<button id="route">Wyznacz kurs　↗</button>':''}
-  ${route?'<button id="clear">Usuń kurs · '+route.name+'</button>':''}
+  ${route?'<button id="clear">'+(route.echo?'Przerwij ekspedycję':'Usuń kurs · '+route.name)+'</button>':''}
+  ${mission?`<hr><small style="color:#80edee">ECHA　 /　 ${ex.count()} Z 9</small>
+  <h3 style="margin:7px 0;color:#ffdfae;font:21px Georgia">${mission.title}</h3>
+  <div style="line-height:1.45">${mission.action} · ${mission.n} cele · ${mission.limit} s</div>
+  <div style="color:#83f0d7;margin:6px 0">${mission.best?'Rekord '+mission.best+' s':'Pierwszy sukces · +'+mission.reward+' materii'}</div>
+  <button id="expedition" style="border-color:#65cfdb;background:#114154">${ex.active?.i===sel?'Zacznij od nowa':ex.active?'Zmień ekspedycję':mission.best?'Pobij rekord':'Podejmij ekspedycję'}　↗</button>
+  <p style="font-size:12px">Co 3 echa prąd gwiezdny trwa o 0,4 s dłużej.</p>`:''}
   <hr><small>SCHEMAT NIEBA</small><p>Układy pokazano w osobnych skalach. Zbliż widok, by wybrać gwiazdę.</p>`;
   $('select').onchange=e=>{star=+e.target.value;detail=true;panel()};
-  if(p)$('#route').onclick=()=>{route={p,name:s[2]};close()};
-  if(route)$('#clear').onclick=()=>{route=null;marker.hidden=true;panel()}
+  if(mission)$('#expedition').onclick=()=>{if(ex.start(sel))close();else $('#expedition').textContent='Brak bezpiecznej trasy'};
+  if(p)$('#route').onclick=()=>{ex?.stop?.();route={p,name:s[2]};close()};
+  if(route)$('#clear').onclick=()=>{ex?.stop?.();route=null;marker.hidden=true;panel()}
  }
  function resize(){
   w=cv.clientWidth;h=cv.clientHeight;
@@ -187,6 +197,6 @@ export function atlas(G,release){
   const x=p.x*camera.projectionMatrix.elements[0],y=-p.y*camera.projectionMatrix.elements[5];
   const d=Math.max(.001,Math.abs(x)/.78,Math.abs(y)/.72,-p.z);
   marker.style.left=50+50*x/d+'%';marker.style.top=50+50*y/d+'%';
-  marker.textContent=(p.z>=0?'↶ ': '◇ ')+route.name+' · '+distance(route.p)
+  marker.style.marginTop=route.echo?'36px':'0';marker.textContent=(p.z>=0?'↶ ': '◇ ')+route.name+' · '+distance(route.p)
  }
 }
