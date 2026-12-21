@@ -1,0 +1,42 @@
+// MERIDIAN. Moby na planecie reaguja na miecz w zwarciu (F.duel, LPM), na naladowane ciecie dystansowe (Solar Cut, fala)
+// i celownik (F.sightline) podswietla moby. Prawdziwe sciezki ataku, bez wywolywania zone.hit recznie.
+// node test/walka/moby.cjs http://127.0.0.1:4173/
+'use strict';
+const {open}=require('../flota/lib.cjs');
+const fails=[];const ok=(n,c,d)=>{console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(d));if(!c)fails.push(n)};
+(async()=>{
+const {p,close}=await open(process.argv[2]);
+try{
+ await p.evaluate(()=>{
+  const {S,H,THREE:T}=G;
+  window.land=i=>{F.life.travel(i);step(225,30);F.life.hour(12);step(10,60);if(F.landed!==F.life.worlds[i])throw Error('ladowanie');S.hp=100;H.inv=9};
+  window.mobs=()=>F.life.zone.people.filter(o=>!o.person&&!o.raid&&o.hp>0&&o.world);
+  window.look=d=>{H.q.setFromRotationMatrix(new T.Matrix4().lookAt(new T.Vector3(),d.clone().negate(),new T.Vector3(0,1,0)))};
+  // bohater r j. od moba, twarza do niego (kamera tez), mob zamrozony w miejscu na czas ustawienia
+  window.face=(a,r)=>{const n=a.world.clone().sub(F.landed.ctr).normalize();let dir=new T.Vector3(1,0,0).projectOnPlane(n).normalize();
+   H.pos.copy(a.world).addScaledVector(dir,-r);look(dir);if(F.hd)F.hd.copy(dir);H.gv.set(0,0,0);H.spd=0;S.hp=100;H.inv=9;step(1,60);
+   dir=a.world.clone().sub(H.pos);dir.projectOnPlane(n).normalize();look(dir);if(F.hd)F.hd.copy(dir);return H.pos.distanceTo(a.world)};
+  window.sword=()=>{S.aim=false;F.W.cd=0;S.lmbDown=S.lmb=true;F.duel.down();S.lmb=false;F.duel.up();step(40,60)};
+ });
+ for(const i of [0,1,2]){
+  const R=await p.evaluate(i=>{const {S,H}=G;
+   land(i);const out={world:F.landed.n};
+   const all=mobs();out.n=all.length;out.hostile=all.filter(o=>o.hostile).length;out.passive=all.length-out.hostile;
+   const pick=h=>mobs().find(o=>!!o.hostile===h);
+   // 1. miecz w zwarciu: wrogi mob 10 j. przed bohaterem
+   const a=pick(true);if(a){const hp=a.hp;out.dh=+face(a,10).toFixed(1);sword();out.meleeHostile=a.hp<hp}
+   // 2. miecz: zwierze niewrogie reaguje (obrazenia i ucieczka)
+   const b=pick(false);if(b){const hp=b.hp;face(b,10);const p0=b.world.clone();sword();step(60,60);out.meleePassive=b.hp<hp;out.fled=+b.world.distanceTo(H.pos).toFixed(1)}
+   // 3. celownik: kamera na mobie -> lock.kind local
+   const c=pick(true)||pick(false);if(c){face(c,40);step(2,60);G.camera.lookAt(c.world);G.camera.updateMatrixWorld(true);F.sightline();out.lock=G.lock.kind}
+   // 4. naladowane ciecie dystansowe (Solar Cut -> fala) z 120 j.
+   const d=mobs().find(o=>o!==a)||pick(true);if(d){const hp=d.hp;face(d,120);F.W.cd=0;F.W.sc=0;F.solarCut();step(90,60);out.wave=d.hp<hp}
+   return out},i);
+  console.log(JSON.stringify(R));
+  if(R.hostile)ok(R.world+': miecz w zwarciu rani wrogiego moba z 10 j.',R.meleeHostile,R);
+  if(R.passive)ok(R.world+': miecz rani i ploszy zwierze',R.meleePassive,R);
+  ok(R.world+': celownik reaguje na moba',R.lock==='local',R);
+  ok(R.world+': naladowane ciecie (fala) rani moba z 120 j.',R.wave,R);
+ }
+}finally{await close()}
+console.log(fails.length?'FAILED '+fails.length:'ALL PASS');process.exit(fails.length?1:0)})();

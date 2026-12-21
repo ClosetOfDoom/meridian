@@ -453,7 +453,7 @@ F.sightline=()=>{
  for(const a of G.A)if(a.alive)offer(a.p,a.s,'ast');
  F.solids?.each((o,c,r)=>offer(c,r,'solid'));
  const zone=F.life?.zone;
- if(zone?.root.visible)for(const o of zone.people)if(o.hostile&&o.hp>0)offer(o.world,6,'local');
+ if(zone?.root.visible)for(const o of zone.people)if(!o.person&&o.hp>0)offer(o.world,6*(o.sc||1),'local');
  lock.depth=lock.p?best:Infinity
 };
 function aimDir(o,from,range=1400){
@@ -527,7 +527,7 @@ function wavesUpdate(dt){
     for(const sp of sparks.slice()){if(sp.ph!==0||w.hit.has(sp))continue;const rc=sp.rc||sp.r;if(rc<14||sp.fragment)continue;if(p.distanceTo(sp.g.position)<rc+reach){w.hit.add(sp);splitBH(sp,w)}}
     {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+reach)G.astBreak(k,0)}F.orbits?.hitJunk(p,reach)}
     for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);hitBeast(be,7,be.pos)}}
-    F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
+    F.life.hit(p,reach,9,null,w.hit);F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
     for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh)continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
       if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();F.cleave(b,n,w.axis)}}
     if(w.t>3.2){disposeArc(w.m);waves.splice(i,1)}}}

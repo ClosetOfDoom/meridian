@@ -186,15 +186,19 @@ export function habitat(b,G,F,ground){
   root.userData.pits=b.pits?.length||0;b.col=baseCols.concat(cols);refresh=1;last.copy(n);flush()
  }
  const last=V(),actorKeys=[...limbs,...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
- function hit(p,r,dmg=1,dir=null){
+ // Trafienie: wrogowie i zwierzeta (nie mieszkancy). Kierunek ciosu liczony od bohatera, zeby mob tuz przy nim tez obrywal.
+ // seen: zbior juz trafionych (fala ciecia trafia wiele celow, kazdy raz).
+ function hit(p,r,dmg=1,dir=null,seen=null){
+  let any=false;
   for(const o of people){
-   if(!root.visible||!o.hostile||o.hp<=0||!o.world)continue;
-   const v=o.world.clone().sub(p);if(v.length()>r+6||dir&&v.normalize().dot(dir)<.12)continue;
-   o.hp-=dmg;G.burst(o.world,5,21,.23,1.3,0xff8844);
-   if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);F.res+=6;}G.SFX.hit?.()}
-   return true
+   if(!root.visible||o.person||o.hp<=0||!o.world||seen?.has(o))continue;
+   if(o.world.distanceTo(p)>r+6)continue;
+   if(dir){const w=o.world.clone().sub(H.pos);if(w.length()>8&&w.normalize().dot(dir)<.12)continue}
+   seen?.add(o);o.hp-=dmg;o.scare=4;G.burst(o.world,5,21,.23,1.3,0xff8844);
+   if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);if(o.hostile)F.res+=6}G.SFX.hit?.()}
+   any=true;if(!seen)return true
   }
-  return false
+  return any
  }
  function update(dt,n,day,use,alt){
   clock.value=S.t;
@@ -232,12 +236,13 @@ export function habitat(b,G,F,ground){
    }
    if(o.raid){tx=0;tz=21;speed=8.5}
    if(o===chief){tx=0;tz=21}
-   if(!o.person&&close&&(!o.raid||L<33)){
+   if(o.scare>0)o.scare-=dt;
+   if(!o.person&&(close||o.scare>0)&&(!o.raid||L<33)){
     if(o.hostile){
      tx=local.x;tz=local.z;speed=23;o.cool=Math.max(0,o.cool-dt);
      if(L<14&&!o.cool&&!o.warn)o.warn=.74;
      if(o.warn){speed=0;warn=true;o.warn=Math.max(0,o.warn-dt);if(!o.warn){o.cool=2.1;if(L<16&&F.ja<7&&!S.over)G.hurt(7)}}
-    }else if(L<37){tx=o.x-dx;tz=o.z-dz;speed=29}
+    }else if(L<37||o.scare>0){tx=o.x-dx;tz=o.z-dz;speed=29}
    }else o.warn=0;
    const len=Math.hypot(tx-o.x,tz-o.z),yaw=Math.atan2(tx-o.x,tz-o.z),ds=Math.min(speed*dt,len);
    const angle=o===chief&&L<48?Math.atan2(dx,dz):len>.25?yaw:o.yaw;
