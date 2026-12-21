@@ -1,3 +1,4 @@
+import {atlas} from './atlas.js';
 import {turnArc} from './motion/coronal.js';
 import {perform} from './motion/actors.js';
 import * as THREE from 'three';
@@ -228,22 +229,23 @@ heroRoot.scale.setScalar(hscale);
 
 /* ---------- dźwięk (WebAudio, syntetyczny) ---------- */
 const AU={ctx:null,m:null,on:true,eng:null,engG:null,pad:null};
-function auInit(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||window.webkitAudioContext)();AU.m=c.createGain();AU.m.gain.value=.55;AU.m.connect(c.destination);
+function auInit(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||window.webkitAudioContext)();AU.m=c.createGain();AU.m.gain.value=AU.on?.55:0;AU.m.connect(c.destination);
+  AU.music=c.createGain();AU.fx=c.createGain();AU.music.connect(AU.m);AU.fx.connect(AU.m);AU.refresh?.();
   const len=c.sampleRate*2,nb=c.createBuffer(1,len,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.nb=nb;
   // silnik -> „pierścień słoneczny”: miękki, strojony akord z wolnym pulsem + eteryczny połysk (bez piły)
-  {const rg=c.createGain();rg.gain.value=0;const rf=c.createBiquadFilter();rf.type='lowpass';rf.frequency.value=700;rf.Q.value=.7;rf.connect(rg).connect(AU.m);AU.eng=[];
+  {const rg=c.createGain();rg.gain.value=0;const rf=c.createBiquadFilter();rf.type='lowpass';rf.frequency.value=700;rf.Q.value=.7;rf.connect(rg).connect(AU.fx);AU.eng=[];
    for(const [fr,dt,gn,ty] of [[82.4,-4,.5,'sine'],[82.4,5,.45,'sine'],[123.5,3,.35,'sine'],[164.8,-3,.3,'triangle'],[247,6,.14,'sine']]){const o=c.createOscillator();o.type=ty;o.frequency.value=fr;o.detune.value=dt;const g=c.createGain();g.gain.value=gn;o.connect(g).connect(rf);o.start();AU.eng.push([o,fr])}
    const pl=c.createOscillator();pl.frequency.value=.32;const pg=c.createGain();pg.gain.value=.25;pl.connect(pg).connect(rg.gain);pl.start();
    AU.engF=rf;AU.engG=rg;
-   const sg=c.createGain();sg.gain.value=0;sg.connect(AU.m);AU.shG=sg;
+   const sg=c.createGain();sg.gain.value=0;sg.connect(AU.fx);AU.shG=sg;
    for(const fr of [880,1318.5,1760,2637]){const o=c.createOscillator();o.type='sine';o.frequency.value=fr;o.detune.value=rnd(-8,8);const g=c.createGain();g.gain.value=.25;const l=c.createOscillator();l.frequency.value=.12+Math.random()*.35;const lg=c.createGain();lg.gain.value=.22;l.connect(lg).connect(g.gain);o.connect(g).connect(sg);o.start();l.start()}}
   // szum pędu
-  const n=c.createBufferSource();n.buffer=AU.nb;n.loop=true;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=700;nf.Q.value=.35;const ng=c.createGain();ng.gain.value=0;n.connect(nf).connect(ng).connect(AU.m);n.start();AU.wind=ng;AU.windF=nf;
+  const n=c.createBufferSource();n.buffer=AU.nb;n.loop=true;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=700;nf.Q.value=.35;const ng=c.createGain();ng.gain.value=0;n.connect(nf).connect(ng).connect(AU.fx);n.start();AU.wind=ng;AU.windF=nf;
   // pad kosmiczny
-  for(const [fr,gn] of [[110,.05],[164.8,.035],[220.5,.03],[329.6,.015]]){const p=c.createOscillator();p.type='sine';p.frequency.value=fr;const pg=c.createGain();pg.gain.value=gn;const l=c.createOscillator();l.frequency.value=.07+Math.random()*.1;const lg=c.createGain();lg.gain.value=gn*.6;l.connect(lg).connect(pg.gain);p.connect(pg).connect(AU.m);p.start();l.start()}
+  for(const [fr,gn] of [[110,.05],[164.8,.035],[220.5,.03],[329.6,.015]]){const p=c.createOscillator();p.type='sine';p.frequency.value=fr;const pg=c.createGain();pg.gain.value=gn;const l=c.createOscillator();l.frequency.value=.07+Math.random()*.1;const lg=c.createGain();lg.gain.value=gn*.6;l.connect(lg).connect(pg.gain);p.connect(pg).connect(AU.music);p.start();l.start()}
  }catch(e){AU.ctx=null}}
-function tone(f0,f1,dur,type='sine',vol=.2,delay=0){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AU.m);o.start(t);o.stop(t+dur+.05)}
-function nz(dur,vol=.3,f0=2000,f1=200,delay=0,type='lowpass'){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,n=c.createBufferSource();n.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(f).connect(g).connect(AU.m);n.start(t,Math.random());n.stop(t+dur+.05)}
+function tone(f0,f1,dur,type='sine',vol=.2,delay=0){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AU.fx);o.start(t);o.stop(t+dur+.05)}
+function nz(dur,vol=.3,f0=2000,f1=200,delay=0,type='lowpass'){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,n=c.createBufferSource();n.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(f).connect(g).connect(AU.fx);n.start(t,Math.random());n.stop(t+dur+.05)}
 const SFX={shot(){tone(900,260,.13,'square',.07);tone(1500,500,.08,'triangle',.05)},
  boom(sz=1){nz(.5+sz*.35,.5*Math.min(1,.4+sz*.4),1800,80);tone(110,35,.5+sz*.3,'sine',.4*Math.min(1,.5+sz*.3))},
  hit(){nz(.12,.25,3000,600);tone(300,120,.1,'square',.08)},
@@ -272,7 +274,18 @@ function auUpdate(){if(!AU.ctx)return;const t=AU.ctx.currentTime,on=AU.on;const 
   const bs=H.boost>.6;if(bs&&!AU._bs&&on){tone(160,1500,1.3,'sine',.03);tone(240,2200,1.1,'triangle',.012,.05);nz(1.3,.035,500,3500)}AU._bs=bs}
 try{S.invY=localStorage.invY==='1'}catch(_){}
 addEventListener('keydown',e=>{if(e.code==='KeyI'){S.invY=!S.invY;try{localStorage.invY=S.invY?1:0}catch(_){}}});
-addEventListener('keydown',e=>{if(e.code==='KeyM'){AU.on=!AU.on;if(AU.m)AU.m.gain.value=AU.on?.55:0}});
+try{AU.on=localStorage.merMuted!=='1'}catch{}
+const badge=document.createElement('div');
+badge.style.cssText='position:fixed;right:18px;bottom:55px;z-index:3000;color:#ffe29d;background:#080e21cc;padding:7px 14px;letter-spacing:2px;pointer-events:none;font:bold 12px system-ui';
+badge.textContent='F8   /   WYCISZONO';document.body.append(badge);badge.hidden=AU.on;
+AU.toggle=()=>{
+ AU.on=!AU.on;badge.hidden=AU.on;
+ if(AU.m)AU.m.gain.value=AU.on?.55:0;
+ AU.refresh?.();
+ if(AU.on&&AU.ctx?.state==='suspended')AU.ctx.resume().catch(()=>{});
+ try{localStorage.merMuted=AU.on?'0':'1'}catch{}
+};
+addEventListener('keydown',e=>{if(e.code==='F8'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)AU.toggle()}},true);
 /* ---------- pociski ---------- */
 const shotGlow=new THREE.SpriteMaterial({map:(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),gr=x.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,250,200,1)');gr.addColorStop(.3,'rgba(255,190,60,.55)');gr.addColorStop(1,'rgba(255,120,0,0)');x.fillStyle=gr;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})(),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const shots=[];const shotGeo=new THREE.SphereGeometry(1.6,10,8),shotCore=new THREE.MeshBasicMaterial({color:0xffffff}),shotMid=new THREE.MeshBasicMaterial({color:0xffb030,transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending});
@@ -492,7 +505,7 @@ canvas.addEventListener('mousedown',e=>{if(S.running)grab();if(e.button===0){mou
 addEventListener('mouseup',e=>{if(e.button===0){mouseDown=false;S.lmb=false;S.lmbUp=true}if(e.button===2)S.aim=false});
 addEventListener('blur',()=>{S.aim=false;if(S.lmb){S.lmb=false;S.lmbUp=true}mouseDown=false});
 addEventListener('mousemove',e=>{if(document.pointerLockElement){S.dx+=e.movementX;S.dy+=e.movementY}S.mx=(e.clientX/innerWidth-.5)*2;S.my=(e.clientY/innerHeight-.5)*2;S.mouseSeen=true});
-document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&S.running&&!S.over)msg('Mysz uwolniona','Kliknij w grę, aby znów sterować kamerą')});
+document.addEventListener('pointerlockchange',()=>{if(!window.__atlasOpen&&!document.pointerLockElement&&S.running&&!S.over)msg('Mysz uwolniona','Kliknij w grę, aby znów sterować kamerą')});
 addEventListener('keydown',e=>{if(e.code==='Space'&&S.running&&!e.repeat)S.hover=!S.hover});
 async function startGame(mode){if(!heroLoaded||S.starting)return;S.starting=true;
   if(mode==='free'){S.mode='free';try{const m=await import('./free.js');window.F=m.init(window.G)}catch(e){console.error('free',e);S.mode='camp';S.starting=false;return}}
@@ -740,11 +753,12 @@ function fenDie(){if(!fen.active)return;fen.active=false;boss(false);fenGlow(0);
 
 /* ---------- pętla ---------- */
 let last=performance.now();
-function frame(now){const dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(S.running||TEST)update(dt);else{updAsts(dt);updParticles(dt);for(const m of planets2)m.rotation.y+=m.userData.spin*dt;
+function frame(now){const dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(window.__atlasOpen)return;if(S.running||TEST)update(dt);else{updAsts(dt);updParticles(dt);for(const m of planets2)m.rotation.y+=m.userData.spin*dt;
     // menu: kamera krąży
     camera.position.set(Math.cos(now*.0001)*900,200,1900+Math.sin(now*.0001)*200);camera.lookAt(0,0,0);heroRoot.position.set(0,-9999,0)}
-  if(window.__NOREN)return;comic.uniforms.uTime.value=now*.001;skyU.uT.value=now*.001;composer.render()}
-window.G={get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,inkMat,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
+  window.G.routeUpdate?.();if(window.__NOREN)return;comic.uniforms.uTime.value=now*.001;skyU.uT.value=now*.001;composer.render()}
+window.G={grab,get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,inkMat,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
+atlas(window.G,()=>{mouseDown=false});
 window.__ms=()=>{if(!S.running)return 'theme';if(S.won||(window.F&&F.finale===2))return 'victory';const b=window.F&&F.boss;if(b&&b.fin&&b.state!=='dead')return 'final';if((b&&b.state!=='dead')||(apep.active&&apep.state!=='dead')||fen.active)return 'battle';return 'cruise'};
 window.__M={startFree:()=>startGame('free'),startCamp:()=>startGame('camp'),fen,fenWake,fenDie,nextLevel,setupSeals,LV,get LVI(){return LVI},sealBreak,apepDie,apepKillSeg,S,H,A,apep,seals,update,frame,scene,camera,THREE,planet,shatterPlanet,heroRoot,get mixer(){return mixer},playAct,acts,fire,apepWake,keys,burst,renderer,composer,comic,TESTSTART(){S.running=true;$('start').style.display='none';$('hud').classList.add('on')}};
 (async()=>{try{await loadHero()}catch(e){$('loadt').textContent='Błąd ładowania: '+(e&&e.message||e);throw e}

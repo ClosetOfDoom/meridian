@@ -1,3 +1,4 @@
+import {CON} from './sectors.js';
 import {starflight} from './motion/starflight.js';
 import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
@@ -985,7 +986,7 @@ const mk=(t,col)=>{const d=document.createElement('div');d.className='ink';d.sty
 const targets=[...defs.map(b=>({o:b,el:mk(0,'#8fe6ff'),pos:b.ctr,name:b.n})),...bhs.map(b=>({o:b,el:mk(0,'#ff8ad8'),pos:b.ctr,name:'CZARNA DZIURA · '+b.n}))];
 const pr=document.createElement('div');pr.className='ink';pr.style.cssText='position:absolute;left:50%;bottom:96px;transform:translateX(-50%);text-align:center;font-size:13px;color:#ffe08a;line-height:1.7;white-space:nowrap';box.appendChild(pr);
 const warn=document.createElement('div');warn.className='ink';warn.style.cssText='position:absolute;left:50%;top:150px;transform:translateX(-50%);font-size:22px;color:#ff4a6a;opacity:0;transition:opacity .2s';box.appendChild(warn);
-$('help').innerHTML='<b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>PPM</b> celuj · <b>LPM</b> cięcie / strzał (przytrzymaj: Solar Cut) · <b>KÓŁKO</b> broń · <b>H</b> pomoc · <b>SPACJA</b> skok (przytrzymaj: mega skok; w locie zawis) · <b>SHIFT</b> dopalacz · <b>Q</b> Stellar Light · <b>E</b> start · <b>M</b> dźwięk';
+$('help').innerHTML='<b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>PPM</b> celuj · <b>LPM</b> cięcie / strzał (przytrzymaj: Solar Cut) · <b>KÓŁKO</b> broń · <b>H</b> pomoc · <b>SPACJA</b> skok (przytrzymaj: mega skok; w locie zawis) · <b>SHIFT</b> dopalacz · <b>Q</b> Stellar Light · <b>E</b> start · <b>M</b> mapa · <b>F8</b> wyciszenie';
 const _p=V();
 F.hud=function(dt){
   bendU.uT.value=S.t;lens.uniforms.uR.value.fill(0);
@@ -1072,16 +1073,6 @@ F.pk=pkUpdate;
 if(window.__skyCon)window.__skyCon.forEach(o=>o.visible=false);
 const SR=24000,DEG=Math.PI/180;
 const dirRA=(ra,dec)=>{const a=ra*15*DEG,d=dec*DEG;return V(Math.cos(d)*Math.cos(a),Math.sin(d),-Math.cos(d)*Math.sin(a)).multiplyScalar(SR)};
-const CON=[
-{n:'WIELKI WÓZ',en:'Ursa Major',s:[[11.062,61.75,'Dubhe',1.3],[11.031,56.38,'Merak',1],[11.897,53.69,'Phecda',1],[12.257,57.03,'Megrez',.8],[12.9,55.96,'Alioth',1.3],[13.399,54.93,'Mizar',1.1],[13.792,49.31,'Alkaid',1.2]],e:[[0,1],[1,2],[2,3],[3,0],[3,4],[4,5],[5,6]],p:[0,1,2,3,4,5,6]},
-{n:'MAŁY WÓZ · GWIAZDA POLARNA',en:'Ursa Minor',s:[[2.53,89.26,'Polaris',2.4,'#cfe6ff'],[17.537,86.59,'Yildun',.7],[16.766,82.04,'Epsilon',.7],[15.734,77.79,'Zeta',.7],[16.292,75.76,'Eta',.7],[14.845,74.16,'Kochab',1.3,'#ffcf8a'],[15.345,71.83,'Pherkad',1]],e:[[0,1],[1,2],[2,3],[3,4],[4,6],[6,5],[5,3]],p:[0,1,2,3,4,6,5]},
-{n:'WOLARZ · ARKTUR',en:'Boötes',s:[[14.261,19.18,'Arcturus',2.6,'#ffb870'],[14.749,27.07,'Izar',1],[14.535,38.31,'Seginus',.9],[15.032,40.39,'Nekkar',.8],[13.911,18.4,'Muphrid',.8],[14.531,30.37,'Rho',.7],[15.258,33.31,'Delta',.8]],e:[[0,1],[1,5],[5,2],[2,3],[3,6],[6,1],[0,4]],p:[4,0,1,5,2,3,6]},
-{n:'KASJOPEJA',en:'Cassiopeia',s:[[.153,59.15,'Caph',1],[.675,56.54,'Schedar',1.2],[.945,60.72,'Gamma',1.2],[1.43,60.24,'Ruchbah',1],[1.907,63.67,'Segin',.9]],e:[[0,1],[1,2],[2,3],[3,4]],p:[0,1,2,3,4]},
-{n:'ORION',en:'Orion',s:[[5.919,7.41,'Betelgeuse',2.2,'#ff9a6a'],[5.242,-8.2,'Rigel',2.2,'#bcd8ff'],[5.419,6.35,'Bellatrix',1.3],[5.796,-9.67,'Saiph',1],[5.679,-1.94,'Alnitak',1.2],[5.603,-1.2,'Alnilam',1.3],[5.533,-.3,'Mintaka',1.1],[5.585,9.93,'Meissa',.8]],e:[[7,0],[7,2],[0,4],[2,6],[4,5],[5,6],[4,3],[6,1]],p:[3,4,5,6,2,7,0]},
-{n:'ŁABĘDŹ',en:'Cygnus',s:[[20.69,45.28,'Deneb',2,'#e6f0ff'],[20.37,40.26,'Sadr',1.2],[19.512,27.96,'Albireo',1.3,'#ffd08a'],[20.77,33.97,'Epsilon',.9],[19.75,45.13,'Delta',.9]],e:[[0,1],[1,2],[3,1],[1,4]],p:[0,1,2]},
-{n:'LUTNIA · WEGA',en:'Lyra',s:[[18.616,38.78,'Vega',2.6,'#d8e8ff'],[18.746,37.61,'Zeta',.7],[18.835,33.36,'Sheliak',.9],[18.982,32.69,'Sulafat',.9],[18.908,36.9,'Delta',.7]],e:[[0,1],[1,2],[2,3],[3,4],[4,1]],p:[0,1,2,3]},
-{n:'LEW',en:'Leo',s:[[10.14,11.97,'Regulus',2,'#bcd8ff'],[11.818,14.57,'Denebola',1.2],[10.333,19.84,'Algieba',1.2],[11.235,20.52,'Zosma',1],[10.122,16.76,'Eta',.7],[9.764,23.77,'Algenubi',.8]],e:[[0,4],[4,2],[2,5],[2,3],[3,1],[1,0]],p:[5,2,3,1,0,4]},
-{n:'KRZYŻ POŁUDNIA',en:'Crux',s:[[12.443,-63.1,'Acrux',1.8,'#bcd8ff'],[12.519,-57.11,'Gacrux',1.5,'#ff9a6a'],[12.795,-59.69,'Mimosa',1.6,'#bcd8ff'],[12.252,-58.75,'Delta',1.1]],e:[[0,1],[2,3]],p:[0,1]}];
 const gtex=(()=>{const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d');x.translate(N/2,N/2);
   let g=x.createRadialGradient(0,0,0,0,0,N/2);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.035,'rgba(255,255,255,1)');g.addColorStop(.09,'rgba(255,255,255,.55)');g.addColorStop(.22,'rgba(255,255,255,.12)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(-N/2,-N/2,N,N);
   const spike=(ang,L,w,al)=>{x.save();x.rotate(ang);const gg=x.createLinearGradient(-L,0,L,0);gg.addColorStop(0,'rgba(255,255,255,0)');gg.addColorStop(.5,'rgba(255,255,255,'+al+')');gg.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=gg;x.beginPath();x.moveTo(-L,0);x.lineTo(0,-w);x.lineTo(L,0);x.lineTo(0,w);x.closePath();x.fill();x.restore()};
@@ -1201,7 +1192,7 @@ const bubLayer=document.createElement('div');document.body.appendChild(bubLayer)
 const heroBub=document.createElement('div');heroBub.className='bub h';bubLayer.appendChild(heroBub);let heroBubT=0;
 function say(txt,t){heroBub.innerHTML='<span class="n">Meridian</span>'+txt;heroBub.classList.add('on');heroBubT=t||3}
 F.talk=null;F.say=say;
-const vAud={};function playVoice(id){try{const a=vAud[id]||(vAud[id]=new Audio('assets/voice/'+id+'.mp3'));a.volume=Math.min(1,.95*(F.vol?F.vol.v/.9:1));a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
+const vAud={};function playVoice(id){try{const a=vAud[id]||(vAud[id]=new Audio('assets/voice/'+id+'.mp3'));a.muted=!G.AU.on;a.volume=F.vol.v;a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
 let typeTm=null,curNode=null,typed=false;
 function showNode(b,key,heroLine){const D=DLG[b.d.id];if(!D)return;const n=D.tree[key];curNode={b,key,n};
   dq('.hq').textContent=heroLine?'„'+heroLine+'”':'';
@@ -1352,12 +1343,22 @@ function loadSave(){F.loaded=true;let raw=null;try{raw=localStorage.getItem(SKEY
   if(o.q){const b=F.beings.find(x=>x.d.id===o.q.id);if(b){F.quest={b,type:o.q.type,need:o.q.need,k0:F.kills-(o.q.n|0),n:o.q.n|0,got:o.q.got||[],done:!!o.q.done};if(!F.quest.done)setupQMarks(F.quest)}}
   applyVol();F.migrated=mig;F.restored=o.pos?F.restorePos(o.pos):false;msg('ZAPIS WCZYTANY','Sojusznicy '+F.beings.filter(b=>b.ally).length+'/'+F.beings.length+(F.restored?' · wracasz w ostatnie miejsce':'')+(mig?' · zapis zaktualizowany do v'+SAVE_VERSION:''));if(mig)F.save()}
 F.load=loadSave;
-function applyVol(){try{const AU=G.AU;if(AU&&AU.m&&AU.on)AU.m.gain.value=.55*F.vol.s}catch(e){}}
+function applyVol(){
+ const a=G.AU;
+ if(a.fx)a.fx.gain.value=F.vol.s;
+ if(a.music)a.music.gain.value=F.vol.m;
+ for(const v of Object.values(vAud)){v.muted=!a.on;v.volume=F.vol.v}
+ mute.textContent=a.on?'F8   •   Wycisz wszystko':'F8   •   Włącz dźwięk';
+}
 let paused=false;
 const setEl=document.createElement('div');setEl.style.cssText='position:fixed;inset:0;z-index:160;display:none;align-items:center;justify-content:center;background:rgba(5,5,20,.72);font:600 15px Inter,system-ui,sans-serif;color:#fff6dc';
 setEl.innerHTML='<div style="background:#1a1440;border:3px solid #000;border-radius:14px;box-shadow:0 0 0 3px #ffcf5a;padding:18px 22px;width:min(380px,92vw);max-height:92vh;overflow:auto"><div style="font:900 26px Playfair Display,Georgia,serif;margin-bottom:14px;color:#ffcf5a">PAUZA</div><div id="sv"></div><div style="margin-top:16px;display:flex;gap:10px"><div id="sr" style="text-shadow:none;font-weight:900;letter-spacing:.06em;flex:1;text-align:center;cursor:pointer;background:#ffcf5a;color:#000;border:2px solid #000;border-radius:8px;padding:8px">WZNÓW [P]</div><div id="sn" style="cursor:pointer;border:2px solid #ff6a6a;color:#ff9a9a;border-radius:8px;padding:8px 12px">NOWA GRA</div></div><div style="margin-top:10px;font-size:11px;opacity:.7">P pauza · O ustawienia · T rozmowa · postęp zapisuje się sam</div></div>';document.body.appendChild(setEl);
 const svEl=setEl.querySelector('#sv');
 for(const [k,l] of [['m','Muzyka'],['v','Głosy'],['s','Efekty']]){const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:10px;margin:6px 0';r.innerHTML='<span style="width:110px">'+l+'</span><input type="range" min="0" max="1" step=".05" style="flex:1;accent-color:#ffc928">';const i=r.querySelector('input');i.oninput=()=>{F.vol[k]=+i.value;applyVol();F.save()};r._i=i;r.dataset.k=k;svEl.appendChild(r)}
+const mute=document.createElement('button');
+mute.style.cssText='background:#11132a;color:#ffda8b;border:1px solid #ffda8b;padding:9px;width:100%;cursor:pointer';
+mute.onclick=G.AU.toggle;svEl.after(mute);G.AU.refresh=applyVol;applyVol();
+F.pauseAtlas=setPause;
 function setPause(p){if(p){F.stellar?.reset();F.duel?.cancel();W.ch=false;W.cK=0;S.lmbDown=S.lmbUp=S.lmb=false}paused=p;window.__PAUSE=p;setEl.style.display=p?'flex':'none';if(p){for(const r of svEl.children)r._i.value=F.vol[r.dataset.k];try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}for(const k in G.keys)G.keys[k]=false;G.S.aim=false;G.S.lmb=false}}
 setEl.querySelector('#sr').onclick=()=>setPause(false);
 let nsArm=0;setEl.querySelector('#sn').onclick=function(){if(!nsArm){nsArm=1;this.textContent='NA PEWNO? KLIKNIJ PONOWNIE';setTimeout(()=>{nsArm=0;this.textContent='NOWA GRA'},4000);return}try{localStorage.removeItem(SKEY)}catch(e){}location.reload()};
