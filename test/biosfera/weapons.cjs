@@ -98,7 +98,7 @@ try{
  window.key=code=>dispatchEvent(new KeyboardEvent('keydown',{code}));
  window.check=(ok,m)=>{if(!ok)throw Error(m)};
  window.attack=(i,on)=>{F.W.wpn=i;S.aim=true;S.lmbDown=on;S.lmb=on;S.lmbUp=!on};
- window.prep=()=>{S.aim=false;F.W.cd=0;key('KeyL');const e=F.armada.fleet.find(x=>!x.b&&x.m.visible&&!x.dying);e.v=0;tick(52,60);window.target=e;return [e.max,G.lock.kind,H.pos.distanceTo(e.m.position)]}
+ window.prep=()=>{S.aim=false;F.W.cd=0;key('KeyL');const e=F.armada.fleet.find(x=>!x.b&&x.m.visible&&!x.dying);e.v=0;window.target=e;window.tick=(n,hz)=>{for(let i=0;i<n;i++){meridianProbe.step(1,hz);const t=window.target;if(t&&!t.dying){t.ov.set(0,0,0);t.off.set(0,0,0)}}};tick(52,60);return [e.max,G.lock.kind,H.pos.distanceTo(e.m.position)]}
  return [F.ships.length,F.derel.length,prep()]
  });await save('convoy');
  await run(()=>{const n=F.kills;attack(0,true);tick(113,60);attack(0,false);tick(1,60);check(F.kills===n+1,'Blysk '+[target.hp,F.kills,G.lock.kind]);return ['shot',target.hp,target.dying,F.kills]});await save('blast');

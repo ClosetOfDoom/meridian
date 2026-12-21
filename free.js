@@ -894,6 +894,9 @@ F.post=function(dt){F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.
   }
   F.near=near;F.alt=nd;
   if(F.megaFly){if(near&&nd>near.R*.125+60){F.megaFly=false;flash(.25,'#ffe9a0');burst(H.pos,40,200,.8,7,0xffffff);S.shake=Math.max(S.shake,.5)}else if(F.megaT<=0&&H.gv.length()<60)F.megaFly=false}
+  // A settled solar ring holds position against planetary gravity.
+  // Leave jumps, descent, existing momentum and black-hole forces intact.
+  if(S.hover&&H.spd<1&&H.gv.lengthSq()<1&&F.megaT<=0&&!F.depart&&!F.lift&&nd>350)acc.setScalar(0);
   for(const b of bhs){T1.copy(b.ctr).sub(H.pos);const d=T1.length();if(d<b.Rs*9){acc.addScaledVector(T1.normalize(),BHK*Math.pow(b.Rs/d,2))}}
   const slow=nearBH?lerp(.16,1,sm(nearBH.Rs*1.1,nearBH.Rs*4.5,dBH)):1;S.slow=slow;
   // The solar disc supplies lift on a powered ascent. Dive or hover cuts assistance.
