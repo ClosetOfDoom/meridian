@@ -83,7 +83,7 @@ html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none}
 <div id="load"><div class="t ink">Meridian</div><div class="s" id="loadt">KUJĘ GWIAZDY…</div></div>
 <canvas id="c" tabindex="0"></canvas>
 <div id="hud">
-  <div id="help" class="ink"><b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>PPM</b> celuj · <b>LPM</b> strzał · <b>SHIFT</b> dopalacz · <b>SPACJA</b> zawis · <b>M</b> mapa · <b>F8</b> wyciszenie · <b>I</b> odwróć oś pionową<br>Kliknij w grę, aby złapać mysz (ESC zwalnia)</div>
+  <div id="help" class="ink"><b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>PPM</b> celuj · <b>LPM</b> strzał · <b>SHIFT</b> dopalacz · <b>SPACJA</b> zawis · <b>M</b> mapa · <b>TAB</b> mrugnięcie na orbitę · <b>F8</b> wyciszenie · <b>I</b> odwróć oś pionową<br>Kliknij w grę, aby złapać mysz (ESC zwalnia)</div>
   <div id="obj" class="ink"><div class="a" id="oa"></div><div class="b" id="ob"></div></div>
   <div id="boss"><div class="l ink" id="bn"></div><div class="bar"><i id="bh"></i></div></div>
   <div id="ret"></div>
@@ -105,7 +105,7 @@ html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none}
 <script>
 (function(){var c=document.getElementById('sf'),x=c.getContext('2d'),S=[],W,H,t=0;function rs(){W=c.width=innerWidth;H=c.height=innerHeight;S=[];for(var i=0;i<Math.min(220,W*H/6000|0);i++)S.push({x:Math.random()*W,y:Math.random()*H,z:Math.random()*.9+.1,p:Math.random()*6})}rs();addEventListener('resize',rs);
 function f(){if(!document.getElementById('start')||document.getElementById('start').style.display==='none'){requestAnimationFrame(f);return}t+=.016;x.clearRect(0,0,W,H);for(var i=0;i<S.length;i++){var s=S[i];s.x-=s.z*.35;if(s.x<0)s.x=W;x.globalAlpha=.4+.6*Math.abs(Math.sin(t*s.z+s.p));x.fillStyle=s.z>.8?'#ffe7a0':'#cdd8ff';x.fillRect(s.x,s.y,s.z*2.2,s.z*2.2)}requestAnimationFrame(f)}f();
-var T=matchMedia('(pointer:coarse)').matches;document.getElementById('ctrl').innerHTML=T?'<b>Lewy kciuk</b> lot · <b>prawy kciuk</b> kamera · przyciski: atak, celuj, skok, dopalacz<br>Najlepiej poziomo, na pełnym ekranie':'<b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>LPM</b> cięcie · <b>PPM</b> celuj · <b>SHIFT</b> dopalacz · <b>T</b> rozmowa · <b>P</b> pauza · <b>M</b> mapa · <b>F8</b> wyciszenie';
+var T=matchMedia('(pointer:coarse)').matches;document.getElementById('ctrl').innerHTML=T?'<b>Lewy kciuk</b> lot · <b>prawy kciuk</b> kamera · przyciski: atak, celuj, skok, dopalacz<br>Najlepiej poziomo, na pełnym ekranie':'<b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>LPM</b> cięcie · <b>PPM</b> celuj · <b>SHIFT</b> dopalacz · <b>T</b> rozmowa · <b>P</b> pauza · <b>M</b> mapa · <b>TAB</b> mrugnięcie na orbitę · <b>F8</b> wyciszenie';
 try{var o=JSON.parse(localStorage.getItem('mer_save_v1'));if(o&&o.b){var n=0;for(var k in o.b)if(o.b[k].ally)n++;document.getElementById('bFs').textContent='KONTYNUUJ · sojusznicy '+n+'/9'+(o.fin===2?' · ukończono':'')}}catch(e){}
 document.getElementById('bFS').onclick=function(e){e.stopPropagation();var d=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen();else (d.requestFullscreen||d.webkitRequestFullscreen).call(d)}catch(_){}};
 })();
