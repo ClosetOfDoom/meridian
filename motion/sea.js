@@ -1,0 +1,117 @@
+// Morze przy bohaterze: lokalny plat 1600x1600 j. nad kula wody planety (kula ma ~1000 j. na wierzcholek, za malo na fale).
+// Fale Gerstnera zakotwiczone w stalym ukladzie planety (nie plywaja razem z bohaterem), krzywizna planety,
+// mapa glebokosci z terenu (plycizny, piana przy brzegu), fresnel i odblask slonca. Do tego rozbryzg przy wpadnieciu
+// do wody z lotu, kilwater przy niskim przelocie i krople z grawitacja.
+import * as T from 'three';
+const SIZE=1600,SEG=200,DEP=64,RECENTER=140,REANCHOR=9000;
+const PALETTE={NEMEA:[0x0b5f6e,0x37c9c0],SARGA:[0x0d5a80,0x4fd8d0],VELIN:[0x123d5c,0x7fb8d6]};
+// kierunek, dlugosc fali, amplituda, stromosc, predkosc
+const WAVES=[[[1,.2],140,1.6,.55,9],[[-.4,1],83,.95,.6,7],[[.7,-.7],47,.5,.7,5.2],[[-.9,-.3],23,.22,.8,3.6]];
+
+export function sea(G,F,{emit,burst,SFX}){
+ const {scene,S,H,camera}=G;
+ const geo=new T.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
+ const depth=new T.DataTexture(new Float32Array(DEP*DEP),DEP,DEP,T.RedFormat,T.FloatType);depth.magFilter=depth.minFilter=T.LinearFilter;depth.needsUpdate=true;
+ const U={uT:{value:0},uAnchor:{value:new T.Vector2()},uR:{value:1e5},uDepth:{value:depth},uSun:{value:new T.Vector3(0,1,0)},uCam:{value:new T.Vector3()},
+  uDeep:{value:new T.Color()},uShallow:{value:new T.Color()},uSky:{value:new T.Color(0x9fd6ea)},uDay:{value:1},uAmp:{value:1}};
+ const wv=WAVES.map(([d,L,A,Q,c])=>`{vec2 d=normalize(vec2(${d[0].toFixed(2)},${d[1].toFixed(2)}));float k=${(2*Math.PI/L).toFixed(5)};float f=k*(dot(d,w)-${c.toFixed(2)}*uT);float a=${A.toFixed(2)}*uAmp*rim;
+   disp.xz+=${Q.toFixed(2)}*a*d*cos(f);disp.y+=a*sin(f);tx+=vec3(-d.x*d.x*${Q.toFixed(2)}*a*k*sin(f),d.x*a*k*cos(f),-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f));
+   bz+=vec3(-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f),d.y*a*k*cos(f),-d.y*d.y*${Q.toFixed(2)}*a*k*sin(f));crest+=a*sin(f);}`).join('\n');
+ const mat=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,
+  vertexShader:`uniform float uT,uR,uAmp;uniform vec2 uAnchor;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
+   void main(){vec2 p=position.xz;vec2 w=p+uAnchor;float r=length(p)/${(SIZE/2).toFixed(1)};float rim=1.-smoothstep(.62,.98,r);
+    vec3 disp=vec3(0.),tx=vec3(1.,0.,0.),bz=vec3(0.,0.,1.);float crest=0.;
+    ${wv}
+    vec3 q=vec3(p.x,0.,p.y)+disp;q.y-=dot(p,p)/(2.*uR);
+    vN=normalize(cross(bz,tx));vP=q;vUV=p/${SIZE.toFixed(1)}+.5;vCrest=crest;vRim=r;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
+  fragmentShader:`uniform sampler2D uDepth;uniform vec3 uSun,uCam,uDeep,uShallow,uSky;uniform float uDay,uT;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
+   float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+   void main(){float d=texture2D(uDepth,vUV).r;if(d< -.5)discard;
+    vec3 N=normalize(vN);vec3 V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;
+    float fres=.04+.96*pow(1.-max(dot(N,V),0.),5.);
+    vec3 col=mix(uShallow,uDeep,smoothstep(1.,28.,d));
+    col=mix(col,uSky,fres*.55);
+    float spec=pow(max(dot(reflect(-uSun,N),V),0.),160.)*2.2+pow(max(dot(reflect(-uSun,N),V),0.),18.)*.18;
+    // piana: grzbiety fal (komiksowe pasy) i brzeg
+    float nz=n2(vP.xz*.09+uT*.25)*.6+n2(vP.xz*.31-uT*.4)*.4;
+    float crestF=smoothstep(2.05,2.5,vCrest+nz*.6)*smoothstep(.42,.62,n2(vP.xz*.55-uT*.7));
+    float shore=1.-smoothstep(.4,3.2+1.4*sin(uT*1.3+vP.x*.05),d+nz*1.2);
+    float foam=clamp(max(crestF,shore*(.55+.45*nz)),0.,1.);
+    col=mix(col,vec3(.93,.98,1.),step(.45,foam)*.85);
+    col=col*(.35+.75*uDay)+spec*uDay;
+    float a=mix(.62,.93,smoothstep(.0,9.,d))*(1.-smoothstep(.78,.99,vRim));a=max(a,step(.45,foam)*(1.-smoothstep(.78,.99,vRim)));
+    gl_FragColor=vec4(col,a);}`});
+ const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=3;mesh.name='seaPatch';scene.add(mesh);
+ const anchor={b:null,p:new T.Vector3(),e1:new T.Vector3(),e2:new T.Vector3()},center=new T.Vector3(),n=new T.Vector3(),t1=new T.Vector3(),t2=new T.Vector3();
+ const down=new T.Vector3();let prevH=null,wakeT=0,splashT=0,vPrev=0,armed=false,wasSwim=false;
+ const seaR=b=>b.R*(1+b.sea);
+ const ok=b=>b&&b.sea!==undefined&&!(b.made&&b.birth<1)&&!(b.cutT>0)&&!(b.absT>0)&&F.tH;
+ function setAnchor(b){
+  anchor.b=b;n.copy(H.pos).sub(b.ctr).normalize();anchor.p.copy(n).multiplyScalar(seaR(b)).add(b.ctr);
+  anchor.e1.set(1,0,0).projectOnPlane(n);if(anchor.e1.lengthSq()<.01)anchor.e1.set(0,0,1).projectOnPlane(n);anchor.e1.normalize();
+  anchor.e2.crossVectors(anchor.e1,n).normalize();
+  const pal=PALETTE[b.n]||[0x0c5670,0x3fc4c8];U.uDeep.value.set(pal[0]);U.uShallow.value.set(pal[1]);U.uR.value=seaR(b);
+ }
+ function recenter(b){
+  n.copy(H.pos).sub(b.ctr).normalize();center.copy(n).multiplyScalar(seaR(b)).add(b.ctr);
+  // osie platu: osie kotwicy rzutowane na lokalna styczna
+  t1.copy(anchor.e1).projectOnPlane(n).normalize();t2.crossVectors(t1,n).normalize();
+  mesh.position.copy(center);mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(t1,n,t2));
+  const off=center.clone().sub(anchor.p);U.uAnchor.value.set(off.dot(anchor.e1),off.dot(anchor.e2));
+  // glebokosc wody pod platem (DEPxDEP probek terenu)
+  const data=depth.image.data,dir=new T.Vector3();
+  for(let j=0;j<DEP;j++)for(let i=0;i<DEP;i++){
+   const x=(i/(DEP-1)-.5)*SIZE,z=(j/(DEP-1)-.5)*SIZE;
+   dir.copy(center).addScaledVector(t1,x).addScaledVector(t2,z).sub(b.ctr).normalize();
+   data[j*DEP+i]=(b.sea-F.tH(b,dir,true))*b.R
+  }
+  depth.needsUpdate=true;mesh.userData.at=center.clone();mesh.userData.b=b
+ }
+ function heightAt(b){
+  // wysokosc fali pod bohaterem (to samo co w shaderze, CPU) do kolysania i rozbryzgu
+  n.copy(H.pos).sub(b.ctr);const r=n.length();n.divideScalar(r);
+  const q=n.clone().multiplyScalar(seaR(b)).add(b.ctr).sub(anchor.p);const w=[q.dot(anchor.e1),q.dot(anchor.e2)];let y=0;
+  for(const [d,L,A,,c] of WAVES){const l=Math.hypot(d[0],d[1]);y+=A*U.uAmp.value*Math.sin(2*Math.PI/L*((d[0]*w[0]+d[1]*w[1])/l-c*U.uT.value))}
+  return r-seaR(b)-y
+ }
+ function update(dt){
+  const b=F.landed||F.near;U.uT.value+=dt;
+  if(S.mode!=='free'||!ok(b)){mesh.visible=false;prevH=null;return}
+  const alt=H.pos.distanceTo(b.ctr)-seaR(b);
+  if(alt>1800){mesh.visible=false;prevH=null;return}
+  if(anchor.b!==b||H.pos.distanceTo(anchor.p)>REANCHOR){setAnchor(b);mesh.userData.b=null}
+  if(mesh.userData.b!==b||H.pos.distanceTo(mesh.userData.at)>RECENTER+Math.max(0,alt)*.5)recenter(b);
+  mesh.visible=true;mesh.updateMatrixWorld();
+  const inv=new T.Matrix4().copy(mesh.matrixWorld).invert();
+  U.uCam.value.copy(camera.position).applyMatrix4(inv);
+  U.uSun.value.copy(G.sunDir||t1.set(.8,.35,-.5)).transformDirection(inv).normalize();
+  n.copy(H.pos).sub(b.ctr).normalize();U.uDay.value=T.MathUtils.smoothstep((G.sunDir||n).dot(n),-.25,.2);
+  // rozbryzg: przejscie przez powierzchnie z lotu (ladowe plywanie ma wlasny efekt w free.js)
+  const h=heightAt(b),v=H.gv.length()+H.spd;
+  down.copy(n).multiplyScalar(-260);
+  splashT-=dt;
+  // wejscie w wode z gory (takze gdy gra od razu laduje bohatera na wodzie): histereza 4 j. i odstep 0,8 s, zeby fale przy plywaniu nie wywolywaly rozbryzgu
+  if(h>4)armed=true;
+  const swimNow=!!(F.landed&&F.swim>0),entered=h<=.5||(swimNow&&!wasSwim);wasSwim=swimNow;
+  vPrev=Math.max(v,vPrev*Math.exp(-dt*4));
+  if(armed&&entered&&splashT<=0&&vPrev>20){
+   armed=false;splashT=.8;const k=Math.min(3,vPrev/220),p=H.pos.clone().addScaledVector(n,-h);
+   burst(p,14,90*k,.7,4,0xcfeeff);
+   for(let i=0;i<Math.round(26*k+10);i++){t1.set(Math.random()-.5,0,Math.random()-.5).projectOnPlane(n).normalize();
+    const up=60+Math.random()*130*k,out=20+Math.random()*70*k;
+    emit(p.x,p.y,p.z,n.x*up+t1.x*out,n.y*up+t1.y*out,n.z*up+t1.z*out,.9+Math.random()*.7,1.2+Math.random()*2.2,Math.random()<.6?0xe9fbff:0x9fe3f2,.25,down)}
+   SFX.splash?.(k)||SFX.hit?.();S.shake=Math.max(S.shake,.15*k);F.splashes=(F.splashes||0)+1
+  }
+  prevH=h;
+  // kilwater: niski przelot nad woda (do 30 j.) albo plywanie w locie
+  wakeT-=dt;
+  if(!F.landed&&h>-3&&h<30&&v>60&&wakeT<=0){wakeT=.035;const p=H.pos.clone().addScaledVector(n,-h+.3);
+   for(let i=0;i<3;i++){t1.set(Math.random()-.5,0,Math.random()-.5).projectOnPlane(n).normalize();
+    emit(p.x+t1.x*3,p.y+t1.y*3,p.z+t1.z*3,n.x*(25+Math.random()*45)+t1.x*30,n.y*(25+Math.random()*45)+t1.y*30,n.z*(25+Math.random()*45)+t1.z*30,.55+Math.random()*.4,1+Math.random()*1.6,0xe6f8ff,.6,down)}
+   F.wakes=(F.wakes||0)+1
+  }
+ }
+ return {update,mesh,heightAt:()=>{const b=F.landed||F.near;return ok(b)?heightAt(b):null},get anchor(){return anchor}}
+}
