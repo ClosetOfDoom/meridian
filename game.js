@@ -581,7 +581,7 @@ function update(dt){transitLine.start.copy(H.pos);
   // walk() i dockUpdate() same przesuwają po powierzchni — nie całkować lotu przed nimi
   if(gndNow){F.stellar?.reset();H.spd=0;H.boost=0}
   else{
-    let tgt=S.hover&&!boosting?0:(boosting?560:130*(thr>0?1.45:thr<0?.4:1))*(S.spdMul||1);if(S.mode==='free'&&!boosting&&tgt>0&&!F.landed&&F.near&&F.alt>0){const u=Math.min(1,Math.max(0,(F.alt/F.near.R-.012)/.05));tgt*=1+9*u*u*(3-2*u)}if(S.mode==='free'&&F.stellar)tgt=F.stellar.advance(dt,boosting,tgt);
+    let tgt=S.hover&&!boosting?0:(boosting?560:130*(thr>0?1.45:thr<0?.4:1))*(S.spdMul||1);if(S.mode==='free'&&!boosting&&thr>=0&&tgt>0&&!F.landed&&F.near&&F.alt>0){const c=F.near.ctr,dx=H.pos.x-c.x,dy=H.pos.y-c.y,dz=H.pos.z-c.z,rr=Math.hypot(dx,dy,dz)||1,ss=x=>x*x*(3-2*x),u=ss(Math.min(1,Math.max(0,(F.alt/F.near.R-.012)/.05))),ra=ss(Math.min(1,Math.max(0,((fwd.x*dx+fwd.y*dy+fwd.z*dz)/rr-.25)/.5)));tgt*=1+9*u*ra}if(S.mode==='free'&&F.stellar)tgt=F.stellar.advance(dt,boosting,tgt);
     H.spd=lerp(H.spd,tgt,clamp(dt*(boosting?2.2:(tgt===0?2.6:1.4)),0,1));if(tgt===0&&H.spd<1)H.spd=0;H.boost=lerp(H.boost,boosting?1:0,clamp(dt*3,0,1));
     H.pos.addScaledVector(fwd,H.spd*dt*S.slow);if(str)H.pos.addScaledVector(right,-str*95*dt*S.slow);
   }

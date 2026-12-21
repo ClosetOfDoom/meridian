@@ -1,4 +1,4 @@
-// MERIDIAN. Pomiar czasu wylotu z atmosfery na samym W (bez Shift) na NEMEI, SARDZE i VELINIE. node test/blink/wylot.cjs http://127.0.0.1:4173/
+// MERIDIAN. Pomiar czasu wylotu z atmosfery na samym W (bez Shift; przyspiesza tylko ruch od planety) na NEMEI, SARDZE i VELINIE. node test/blink/wylot.cjs http://127.0.0.1:4173/
 const {open}=require('../flota/lib.cjs');
 (async()=>{const {p,close}=await open(process.argv[2]||'http://127.0.0.1:4173/');
 let bad=0;try{for(const i of [0,1,2]){
