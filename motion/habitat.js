@@ -43,11 +43,11 @@ export function habitat(b,G,F,ground){
    transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
    `)
   };mat.customProgramCacheKey=()=>name;
-  if(/^(tree|leaves|fern|palm|grass)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
+  if(/^(tree|leaves|fern|palm|grass|shade|tuft)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
   mats.push(mat);
   const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';root.add(o)
  }
- for(const k in bank)batch(k,['skyline','scree','tuft'].includes(k)?9000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?200:160,k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0);
+ for(const k in bank)batch(k,k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160,k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0);
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(o.count>=o.instanceMatrix.count)return;
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
@@ -131,7 +131,7 @@ export function habitat(b,G,F,ground){
   const d=V(),pos=V();
   for(const grass of [false,true]){
    const step=grass?3.7:D?36:J?22:27,N=b.R/step,X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N);
-   const lim=grass?38:17;
+   const lim=grass?38:22;
    for(let x=X-lim;x<=X+lim;x++)for(let y=Y-lim;y<=Y+lim;y++){
     const rand=random(Math.imul(x,73856093)^Math.imul(y,19349663)^b.seed);
     if(rand()<(grass?(D?.78:.19):.21))continue;
@@ -146,7 +146,7 @@ export function habitat(b,G,F,ground){
     if(tree&&J&&!b.eco&&((Math.imul(x,31)^Math.imul(y,17))&1)===0)continue;
     const detailed=tree&&J&&groups.treeMeshy&&dist<112&&groups.treeMeshy.count<180;
     add(detailed?'treeMeshy':(grass?'grass':tree?((b.eco||J)&&dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
-    if(tree&&!detailed&&(b.eco||J)&&dist<218&&groups['tree'+k].count<200)add('leaves'+k,X0,pos.y-.85,Z0,scale,offset.rotation.y);
+    if(tree&&!detailed&&(b.eco||J)&&dist<218&&groups['tree'+k].count<320)add('leaves'+k,X0,pos.y-.85,Z0,scale,offset.rotation.y);
     if(!grass&&J){
      if(dist<220)add('fern'+k,X0+5,pos.y-.24,Z0+2,.65+rand()*.78,rand()*tau);
      if(tree&&!detailed&&dist<280)add('fern'+k,X0,pos.y+scale*14,Z0,scale*1.38,rand()*tau)

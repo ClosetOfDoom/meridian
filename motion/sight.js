@@ -41,11 +41,17 @@ export function clearView(mat,H,height=0){
       float radiusV=length(offsetV*vec2(.88,.7));
       float zoneV=clamp(5./max(1.,vistaAim.z),.16,.33);
       float opacityV=smoothstep(zoneV,zoneV+.07,radiusV)*smoothstep(4.,8.,depthV);
+      // Kapsula wokol odcinka kamera-bohater (przestrzen widoku): liscie, paprocie i pnie tuz przy linii wzroku znikaja
+      // takze poza ekranowym kolkiem (duze liscie przy kamerze, korona nad kamera).
+      vec3 heroV=vec3(vistaAim.xy*vistaAim.z,-vistaAim.z);
+      float tC=clamp(dot(vistaEye,heroV)/max(.001,dot(heroV,heroV)),0.,1.);
+      float rC=mix(6.5,2.4,tC)+.05*vistaAim.z;
+      if(tC<.97)opacityV=min(opacityV,smoothstep(rC,rC+3.,length(vistaEye-tC*heroV)));
       float grainV=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
       if(opacityV<=grainV)discard;
     }`);
  };
- mat.customProgramCacheKey=()=>key+'-vista2-'+height;mat.needsUpdate=true;
+ mat.customProgramCacheKey=()=>key+'-vista3-'+height;mat.needsUpdate=true;
  return mat
 }
 // The single GLB already parsed by free.js stays owned by the prop registry.

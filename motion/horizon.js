@@ -14,7 +14,7 @@ export function horizon(bank,b){
 export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D}){
  const dir=V(),pos=V();
  for(const grass of [false,true]){
-  const spacing=grass?11:D?71:J?59:66,R=grass?365:1950,N=b.R/spacing;
+  const spacing=grass?11:D?71:J?59:66,R=grass?600:4500,N=b.R/spacing;
   const X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N),lim=Math.ceil(R/spacing*1.5);
   for(let x=X-lim;x<=X+lim;x++)for(let y=Y-lim;y<=Y+lim;y++){
    const r=random(Math.imul(x,131071)^Math.imul(y,184231)^b.seed);
@@ -24,7 +24,7 @@ export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D})
    if(dist>R||dist<min||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05))continue;
    const h=ground(b,dir);if(h<tide+.7)continue;
    pos.copy(dir).multiplyScalar(h).add(b.ctr).applyMatrix4(inv);
-   const s=Math.min(1,(dist-min)/(grass?30:90),(R-dist)/(grass?80:415));
+   const s=Math.min(1,(dist-min)/(grass?30:90),(R-dist)/(grass?120:900));
    const tree=!grass&&r()<(D?.51:J?.91:.75);
    add(grass?'tuft':tree?'skyline':'scree',pos.x,pos.y-.3,pos.z,s*(.72+r()*.94)*(tree&&J?1.44:1),r()*6.283)
   }
