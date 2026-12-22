@@ -198,7 +198,7 @@ export function frontierLife(G,F,ground,land,box){
   lighting(b,zone,n,H.pos.distanceTo(b.ctr)-ground(b,n));
   const info=zone.update(dt,n,day,interact,H.pos.distanceTo(b.ctr)-ground(b,n));
   interact=false;
-  setText(panel,b.n+'   /   '+label+'  '+clock+(F.landed===b?'  ·  N ↠':'')+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':'')))
+  setText(panel,b.n+'   /   '+label+'  '+clock+(F.landed===b?'  ·  N ↠':'')+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':'')))
  }
  return {hour,worlds,travel,update,descend,get trip(){return trip},get zone(){return zone},hit(...args){return zone?.hit(...args)}}
 }
