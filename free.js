@@ -1502,15 +1502,28 @@ for(const b of defs){
   PIASKOWA:[['pillar',0xe8b078,.25,95,45],['boulder',0xe0a070,.05,38,70],['crystal',0xffb060,.45,60,22],['mushroom',0xffa860,.4,40,10]]};
  for(const b of defs){if(b.made||b.eco)continue;let seed=b.seed*977;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
   const grp=b.grp;b.ci=[];
-  for(const [n,tint,glow,hh,cnt] of kinds[b.n]){const k=mk(n,tint,glow,b);if(!k)continue;const N=Math.round(cnt*3.6*STORY_K*STORY_K);let kk=0;const im=new THREE.InstancedMesh(k.geo,k.mat,N);const cc=[];for(let c=0;c<Math.max(4,N/22);c++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);cc.push(V(r*Math.cos(a),u,r*Math.sin(a)))}
+  for(const [n,tint,glow,hh,cnt] of kinds[b.n]){const k=mk(n,tint,glow,b);if(!k)continue;const N=Math.round(cnt*3.6*STORY_K*STORY_K);const cells=new Map();const cc=[];for(let c=0;c<Math.max(4,N/22);c++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);cc.push(V(r*Math.cos(a),u,r*Math.sin(a)))}
    for(let i=0;i<N;i++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);const d=V(r*Math.cos(a),u,r*Math.sin(a));
     if(i%5<3){const c=cc[Math.floor(R()*cc.length)],sp=.012+R()*.05;d.copy(c).add(V((R()-.5)*sp*2,(R()-.5)*sp*2,(R()-.5)*sp*2)).normalize()}
     if(Math.abs(u)>.985){d.set(Math.cos(a),0,Math.sin(a))}
     if(b.sea!==undefined&&tH(b,d)<=b.sea+AMP*.1){continue}const h=heightAt(b,d);dummy.position.copy(b.ctr).addScaledVector(d,h-hh*.03);
     dummy.quaternion.setFromUnitVectors(up0,d).multiply(new THREE.Quaternion().setFromAxisAngle(up0,R()*6.28));
-    const sc=hh*(.6+R()*.9);dummy.scale.set(sc*(.85+R()*.3),sc,sc*(.85+R()*.3));dummy.updateMatrix();im.setMatrixAt(kk++,dummy.matrix);b.col.push(dummy.position.x,dummy.position.y,dummy.position.z,k.wid*.5*CF[n]*sc,sc*.85);b.ci.push(im,kk-1,n)}
-   im.count=kk;im.frustumCulled=false;grp.add(im)}}
+    const sc=hh*(.6+R()*.9);dummy.scale.set(sc*(.85+R()*.3),sc,sc*(.85+R()*.3));dummy.updateMatrix();
+    const key=propCell(d);let L=cells.get(key);if(!L)cells.set(key,L=[]);L.push({m:dummy.matrix.clone(),d,top:h+sc,c:[dummy.position.x,dummy.position.y,dummy.position.z,k.wid*.5*CF[n]*sc,sc*.85]})}
+   // sektory sfery: każdy ma własne granice (frustum culling) i kierunek (odcinanie za horyzontem w propCull)
+   for(const L of cells.values()){const im=new THREE.InstancedMesh(k.geo,k.mat,L.length);const cd=V();let top=0;
+    L.forEach((e,i)=>{im.setMatrixAt(i,e.m);b.col.push(...e.c);b.ci.push(im,i,n);cd.add(e.d);top=Math.max(top,e.top)});cd.normalize();
+    let ca=1;for(const e of L)ca=Math.min(ca,e.d.dot(cd));im.userData.hz={x:cd.x,y:cd.y,z:cd.z,a:Math.acos(clamp(ca,-1,1)),top};
+    im.computeBoundingSphere();grp.add(im)}}
+  b.occR=propOccluder(b)}
 const up0b=V(0,1,0);
+// sektor kostki-sfery (6 ścian x 3x3) dla kierunku d
+function propCell(d){const ax=Math.abs(d.x),ay=Math.abs(d.y),az=Math.abs(d.z);let f,u,v;
+  if(ax>=ay&&ax>=az){f=d.x>0?0:1;u=d.y/ax;v=d.z/ax}else if(ay>=az){f=d.y>0?2:3;u=d.x/ay;v=d.z/ay}else{f=d.z>0?4:5;u=d.x/az;v=d.y/az}
+  const g=q=>Math.min(2,Math.floor((q+1)*1.5));return f*9+g(u)*3+g(v)}
+// promień kuli zawsze pełnej w bryle planety: najniższy surowy teren minus najgłębszy krater (r<=111, głębokość <=.36r)
+function propOccluder(b){let m=Infinity;const d=V();for(let i=0;i<4000;i++){const u=Math.random()*2-1,a=Math.random()*6.283,r=Math.sqrt(1-u*u);d.set(r*Math.cos(a),u,r*Math.sin(a));m=Math.min(m,b.R*(1+tH(b,d,true)))}
+  return m*.985-45}
  F.mkProp=(b,n,d)=>{if(b.sea!==undefined&&tH(b,d)<=b.sea+AMP*.1)return null;
   const row=(kinds[b.n]||[]).find(r=>r[0]===n)||[n,0xffffff,.3,50];const k=mk(n,row[1],row[2],b);if(!k)return null;
   const sc=row[3]*.5*(.9+Math.random()*.3),h=heightAt(b,d);const m=new THREE.Mesh(k.geo,k.mat);
@@ -1518,7 +1531,14 @@ const up0b=V(0,1,0);
   b.grp.add(m);const c=[m.position.x,m.position.y,m.position.z,k.wid*.5*CF[n]*sc,sc*.85];b.built.push({mesh:m,c,n});b.col=[].concat(...b.built.map(z=>z.c));return m};
  F.props=propGroups})();
 // props widoczne tylko w pobliżu planety (oszczędza GPU)
-const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;for(const g of propGroups){const b=g.userData.b;g.visible=!unfinished(b)&&b.absPh!==2&&camera.position.distanceTo(b.ctr)<b.R*2.6}};
+const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;F.propStat.vis=F.propStat.all=0;for(const g of propGroups){const b=g.userData.b;g.visible=!unfinished(b)&&b.absPh!==2&&camera.position.distanceTo(b.ctr)<b.R*2.6;if(g.visible)propCull(g,b)}};
+// sektor niewidoczny, gdy cały leży za horyzontem kuli zasłaniającej (b.occR); wyłączone przy cięciu i pochłanianiu (bryła nie jest wtedy pełna)
+const _hc=V();F.propStat={vis:0,all:0};
+function propCull(g,b){const off=!b.occR||b.cutT>0||b.absT>0;_hc.copy(camera.position).sub(b.ctr);const dc=_hc.length();_hc.divideScalar(dc||1);
+  const ro=b.occR,hz=off||dc<=ro?9:Math.acos(ro/dc);
+  for(const o of g.children){const z=o.userData.hz;if(!z)continue;F.propStat.all++;
+    if(hz===9){o.visible=true;F.propStat.vis++;continue}
+    const th=Math.acos(clamp(_hc.x*z.x+_hc.y*z.y+_hc.z*z.z,-1,1));o.visible=th-z.a<hz+Math.acos(Math.min(1,ro/z.top))+.02;if(o.visible)F.propStat.vis++}}
 
 {const wp=document.createElement('div');wp.className='ink';wp.style.cssText='position:absolute;right:26px;bottom:128px;text-align:right;font-size:13px;line-height:1.7;color:#ffe08a;white-space:nowrap';box.appendChild(wp);
  const cb=document.createElement('div');cb.style.cssText='position:absolute;left:50%;bottom:158px;transform:translateX(-50%);width:230px;height:9px;border:2px solid #fff;background:rgba(0,0,0,.55);opacity:0;transition:opacity .12s';const ci=document.createElement('i');ci.style.cssText='display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9a1c,#ffe08a)';cb.appendChild(ci);box.appendChild(cb);
