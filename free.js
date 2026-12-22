@@ -835,10 +835,10 @@ function dupeMat(m,U){const c=m.clone();if(m.isShaderMaterial){c.uniforms.uCut=U
 const CUT_HOLD=5.5,CUT_BACK=1.4;
 // Druga polowa grupy rekwizytow: instancje (z kolorami), zwykle siatki (budowle F.mkProp) i grupy zagniezdzone.
 // Klon zachowuje lokalne transformacje, widocznosc i kolejnosc; geometria wspolna, materialy wlasne (uCut drugiej polowy).
-function cutClone(o,U){const c=o.clone(false);
-  if(o.material)c.material=Array.isArray(o.material)?o.material.map(m=>dupeMat(m,U)):dupeMat(o.material,U);
+function cutClone(o,U,mm){const c=o.clone(false);const dm=m=>{let d=mm.get(m);if(!d)mm.set(m,d=dupeMat(m,U));return d};
+  if(o.material)c.material=Array.isArray(o.material)?o.material.map(dm):dm(o.material);
   if(o.isInstancedMesh)c.instanceMatrix.needsUpdate=true;
-  for(const ch of o.children)c.add(cutClone(ch,U));return c}
+  for(const ch of o.children)c.add(cutClone(ch,U,mm));return c}
 function cutDispose(root){root?.traverse(o=>{if(o===root&&!o.material)return;for(const m of [].concat(o.material||[]))m.dispose?.();if(o.isInstancedMesh)o.dispose()})}
 F.cleave=function(b,n,axis){if(unfinished(b)||b.cutT>0||F.landed===b)return;
   // Transakcja: rozlam powstaje w calosci poza stanem planety i dopiero wtedy jest przypinany.
@@ -857,7 +857,7 @@ function cleaveBuild(b,n,axis){
   if(b.wm){w2=new THREE.Mesh(b.wm.geometry,dupeMat(b.wm.material,U2));w2.renderOrder=.5;m2.add(w2)}
   if(b.cl){c2=new THREE.Mesh(b.cl.geometry,dupeMat(b.cl.material,U2));c2.renderOrder=1;m2.add(c2)}
   scene.add(m2);
-  const g2=new THREE.Group();for(const o of b.grp.children)g2.add(cutClone(o,U2));
+  const g2=new THREE.Group();const mm=new Map();for(const o of b.grp.children)g2.add(cutClone(o,U2,mm));
   g2.userData.b=b;scene.add(g2);
   const cm=()=>new THREE.ShaderMaterial({uniforms:{core:{value:new THREE.Color(b.core||0xffcf83)},inner:{value:b.inner||.21},mantle:{value:b.crust||.38},uT:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:`uniform float uT,inner,mantle;uniform vec3 core;varying vec2 vU;${NOISE_GLSL}
