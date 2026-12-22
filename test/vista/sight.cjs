@@ -19,13 +19,15 @@ const {chromium}=require('playwright');
   for(let i=0;i<8;i++){
    const yaw=i*Math.PI/4;c.rotation.y=yaw;
    target.pos.set(0,0,-40).applyQuaternion(c.quaternion);
-   for(const [d,expect] of [[2,'RR'],[21,height?'RR':'RG'],[60,'GG']]){
+   // kontrakt glade4: blizej niz ok. 48% odleglosci do bohatera kadr jest odsloniety caly (kamera w koronach),
+   // dalej odsloniety tylko obszar postaci i celowania, za bohaterem nic nie znika
+   for(const [d,expect] of [[2,'RR'],[12,'RR'],[36,'RG'],[60,'GG']]){
     tree.setMatrixAt(0,new T.Matrix4().makeRotationY(yaw).setPosition(target.pos.clone().multiplyScalar(d/40)));tree.instanceMatrix.needsUpdate=true;
     r.render(s,c);const got=pixel(64)+pixel(119);if(got!==expect)throw Error([yaw,d,expect,got])
    }
   }
   s.remove(tree);tree.geometry.dispose();tree.material.dispose();}
-  return 'PASS 48'
+  return 'PASS 64'
  }))
  }finally{await browser.close()}
 })()
