@@ -753,10 +753,12 @@ function laserSmash(dt){const z=W.lz;if(!z||!z.len||!F.solar.beam.visible)return
 // ===== niszczenie surowców (drzewa, kryształy, grzyby, głazy, filary) =====
 const _zm=new THREE.Matrix4().makeScale(0,0,0);const PCOL={tree:0x7ad060,crystal:0x9fe8ff,mushroom:0xd080ff,boulder:0xb8a890,pillar:0xe0c090};
 F.smash=function(pos,rad,maxN=60){let n=0;
-  for(const b of defs){if(!b.ci||!b.col||b.cutT>0&&0)continue;if(pos.distanceToSquared(b.ctr)>(b.R*1.25)*(b.R*1.25))continue;const c=b.col;
+  for(const b of defs){if(!b.ci||!b.pcol)continue;if(pos.distanceToSquared(b.ctr)>(b.R*1.25)*(b.R*1.25))continue;
+    // baza kolizji rekwizytów (indeksy jak b.ci); strefa (habitat) trzyma w b.col kopię z doklejonymi kolizjami przyrody i do bazy wraca po odlocie
+    const c=b.pcol,cur=b.col!==c&&b.col?.length>=c.length?b.col:null;
     for(let j=0;j<c.length&&n<maxN;j+=5){const r=c[j+3];if(r<=0)continue;const dx=c[j]-pos.x,dy=c[j+1]-pos.y,dz=c[j+2]-pos.z;const rr=rad+r+c[j+4]*.4;if(dx*dx+dy*dy+dz*dz>rr*rr)continue;
       const q=j/5,im=b.ci[q*3],ix=b.ci[q*3+1],kind=b.ci[q*3+2];if(!im)continue;im.setMatrixAt(ix,_zm);im.instanceMatrix.needsUpdate=true;
-      T2.set(c[j],c[j+1],c[j+2]);const h=c[j+4];c[j]=c[j+1]=c[j+2]=1e9;c[j+3]=0;n++;
+      T2.set(c[j],c[j+1],c[j+2]);const h=c[j+4];if(cur&&cur[j]===c[j]&&cur[j+1]===c[j+1]){cur[j]=cur[j+1]=cur[j+2]=1e9;cur[j+3]=0}c[j]=c[j+1]=c[j+2]=1e9;c[j+3]=0;n++;
       burst(T2,6+Math.min(10,Math.round(h*.12)),70+h*1.2,.7,3+h*.03,PCOL[kind]||0xb8a890);F.res=(F.res||0)+(kind==='crystal'?3:1)}}
   if(n>0){S.shake=Math.max(S.shake,Math.min(.5,.1+n*.02));SFX.boom&&n>3&&SFX.boom(.3)}return n};
 function smashAhead(k){const gs=Math.max(1,S.grow||1);camera.getWorldDirection(_cd);T1.copy(H.pos).addScaledVector(_cd,55*gs);F.smash(T1,(60+25*k)*gs)}
@@ -1512,7 +1514,7 @@ for(const b of defs){
     L.forEach((e,i)=>{im.setMatrixAt(i,e.m);b.col.push(...e.c);b.ci.push(im,i,n);cd.add(e.d);top=Math.max(top,e.top)});cd.normalize();
     let ca=1;for(const e of L)ca=Math.min(ca,e.d.dot(cd));im.userData.hz={x:cd.x,y:cd.y,z:cd.z,a:Math.acos(clamp(ca,-1,1)),top};
     im.computeBoundingSphere();grp.add(im)}}
-  b.occR=propOccluder(b)}
+  b.occR=propOccluder(b);b.pcol=b.col}
 const up0b=V(0,1,0);
 // sektor kostki-sfery (6 ścian x 3x3) dla kierunku d
 function propCell(d){const ax=Math.abs(d.x),ay=Math.abs(d.y),az=Math.abs(d.z);let f,u,v;
