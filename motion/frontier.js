@@ -114,6 +114,10 @@ export function frontierLife(G,F,ground,land,box){
  const mist=document.createElement('div');box.prepend(mist);mist.style.cssText='position:absolute;inset:0;pointer-events:none;background:#d3e6ee;opacity:0';
  const fill=new T.HemisphereLight(0xffefd2,0xaabbdc,0);scene.add(fill);
  let active=null,zone=null,trip=null,index=-1,interact=false;
+ // programy shaderów nowej strefy zlecane od razu przy jej budowie (wysoko nad planetą), a nie w klatce zejścia do osady;
+ // z KHR_parallel_shader_compile sterownik kompiluje je w tle. Klucze programów zależą od celu rysowania:
+ // gra rysuje do bufora composera (liniowo, bez tone mappingu), więc ten sam cel na czas kompilacji.
+ function warm(root){const r=G.renderer,rt=r.getRenderTarget();try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(root,G.camera,G.scene)}catch(e){console.warn("[strefa] prekompilacja",e)}finally{r.setRenderTarget(rt)}}
  function travel(i,j=0,river=false){
   const b=worlds[i];
   if(!b||!b.sites[j]||trip||b.absT||b.cutT||S.over||F.dock||F.talk||window.__PAUSE||F.W.ch||F.W.swing>0||F.W.lz)return false;
@@ -164,8 +168,10 @@ export function frontierLife(G,F,ground,land,box){
    const d=H.pos.distanceTo(q.ctr)-q.R;
    if(d<q.R*.24&&d<dist){near=q;dist=d}
   }
-  const b=near&&dist<near.R*.32?near:null;
-  if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null}
+  let b=near&&dist<near.R*.32?near:null;
+  // histereza: strefa zostaje do wyjścia o 25% dalej niż próg wejścia (lot przy progu nie przebudowuje jej co chwilę)
+  if(b!==active&&active&&!trip&&F.planets.includes(active)&&!active.cutT&&!active.absT&&H.pos.distanceTo(active.ctr)-active.R<active.R*(active.eco?.40:.30))b=active;
+  if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;if(zone)warm(zone.root)}
   if(!b?.eco)lighting(null);
   if(!b){fill.intensity=0;setText(panel,'L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—'));mist.style.opacity=0;interact=false;return}
   if(!b.eco){
