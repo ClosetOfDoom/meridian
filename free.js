@@ -1469,7 +1469,7 @@ for(const b of defs){
  F.vistaTree=T.tree;
  await Promise.all(['crystal','boulder','pillar','mushroom'].map(async n=>{T[n]=await loadProp(n)}));
  const CF={tree:.2,mushroom:.42,boulder:.8,crystal:.55,pillar:.7};
- const mk=(n,tint,glow,b)=>{const t=T[n];if(!t)return null;const mat=cutify(new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow}),b.cutU);return {geo:t.geo,wid:t.wid,mat:n==='tree'?clearView(mat,H,1):mat}};
+ const mk=(n,tint,glow,b)=>{const t=T[n];if(!t)return null;const mat=cutify(new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow}),b.cutU);return {geo:t.geo,wid:t.wid,mat:(n==='tree'||n==='mushroom')?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]
  const kinds={
   ZIELONA:[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]],

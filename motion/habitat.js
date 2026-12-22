@@ -165,17 +165,19 @@ export function habitat(b,G,F,ground){
     if(site&&((Math.abs(Math.hypot(X0,Z0)-39)<6)||(Math.abs(X0)<(grass?13:43)&&Z0>0&&Z0<214)||Math.hypot(X0,Z0)<(grass?21:110)||(!D&&Math.abs(X0+49)<(grass?15:23)&&Z0<274&&Z0> -156)||(J&&Math.abs(X0+66)<(grass?3:12)&&Z0>110&&Z0<305)))continue;
     const k=rand()*4|0,tree=!grass&&rand()<(J?.9:D?.23:.68),scale=(.74+rand()*.82)*(tree&&J?1.43:1);
     // Thin the extra wild layer by stable grid cell, never by frame.
-    if(tree&&J&&!b.eco&&((Math.imul(x,31)^Math.imul(y,17))&1)===0)continue;
-    const tg=groups.treeMeshyB&&(k&1)?groups.treeMeshyB:groups.treeMeshy,detailed=tree&&tg&&dist<(tg.instanceMatrix.count>180?150:112)&&tg.count<tg.instanceMatrix.count;
-    add(detailed?tg.name:(grass?'grass':tree?(dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
-    if(tree&&!detailed&&dist<=218&&groups['tree'+k].count<320)add('leaves'+k,X0,pos.y-.85,Z0,scale,offset.rotation.y);
+    if(tree&&J&&!b.eco&&random(Math.imul(x,133681)^Math.imul(y,828553)^b.seed)()<.56)continue;
+    const tg=groups.treeMeshyB&&(k&1)?groups.treeMeshyB:groups.treeMeshy,detailed=tree&&tg&&dist<(b.eco&&tg.instanceMatrix.count<=180?112:158)&&tg.count<tg.instanceMatrix.count;
+    // Smaller wild groves leave room for the actor, with colliders scaled to match.
+    const treeScale=tree&&J&&!b.eco?scale*.81:scale;
+    add(detailed?tg.name:(grass?'grass':tree?(dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,treeScale,rand()*tau);
+    if(tree&&!detailed&&dist<=218&&groups['tree'+k].count<320)add('leaves'+k,X0,pos.y-.85,Z0,treeScale,offset.rotation.y);
     if(!grass&&J){
      if(dist<220)add('fern'+k,X0+5,pos.y-.24,Z0+2,.65+rand()*.78,rand()*tau);
      if(tree&&!detailed&&dist<280)add('fern'+k,X0,pos.y+scale*14,Z0,scale*1.38,rand()*tau)
     }
     if(grass&&!D&&site&&Math.abs(X0+49)<31&&rand()<.081)add('fern'+k,X0,pos.y,Z0,.49+rand()*.59,rand()*tau);
     if(tree&&dist<179)add('shade',X0+scale*1.6,pos.y+.093,Z0,scale*(D?5:9),rand()*tau);
-    if(tree&&dist<204){const q=pos.applyMatrix4(frame);cols.push(q.x,q.y,q.z,scale*1.43,scale*18)}
+    if(tree&&dist<204){const q=pos.applyMatrix4(frame);cols.push(q.x,q.y,q.z,treeScale*1.43,treeScale*18)}
    }
   }
   if(site&&fall){
@@ -190,7 +192,7 @@ export function habitat(b,G,F,ground){
     }
    }
   }
-  if(!site&&J){for(let j=0;j<90;j+=2){const a=j*2.39996,r=30+1.9*j,x=Math.cos(a)*r,z=Math.sin(a)*r,y=height(x,z);if(ground(b,V(x,b.R,z).transformDirection(frame))>tide+.9)add("palm",x,y-.35,z,1.1+.63*Math.sin(j),a)}}
+  if(!site&&J&&b.eco){for(let j=0;j<90;j+=2){const a=j*2.39996,r=30+1.9*j,x=Math.cos(a)*r,z=Math.sin(a)*r,y=height(x,z);if(ground(b,V(x,b.R,z).transformDirection(frame))>tide+.9)add("palm",x,y-.35,z,1.1+.63*Math.sin(j),a)}}
   if(site&&J){
    const rnd=random(site.seed+839);
    for(let j=0;j<120;j++){
