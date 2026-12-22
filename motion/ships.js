@@ -258,13 +258,14 @@ export function shipSystem(G,F,env){
   if(!F.landed&&!F.dock&&H.spd>260&&S.t-(e.ramT||0)>.8){const d=pos.distanceTo(H.pos);if(d<r*.7+10){e.ramT=S.t;stats.collisions++;t1.copy(pos).sub(H.pos).normalize();if(e.free)e.vl.addScaledVector(t1,H.spd*.4);else e.ov.addScaledVector(t1,H.spd*.5);
     e.ai.att.copy(H.pos);hit(e,H.spd>480?4:2,pos,'ram','player')}}}
  const pairT=[];
- function pairs(list){
+ function pairs(list,dt=1/60){
+  const kq=Math.min(3,dt*60); // impuls rozpychania na klatkę 60 Hz przeliczony na krok (ta sama sztywność przy 30/60/120 Hz)
   /* kolizje jednostka–jednostka tylko w pobliżu gracza; impuls zależy od mas, jest ograniczony; matka i jej myśliwce się nie zderzają */
   for(let i=0;i<list.length;i++){const a=list[i];for(let j=i+1;j<list.length;j++){const b=list[j];
    if(a.mother===b||b.mother===a||(a.mother&&a.mother===b.mother))continue;
    const ra=rad(a),rb=rad(b),R=ra*.6+rb*.6;t1.copy(a.m.position).sub(b.m.position);const d2=t1.lengthSq();if(d2>R*R||d2<1e-6)continue;
    const d=Math.sqrt(d2);t1.multiplyScalar(1/d);const push=Math.min(R-d,R*.5);
-   for(const [u,sg,w] of [[a,1,rb/(ra+rb)],[b,-1,ra/(ra+rb)]]){const dv=Math.min(380,push*2.2)*w;if(u.free)u.vl.addScaledVector(t1,sg*dv*1.4);else u.ov.addScaledVector(t1,sg*dv)}
+   for(const [u,sg,w] of [[a,1,rb/(ra+rb)],[b,-1,ra/(ra+rb)]]){const dv=Math.min(380,push*2.2)*w*kq;if(u.free)u.vl.addScaledVector(t1,sg*dv*1.4);else u.ov.addScaledVector(t1,sg*dv)}
    if(S.t-(a.colT||0)>1.2&&S.t-(b.colT||0)>1.2){a.colT=b.colT=S.t;stats.collisions++;const rel=a.vl.distanceTo(b.vl);if(rel>30||a.free||b.free){hit(a,1,null,'collision','env');hit(b,1,null,'collision','env')}}}}}
  /* ——— główna aktualizacja ——— */
  const attractors=[];
@@ -297,10 +298,11 @@ export function shipSystem(G,F,env){
    else if(e.type!=='wreck'){think(e,dt,isNear);if(e.ov.lengthSq()>2.25e6)e.ov.setLength(1500);e.off.addScaledVector(e.ov,dt);e.m.position.copy(e.nom).add(e.off)}
    if(isNear){near.push(e);collide(e,dt,true)}
    if(!e.free&&e.type!=='wreck'&&e.off.lengthSq()>25)faceFromMotion(e,dt);
-   e.vl.copy(e.m.position).sub(e.pp).multiplyScalar(1/Math.max(dt,1e-3));if(e.vl.lengthSq()>4e6)e.vl.set(0,0,0);
+   // statek bez napędu ma własną prędkość (integrate, odbicia, taran); pozostałe: prędkość z przesunięcia
+   if(!(e.free&&!e.bh)){e.vl.copy(e.m.position).sub(e.pp).multiplyScalar(1/Math.max(dt,1e-3));if(e.vl.lengthSq()>4e6)e.vl.set(0,0,0)}
    e.pp.copy(e.m.position);
    if(e.m.visible)wobble(e,dt)}
-  if(near.length>1&&near.length<80)pairs(near);
+  if(near.length>1&&near.length<80)pairs(near,dt);
   attractors.length=0}
  function releaseBH(e){e.bh=null;e.suck=0;e.m.scale.setScalar(e.sc0);resetHull(e);if(!e.crip){e.free=false;e.off.copy(e.m.position).sub(e.nom);e.ov.copy(e.vl).multiplyScalar(.2);e.ai.s='idle'}}
  function faceFromMotion(e,dt){if(e.ai.s==='counter')return;if(e.vl.lengthSq()>100)faceVel(e,dt,e.vl,3)}
