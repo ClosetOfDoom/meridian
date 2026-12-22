@@ -1,5 +1,6 @@
 // Cosmic Blink: Tab przenosi bohatera na orbite planety, w ktora celuje srodek ekranu,
 // o ile linia wzroku jest wolna (zadna inna planeta ani czarna dziura jej nie przecina).
+import {setText} from './dom.js';
 import * as T from 'three';
 const DEG=Math.PI/180;
 export const BLINK={key:'Tab',cool:12,orbit:1.33,aim:3*DEG,range:600000};
@@ -60,7 +61,7 @@ export function blink(G,F,{flash,burst,SFX,ring,box}){
   cand=S.mode==='free'&&!S.over?find():null;
   const show=!!cand&&!window.__PAUSE&&!window.__atlasOpen;
   hint.style.opacity=show?1:0;
-  if(show)hint.textContent=cand.wall?'MRUGNIĘCIE · zasłania '+cand.wall:cool>0?'MRUGNIĘCIE · '+Math.ceil(cool)+' s':'TAB · MRUGNIĘCIE · '+cand.b.n;
+  if(show)setText(hint,cand.wall?'MRUGNIĘCIE · zasłania '+cand.wall:cool>0?'MRUGNIĘCIE · '+Math.ceil(cool)+' s':'TAB · MRUGNIĘCIE · '+cand.b.n);
  }
  return {go,update,find,get cool(){return cool},reset(){cool=0}}
 }

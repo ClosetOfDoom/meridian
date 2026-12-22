@@ -698,7 +698,7 @@ function update(dt){transitLine.start.copy(H.pos);
   window.F?.finishArcher?.(dt);
   if(S.mode==='free'){F.solar?.update(dt);F.finishCast?.(dt);F.finishGuard?.(dt);F.sampleBlade?.(dt)}else window.F?.sampleBlade?.(.12);
   // HUD
-  $('hh').style.width=S.hp+'%';$('sv').textContent=Math.round(H.spd*3);if(S.mode==='free'){F.hud(dt);F.sky&&F.sky()}else objective();
+  $('hh').style.width=S.hp+'%';{const sv=$('sv'),v=''+Math.round(H.spd*3);if(sv._txt!==v){sv._txt=v;sv.textContent=v}}if(S.mode==='free'){F.hud(dt);F.sky&&F.sky()}else objective();
   if(apep.active){$('bh').style.width=Math.max(0,apep.hpHead/S.bossMax*100)+'%'}else if(fen.active){$('bh').style.width=Math.max(0,fen.hp/10*100)+'%'}
   comic.uniforms.uSpeed.value=H.boost;comic.uniforms.uStr.value=lerp(comic.uniforms.uStr.value,S.strK||0,1-Math.exp(-dt*8));
   {const L=window.F&&S.mode==='free'&&F.lens;if(L){T1.copy(L.pos).project(camera);const dd=camera.position.distanceTo(L.pos);const rs=(L.r/dd)/(2*Math.tan(camera.fov*Math.PI/360));if(T1.z<1&&T1.z>-1&&rs>.004&&rs<6){comic.uniforms.uBH.value.set(T1.x*.5+.5,T1.y*.5+.5,rs,L.k);T2.copy(H.pos).addScaledVector(up,10*(S.grow||1)).project(camera);const hd=camera.position.distanceTo(H.pos);comic.uniforms.uHero.value.set(T2.x*.5+.5,T2.y*.5+.5,T2.z<1?(14*(S.grow||1)/hd)/(2*Math.tan(camera.fov*Math.PI/360)):0)}else comic.uniforms.uBH.value.w=0}else comic.uniforms.uBH.value.w=0}

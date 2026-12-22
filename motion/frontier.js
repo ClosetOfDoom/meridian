@@ -1,3 +1,4 @@
+import {setText} from './dom.js';
 import {mineral,surface} from './mineral.js';
 import {daylight} from './daylight.js';
 import * as T from 'three';
@@ -169,13 +170,13 @@ export function frontierLife(G,F,ground,land,box){
   const b=near&&dist<near.R*.32?near:null;
   if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null}
   if(!b?.eco)lighting(null);
-  if(!b){fill.intensity=0;panel.textContent='L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—');mist.style.opacity=0;interact=false;return}
+  if(!b){fill.intensity=0;setText(panel,'L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—'));mist.style.opacity=0;interact=false;return}
   if(!b.eco){
    const axis=H.pos.clone().sub(b.ctr).normalize(),a=H.pos.distanceTo(b.ctr)-ground(b,axis);
    const light=sm(-.33,.26,axis.dot(G.sunDir));
    fill.position.copy(axis);fill.intensity=.32+light*.83;mist.style.opacity=0;
    const text=zone.update(dt,axis,light,false,a);interact=false;
-   panel.textContent=b.n+'  ·  '+text+'\nJ  ·  osady';return
+   setText(panel,b.n+'  ·  '+text+'\nJ  ·  osady');return
   }
   const n=H.pos.clone().sub(b.ctr).normalize(),day=sm(-.2,.22,n.dot(b.sun));
   fill.position.copy(n);fill.intensity=.34+1.24*day;
@@ -190,7 +191,7 @@ export function frontierLife(G,F,ground,land,box){
   lighting(b,zone,n,H.pos.distanceTo(b.ctr)-ground(b,n));
   const info=zone.update(dt,n,day,interact,H.pos.distanceTo(b.ctr)-ground(b,n));
   interact=false;
-  panel.textContent=b.n+'   /   '+label+'  '+clock+(F.landed===b?'  ·  N ↠':'')+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':''))
+  setText(panel,b.n+'   /   '+label+'  '+clock+(F.landed===b?'  ·  N ↠':'')+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':'')))
  }
  return {hour,worlds,travel,update,descend,get trip(){return trip},get zone(){return zone},hit(...args){return zone?.hit(...args)}}
 }
