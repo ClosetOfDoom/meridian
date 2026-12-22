@@ -373,7 +373,9 @@ export function habitat(b,G,F,ground){
  }
  return {update,hit,sky,stream,defend,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  grove.tex.dispose();ambience.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();o.material.dispose();o.dispose?.()}
+  grove.tex.dispose();ambience.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.()}
+  // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
+  setTimeout(()=>{for(const m of old)m.dispose()},0)
  }}
  function waterfall(add,solid,height,b){
   const x=-49,z=-129,y=height(x,z);
