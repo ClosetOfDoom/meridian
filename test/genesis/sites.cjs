@@ -104,7 +104,8 @@ try{
  move();fire();tick(2,30);if(waves().length!==3)throw Error('start');
  G.H.pos.copy(z.people[0].world).addScaledVector(z.site.north,240);tick(2,30);
  if(waves().length!==0||z.site.safe)throw Error('failure');
- move();fire();tick(2,30);if(waves().length!==3)throw Error('retry');
+ // Dominion I: porazka zajmuje osade, odbicie to czterech napastnikow
+ move();fire();tick(2,30);if(waves().length!==4||!z.site.occupied)throw Error('retry');
  const before=F.res;
  for(const o of waves())z.hit(o.world,.01,4);
  tick(2,30);fire();tick(1,30);
