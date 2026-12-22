@@ -128,7 +128,7 @@ export function frontierLife(G,F,ground,land,box){
  }
  addEventListener('keydown',e=>{
   if(e.repeat||!S.running||S.mode!=='free'||window.__PAUSE||F.talk||S.over)return;
-  if(e.code==='KeyJ'&&!trip)travel(nextWorld());
+  if(e.code==='KeyJ'&&!trip){if(e.shiftKey)F.dominion.respond();else travel(nextWorld())}
   if(e.code==='KeyU')travel(0,0,true);
   if(e.code==='KeyK'&&active?.eco&&F.landed===active)travel(worlds.indexOf(active),((zone.site?.id??-1)+1)%6);
   if(e.code==='Digit7'&&!trip)zone?.defend();
@@ -146,6 +146,9 @@ export function frontierLife(G,F,ground,land,box){
   return true
  }
  function update(dt){
+  tickZone(dt);panel.textContent+=F.dominion.summary()
+ }
+ function tickZone(dt){
   if(active?.eco&&F.landed===active&&keys.KeyN&&!F.talk&&!window.__PAUSE&&!S.over){
    offsets.set(active,((offsets.get(active)||0)+dt*tau*(1/22-1/active.period))%tau)
   }

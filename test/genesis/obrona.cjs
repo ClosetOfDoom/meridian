@@ -52,7 +52,9 @@ try{
   const z=F.life.zone,res0=F.res;toChief();call7();step(2,60);const spawned=live().length;
   let k=0;while(live().length&&k<40){k++;attack('sword',0)}
   step(3,60);return {spawned,left:live().length,safe:z.site.safe,dres:F.res-res0}});
- ok('ponowna proba po porazce: wygrana, +90',F2.spawned===3&&F2.left===0&&F2.safe&&F2.dres>=90&&F2.dres<=120,F2);
+ // Dominion I: porazka oznacza okupacje, odbicie to czterech napastnikow (pierwsza obrona nadal trzech, asercja wyzej)
+ ok('porazka zajmuje osade, odbicie: czterech napastnikow',F2.spawned===4,F2);
+ ok('ponowna proba po porazce: wygrana, +90',F2.left===0&&F2.safe&&F2.dres>=90&&F2.dres<=120,F2);
  const F3=await p.evaluate(()=>{const r0=F.res;toChief();call7();step(3,60);return {raid:wave().length,dres:F.res-r0}});
  ok('premia za obrone tylko raz',F3.raid===0&&F3.dres===0,F3);
 }catch(e){console.log('FAIL wyjatek',e.message);fails.push('wyjatek')}

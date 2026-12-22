@@ -1,3 +1,4 @@
+import {standards} from './dominion.js';
 import {horizon,distanceBand} from './horizon.js';
 import {fauna,stride,limbs} from './wild.js';
 import {clearView,detailedTree} from './sight.js';
@@ -60,17 +61,19 @@ export function habitat(b,G,F,ground){
  function solid(x,y,z,r,h){
   const p=V(x,y,z).applyMatrix4(frame);colliders.push(p.x,p.y,p.z,r,h)
  }
+ const flags=b.eco?standards(root,height):null;
  let raid=null;
  function defend(){
   if(!b.eco||F.landed!==b||raid||!site||site.safe||F.life.trip||!chief?.world||chief.world.distanceTo(H.pos)>19)return;
-  raid={time:45,breach:0};
-  for(let i=0;i<3;i++){
+  F.dominion.begin(site);raid={time:45,breach:0,total:site.occupied?4:3};
+  for(let i=0;i<raid.total;i++){
    const x=(i-1)*9,z=99+i*11;
    people.push({raid:true,x,z,id:100+i,home:{x,z},hostile:true,phase:i,yaw:Math.PI,sc:1.55,walk:0,hp:4,cool:0,warn:0})
   }
-  G.msg('Obrona osady','Trzy bestie na trakcie · osłoń strażnika')
+  G.msg(site.occupied?'Odbij osadę':'Obrona osady',raid.total+' bestie na trakcie · osłoń strażnika')
  }
  function rebuild(s,n){
+  if(raid)F.dominion.finish(site,false);
   raid=null;
   if(root.userData.river){const m=root.userData.river;m.removeFromParent();m.geometry.dispose();m.material.dispose();root.userData.river=null}site=s;center=n.clone();colliders=[];people=[];tokens=[];chief=null;fall=null;
   const axis=s?s.axis:n,e=s?s.east:V(0,1,0).cross(axis);
@@ -217,6 +220,7 @@ export function habitat(b,G,F,ground){
   const hint=!s?'Dzika kraina': 'Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
   if(!root.visible){b.col=baseCols;refresh=0;return hint}
   if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
+  flags?.(site,S.t,F.dominion);
   if(!groups.treeMeshy){
    // drzewa z Meshy wedlug klimatu (dzungla: dwa gatunki na przemian); bez nich stare drzewo vista na dzungli
    const tr=F.cast?.trees,names=J?['tree_jungle','tree_broad']:D?['tree_desert']:visual.eco===3?['tree_ice']:['tree_broad'],got=names.map(n=>tr?.[n]);
@@ -236,7 +240,7 @@ export function habitat(b,G,F,ground){
    let tx=h.x*(o.person?.53:1)+Math.sin(t*.21+o.phase)*17,tz=h.z*(o.person?.53:1)+Math.cos(t*.17+o.phase)*14,speed=o.person?5:7;
    if(o.person&&b.eco&&o!==chief){
     const threat=people.find(q=>q.hostile&&q.hp>0&&Math.hypot(q.x-o.x,q.z-o.z)<47);
-    const rest=day<.23;
+    const rest=day<.23||site?.occupied;
     const a=o.phase+t*.05;
     o.activity=threat?'shelter':rest?'home':day<.75?'square':o.id%2?'work':'trade';
     if(threat||rest){tx=h.x*.71;tz=h.z*.71;speed=threat?12:5}
@@ -297,15 +301,17 @@ export function habitat(b,G,F,ground){
   if(site&&F.landed===b){
    const count=site.taken.toString(2).split('1').length-1,near=chief.world.distanceTo(H.pos)<19;
    text=['','Przystań Korzeni','Studnie Ochry','Port Mgieł'][b.eco]+'  ·  '+(site.id+1);
+   if(site.safe&&near&&!S.over&&S.hp>0)S.hp=Math.min(100,S.hp+dt*5);
+   text+='\n'+(site.safe?'Sojusz · leczenie przy strażniku':site.occupied?'Okupacja · odbij osadę':F.dominion.target===site?'Alarm · broń osady':'Niezależna');
    if(use&&near){
     if(!site.quest){site.quest=1;G.msg('Strażnik osady','Odszukaj trzy turkusowe nasiona i wróć do mnie')}
-    else if(count===3&&site.quest===1){site.quest=2;F.res+=55;S.hp=Math.min(100,S.hp+30);G.SFX.win?.();G.msg('Osada wdzięczna','+55 materii   ·   +30 zdrowia')}
+    else if(count===3&&site.quest===1){site.quest=2;F.res+=55;F.save();S.hp=Math.min(100,S.hp+30);G.SFX.win?.();G.msg('Osada wdzięczna','+55 materii   ·   +30 zdrowia')}
    }
    let dest=chief.world.clone().applyMatrix4(inv),best=Infinity;
    if(site.quest===1)tokens.forEach((v,i)=>{
     if(site.taken&(1<<i))return;
     const d=v.distanceTo(local);
-    if(d<9){site.taken|=1<<i;G.SFX.seal?.();return}
+    if(d<9){site.taken|=1<<i;F.save();G.SFX.seal?.();return}
     if(d<best){best=d;dest=v}
     add('gem',v.x,v.y+Math.sin(3*t+i),v.z,1.5,t);
    });
@@ -318,12 +324,12 @@ export function habitat(b,G,F,ground){
    const live=people.filter(o=>o.raid&&o.hp>0);
    raid.time-=dt;
    raid.breach+=dt*live.filter(o=>Math.hypot(o.x,o.z-21)<12).length;
-   text+='\nObrona · '+live.length+'/3   '+Math.ceil(raid.time)+' s   Strażnik '+Math.max(0,Math.ceil(100-raid.breach*10))+'%';
+   text+='\nObrona · '+live.length+'/'+raid.total+'   '+Math.ceil(raid.time)+' s   Strażnik '+Math.max(0,Math.ceil(100-raid.breach*10))+'%';
    const failed=raid.breach>=10||raid.time<=0||S.over||F.landed!==b||F.life.trip||Math.hypot(local.x,local.z)>205;
    if(failed||live.length===0){
     people=people.filter(o=>!o.raid);raid=null;
-    if(!failed){site.safe=true;F.res+=90;G.SFX.win?.();G.msg('Osada ocalona','+90 materii')}
-    else if(!S.over&&!F.life.trip)G.msg('Obrona przerwana','Wróć do strażnika, żeby spróbować ponownie')
+    F.dominion.finish(site,!failed);
+    if(failed&&!S.over&&!F.life.trip)G.msg('Obrona przerwana','Wróć do strażnika, żeby spróbować ponownie')
    }
   }else if(site&&b.eco&&F.landed===b&&chief?.world?.distanceTo(H.pos)<19)text+=site.safe?'\nOsada ocalona':'\n7  ·  Obrona osady';
   if(wet)text+='\nBród  ·  prąd wody';
@@ -339,6 +345,7 @@ export function habitat(b,G,F,ground){
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
  return {update,hit,sky,stream,defend,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+  if(raid)F.dominion.finish(site,false);
   ambience.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();o.material.dispose();o.dispose?.()}
  }}
  function waterfall(add,solid,height,b){
