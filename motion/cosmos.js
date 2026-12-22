@@ -126,7 +126,9 @@ export function cosmos(G,F,opt={}){
   const a=rnd(0,tau);reg.ov.set(Math.cos(a)*520,rnd(-120,120),Math.sin(a)*520);reg.ai.s='idle';
   return reg}
  const ENGAGED=new Set(['dodge','counter','chase','flee']);
- function drop(reg){const en=reg.cos;if(!en)return;const i=ents.indexOf(en);if(i>=0)ents.splice(i,1);root.remove(en.m)}
+ function drop(reg){const en=reg.cos;if(!en)return;const i=ents.indexOf(en);if(i>=0)ents.splice(i,1);root.remove(en.m);
+  // światła silników i nawigacyjne z rig() mają własne materiały (model jest klonem, geometria wspólna)
+  if(en.kind==='eph')for(const s of [...(en.eng||[]),...(en.lights||[])])s.material?.dispose()}
  function update(dt){
   if(!protos._ready)return;dt=Math.min(dt,.05);t+=dt;
   const hp=H.pos;

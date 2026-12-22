@@ -9,6 +9,8 @@ export function ecology(G,F,FS){
  const stats={rescued:0,lost:0,raids:0,ticks:0};
  const q1=new T.Quaternion(),m4=new T.Matrix4(),UP=V(0,1,0),t1=V(),t2=V(),t3=V();
  const VIS=FS.LOD_SIM;
+ // współczynnik wygładzania na klatkę 60 Hz przeliczony na dowolny krok (to samo zachowanie przy 30/60/120 Hz)
+ const fk=(k,dt)=>1-Math.pow(1-k,Math.min(dt,.25)*60);
  function ready(){return F.cosmos?.protos?._ready&&F.shipSrc?.()&&F.armada&&F.planets?.length>=2}
  const planetsOK=()=>F.planets.filter(b=>!b.made&&b.R>500&&!(b.absT>0));
  function lookQ(out,dir){m4.lookAt(t3.set(0,0,0),t2.copy(dir).negate(),UP);return out.setFromRotationMatrix(m4)}
@@ -34,14 +36,14 @@ export function ecology(G,F,FS){
    const tr=[V(-800,60,-350),V(800,-40,-350)].map(f=>mk('skyjunk',cv,f,'transport',{respawn:100}));
    const es=[V(-520,140,620),V(520,-100,620)].map(f=>mk('fighter',cv,f,'fighter',{respawn:80}));
    cv.units=[lead,...tr,...es];cv.lead=lead;
-   for(const u of cv.units)u.ctl=()=>convoyCtl(cv,u);
+   for(const u of cv.units)u.ctl=dt=>convoyCtl(cv,u,dt);
    cv.pose=()=>poseOf(cv);poseOf(cv);convoys.push(cv)}}
  function poseOf(cv){
   const k=cv.u*cv.u*(3-2*cv.u);cv.pos.copy(cv.p0).lerp(cv.p1,k);cv.pos.y+=Math.sin(k*Math.PI)*cv.L*.035;
   cv.fw.copy(cv.p1).sub(cv.p0).normalize().multiplyScalar(cv.dir);lookQ(cv.q,cv.fw)}
- function convoyCtl(cv,u){
+ function convoyCtl(cv,u,dt=1/60){
   const f=u.form,m=u.m;t1.copy(f);t1.x+=Math.sin(t*.45+f.x)*30;t1.y+=Math.sin(t*.37+f.z)*22;t1.applyQuaternion(cv.q).add(cv.pos);
-  m.position.copy(t1);m.quaternion.slerp(cv.q,.1);
+  m.position.copy(t1);m.quaternion.slerp(cv.q,fk(.1,dt));
   m.visible=!(u.dead>0)&&m.position.distanceTo(H.pos)<VIS}
  function stepConvoy(cv,dt){
   if(cv.dwell>0){cv.dwell-=dt;return}
@@ -53,40 +55,42 @@ export function ecology(G,F,FS){
   for(let i=0;i<Math.min(3,convoys.length);i++){
    const r={i,units:[],state:'wait',timer:rnd(35,80)+i*40,pos:V(),target:null,tick:0,helped:false,resolved:true,fw:V(0,0,1),q:new T.Quaternion(),flee:0,orbit:rnd(0,6.28)};
    const offs=[V(0,0,0),V(-200,40,-180),V(200,-30,-180)];
-   offs.forEach(f=>{const u=mk('fighter',null,f,'fighter',{pirate:1,respawn:1e9});u.ctl=()=>raidCtl(r,u);u.dead=1e9;u.m.visible=false;r.units.push(u)});
+   offs.forEach(f=>{const u=mk('fighter',null,f,'fighter',{pirate:1,respawn:1e9});u.ctl=dt=>raidCtl(r,u,dt);u.dead=1e9;u.m.visible=false;r.units.push(u)});
    raids.push(r)}}
- function raidCtl(r,u){
-  const m=u.m;t1.copy(u.form).applyQuaternion(r.q).add(r.pos);m.position.copy(t1);m.quaternion.slerp(r.q,.12);
+ function raidCtl(r,u,dt=1/60){
+  const m=u.m;t1.copy(u.form).applyQuaternion(r.q).add(r.pos);m.position.copy(t1);m.quaternion.slerp(r.q,fk(.12,dt));
   m.visible=!(u.dead>0)&&m.position.distanceTo(H.pos)<VIS}
  const alive=list=>list.filter(u=>!(u.dead>0)&&!(u.dying>0)&&!u.gone);
  function startRaid(r,cv){
   r.target=cv;r.state='hunt';r.helped=false;r.resolved=false;r.flee=0;stats.raids++;
   const a=rnd(0,6.28);t1.set(Math.cos(a),rnd(-.15,.15),Math.sin(a)).multiplyScalar(rnd(9000,13000));
   r.pos.copy(cv.pos).add(t1);
-  for(const u of r.units){u.dead=0;FS.respawn(u);u.pDmg=0;u.m.position.copy(r.pos);u.pp.copy(r.pos);u.fp.copy(r.pos);u.nom.copy(r.pos)}
+  for(const u of r.units){u.dead=0;FS.respawn(u);u.pDmg=0;u.pKill=false;u.m.position.copy(r.pos);u.pp.copy(r.pos);u.fp.copy(r.pos);u.nom.copy(r.pos)}
   r.fw.copy(cv.pos).sub(r.pos).normalize();lookQ(r.q,r.fw)}
  function stepRaid(r,dt){
   if(r.state==='wait'){r.timer-=dt;if(r.timer<=0&&convoys.length){
-    const cv=convoys.filter(c=>!c.hunted).sort((a,b)=>a.pos.distanceTo(H.pos)-b.pos.distanceTo(H.pos))[(Math.random()*Math.min(2,convoys.length))|0]||convoys[0];
-    cv.hunted=r;startRaid(r,cv)}return}
+    // tylko konwój, na który nikt nie poluje (wcześniej indeks liczony od wszystkich konwojów i powrót do convoys[0]: dwa rajdy na jeden konwój)
+    const free=convoys.filter(c=>!c.hunted).sort((a,b)=>a.pos.distanceTo(H.pos)-b.pos.distanceTo(H.pos));
+    if(!free.length){r.timer=rnd(15,30);return}
+    const cv=free[(Math.random()*Math.min(2,free.length))|0];cv.hunted=r;startRaid(r,cv)}return}
   const a=alive(r.units),cv=r.target;
   const helped=r.units.some(u=>(u.pDmg||0)>0||u.pKill);if(helped)r.helped=true;
   if(!a.length){resolve(r);return}
   const dc=r.pos.distanceTo(cv.pos);
   if(r.state==='hunt'){
-   t1.copy(cv.pos).sub(r.pos);const d=t1.length();t1.multiplyScalar(1/Math.max(d,1));r.fw.lerp(t1,.05).normalize();lookQ(r.q,r.fw);
+   t1.copy(cv.pos).sub(r.pos);const d=t1.length();t1.multiplyScalar(1/Math.max(d,1));r.fw.lerp(t1,fk(.05,dt)).normalize();lookQ(r.q,r.fw);
    r.pos.addScaledVector(r.fw,Math.min(d,620*dt));
    if(d<2200){r.state='attack';r.attackT=0;cv.alarm?.();if(r.pos.distanceTo(H.pos)<30000)G.msg('PIRACI ATAKUJĄ KONWÓJ',cv.A.n+' → '+cv.B.n)}}
   else if(r.state==='attack'){
    r.attackT+=dt;r.orbit+=dt*.35;
    t1.set(Math.cos(r.orbit)*1500,Math.sin(r.orbit*1.7)*300,Math.sin(r.orbit)*1500).add(cv.pos);t2.copy(t1).sub(r.pos);const d=t2.length();
    if(d>1)r.pos.addScaledVector(t2,Math.min(1,dt*1.2));
-   t3.copy(cv.pos).sub(r.pos).normalize();r.fw.lerp(t3,.1).normalize();lookQ(r.q,r.fw);
+   t3.copy(cv.pos).sub(r.pos).normalize();r.fw.lerp(t3,fk(.1,dt)).normalize();lookQ(r.q,r.fw);
    r.tick+=dt;if(r.tick>=.8){r.tick=0;combat(r,cv)}
    const hpAvg=a.reduce((s,u)=>s+FS.hpFrac(u),0)/a.length;
    if(a.length<=1&&r.units.length>1||hpAvg<.4||r.attackT>150){r.state='flee';r.flee=0;for(const u of a){u.ai.s='flee';u.ai.t=30;u.ai.att.copy(cv.pos)}}}
   else if(r.state==='flee'){
-   r.flee+=dt;t1.copy(r.pos).sub(cv.pos).normalize();r.fw.lerp(t1,.05).normalize();lookQ(r.q,r.fw);r.pos.addScaledVector(r.fw,780*dt);
+   r.flee+=dt;t1.copy(r.pos).sub(cv.pos).normalize();r.fw.lerp(t1,fk(.05,dt)).normalize();lookQ(r.q,r.fw);r.pos.addScaledVector(r.fw,780*dt);
    if(r.flee>30||r.pos.distanceTo(H.pos)>VIS*1.2&&r.flee>10){retire(r)}}}
  function combat(r,cv){
   stats.ticks++;const near=r.pos.distanceTo(H.pos)<FS.LOD_FULL*1.2;

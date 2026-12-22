@@ -73,7 +73,7 @@ export function shipSystem(G,F,env){
   const q=e.m.position;burst(q,24,rad(e)*3,.7,Math.max(3,rad(e)*.06),0xffd070);G.SFX.boom&&G.SFX.boom(.5);stats.sucked++;
   vanish(e);e.onDeath?.(e);if(e.eph)dispose(e)}
  function vanish(e){e.m.visible=false;e.dead=e.respawn??45;e.suck=0;e.dying=0;e.free=false;e.pulled=0;e.thr=1;for(const s of e.eng||[])s.visible=true;e.crip=false;e.bh=null;e.off.set(0,0,0);e.ov.set(0,0,0);e.w.set(0,0,0);resetHull(e);if(e.home)e.m.position.copy(e.home);e.qi=0;e.dis=0}
- function respawn(e){e.dead=0;e.free=false;e.crip=false;e.bh=null;e.wob=0;e.hp=undefined;e.rew=false;e.stg=0;e.pDmg=0;e.hitL=null;e.m.visible=!e.hideOnRespawn;e.m.scale.setScalar(e.sc0||e.m.scale.x);if(e.home)e.m.position.copy(e.home);e.pp.copy(e.m.position);e.fp.copy(e.m.position);e.vl.set(0,0,0);e.ai.s='idle';e.ai.hurtT=-1e9;e.task=null;e.onRespawn?.(e)}
+ function respawn(e){e.dead=0;e.free=false;e.crip=false;e.bh=null;e.wob=0;e.hp=undefined;e.rew=false;e.stg=0;e.pDmg=0;e.pKill=false;e.hitL=null;e.m.visible=!e.hideOnRespawn;e.m.scale.setScalar(e.sc0||e.m.scale.x);if(e.home)e.m.position.copy(e.home);e.pp.copy(e.m.position);e.fp.copy(e.m.position);e.vl.set(0,0,0);e.ai.s='idle';e.ai.hurtT=-1e9;e.task=null;e.onRespawn?.(e)}
  /* ——— rozpad kadłuba ——— */
  function hullColors(e){
   if(e.hc)return e.hc;const out=[];e.m.traverse(o=>{if(o.isMesh&&out.length<4){const c=o.material?.color;if(c){const h=c.getHex();out.push(h>0xe8e8e8?0x7f8998:h)}}});
@@ -97,6 +97,7 @@ export function shipSystem(G,F,env){
   /* surowce do zebrania */
   const mats=e.tp.mat;for(let i=0;i<mats;i++)addMat(q.clone().addScaledVector(t3.set(rnd(-1,1),rnd(-.5,.5),rnd(-1,1)),r*.4),vin.clone().multiplyScalar(.8).addScaledVector(t4.set(rnd(-1,1),rnd(-.6,.6),rnd(-1,1)),rnd(8,26)+r*.1),e.type==='mother'?5:e.type==='freighter'?3:2)}
  const onScreenBudget=()=>Math.max(6,70-DEB.length);
+ function dropPk(p){scene.remove(p.m);p.m.material.dispose();p.g.material.dispose()}
  function addMat(p,v,val){
   if(PKM.length>90)return;const m=new T.Mesh(geos[2],new T.MeshBasicMaterial({color:0x7affc8}));m.scale.setScalar(5);m.position.copy(p);scene.add(m);
   const g=sprite(0x7affc8,26,.7);m.add(g);PKM.push({m,g,v,t:0,life:130,val});stats.pickups++}
@@ -115,8 +116,8 @@ export function shipSystem(G,F,env){
    t1.copy(H.pos).sub(p.m.position);const d=t1.length();
    if(d<420&&!F.dock){p.v.addScaledVector(t1.normalize(),(1-d/420)*dt*900)}
    p.g.material.opacity=.45+.3*Math.sin(S.t*6+i)+(p.t>p.life-12?-.3:0);
-   if(d<70){F.res+=p.val;stats.pickups--;F.matGot=(F.matGot||0)+p.val;G.msg('+'+p.val+' MATERII','z wraku statku');G.burst(p.m.position,6,60,.3,3,0x7affc8);scene.remove(p.m);PKM.splice(i,1);continue}
-   if(p.t>p.life){scene.remove(p.m);PKM.splice(i,1)}}
+   if(d<70){F.res+=p.val;stats.pickups--;F.matGot=(F.matGot||0)+p.val;G.msg('+'+p.val+' MATERII','z wraku statku');G.burst(p.m.position,6,60,.3,3,0x7affc8);dropPk(p);PKM.splice(i,1);continue}
+   if(p.t>p.life){dropPk(p);PKM.splice(i,1)}}
   for(let i=TRC.length-1;i>=0;i--){const s=TRC[i];s.t+=dt;s.s.position.addScaledVector(s.v,dt);s.s.material.opacity=1-s.t/s.life;if(s.t>s.life){scene.remove(s.s);s.s.material.dispose();TRC.splice(i,1)}}}
  function angStep(q,w,dt){const a=w.length()*dt;if(a<1e-6)return;qa.setFromAxisAngle(t4.copy(w).normalize(),a);q.premultiply(qa)}
  function pulse(p,r,col=0xffd070){const s=sprite(col,r,.8);s.position.copy(p);scene.add(s);DEB.push({m:s,sp:1,t:0,life:1.1,r,v:V(),w:V()})}
@@ -178,7 +179,7 @@ export function shipSystem(G,F,env){
   switch(e.type){
    case 'fighter':case 'cutter':{
     if(a.s==='flee'){flee(e,dt,e.type==='fighter'?640:480);if(a.t<=0&&hurtAgo>12)go(e,'idle','koniec ucieczki');break}
-    if(a.s==='dodge'&&a.t<=0){go(e,e.type==='fighter'&&hpFrac(e)>.25?'counter':'idle','koniec uniku',4.5)}
+    if(a.s==='dodge'&&a.t<=0){go(e,e.type==='fighter'&&hpFrac(e)>.25&&a.src==='player'?'counter':'idle','koniec uniku',4.5)} // kontratak i pościg celują w gracza, więc tylko po trafieniu przez gracza
     else if(a.s==='counter'){e.ov.multiplyScalar(Math.exp(-dt*2.5));faceVel(e,dt,t1.copy(hp).sub(e.m.position),5);
      if(near&&(a.n-=dt)<=0){a.n=.55;tracer(e.m.position,hp)}
      if(a.t<=0){go(e,'chase','koniec kontrataku',22)}}
@@ -311,7 +312,9 @@ export function shipSystem(G,F,env){
  /* uszkodzony, ale sprawny statek odlatuje; uszkodzony bez napędu dryfuje i po czasie jest naprawiany poza zasięgiem gracza */
  function driftBack(e,dt,d0){
   if(!e.crip)return;e.freeT=(e.freeT||0)+dt;
-  if(e.freeT>150&&d0>LOD_FULL*1.5){e.freeT=0;e.crip=false;e.free=false;e.hp=undefined;e.stg=0;e.rew=false;e.w.set(0,0,0);e.off.set(0,0,0);e.ov.set(0,0,0);resetHull(e);e.m.scale.setScalar(e.sc0||e.m.scale.x)}}
+  if(e.freeT>150&&d0>LOD_FULL*1.5){e.freeT=0;e.crip=false;e.free=false;e.hp=undefined;e.stg=0;e.rew=false;e.w.set(0,0,0);e.off.set(0,0,0);e.ov.set(0,0,0);resetHull(e);e.m.scale.setScalar(e.sc0||e.m.scale.x);
+   // naprawiony statek wraca do zwykłego AI (stan bh po czarnej dziurze), bez chybotania i z działającymi silnikami
+   e.ai.s='idle';e.ai.t=0;e.wob=0;e.thr=1;for(const s of e.eng||[])s.visible=true}}
  function dyingFx(e,dt){
   const k=e.dyT/.4,r=rad(e);
   if(Math.random()<dt*40&&e.m.position.distanceTo(H.pos)<LOD_FULL){t1.set(rnd(-1,1),rnd(-.4,.6),rnd(-1,1)).multiplyScalar(r*.8).add(e.m.position);burst(t1,8,r,.3,Math.max(2,r*.04),k>.6?0xffffff:0xffa030)}

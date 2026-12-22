@@ -1,0 +1,70 @@
+'use strict';
+// Statki i rajdy (motion/ships.js, motion/ecology.js):
+// 1. zabicie pirata w jednym rajdzie nie daje „pomocy gracza” (i premii za ratunek) w następnym rajdzie tej grupy,
+// 2. dwa rajdy nie polują na ten sam konwój; bez wolnego konwoju rajd czeka,
+// 3. eskorta trafiona przez NPC nie kontratakuje gracza (po trafieniu przez gracza: kontratak jak dotąd),
+// 4. statek naprawiony po dryfie (także po czarnej dziurze) wraca do zwykłego AI, bez chybotania, z silnikami,
+// 5. skręt rajdu w pościgu nie zależy od częstotliwości klatek (30/60/120 Hz).
+const {chromium}=require('playwright');
+(async()=>{
+ const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');url.searchParams.set('test','1');
+ const browser=await chromium.launch({executablePath:process.env.MERIDIAN_CHROME,headless:true,args:['--enable-unsafe-swiftshader']});
+ let fail=0;const ok=(n,c,x)=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(x!==undefined?'  '+JSON.stringify(x):''))};
+ try{
+  const p=await browser.newPage({viewport:{width:640,height:360}});p.setDefaultTimeout(900000);const errors=[];
+  p.on('pageerror',e=>errors.push(String(e)));
+  const ev=(f,a)=>p.evaluate(f,a);
+  if(process.env.MERIDIAN_THREE)await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',r=>{const f=r.request().url().split('@0.160.0/')[1].split('?')[0];return r.fulfill({path:require('node:path').join(process.env.MERIDIAN_THREE,f),headers:{'Access-Control-Allow-Origin':'*'}})});
+  await p.addInitScript(()=>{window.__NORAF=true});
+  await p.goto(url.href);await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
+  await ev(()=>window.__M.startFree());await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');
+  await p.waitForFunction(()=>F.props&&F.cosmos.protos._ready);
+  await ev(()=>{window.st=(n,hz=20)=>{for(let i=0;i<n*hz;i++)__M.update(1/hz)};G.S.hover=true;G.H.pos.set(500000,0,0);G.H.spd=0;G.H.gv?.set(0,0,0)});
+  await p.waitForFunction(()=>{st(.5);return F.eco.built&&F.eco.raids.length>=2},null,{polling:200});
+  // 1. stare pKill
+  const A=await ev(()=>{const E=F.eco,r=E.raids[0];for(const x of E.raids){x.timer=1e9}
+   E.forceRaid(0,0);const u=r.units[0];F.fleet.hit(u,1e6,u.m.position,'blade','player');st(.2);
+   const killed=!!u.pKill;
+   // koniec rajdu i nowy rajd tej samej grupy, bez udziału gracza
+   for(const x of r.units)if(!(x.dead>0)){F.fleet.vanish(x);x.dead=1e9}st(.2);
+   r.state='wait';r.resolved=true;for(const c of E.convoys)c.hunted=null;E.forceRaid(0,1%E.convoys.length);st(.2);
+   return {killed,stale:r.units.some(x=>x.pKill),helped:r.helped}});
+  ok('pKill z poprzedniego rajdu nie przechodzi na następny',A.killed&&!A.stale&&!A.helped,A);
+  // 2. jeden konwój = jeden rajd
+  const B=await ev(()=>{const E=F.eco,rnd0=Math.random;
+   for(const r of E.raids){for(const u of r.units)if(!(u.dead>0)){F.fleet.vanish(u);u.dead=1e9}r.state='wait';r.resolved=true;r.timer=1e9;r.target=null}
+   for(const c of E.convoys)c.hunted=null;
+   // wszystkie konwoje poza jednym zajęte; los wskazuje drugą pozycję listy
+   const freeCv=E.convoys[E.convoys.length-1];for(const c of E.convoys)if(c!==freeCv)c.hunted={fake:1};
+   Math.random=()=>.99;const r1=E.raids[0],r2=E.raids[1];
+   r1.timer=0;st(.05);const t1=r1.target;
+   r2.timer=0;st(.05);const t2=r2.target,s2=r2.state,timer2=r2.timer;Math.random=rnd0;
+   const res={r1free:t1===freeCv,r2:s2,r2target:t2===null?null:(t2===freeCv?'ten sam':'zajety'),timer2:Math.round(timer2)};
+   for(const c of E.convoys)if(c.hunted?.fake)c.hunted=null;return res});
+  ok('rajd bierze wolny konwój; bez wolnego czeka (bez drugiego rajdu na ten sam)',B.r1free&&B.r2==='wait'&&B.r2target===null&&B.timer2>0,B);
+  // 3. eskorta trafiona przez NPC
+  const C=await ev(()=>{const E=F.eco,cv=E.convoys[0],u=cv.units.find(x=>x.type==='fighter');G.H.pos.copy(u.m.position).add(new G.THREE.Vector3(1500,0,0));st(.3);
+   const out={};for(const src of ['npc','player']){F.fleet.respawn(u);u.dead=0;u.m.visible=true;u.ai.s='idle';u.ai.t=0;st(.1);
+    F.fleet.hit(u,1,u.m.position,'laser',src,true);const s0=u.ai.s;st(1.6);out[src]=[s0,u.ai.s]}
+   G.H.pos.set(500000,0,0);return out});
+  ok('eskorta trafiona przez NPC nie kontratakuje gracza',C.npc[1]!=='counter'&&C.npc[1]!=='chase'&&C.player[1]==='counter',C);
+  // 4. naprawa po dryfie
+  const D=await ev(()=>{const cv=F.eco.convoys[F.eco.convoys.length-1],e=cv.units.find(x=>x.type==='fighter'&&!(x.dead>0));if(!e)return null;
+   F.fleet.ensure(e);G.H.pos.set(500000,0,0);
+   F.fleet.cripple(e);e.ai.s='bh';e.wob=1;e.thr=.15;for(const s of e.eng||[])s.visible=false;e.freeT=151;st(.1);
+   return {crip:e.crip,free:e.free,s:e.ai.s,wob:e.wob,thr:e.thr,eng:(e.eng||[]).every(s=>s.visible)}});
+  ok('statek naprawiony po dryfie: zwykłe AI, bez chybotania, silniki działają',D&&!D.crip&&!D.free&&D.s==='idle'&&D.wob===0&&D.thr===1&&D.eng,D);
+  // 5. skręt rajdu w pościgu przy 30/60/120 Hz
+  const E5=await ev(()=>{const E=F.eco,r=E.raids[0],T=G.THREE;const res={};
+   for(const hz of [30,60,120]){for(const c of E.convoys)c.hunted=null;r.state='wait';r.resolved=true;E.forceRaid(0,0);
+    const cv=E.convoys[0];r.pos.copy(cv.pos).add(new T.Vector3(9000,0,0));r.fw.set(0,0,1);
+    for(const x of E.raids)if(x!==r)x.timer=1e9;
+    for(let i=0;i<hz;i++)__M.update(1/hz);
+    const to=cv.pos.clone().sub(r.pos).normalize();res[hz]=+Math.acos(Math.min(1,r.fw.dot(to))).toFixed(3)}
+   return res});
+  const spread=Math.max(...Object.values(E5))-Math.min(...Object.values(E5));
+  ok('skręt rajdu po 1 s podobny przy 30/60/120 Hz',spread<.08,{kat:E5,rozrzut:+spread.toFixed(3)});
+  if(errors.length)ok('brak błędów strony',false,errors.slice(0,3));
+ }finally{await browser.close()}
+ console.log(fail?`FAIL (${fail})`:'PASS');process.exitCode=fail?1:0;
+})().catch(e=>{console.error(e);process.exitCode=1});
