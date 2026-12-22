@@ -1,3 +1,4 @@
+import {setText} from './dom.js';
 import * as T from 'three';
 import {model,V,tau} from './grove.js';
 export function armada(G,F,ships,derel,box){
@@ -40,7 +41,7 @@ export function armada(G,F,ships,derel,box){
    if(lock===e.m.position)focus=e;
   }
   hud.style.display=focus?'block':'none';
-  if(focus)hud.textContent=F.fleet.hudLine(focus)
+  if(focus)setText(hud,F.fleet.hudLine(focus))
  }
  update(0);
  function register(m,hp=5,opts){return F.fleet.register(m,hp,opts)}

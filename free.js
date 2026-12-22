@@ -551,6 +551,8 @@ function mkSpk(r){texInit();const g=new THREE.Group();const core=new THREE.Mesh(
   g.add(r2,r1,disk,core);scene.add(g);const o={g,core,r1,r2,disk};setBH(o,r);return o}
 // Czarna dziura znika: wlasne geometrie i materialy zwalniane (tekstury TX i geometria sprite sa wspolne)
 function dropSpk(o){scene.remove(o.g);for(const m of [o.core,o.disk]){m.geometry.dispose();m.material.dispose()}o.r1.material.dispose();o.r2.material.dispose()}
+// HUD: zapis do DOM tylko przy zmianie (kazdy zapis tekstu tworzy nowe wezly i wymusza przeliczenie stylu)
+function setText(el,s){if(el._txt!==s){el._txt=s;el.textContent=s}}
 function setBH(o,r,a=1){o.core.scale.setScalar(r);const q=RAT(r);o.r1.scale.setScalar(r*q[0]);o.r2.scale.setScalar(r*q[1]);o.disk.scale.setScalar(r);o.disk.material.uniforms.uT.value=S.t;o.disk.material.uniforms.uA.value=a;o.disk.rotation.z=S.t*.6}
 const _tip=V();
 function tipPos(o){if(blade&&blade.visible&&W.blade>.5){blade.updateWorldMatrix(true,false);o.set(0,2.9+blade.userData.L+2,0);blade.localToWorld(o);if(o.distanceToSquared(H.pos)<(400*S.grow*S.grow||400)*6){return o}}muzzle(o);o.addScaledVector(_ad,6);return o}
@@ -1029,7 +1031,7 @@ F.hud=function(dt){
   for(const t of targets){if(t.o?.consumed){t.el.style.opacity=0;continue}const d=H.pos.distanceTo(t.pos);_p.copy(t.pos).project(camera);let x=_p.x,y=_p.y;const behind=_p.z>1;if(behind){x=-x;y=-y}
     const m=.8;let off=false;if(Math.abs(x)>m||Math.abs(y)>m||behind){off=true;const k=Math.max(Math.abs(x),Math.abs(y))||1;x=x/k*m;y=y/k*m*.88}
     t.el.style.transform='translate('+((x*.5+.5)*innerWidth)+'px,'+((-y*.5+.5)*innerHeight)+'px) translate(-50%,-50%)';
-    const far=d>(t.o.Rs?t.o.Rs*14:t.o.R*4);{const fade=clamp(1.15-d/45000,.35,.85),mine=F.landed&&F.gb===t.o,nearOnly=t.sec&&d>11000;t.el.style.opacity=((off||far)&&!mine&&!nearOnly)?(off?fade*.8:fade):0}t.el.querySelector('.n').textContent=t.name+' · '+Math.round(d/10)+' km'}
+    const far=d>(t.o.Rs?t.o.Rs*14:t.o.R*4);{const fade=clamp(1.15-d/45000,.35,.85),mine=F.landed&&F.gb===t.o,nearOnly=t.sec&&d>11000;t.el.style.opacity=((off||far)&&!mine&&!nearOnly)?(off?fade*.8:fade):0}setText(t.nEl??=t.el.querySelector('.n'),t.name+' · '+Math.round(d/10)+' km')}
   for(const t of targets)if(t.sec&&!t.keep)t.el.style.opacity=0;
   // podpowiedzi
   let txt='';
@@ -1039,8 +1041,8 @@ F.hud=function(dt){
   if(F.dock)txt='Wrak statku · odpoczywasz (+Qi) · <b style="color:#8fe6ff">E odlot</b>';else if(F.canDock&&!F.landed)txt=(txt?txt+'<br>':'')+'<span style="color:#fff">Dryfujący statek w zasięgu · <b style="color:#8fe6ff">E zacumuj</b></span>';
   const tb=beasts.find(b=>b.trust>0&&b.state!=='tamed'&&!b.angry);if(tb&&!F.landed)txt+=(txt?'<br>':'')+'<span style="color:#e8d0ff">Zaufanie bestii: '+Math.round(tb.trust*100)+'%</span>';
   txt+=(txt?'<br>':'')+'<span style="color:#fff;opacity:.8">Q: Duch Słońca</span> <span style="display:inline-block;width:90px;height:7px;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #ffe08a;vertical-align:middle"><i style="display:block;height:100%;width:'+F.sl+'%;background:#ffe9a0"></i></span>';
-  pr.innerHTML=txt;
-  let w=0;if(F.nearBH){const r=F.dBH/F.nearBH.Rs;if(r<9)w=r<3.2?1:.6;warn.textContent=r<3.2?'POLE GRAWITACYJNE · ZAWRÓĆ ALBO ODPAL SHIFT':'CZARNA DZIURA W ZASIĘGU';warn.style.opacity=w}
+  if(pr._html!==txt){pr._html=txt;pr.innerHTML=txt}
+  let w=0;if(F.nearBH){const r=F.dBH/F.nearBH.Rs;if(r<9)w=r<3.2?1:.6;setText(warn,r<3.2?'POLE GRAWITACYJNE · ZAWRÓĆ ALBO ODPAL SHIFT':'CZARNA DZIURA W ZASIĘGU');warn.style.opacity=w}
   if(!F.nearBH||F.dBH>F.nearBH.Rs*9)warn.style.opacity=0;
   H.gvLen=H.gv.length();
 };
@@ -1092,7 +1094,7 @@ function pkUpdate(dt){
     p.m.rotation.y+=dt*1.6;p.rg.rotation.x+=dt*1.1;p.rg.rotation.y+=dt*.7;p.g.position.y=p.pos.y+Math.sin(S.t*1.5+p.ph)*2.5;
     if(H.pos.distanceTo(p.g.position)<(F.landed?36:46)){applyPK(p)}}
   let any=false,h='';for(const k in S.buffs){S.buffs[k]-=dt;if(S.buffs[k]<=0){delete S.buffs[k];continue}any=true;const d=PK[k];h+='<div style="color:#'+new THREE.Color(d.col).getHexString()+'">◆ '+d.n+' <span style="color:#fff">'+Math.ceil(S.buffs[k])+'s</span></div>'}
-  buffEl.innerHTML=h;
+  if(buffEl._html!==h){buffEl._html=h;buffEl.innerHTML=h}
   TITAN_PK();S.spdMul=(S.buffs.speed?1.5:1)*(S.buffs.titan?1.5:1);if(!S.buffs.titan)S.stk=0;S.growT=S.buffs.titan?1+.45*(S.stk||1):1;if(S.buffs.titan)S.hp=Math.min(100,S.hp+4*dt);S.multi=S.buffs.multi?1:0;if(S.buffs.shield)H.inv=Math.max(H.inv,.3);}
 F.pk=pkUpdate;
 
@@ -1311,7 +1313,7 @@ function goalUpdate(dt){if(!F.loaded)loadSave();F.posT=(F.posT||0)+dt;if(F.posT>
     if(F.perkUrsa){F.perkUrsa=false;S.buffs.shield=20;H.inv=Math.max(H.inv,20);setTimeout(()=>{msg('OSŁONA URSY','Lodowy Niedźwiedź osłania cię przez 20 s');say('Ursa trzyma lód nad nami!',3)},1800)}F.save()}
   F.pace=(F.pace||0)+dt;if(F.pace>10){F.pace=0;F.save()}
   let t;if(F.finale===2)t='';else if(F.finale===1)t='★ FINAŁ: POKONAJ SERCE PUSTKI'+(F.boss&&F.boss.p2?' (FAZA II)':'');else if(F.quest&&!F.quest.done){const q=F.quest,c=qCount(q);let extra='';if(q.type==='nav'&&q.n<3)extra=' · '+Math.round(H.pos.distanceTo(navPts()[q.n]))+' m';t='★ ZADANIE: '+c+'/'+q.need+' '+qLabel(q)+extra+' · sojusznicy '+n+'/'+N}else if(F.quest&&F.quest.done)t='★ ZADANIE WYKONANE: wróć do '+F.quest.b.d.name.split(',')[0];else t='★ CEL: zjednocz konstelacje (T przy postaciach) · sojusznicy '+n+'/'+N;
-  goalEl.textContent=t;goalEl.style.display=t&&!F.talk?'block':'none';
+  setText(goalEl,t);goalEl.style.display=t&&!F.talk?'block':'none';
   if(!F.finale&&n>=N&&N>0&&!S.over){finT+=dt;if(finT<.05){msg('KONSTELACJE STOJĄ ZA TOBĄ','Pustka wyczuła zjednoczone światło…');SFX.win&&SFX.win();flash(.4,'#ffe7a0')}
     if(finT>5&&beastTpl&&!F.boss){F.finale=1;const fw=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).setY(0).normalize();const p=H.pos.clone().addScaledVector(fw,1100);summonBoss(p,900);if(F.boss){F.boss.fin=true;F.boss.nm='SERCE PUSTKI';F.boss.hp=F.boss.max=4200}msg('SERCE PUSTKI','Ostatnia bitwa o światło')}}}
 function victory(){F.finale=2;S.won=true;F.save();const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(120,90,30,.9),rgba(10,8,30,.96));color:#fff6dc;font-family:Playfair Display,Georgia,serif;text-align:center;opacity:0;transition:opacity 2s';
@@ -1521,7 +1523,7 @@ const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;for(const g of propGroups
   const nW=WN.length,pv=WN[(W.wpn+nW-1)%nW],nx=WN[(W.wpn+1)%nW];
   const names='<span style="opacity:.5;font-size:11px">◂ '+pv+'</span>&nbsp;&nbsp;<b style="color:#fff;font-size:17px;padding:2px 8px;border:2px solid #ffc928;background:#0008;letter-spacing:.06em">'+WN[W.wpn]+'</b>&nbsp;&nbsp;<span style="opacity:.5;font-size:11px">'+nx+' ▸</span>';
   F.tipT=Math.max(0,F.tipT-dt);const kd=KND[F.kind];
-  wp.innerHTML=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+'<div style="opacity:.55;font-size:10px;margin-top:2px">kółko myszy · R</div>'+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">[C] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [V] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');
+  {const wh=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+'<div style="opacity:.55;font-size:10px;margin-top:2px">kółko myszy · R</div>'+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">[C] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [V] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');if(wp._html!==wh){wp._html=wh;wp.innerHTML=wh}};
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}

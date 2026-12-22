@@ -1,3 +1,4 @@
+import {setText} from './dom.js';
 import * as T from 'three';
 import {CON} from '../sectors.js';
 const titles=['Bieg siedmiu ogni','Milcząca latarnia','Serce Arktura','Złamana korona','Ostatnia transmisja','Światło między falami','Przesmyk cieni','Struny próżni','Pamięć gwiazd'];
@@ -93,7 +94,7 @@ export function echoes(G,F){
   if(jump&&o.live){stop();G.msg('PRÓBA PRZERWANA','Wybierz ekspedycję ponownie w Atlasie');return}
   if(!o.live&&dist<1700&&!F.landed&&!F.life?.trip)o.live=true;
   const old=last.clone();last.copy(H.pos);
-  bar.textContent=o.live?o.action+'   ·   '+o.step+'/'+o.n+'   ·   '+Math.ceil(o.limit-o.time)+' s'+(o.k===2?'   ·   '+Math.floor(100*o.hold/2)+'%':''):'ECHO   /   '+o.title+'   ·   Start w odległości 1700 j.';
+  setText(bar,o.live?o.action+'   ·   '+o.step+'/'+o.n+'   ·   '+Math.ceil(o.limit-o.time)+' s'+(o.k===2?'   ·   '+Math.floor(100*o.hold/2)+'%':''):'ECHO   /   '+o.title+'   ·   Start w odległości 1700 j.');
   if(!o.live)return;
   o.time+=dt;
   if(o.time>=o.limit){stop();G.msg('SYGNAŁ ZGASŁ','Ponów próbę w Atlasie');return}

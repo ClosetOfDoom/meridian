@@ -1,3 +1,4 @@
+import {setText} from './dom.js';
 import * as T from 'three';
 import {moves} from './duel.js';
 // Styl walki Sunblade: Solar Step (X), Perfect Parry (F), Eclipse Counter, Solar Ascension (G),
@@ -200,10 +201,11 @@ export function style(G,F,X){
     P.fuller.material.color.copy(cur);P.glow.material.color.copy(cur);P.gs.material.color.copy(cur);P._res=L>0
    }
   }
-  if(st.parry>0)hud.textContent='◇ PARADA';
   noteT=Math.max(0,noteT-dt);
   const txt=(L>0?'REZONANS '+'✦'.repeat(L)+'  ×'+mul().toFixed(2)+'   ':'')+(st.counter>0?'KONTRA ◂ LPM':'')+(noteT>0?'   '+note:'');
-  hud.style.display=txt?'block':'none';hud.textContent=txt;hud.style.color=['#ffe9ac','#ffd25a','#fff6d8','#bfe6ff'][L]
+  // parada ma pierwszenstwo (wczesniej nadpisywal ja tekst rezonansu w tej samej klatce)
+  const shown=st.parry>0?'◇ PARADA':txt;
+  hud.style.display=shown?'block':'none';setText(hud,shown);hud.style.color=['#ffe9ac','#ffd25a','#fff6d8','#bfe6ff'][L]
  }
  function cancel(){seq.length=0;st.desc=null;st.parry=0}
  function reset(){cancel();air.length=0;kb.length=0;for(const g of ghosts.splice(0)){scene.remove(g.m);g.m.material.dispose()}st.chain=0;st.last=-9;st.counter=0;st.stepCd=st.stepInv=st.parryCd=0;st.hang=0}

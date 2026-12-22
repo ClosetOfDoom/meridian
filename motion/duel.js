@@ -1,3 +1,4 @@
+import {setText} from './dom.js';
 import * as T from 'three';
 // Keys: elapsed seconds, source time, additive spine yaw, side bend (degrees).
 // Contact times correspond to forward reach of the actual hand socket.
@@ -88,7 +89,7 @@ export function duel(G,F,{strike,nova,salvo}){
    if(W.cK>=1&&!W.sunReady){W.sunReady=true;G.SFX.seal?.()}
   }else W.sunReady=false;
   label.style.display=step||focus?'block':'none';
-  label.textContent=focus?(W.cK>=1?'✦  SUPERNOWA   ·   PUŚĆ LPM':'KORONA   '+Math.floor(W.cK*100)+'%'):step===2?'◆ ◆ ◇   KORONA   /   '+(W.wpn===0?'PPM + LPM   SALWA':'PRZYTRZYMAJ LPM'):'◆ ◇ ◇   ŚWIT';
+  setText(label,focus?(W.cK>=1?'✦  SUPERNOWA   ·   PUŚĆ LPM':'KORONA   '+Math.floor(W.cK*100)+'%'):step===2?'◆ ◆ ◇   KORONA   /   '+(W.wpn===0?'PPM + LPM   SALWA':'PRZYTRZYMAJ LPM'):'◆ ◇ ◇   ŚWIT');
  }
  function down(){
   const range=S.aim&&W.wpn===0&&step===2&&remaining>0;
