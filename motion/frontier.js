@@ -114,6 +114,7 @@ export function frontierLife(G,F,ground,land,box){
  const mist=document.createElement('div');box.prepend(mist);mist.style.cssText='position:absolute;inset:0;pointer-events:none;background:#d3e6ee;opacity:0';
  const fill=new T.HemisphereLight(0xffefd2,0xaabbdc,0);scene.add(fill);
  let active=null,zone=null,trip=null,index=-1,interact=false,pending=null;
+ let panelBase='';const setPanel=t=>{panelBase=t};
  // programy shaderów nowej strefy zlecane od razu przy jej budowie (wysoko nad planetą), a nie w klatce zejścia do osady;
  // z KHR_parallel_shader_compile sterownik kompiluje je w tle. Klucze programów zależą od celu rysowania:
  // gra rysuje do bufora composera (liniowo, bez tone mappingu), więc ten sam cel na czas kompilacji.
@@ -153,7 +154,8 @@ export function frontierLife(G,F,ground,land,box){
   return true
  }
  function update(dt){
-  tickZone(dt);panel.textContent+=F.dominion.summary()
+  // tekst panelu składany raz na klatkę (strefa + Dominium) i zapisywany tylko przy zmianie; wcześniej dopisywanie przebudowywało DOM co klatkę
+  tickZone(dt);setText(panel,panelBase+F.dominion.summary())
  }
  function tickZone(dt){
   // prekompilacja w następnej aktualizacji: oświetlenie strefy (daylight) jest już wtedy ustawione, więc klucze programów są te same co przy rysowaniu
@@ -180,13 +182,13 @@ export function frontierLife(G,F,ground,land,box){
   if(b!==active&&active&&!trip&&F.planets.includes(active)&&!active.cutT&&!active.absT&&H.pos.distanceTo(active.ctr)-active.R<active.R*(active.eco?.40:.30))b=active;
   if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;pending=zone?.root||null}
   if(!b?.eco)lighting(null);
-  if(!b){fill.intensity=0;setText(panel,'L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—'));mist.style.opacity=0;interact=false;return}
+  if(!b){fill.intensity=0;setPanel('L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—'));mist.style.opacity=0;interact=false;return}
   if(!b.eco){
    const axis=H.pos.clone().sub(b.ctr).normalize(),a=H.pos.distanceTo(b.ctr)-ground(b,axis);
    const light=sm(-.33,.26,axis.dot(G.sunDir));
    fill.position.copy(axis);fill.intensity=.32+light*.83;mist.style.opacity=0;
    const text=zone.update(dt,axis,light,false,a);interact=false;
-   setText(panel,b.n+'  ·  '+text+'\nJ  ·  osady');return
+   setPanel(b.n+'  ·  '+text+'\nJ  ·  osady');return
   }
   const n=H.pos.clone().sub(b.ctr).normalize(),day=sm(-.2,.22,n.dot(b.sun));
   fill.position.copy(n);fill.intensity=.34+1.24*day;
@@ -201,7 +203,7 @@ export function frontierLife(G,F,ground,land,box){
   lighting(b,zone,n,H.pos.distanceTo(b.ctr)-ground(b,n));
   const info=zone.update(dt,n,day,interact,H.pos.distanceTo(b.ctr)-ground(b,n));
   interact=false;
-  setText(panel,b.n+'   /   '+label+'  '+clock+(F.landed===b?'  ·  N ↠':'')+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':'')))
+  setPanel(b.n+'   /   '+label+'  '+clock+(F.landed===b?'  ·  N ↠':'')+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':'')))
  }
  return {hour,worlds,travel,update,descend,get trip(){return trip},get zone(){return zone},hit(...args){return zone?.hit(...args)}}
 }
