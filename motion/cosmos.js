@@ -121,7 +121,8 @@ export function cosmos(G,F,opt={}){
   const en={m,kind:'eph',spin:0};rig(en,{engine:2,eCol:0x7fe8ff,eSize:.55,nav:1});
   const sz=m.userData.size;
   const reg=F.armada.register(m,undefined,{type:'fighter',rad:Math.max(sz.x,sz.z)*.42,root:true,home:false,respawn:1e9,extra:{cos:en,born:G.S.t,eph:true,mother,faction:mother.faction}});
-  reg.ctl=()=>{if(mother.free||mother.dead>0||mother.dying>0){reg.m.position.copy(reg.fp)}else reg.m.position.copy(mother.m.position)};
+  /* matka unieruchomiona lub ginie: nominalna zostaje tam, gdzie była (wcześniej skok do miejsca startu reg.fp); ships.js zwalnia wtedy myśliwiec */
+  reg.ctl=()=>{if(mother.free||mother.dead>0||mother.dying>0){reg.m.position.copy(reg.nom)}else reg.m.position.copy(mother.m.position)};
   en.reg=reg;ents.push(en);
   const a=rnd(0,tau);reg.ov.set(Math.cos(a)*520,rnd(-120,120),Math.sin(a)*520);reg.ai.s='idle';
   return reg}

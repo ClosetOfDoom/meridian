@@ -4,7 +4,9 @@
 // 2. dwa rajdy nie polują na ten sam konwój; bez wolnego konwoju rajd czeka,
 // 3. eskorta trafiona przez NPC nie kontratakuje gracza (po trafieniu przez gracza: kontratak jak dotąd),
 // 4. statek naprawiony po dryfie (także po czarnej dziurze) wraca do zwykłego AI, bez chybotania, z silnikami,
-// 5. skręt rajdu w pościgu nie zależy od częstotliwości klatek (30/60/120 Hz).
+// 5. skręt rajdu w pościgu nie zależy od częstotliwości klatek (30/60/120 Hz),
+// 6. myśliwce z okrętu-matki, który ginie lub zostaje unieruchomiony, lecą dalej z miejsca, w którym są (bez skoku do punktu startu);
+//    myśliwiec, który wrócił i stoi w kadłubie, znika razem z matką (wcześniej wyrzucało go z kadłuba).
 const {chromium}=require('playwright');
 (async()=>{
  const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');url.searchParams.set('test','1');
@@ -70,6 +72,23 @@ const {chromium}=require('playwright');
    return res});
   const spread=Math.max(...Object.values(E5))-Math.min(...Object.values(E5));
   ok('skręt rajdu po 1 s podobny przy 30/60/120 Hz',spread<.08,{kat:E5,rozrzut:+spread.toFixed(3)});
+  // 6. okręt-matka unieruchomiony / ginie: myśliwce bez skoku
+  for(const how of ['cripple','kill']){
+   const M=await ev(how=>{const T=G.THREE,fl=F.fleet,mo=fl.all().find(x=>x.type==='mother');if(!mo)return null;
+    fl.respawn(mo);mo.dead=0;mo.m.visible=true;G.H.pos.copy(mo.m.position).add(new T.Vector3(0,3000,0));st(.2);
+    mo.launchT=-1e9;mo.kids=[];fl.launch(mo);const kids=(mo.kids||[]).slice();if(!kids.length)return {kids:0};
+    const p0=mo.m.position.clone();
+    for(let i=0;i<20*30;i++){__M.update(1/30);G.H.pos.copy(mo.m.position).add(new T.Vector3(0,3000,0))}
+    const moved=mo.m.position.distanceTo(p0);
+    // połowa myśliwców w powietrzu (2,5 promienia matki), połowa wróciła i stoi w kadłubie
+    kids.forEach((k,j)=>{if(j%2===0){const R=F.fleet.rad(mo)*2.5;k.off.set(Math.cos(j)*R,0,Math.sin(j)*R);k.ov.set(0,0,0);k.ai.s='chase'}else{k.off.set(0,0,0);k.ov.set(0,0,0);k.ai.s='idle'}});__M.update(1/30);
+    const prev=kids.map(k=>k.m.position.clone());if(how==='cripple')fl.cripple(mo);else fl.kill(mo);
+    let jump=0;for(let i=0;i<15;i++){__M.update(1/30);kids.forEach((k,j)=>{if(!k.gone)jump=Math.max(jump,k.m.position.distanceTo(prev[j]));prev[j].copy(k.m.position)})}
+    const res={kids:kids.length,matkaPrzesunieta:Math.round(moved),maxSkok:Math.round(jump),wolne:kids.filter(k=>!k.gone&&k.free&&!k.mother).length,zadokowaneUsuniete:kids.filter((k,j)=>j%2===1&&k.gone).length};
+    for(const k of kids)if(!k.gone)fl.dispose(k);fl.respawn(mo);G.H.pos.set(500000,0,0);return res},how);
+   // 1500 j/s to limit prędkości (ov); przy 30 Hz to 50 j na klatkę, z zapasem na rozpychanie i zderzenia
+   ok('okręt-matka '+(how==='cripple'?'unieruchomiony':'ginie')+': myśliwce bez skoku, zwolnione',M&&M.kids>0&&M.matkaPrzesunieta>300&&M.maxSkok<150&&M.wolne===Math.ceil(M.kids/2)&&M.zadokowaneUsuniete===Math.floor(M.kids/2),M);
+  }
   if(errors.length)ok('brak błędów strony',false,errors.slice(0,3));
  }finally{await browser.close()}
  console.log(fail?`FAIL (${fail})`:'PASS');process.exitCode=fail?1:0;
