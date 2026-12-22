@@ -113,11 +113,13 @@ export function frontierLife(G,F,ground,land,box){
  panel.style.cssText='position:absolute;left:2%;top:26%;background:#081626cc;color:#fff4d5;padding:9px 14px;border-left:3px solid #ecb866;font:600 13px/1.6 system-ui;white-space:pre-line;pointer-events:none;max-width:29vw';
  const mist=document.createElement('div');box.prepend(mist);mist.style.cssText='position:absolute;inset:0;pointer-events:none;background:#d3e6ee;opacity:0';
  const fill=new T.HemisphereLight(0xffefd2,0xaabbdc,0);scene.add(fill);
- let active=null,zone=null,trip=null,index=-1,interact=false;
+ let active=null,zone=null,trip=null,index=-1,interact=false,pending=null;
  // programy shaderów nowej strefy zlecane od razu przy jej budowie (wysoko nad planetą), a nie w klatce zejścia do osady;
  // z KHR_parallel_shader_compile sterownik kompiluje je w tle. Klucze programów zależą od celu rysowania:
  // gra rysuje do bufora composera (liniowo, bez tone mappingu), więc ten sam cel na czas kompilacji.
- function warm(root){const r=G.renderer,rt=r.getRenderTarget();try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(root,G.camera,G.scene)}catch(e){console.warn("[strefa] prekompilacja",e)}finally{r.setRenderTarget(rt)}}
+ // Na planetach eko pass cieni dnia (daylight) rysuje strefę kamerą warstwy 27, bez świateł: drugi wariant programów.
+ const shadowCam=new T.PerspectiveCamera();shadowCam.layers.set(27);
+ function warm(root,eco){const r=G.renderer,rt=r.getRenderTarget();try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(root,G.camera,G.scene);if(eco)r.compile(root,shadowCam,G.scene)}catch(e){console.warn("[strefa] prekompilacja",e)}finally{r.setRenderTarget(rt)}}
  function travel(i,j=0,river=false){
   const b=worlds[i];
   if(!b||!b.sites[j]||trip||b.absT||b.cutT||S.over||F.dock||F.talk||window.__PAUSE||F.W.ch||F.W.swing>0||F.W.lz)return false;
@@ -154,6 +156,8 @@ export function frontierLife(G,F,ground,land,box){
   tickZone(dt);panel.textContent+=F.dominion.summary()
  }
  function tickZone(dt){
+  // prekompilacja w następnej aktualizacji: oświetlenie strefy (daylight) jest już wtedy ustawione, więc klucze programów są te same co przy rysowaniu
+  if(pending){if(pending===zone?.root)warm(pending,active?.eco);pending=null}
   if(active?.eco&&F.landed===active&&keys.KeyN&&!F.talk&&!window.__PAUSE&&!S.over){
    offsets.set(active,((offsets.get(active)||0)+dt*tau*(1/22-1/active.period))%tau)
   }
@@ -174,7 +178,7 @@ export function frontierLife(G,F,ground,land,box){
   let b=near&&dist<near.R*.32?near:null;
   // histereza: strefa zostaje do wyjścia o 25% dalej niż próg wejścia (lot przy progu nie przebudowuje jej co chwilę)
   if(b!==active&&active&&!trip&&F.planets.includes(active)&&!active.cutT&&!active.absT&&H.pos.distanceTo(active.ctr)-active.R<active.R*(active.eco?.40:.30))b=active;
-  if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;if(zone)warm(zone.root)}
+  if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;pending=zone?.root||null}
   if(!b?.eco)lighting(null);
   if(!b){fill.intensity=0;setText(panel,'L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—'));mist.style.opacity=0;interact=false;return}
   if(!b.eco){

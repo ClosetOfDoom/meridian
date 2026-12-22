@@ -38,6 +38,10 @@ const {chromium}=require('playwright');
   const r2=await ev(async()=>{const b=F.planets.find(x=>x.n==='PIASKOWA');put('PIASKOWA',b.R*.7);await run(20);put('PIASKOWA',b.R*.20);const a=await run(40);put('PIASKOWA',600);const d=await run(60);return {a,d}});
   console.log('drugie podejście',JSON.stringify(r2));
   if(r2.d.progs>2)bad('zejście do osady kompiluje '+r2.d.progs+' programów w klatkach');if(!r2.d.vis)bad('osada niewidoczna po drugim zejściu');
+  // planeta eko: drugi wariant programów (pass cieni dnia bez świateł) też prekompilowany
+  const r3=await ev(async()=>{const b=F.planets.find(x=>x.n==="NEMEA");put("NEMEA",b.R*.6,true);await run(20);put("NEMEA",b.R*.25,true);const a=await run(30);put("NEMEA",300);const d=await run(40);return {a,d}});
+  console.log("NEMEA (eko)",JSON.stringify(r3));
+  if(!r3.a.zone)bad("NEMEA: brak strefy po wejściu w próg");if(r3.d.progs>20)bad("NEMEA: zejście kompiluje "+r3.d.progs+" programów w klatkach");if(!r3.d.vis)bad("NEMEA: osada niewidoczna");
   if(errors.length)bad('błędy strony: '+errors.slice(0,3).join(' | '));
  }finally{await browser.close()}
  console.log(fail?`FAIL (${fail})`:'PASS');process.exitCode=fail?1:0;
