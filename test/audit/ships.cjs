@@ -54,6 +54,12 @@ const {chromium}=require('playwright');
    F.fleet.cripple(e);e.ai.s='bh';e.wob=1;e.thr=.15;for(const s of e.eng||[])s.visible=false;e.freeT=151;st(.1);
    return {crip:e.crip,free:e.free,s:e.ai.s,wob:e.wob,thr:e.thr,eng:(e.eng||[]).every(s=>s.visible)}});
   ok('statek naprawiony po dryfie: zwykłe AI, bez chybotania, silniki działają',D&&!D.crip&&!D.free&&D.s==='idle'&&D.wob===0&&D.thr===1&&D.eng,D);
+  // 4b. taran statku bez napędu: impuls zostaje w jego prędkości (wcześniej nadpisywany prędkością z przesunięcia)
+  const RM=await ev(()=>{const cv=F.eco.convoys[0],e=cv.units.find(x=>x.type==='fighter'&&!(x.dead>0));const T=G.THREE;F.fleet.respawn(e);e.dead=0;e.m.visible=true;
+   G.H.pos.copy(e.m.position).add(new T.Vector3(2000,0,0));G.S.hover=true;__M.update(1/60);F.fleet.cripple(e);e.vl.set(0,0,0);e.w.set(0,0,0);__M.update(1/60);
+   const r=F.fleet.rad(e);G.H.pos.copy(e.m.position).add(new T.Vector3(r*.3,0,0));G.H.spd=500;e.ramT=-1e9;const v0=e.vl.length();F.fleet.update(1/60);const v1=e.vl.length();
+   const away=e.vl.x;G.H.spd=0;G.H.pos.set(500000,0,0);return {v0:+v0.toFixed(1),v1:+v1.toFixed(1),away:+away.toFixed(1),free:e.free}});
+  ok('taran statku bez napędu odpycha go',RM.free&&RM.v1>100&&RM.away<0,RM);
   // 5. skręt rajdu w pościgu przy 30/60/120 Hz
   const E5=await ev(()=>{const E=F.eco,r=E.raids[0],T=G.THREE;const res={};
    for(const hz of [30,60,120]){for(const c of E.convoys)c.hunted=null;r.state='wait';r.resolved=true;E.forceRaid(0,0);
