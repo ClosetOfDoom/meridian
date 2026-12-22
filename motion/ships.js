@@ -213,8 +213,11 @@ export function shipSystem(G,F,env){
     if(e.off.lengthSq()>4||e.ov.lengthSq()>4)seek(e,t3.set(0,0,0),120,40,dt);
     break}}
   /* eskortowane myśliwce z okrętu-matki: po czasie wracają */
-  if(e.mother&&!(e.mother.dead>0)){if(a.s==='idle'||now-(e.born||0)>70){t3.set(0,0,0);seek(e,t3,650,800,dt);faceVel(e,dt,e.ov,4);if(e.off.length()<rad(e)*3&&now-(e.born||0)>70)dispose(e)}}
-  else if(e.mother&&!e.free){toFree(e);e.vl.copy(e.ov);e.mother=null}}
+  if(e.mother&&!(e.mother.dead>0||e.mother.dying>0||e.mother.free)){if(a.s==='idle'||now-(e.born||0)>70){t3.set(0,0,0);seek(e,t3,650,800,dt);faceVel(e,dt,e.ov,4);if(e.off.length()<rad(e)*3&&now-(e.born||0)>70)dispose(e)}}
+  else if(e.mother&&!e.free){
+   /* myśliwiec zadokowany w kadłubie matki (wrócił) znika razem z nią, jak przy zwykłym powrocie; reszta leci dalej sama */
+   if(e.pp.distanceTo(e.mother.m.position)<rad(e.mother)){dispose(e);return}
+   toFree(e);e.vl.copy(e.ov);e.mother=null}}
  function dispose(e){e.gone=true;e.m.visible=false;const i=ships.indexOf(e);if(i>=0)ships.splice(i,1);F.cosmos?.drop?.(e)}
  /* ——— czarna dziura: zakrzywienie, przyspieszenie, rozciąganie, dezintegracja ——— */
  function bhStep(e,dt,c,Rs,k,fixed,src){
@@ -295,7 +298,8 @@ export function shipSystem(G,F,env){
    if(!e.bh)stageFx(e,dt,isNear);
    if(e.eph&&e.free&&S.t-e.born>150){dispose(e);continue}
    if(e.free){integrate(e,dt);if(!e.bh)driftBack(e,dt,d0);e.fp.copy(e.m.position)}
-   else if(e.type!=='wreck'){think(e,dt,isNear);if(e.ov.lengthSq()>2.25e6)e.ov.setLength(1500);e.off.addScaledVector(e.ov,dt);e.m.position.copy(e.nom).add(e.off)}
+   else if(e.type!=='wreck'){think(e,dt,isNear);if(!e.free){if(e.ov.lengthSq()>2.25e6)e.ov.setLength(1500);e.off.addScaledVector(e.ov,dt);e.m.position.copy(e.nom).add(e.off)}}
+   if(e.gone)continue;
    if(isNear){near.push(e);collide(e,dt,true)}
    if(!e.free&&e.type!=='wreck'&&e.off.lengthSq()>25)faceFromMotion(e,dt);
    // statek bez napędu ma własną prędkość (integrate, odbicia, taran); pozostałe: prędkość z przesunięcia
