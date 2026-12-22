@@ -1464,8 +1464,9 @@ for(const b of defs){
    geo.translate(-ct.x,-bb.min.y,-ct.z);geo.scale(1/(bb.max.y-bb.min.y),1/(bb.max.y-bb.min.y),1/(bb.max.y-bb.min.y));
    const sm=mesh.material,map=sm.map;if(map)map.colorSpace=THREE.SRGBColorSpace;
    res({geo,map,wid:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/(bb.max.y-bb.min.y)})},undefined,()=>res(null)));
- const T={};for(const n of ['tree','crystal','boulder','pillar','mushroom'])T[n]=await loadProp(n);
+ const T={};T.tree=await loadProp('tree');
  F.vistaTree=T.tree;
+ await Promise.all(['crystal','boulder','pillar','mushroom'].map(async n=>{T[n]=await loadProp(n)}));
  const CF={tree:.2,mushroom:.42,boulder:.8,crystal:.55,pillar:.7};
  const mk=(n,tint,glow,b)=>{const t=T[n];if(!t)return null;const mat=cutify(new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow}),b.cutU);return {geo:t.geo,wid:t.wid,mat:n==='tree'?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]

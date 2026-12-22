@@ -1,3 +1,4 @@
+import {weather,silhouette} from './wilderness.js';
 import {standards} from './dominion.js';
 import {horizon,distanceBand} from './horizon.js';
 import {fauna,stride,limbs} from './wild.js';
@@ -18,7 +19,12 @@ export function habitat(b,G,F,ground){
  const {scene,S,H}=G,root=new T.Group(),bank=catalog(visual),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
  const ambience=soundscape(G,b);court(bank,visual);fauna(bank,visual);horizon(bank,visual);scene.add(root);grow(bank,visual);const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
- if(J)canopy(bank,b.seed);if(b.eco||J)woodland(bank,visual);
+ if(J)canopy(bank,b.seed);woodland(bank,visual);
+ const grove=silhouette(visual.eco),climate=weather(root,b,visual.eco);
+ for(const k of ['skyline','treeFar0','treeFar1','treeFar2','treeFar3']){
+  bank[k].dispose();bank[k]=grove.geo.clone()
+ }
+ grove.geo.dispose();
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
  bank.shade=bank.shadow.clone();
  const sky=aerie(G,F,visual,root,frame);
@@ -26,6 +32,9 @@ export function habitat(b,G,F,ground){
   const glow=['flame','lights','gem','beacon'].includes(name);
   const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade',depthWrite:name!=='shadow'&&name!=='shade',opacity:name==='shade'?.25:.34});
   if(/^(grass|leaves|fern)/.test(name))mat.side=T.DoubleSide;
+  if(name==='skyline'||name.startsWith('treeFar')){
+   mat.map=grove.tex;mat.alphaTest=.29;mat.vertexColors=false;mat.side=T.DoubleSide
+  }
   if(!mat.transparent)mat.opacity=1;
   mat.onBeforeCompile=sh=>{
    sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.vertexShader='uniform float clock;uniform vec3 walker;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
@@ -44,7 +53,7 @@ export function habitat(b,G,F,ground){
    transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
    `)
   };mat.customProgramCacheKey=()=>name;
-  if(/^(tree|leaves|fern|palm|grass|shade|tuft)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
+  if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
   mats.push(mat);
   const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';root.add(o)
  }
@@ -123,14 +132,24 @@ export function habitat(b,G,F,ground){
   }
   b.col=colliders;refresh=0;flush()
  }
+ // Cache only sampled elevations. Site masks and transforms are always evaluated afresh.
+ const heights=new Map();
+ let pitVersion;
+ function heightAtCell(grass,axis,side,x,y,dir){
+  const key=(((axis*2+(side>0))*2+Number(grass))*65536+x+32768)*65536+y+32768;
+  if(heights.has(key))return heights.get(key);
+  const h=ground(b,dir);heights.set(key,h);return h
+ }
  function scatter(n){
+  const rev=b.pits?.length||0;
+  if(rev!==pitVersion||heights.size>40000){heights.clear();pitVersion=rev}
   for(const [key,o] of Object.entries(groups))if(/^(grass|leaves|fern|stone|tree|palm|shade)/.test(key))o.count=0;
   const cols=colliders.slice(),origin=H.pos.clone().applyMatrix4(inv);
   // Stable global directions on a cube grid around the current view.
   const major=Math.abs(n.x)>Math.abs(n.y)?0:1,ax=Math.abs(n.getComponent(major))>Math.abs(n.z)?major:2;
   const i=(ax+1)%3,j=(ax+2)%3,a=Math.abs(n.getComponent(ax)),sign=Math.sign(n.getComponent(ax));
   for(const name of ['skyline','scree','tuft'])groups[name].count=0;
-  distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D});
+  distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,heightAtCell});
   const d=V(),pos=V();
   for(const grass of [false,true]){
    const step=grass?3.7:D?36:J?22:27,N=b.R/step,X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N);
@@ -148,8 +167,8 @@ export function habitat(b,G,F,ground){
     // Thin the extra wild layer by stable grid cell, never by frame.
     if(tree&&J&&!b.eco&&((Math.imul(x,31)^Math.imul(y,17))&1)===0)continue;
     const tg=groups.treeMeshyB&&(k&1)?groups.treeMeshyB:groups.treeMeshy,detailed=tree&&tg&&dist<(tg.instanceMatrix.count>180?150:112)&&tg.count<tg.instanceMatrix.count;
-    add(detailed?tg.name:(grass?'grass':tree?((b.eco||J)&&dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
-    if(tree&&!detailed&&(b.eco||J)&&dist<218&&groups['tree'+k].count<320)add('leaves'+k,X0,pos.y-.85,Z0,scale,offset.rotation.y);
+    add(detailed?tg.name:(grass?'grass':tree?(dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,scale,rand()*tau);
+    if(tree&&!detailed&&dist<=218&&groups['tree'+k].count<320)add('leaves'+k,X0,pos.y-.85,Z0,scale,offset.rotation.y);
     if(!grass&&J){
      if(dist<220)add('fern'+k,X0+5,pos.y-.24,Z0+2,.65+rand()*.78,rand()*tau);
      if(tree&&!detailed&&dist<280)add('fern'+k,X0,pos.y+scale*14,Z0,scale*1.38,rand()*tau)
@@ -233,7 +252,7 @@ export function habitat(b,G,F,ground){
    if(o.userData.glow)o.material.color.setScalar(1.37+1.6*(1-day));else o.material.color.copy(light.value)
   }
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site?8:0;
-  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
+  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
   for(const o of people){
    if(o.hp<=0)continue;
    const h=o.home,dx=local.x-o.x,dz=local.z-o.z,L=Math.hypot(dx,dz),close=L<83&&F.landed===b;
@@ -248,6 +267,7 @@ export function habitat(b,G,F,ground){
     else if(o.activity==='trade'){tx=14*Math.sign(h.x)+3*Math.cos(a);tz=31+4*o.id+5*Math.sin(a)}
     else{tx=h.x*.63+8*Math.cos(a);tz=h.z*.63+9*Math.sin(a)}
    }
+   if(!o.person&&!o.hostile&&L>=37&&Math.sin(t*.63+o.phase*2.9)>.28)speed=0;
    if(o.raid){tx=0;tz=21;speed=8.5}
    if(o===chief){tx=0;tz=21}
    if(o.scare>0)o.scare-=dt;
@@ -346,7 +366,7 @@ export function habitat(b,G,F,ground){
  }
  return {update,hit,sky,stream,defend,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  ambience.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();o.material.dispose();o.dispose?.()}
+  grove.tex.dispose();ambience.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();o.material.dispose();o.dispose?.()}
  }}
  function waterfall(add,solid,height,b){
   const x=-49,z=-129,y=height(x,z);

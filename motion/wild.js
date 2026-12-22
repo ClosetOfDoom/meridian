@@ -52,8 +52,11 @@ export function stride(o,put,t,dt,ds,ground){
  const y=3.22+.16*run*Math.sin(2*stride)+.06*Math.sin(phase);
  const tilt=Math.atan2(ground(0,-2)-ground(0,2),4),pitch=T.MathUtils.clamp(tilt,-.36,.36);
  const kind=+!!o.hostile;
+ const watch=(1-run)*(.5+.5*Math.sin(.63*t+o.phase*2.9));
+ const graze=kind?0:Math.pow(watch,3);
+ const look=(1-run)*.4*Math.sin(.87*t+o.phase);
  put('beast'+kind,0,y,0,pitch);
- put('muzzle'+kind,0,y+1.48-3.54*Math.sin(pitch),3.64,pitch+.075*Math.sin(phase)+(o.warn?.36:0),.062*Math.sin(.85*phase));
+ put('muzzle'+kind,look*.54,y+1.48-3.54*Math.sin(pitch)-1.48*graze,3.64-.24*graze,pitch+.075*Math.sin(phase)+(o.warn?.36:0)+.76*graze,.062*Math.sin(.85*phase),look);
  put('brush'+kind,0,y+.61+2.9*Math.sin(pitch),-2.85,.13+.14*Math.sin(phase),0,.38*Math.sin(phase*1.35));
  for(const side of [-1,1])for(const end of [-1,1]){
   const u=(stride/(Math.PI*2)+(side===end?0:.5))%1,swing=u>.5,f=swing?2*u-1:2*u;

@@ -27,8 +27,8 @@ export function clearView(mat,H,height=0){
       float yV=dot(deltaV,axisV);
       float distV=length(deltaV-yV*axisV);
       float spanV=hV*(.095+.28*smoothstep(.22,.62,yV/hV));
-      float paddingV=mix(6.,2.,tV);
-      if(yV> -5. && yV<hV*1.17+4. && distV<spanV+paddingV && dot(rayV,fromV)<dot(rayV,rayV)+spanV*length(rayV)){
+      float paddingV=mix(3.,1.,tV);
+      if(yV> -5. && yV<hV*1.17+4. && distV<min(spanV,2.)+paddingV && dot(rayV,fromV)<dot(rayV,rayV)+spanV*length(rayV)){
         gl_Position=vec4(2.,2.,2.,1.);
       }
     }
@@ -39,8 +39,8 @@ export function clearView(mat,H,height=0){
     if(vistaAim.z>0. && depthV<vistaAim.z+2.){
       vec2 offsetV=vistaEye.xy/max(.01,depthV)-vistaAim.xy;
       float radiusV=length(offsetV*vec2(.88,.7));
-      float zoneV=clamp(5./max(1.,vistaAim.z),.16,.33);
-      float opacityV=smoothstep(zoneV,zoneV+.07,radiusV)*smoothstep(4.,8.,depthV);
+      float zoneV=clamp(6.6/max(1.,vistaAim.z),.17,.36);
+      float opacityV=smoothstep(zoneV,zoneV+.13,radiusV)*smoothstep(4.,8.,depthV);
       // Kapsula wokol odcinka kamera-bohater (przestrzen widoku): liscie, paprocie i pnie tuz przy linii wzroku znikaja
       // takze poza ekranowym kolkiem (duze liscie przy kamerze, korona nad kamera).
       vec3 heroV=vec3(vistaAim.xy*vistaAim.z,-vistaAim.z);
@@ -51,7 +51,7 @@ export function clearView(mat,H,height=0){
       if(opacityV<=grainV)discard;
     }`);
  };
- mat.customProgramCacheKey=()=>key+'-vista3-'+height;mat.needsUpdate=true;
+ mat.customProgramCacheKey=()=>key+'-vista4-'+height;mat.needsUpdate=true;
  return mat
 }
 // The single GLB already parsed by free.js stays owned by the prop registry.

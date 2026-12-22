@@ -80,7 +80,7 @@ export function channel(){
       vec3 sky=mix(vec3(.17,.43,.49),vec3(.10,.32,.54),smoothstep(.0,.52,R.y));
       float flash=pow(max(0.,dot(R,normalize(sunL))),185.);
       col=mix(water,sky,fresnel*.86)+flash*vec3(2.,1.54,.9)+.23*glint;
-      col=mix(col,vec3(.78,.97,.94),clamp(foam*(.54+.33*rip)+.16*glint+wave*.37,0.,1.));
+      col=mix(col,vec3(.78,.97,.94),clamp(foam*(.54+.33*rip)+exp(-s*2.6)*smoothstep(-.4,.85,a+.54*rip+sin(s*16.-t*5.))*.83+.16*glint+wave*.37,0.,1.));
      }
      gl_FragColor=vec4(col*light,1.);}`});
   return new T.Mesh(g,mat)

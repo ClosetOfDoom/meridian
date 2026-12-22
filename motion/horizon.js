@@ -11,10 +11,10 @@ export function horizon(bank,b){
  bank.scree=model(p=>p('bud',D?0x985139:J?0x516253:0x788d99,0,1,0,6,5,7));
  bank.tuft=model(p=>{for(let i=0;i<4;i++)p('0,1,1,3',D?0xd4a948:J?0x548937:0x85aaa8,Math.cos(i*2)*2,.66,Math.sin(i*2)*2,.88,2.25,.78,.26,i)});
 }
-export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D}){
+export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a,s,x,y,d)=>ground(b,d)}){
  const dir=V(),pos=V();
  for(const grass of [false,true]){
-  const spacing=grass?11:D?71:J?59:66,R=grass?600:4500,N=b.R/spacing;
+  const spacing=grass?11:D?83:J?71:78,R=grass?600:4500,N=b.R/spacing;
   const X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N),lim=Math.ceil(R/spacing*1.5);
   for(let x=X-lim;x<=X+lim;x++)for(let y=Y-lim;y<=Y+lim;y++){
    const r=random(Math.imul(x,131071)^Math.imul(y,184231)^b.seed);
@@ -22,7 +22,9 @@ export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D})
    dir.setComponent(ax,sign).setComponent(i,(x+r())/N).setComponent(j,(y+r())/N).normalize();
    const dist=dir.distanceTo(n)*b.R,min=grass?118:D?505:J?305:386;
    if(dist>R||dist<min||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05))continue;
-   const h=ground(b,dir);if(h<tide+.7)continue;
+   // dalekie gaje przerzedzane z odlegloscia (sylwetki, Wilderness II), zasieg 4500 j. zostaje
+   if(!grass&&dist>1950&&r()<(dist-1950)*.00031)continue;
+   const h=heightAtCell(grass,ax,sign,x,y,dir);if(h<tide+.7)continue;
    pos.copy(dir).multiplyScalar(h).add(b.ctr).applyMatrix4(inv);
    const s=Math.min(1,(dist-min)/(grass?30:90),(R-dist)/(grass?120:900));
    const tree=!grass&&r()<(D?.51:J?.91:.75);
