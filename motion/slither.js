@@ -33,12 +33,16 @@ export function serpent(T,b,origin,out,side){
   for(let i=0;i<=N;i++)route.getPointAt(Math.max(0,(s-arc[N-i])/length),pos[i]);
  }
  const oldDir=V(),a=V(),ref=V(),headRot=Q(),look=Q(),M=new T.Matrix4(),zero=V();
- let clock=0,live=0,coil=0,first=true;
+ let tension=0,fan=0,clock=0,live=0,coil=0,first=true;
  const filtered=world.map(Q);
  const restAxis=rest[N].clone().sub(rest[N-1]).normalize(),neck=V(),turn=Q(),lift=Q().setFromAxisAngle(X,-.24);
  const follow=pos.map(()=>V());
  function pose(dt,spawn){
   if(!spawn){
+   // Salvo gathers vertically, the charge gathers sideways. The collision head stays fixed.
+   const gather=b.state==='tele'||b.state==='volley';
+   tension=T.MathUtils.damp(tension,gather?1:0,gather?4:9,dt);
+   fan=T.MathUtils.damp(fan,b.state==='volley'?1:0,5,dt);
    live+=dt;clock+=dt*(b.state==='lunge'?4.7:b.state==='tele'?1.3:2.55);
    pos[N].copy(b.pos);
    coil+=((b.state==='lunge'?0:b.state==='tele'||b.state==='volley'?1:.67)-coil)*(1-Math.exp(-dt*2.35));
@@ -50,6 +54,9 @@ export function serpent(T,b,origin,out,side){
     const s=arc[N-i],p=clock-s*.00465;
     want.copy(out).multiplyScalar(.4+.18*Math.cos(p*2))
      .addScaledVector(side,1.23*Math.sin(p)).addScaledVector(up,-.48*Math.cos(p)-.26).normalize();
+    const curve=Math.sin(s*.009+clock*.18)*tension;
+    want.addScaledVector(side,(.56-.7*fan)*curve).addScaledVector(up,(.16+.68*fan)*curve).normalize();
+    if(b.state==='recover')want.addScaledVector(up,.38*Math.exp(-b.t*2)).normalize();
     if(b.state==='lunge')want.lerp(b.fwdv,.76).normalize();
     dir.subVectors(follow[i+1],follow[i]).normalize();
     follow[i].copy(follow[i+1]).addScaledVector(dir,-ds[i]);

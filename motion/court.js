@@ -4,7 +4,7 @@ export const joints=['shank','thigh','sleeve','cuff','mask0','mask1','mask2'];
 export function court(bank,b){
  const cloth=[0,[0x167675,0xd35838,0x353969],[0x924127,0x196779,0xc17a36],[0x344c75,0x7d4257,0x478f98]][b.eco];
  for(let i=0;i<3;i++){
-  const dye=cloth[i];
+  const dye=cloth[i],eco=b.eco;
   bank['body'+i].dispose();
   bank['body'+i]=model(p=>{
    p('.64,1,1,10',dye,0,.32,0,1.51,1.75,1.15);
@@ -13,6 +13,12 @@ export function court(bank,b){
    p('box',brass,0,1,1,.28,.2,.08);
    p('box',linen,0,1.96,.89,.16,1.18,.09,0,0,-.7);
    p('.76,1,1,10',i?linen:brass,0,2.77,0,1.62,.65,1.22);
+   for(const side of [-1,1]){
+    p('box',brass,side*.89,1.04,.62,.17,.19,.15,0,side*.28);
+    if(eco===1)for(let k=0;k<4;k++)p('0,1,1,6',k%2?0x247562:0x5ca449,side*(1.12+.15*k),2.85+.08*k,-.23,.25,1.26,.24,0,0,-side*(.42+.18*k));
+    if(eco===2)p('box',i===1?0x84c2b6:0xdb8140,side*.64,.28,1,.28,.8,.075,0,0,side*.14);
+    if(eco===3)for(let k=0;k<6;k++)p('rock',k%2?0xc2ccdb:linen,side*(.17+.24*k),2.58+.1*k,.96-.105*k,.37,.31,.32);
+   }
    p('bud',0x69eee2,0,2.66,1.2,.22,.33,.15)
   });
   bank['mask'+i]=model(p=>{
@@ -51,11 +57,16 @@ export function court(bank,b){
 export function pose(o,put,t,dt,moving,greet){
  const run=o.activity==='shelter',cycle=o.walk,beat=Math.sin(cycle);
  const blend=o.blend=(o.blend||0)+((moving?1:0)-(o.blend||0))*(1-Math.exp(-13*dt));
- const wave=o.wave=(o.wave||0)+(+greet-(o.wave||0))*(1-Math.exp(-6*dt));
+ // Obwiednie wygladzane do stalych celow, oscylacja mnozona po wygladzeniu: poza nie zalezy od czestotliwosci klatek.
+ const alarm=o.activity==='alarm',busy=!moving&&(o.activity==='work'||o.activity==='trade');
+ const raise=o.wave=(o.wave||0)+(+(alarm||!!greet)-(o.wave||0))*(1-Math.exp(-6*dt));
+ const effort=o.work=(o.work||0)+(+busy-(o.work||0))*(1-Math.exp(-7*dt));
+ const wave=raise*(alarm?1:.56+.44*Math.sin(t*2.7));
+ const work=effort*(o.activity==='work'?.51+.45*Math.sin(t*3.7+o.phase):.66);
  const hip=3.12+blend*(.115*beat*beat-.06),lean=blend*(run?.21:.07);
  const breath=.045*Math.sin(t*2+o.phase);
  put('body'+o.id%3,0,hip+breath,0,lean,.042*beat*blend);
- put('mask'+o.id%3,0,hip+3.03+breath,3*lean,.075*Math.sin(1.7*t+o.phase)-.09*wave,.05*Math.cos(t+o.phase));
+ put('mask'+o.id%3,0,hip+3.03+breath,3*lean,.075*Math.sin(1.7*t+o.phase)-.09*wave,.05*Math.cos(t+o.phase),o.gaze||0);
  for(const side of [-1,1]){
   const u=(cycle/(Math.PI*2)+(side===1?0:.5))%1;
   const swing=u>.5, f=swing?2*u-1:u*2;
@@ -64,7 +75,7 @@ export function pose(o,put,t,dt,moving,greet){
   const a=-Math.atan2(z,h),k=Math.acos(Math.min(1,Math.hypot(z,h)/2.92));
   put('thigh',side*.6,hip,0,a-k);
   put('shank',side*.6,hip-1.46*Math.cos(a-k),-1.46*Math.sin(a-k),a+k);
-  const w=side===1?wave:0;
+  const w=side===1?Math.max(wave,work):work*.68;
   const r=(.16+side*blend*(run?.83:.49)*Math.cos(cycle))*(1-w)-w*1.12;
   const x=side*1.47,y=hip+2.55+breath;
   put('sleeve',x,y,lean*2.5,r);

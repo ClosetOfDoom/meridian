@@ -268,8 +268,9 @@ export function habitat(b,G,F,ground){
     else{tx=h.x*.63+8*Math.cos(a);tz=h.z*.63+9*Math.sin(a)}
    }
    if(!o.person&&!o.hostile&&L>=37&&Math.sin(t*.63+o.phase*2.9)>.28)speed=0;
+   if(o.person&&o!==chief&&o.activity!=='shelter'&&o.activity!=='home'&&Math.sin(t*.86+o.phase)>.36)speed=0;
    if(o.raid){tx=0;tz=21;speed=8.5}
-   if(o===chief){tx=0;tz=21}
+   if(o===chief){tx=0;tz=21;o.activity=raid?'alarm':'watch'}
    if(o.scare>0)o.scare-=dt;
    if(!o.person&&(close||o.scare>0)&&(!o.raid||L<33)){
     if(o.hostile){
@@ -281,26 +282,30 @@ export function habitat(b,G,F,ground){
    const len=Math.hypot(tx-o.x,tz-o.z),yaw=Math.atan2(tx-o.x,tz-o.z),ds=Math.min(speed*dt,len);
    const angle=o===chief&&L<48?Math.atan2(dx,dz):len>.25?yaw:o.yaw;
    o.yaw+=Math.atan2(Math.sin(angle-o.yaw),Math.cos(angle-o.yaw))*(1-Math.exp(-7*dt));
-   const x=o.x+Math.sin(yaw)*ds,z=o.z+Math.cos(yaw)*ds;
+   const strideSpeed=Math.max(0,Math.cos(yaw-o.yaw));
+   const travel=ds*strideSpeed;
+   const x=o.x+Math.sin(o.yaw)*travel,z=o.z+Math.cos(o.yaw)*travel;
+   const look=Math.atan2(dx,dz)-o.yaw;
+   o.gaze=T.MathUtils.damp(o.gaze||0,L<32?T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.62,.62):0,8,dt);
    const probe=V(x,0,z).applyMatrix4(frame);let blocked=false;
    for(let k=0;k<colliders.length;k+=5)if((probe.x-colliders[k])**2+(probe.y-colliders[k+1])**2+(probe.z-colliders[k+2])**2<(colliders[k+3]+2)**2){blocked=true;break}
    if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6)blocked=true;
-   if(!blocked){o.x=x;o.z=z;o.walk+=ds*(o.person?Math.PI/(2.42*o.sc):Math.PI/(2.48*o.sc))}
+   if(!blocked){o.x=x;o.z=z;o.walk+=travel*(o.person?Math.PI/(2.42*o.sc):Math.PI/(2.48*o.sc))}
    const y=height(o.x,o.z),sc=o.sc;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
    const put=(name,a,h,z,rx=0,rz=0,turn=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw+turn,rx,rz);
    const kind=F.cast&&castKind(o),inst=kind&&(o.rig?.n===kind?o.rig:(F.cast.give(o.rig),o.rig=F.cast.take(kind)));
    if(inst){
-    inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:ds/Math.max(dt,1e-4),gait=Math.min(1,sp/6);
+    inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(dt,1e-4),gait=Math.min(1,sp/6);
     // zwierze bez szkieletu: podskok i kolysanie w rytmie kroku
     const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=inst.act.walk?(o.warn?.18:0):.05*Math.sin(2*o.walk)*gait;
     F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,dt,tilt)
    }
-   else if(o.person)pose(o,put,t,dt,ds>0&&!blocked,o===chief&&L<34);
+   else if(o.person)pose(o,put,t,dt,travel>.001&&!blocked,o===chief&&L<34);
    else{
     const c=Math.cos(o.yaw),s=Math.sin(o.yaw);
     const floor=(x,z)=>(height(o.x+sc*(x*c+z*s),o.z+sc*(z*c-x*s))-y)/sc;
-    stride(o,put,t,dt,blocked?0:ds,floor)
+    stride(o,put,t,dt,blocked?0:travel,floor)
    }
    add('shadow',o.x,y+.12,o.z,o.person?2.54:3.64*sc);
    if(o.warn)add('flame',o.x,y+6,o.z,.99);

@@ -1,3 +1,4 @@
+import {steering,measured} from './motion/footwork.js';
 import {dominion} from './motion/dominion.js';
 import {echoes} from './motion/echoes.js';
 import {blink} from './motion/blink.js';
@@ -303,6 +304,7 @@ function megaJump(p){const b=F.landed;if(!b)return;const n=_n.copy(H.pos).sub(b.
   {const gsz=Math.max(1,S.grow||1);for(let i=0;i<40;i++){const a=rnd(0,6.283),ca=Math.cos(a),sa=Math.sin(a),up2=rnd(.4,1.6);T1.set(F.hd.x*ca+rt.x*sa,F.hd.y*ca+rt.y*sa,F.hd.z*ca+rt.z*sa);emit(H.pos.x+T1.x*10*gsz,H.pos.y+T1.y*10*gsz,H.pos.z+T1.z*10*gsz,T1.x*(90+p*150)+n.x*up2*(120+p*160),T1.y*(90+p*150)+n.y*up2*(120+p*160),T1.z*(90+p*150)+n.z*up2*(120+p*160),rnd(.8,1.6),rnd(2,5)*gsz,i%3?0x4a3a2a:0x8a7a62,.2)}}F.smash(H.pos,(40+60*p)*Math.max(1,S.grow||1),80);burst(H.pos,40,220,.8,6,0xffb060);flash(.1+.08*p,'#ffd9a0');S.shake=Math.max(S.shake,.32+.44*p);
   }
 function releaseJump(){if(F.jc<.2){F.jv=F.swim?44:58}else megaJump(clamp((F.jc-.2)/1.3,0,1));F.jc=0}
+const steer=steering();
 function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.pos).sub(b.ctr).normalize();
   const sg=.0021*(S.aim?.55:1);
   if(S.fdx)F.hd.applyAxisAngle(n,-S.fdx*sg);
@@ -314,8 +316,9 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   let dep=-1;if(b.sea!==undefined)dep=(b.sea-tH(b,n,true))*b.R;
   const swm=dep>3.2,wasSw=F.swim>0;
   const charging=F.jcOn&&F.jc>=.2&&!F.swim;
-  const sp=(swm?(run?46:28):(run?50:keys.ControlLeft?17:32)*(S.aim?.65:1))*(charging?.25:1)*(S.spdMul||1)*Math.pow(S.grow||1,.6);
+  let sp=(swm?(run?46:28):(run?50:keys.ControlLeft?17:32)*(S.aim?.65:1))*(charging?.25:1)*(S.spdMul||1)*Math.pow(S.grow||1,.6);
   const mv=_mv.set(0,0,0).addScaledVector(F.hd,f).addScaledVector(rt,s);const moving=!charging&&mv.lengthSq()>.01;
+  sp=steer(F,G,b,n,mv,sp,dt,swm,charging,moving);
   const wading=F.life.zone?.stream(H.pos);
   if(moving){mv.normalize();H.pos.addScaledVector(mv,sp*dt*(wading?.62:1))}
   if(wading&&!charging)H.pos.addScaledVector(wading,dt);
@@ -349,11 +352,9 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
       emit(H.pos.x+dx*3,H.pos.y+dy*3,H.pos.z+dz*3,dx*ro,dy*ro,dz*ro,.9,1.1,0x8fcfe8,.35)}
     if(moving)for(let i=0;i<2;i++)emit(H.pos.x-F.hd.x*5,H.pos.y-F.hd.y*5,H.pos.z-F.hd.z*5,-F.hd.x*18+rnd(-8,8)+d.x*14,-F.hd.y*18+rnd(-8,8)+d.y*14,-F.hd.z*18+rnd(-8,8)+d.z*14,.6,1.3,0xbfe6f5,.6)}
   // animacje
-  const back=f<0&&s===0&&!swm;
-  let tyaw=0;if(moving&&!S.aim&&!swm)tyaw=-Math.atan2(s,Math.abs(f));
-  F.myaw=tyaw;
- const distance=start.sub(H.pos).projectOnPlane(d).length();
- F.stepInfo={v:moving&&F.lb>=1&&dt>0?Math.min(sp,distance/dt):0,back:f<0};
+  const back=false;
+  measured(F,start.sub(H.pos).negate(),d,dt,sp,moving,swm);
+  H.bank=0;
   if(swm){F.act='Fly_Forward';F.ts=moving?(run?1.15:.75):.2;F.swimRx=lerp(F.swimRx||0,moving?1.4:-1.3,clamp(dt*4,0,1));F.swimDy=lerp(F.swimDy,(moving?-.5:-.9)+Math.sin(S.t*(moving?5:1.8))*(moving?.18:.3),clamp(dt*8,0,1));F.myaw=0}
   else{F.swimRx=0;
     if(charging){F.act='Walking';F.ts=.04;const k=clamp((F.jc-.2)/1.3,0,1);F.swimDy=0;
