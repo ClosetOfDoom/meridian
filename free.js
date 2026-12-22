@@ -551,6 +551,8 @@ function mkSpk(r){texInit();const g=new THREE.Group();const core=new THREE.Mesh(
   const dm=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uA:{value:1}},vertexShader:DISK_V,fragmentShader:DISK_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
   const disk=new THREE.Mesh(new THREE.RingGeometry(1.2,4.2,128,1),dm);disk.rotation.x=-1.18;disk.rotation.y=rnd(-.25,.25);
   g.add(r2,r1,disk,core);scene.add(g);const o={g,core,r1,r2,disk};setBH(o,r);return o}
+// Czarna dziura znika: wlasne geometrie i materialy zwalniane (tekstury TX i geometria sprite sa wspolne)
+function dropSpk(o){scene.remove(o.g);for(const m of [o.core,o.disk]){m.geometry.dispose();m.material.dispose()}o.r1.material.dispose();o.r2.material.dispose()}
 function setBH(o,r,a=1){o.core.scale.setScalar(r);const q=RAT(r);o.r1.scale.setScalar(r*q[0]);o.r2.scale.setScalar(r*q[1]);o.disk.scale.setScalar(r);o.disk.material.uniforms.uT.value=S.t;o.disk.material.uniforms.uA.value=a;o.disk.rotation.z=S.t*.6}
 const _tip=V();
 function tipPos(o){if(blade&&blade.visible&&W.blade>.5){blade.updateWorldMatrix(true,false);o.set(0,2.9+blade.userData.L+2,0);blade.localToWorld(o);if(o.distanceToSquared(H.pos)<(400*S.grow*S.grow||400)*6){return o}}muzzle(o);o.addScaledVector(_ad,6);return o}
@@ -603,7 +605,7 @@ function splitBH(s,w){const rc=s.rc||s.r,r2=Math.max(5,rc*.62),pos=s.g.position.
   burst(pos,70,500+rc,1,12,0xffd070);burst(pos,40,400,.8,9,0xffffff);SFX.boom&&SFX.boom(1.2);
   for(const sg of [1,-1]){const o=mkSpk(r2);o.g.position.copy(pos).addScaledVector(ax,sg*rc*.5);
     const ns={...o,fragment:true,v:v0.clone().multiplyScalar(.8).addScaledVector(ax,sg*sp),t:2,ph:0,r:r2,rS:r2,k:s.k*.8,big:true,life:Math.max(5,s.life-s.t+2),absorbed:0,rc:r2,fm:.001,o0:pos.clone(),D:0};sparks.push(ns);w.hit.add(ns)}
-  scene.remove(s.g);const i=sparks.indexOf(s);if(i>=0)sparks.splice(i,1);for(const b of defs)if(b.absT>0&&b.absS===s&&b.absPh===0)b.absPh=1}
+  dropSpk(s);const i=sparks.indexOf(s);if(i>=0)sparks.splice(i,1);for(const b of defs)if(b.absT>0&&b.absS===s&&b.absPh===0)b.absPh=1}
 function sparkBoom(s){if(!s.big){burst(s.g.position,14,80,.3,2,0xffcf84);for(const be of beasts)if(beastOK(be)&&be.pos.distanceTo(s.g.position)<be.L*.3+s.r+16)hitBeast(be,1+s.k*3,be.pos);return}const p=s.g.position,r=s.r,k=s.k;F.smash(p,r*1.4+110,200);burst(p,80+k*60,420+r,1.2,10+k*30,0xffd070,1.1);burst(p,40,300+r,.9,7+k*20,0xffffff,1.2);SFX.boom&&SFX.boom(.9+k);
   for(const be of beasts)if(beastOK(be)&&p.distanceTo(be.pos)<be.L*.3+230+r*1.2)hitBeast(be,4+k*20,be.pos);
   for(const e of tgtsShips())if(e.m.visible&&p.distanceTo(e.m.position)<230+r*1.2+FS.rad(e)*.5)hitShip(e,3+k*10,null,'blast');
@@ -662,10 +664,10 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
     if(!hit&&!s.captured){
       const boss=F.boss;
       if(abyssHit(prev,p,rc*s.g.scale.x)){
-        scene.remove(s.g);sparks.splice(i,1);F.lens=null;continue
+        dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
       if(boss?.encounter?.open&&p.distanceTo(boss.pos)<boss.L*.34+rc*s.g.scale.x){
-        hitBeast(boss,s.big?7:2,p);scene.remove(s.g);sparks.splice(i,1);F.lens=null;continue
+        hitBeast(boss,s.big?7:2,p);dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
     }
     if(s.big){
@@ -712,7 +714,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
     s.r1.material.opacity=clearance*.5;s.r2.material.opacity=clearance*.18;s.disk.material.uniforms.uA.value*=clearance;
     if(camera.position.distanceTo(p)>sc*2.7)F.lens={pos:p,r:Math.max(.1,sc),k:Math.max(0,1-k)*.9};
     for(let q=0;q<(s.big?16:9);q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=(s.big?rc*rnd(1.4,2.2):rnd(90,130));emit(p.x+Math.cos(a)*qq*R,p.y+u*R,p.z+Math.sin(a)*qq*R,-Math.cos(a)*qq*R*2.4+Math.sin(a)*40,-u*R*2.4,-Math.sin(a)*qq*R*2.4-Math.cos(a)*40,.5,3.2+(s.big?Math.min(rc*.01,10):0),q%2?0xffd070:0xffffff,.3)}
-    if(s.micro)s.g.scale.setScalar(Math.max(.01,1-s.t/.29));if(s.t>(s.micro?.29:.8)){if(!s.micro)sparkBoom(s);scene.remove(s.g);sparks.splice(i,1)}}}
+    if(s.micro)s.g.scale.setScalar(Math.max(.01,1-s.t/.29));if(s.t>(s.micro?.29:.8)){if(!s.micro)sparkBoom(s);dropSpk(s);sparks.splice(i,1)}}}
   if(!sparks.length&&!(bhP&&bhP.g.visible))F.lens=null}
 
 /* ===== STWÓRCA: tworzenie planet i budowanie ===== */
