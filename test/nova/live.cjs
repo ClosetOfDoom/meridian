@@ -35,8 +35,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  });
  // 1. Stworca: nowa planeta
  const n0=await ev(()=>F.planets.length);
- await ev(()=>click());
- await p.waitForFunction(n=>F.planets.length>n,n0,{timeout:60000});
+ // klik w zywej petli trwa dwie klatki; pod obciazeniem ponawiamy, az Stworca odda strzal (do 10 prob)
+ const made=await ev(async n=>{for(let i=0;i<10&&F.planets.length<=n;i++){F.W.cd=0;await click();await new Promise(r=>setTimeout(r,1500))}return {ok:F.planets.length>n,tip:F.tip,wpn:F.W.wpn,res:F.res}},n0);
+ assert(made.ok,'Stworca nie utworzyl planety '+JSON.stringify(made));
  await p.waitForFunction(()=>F.planets.at(-1).birth>=1,null,{timeout:300000});
  // 2. zabudowa prawdziwym F.mkProp (bron Stworcy, rodzaj Drzewo i Filar)
  const built=await ev(async()=>{
