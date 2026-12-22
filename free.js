@@ -533,9 +533,11 @@ function wavesUpdate(dt){
     {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+reach)G.astBreak(k,0)}F.orbits?.hitJunk(p,reach)}
     for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);hitBeast(be,7,be.pos)}}
     F.life.hit(p,reach,9,null,w.hit);F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
-    for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh)continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
-      if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();F.cleave(b,n,w.axis)}}
+    for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh||w.hit.has(b))continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
+      if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();w.hit.add(b);F.cleave(b,n,w.axis)}}
     if(w.t>3.2){disposeArc(w.m);waves.splice(i,1)}}}
+// stan dla bufora klatek diagnostyki (motion/diag.js)
+F.diagState=()=>({waves:waves.length,swings:swings.length,cuts:defs.filter(b=>b.cutT>0).length,abs:defs.filter(b=>b.absT>0).length,sparks:sparks.length});
 // Czarna Dziura (ładowana): tap = mała iskra, pełne naładowanie = ogromna, pochłania bestie i planety
 const sparks=[];let bhP=null;
 const TITAN_PK=()=>{if(!PK.titan)PK.titan={n:'TYTAN',col:0xffd070,dur:60,desc:'większy, szybszy, więcej energii'}};
@@ -829,15 +831,32 @@ function chargeFx(k,melee){texInit();const p=melee?T3.copy(H.pos).addScaledVecto
 // ===== rozpołowienie planety =====
 function dupeMat(m,U){const c=m.clone();if(m.isShaderMaterial){c.uniforms.uCut=U;return c}return cutify(c,U,m.__base)}
 const CUT_HOLD=5.5,CUT_BACK=1.4;
+// Druga polowa grupy rekwizytow: instancje (z kolorami), zwykle siatki (budowle F.mkProp) i grupy zagniezdzone.
+// Klon zachowuje lokalne transformacje, widocznosc i kolejnosc; geometria wspolna, materialy wlasne (uCut drugiej polowy).
+function cutClone(o,U){const c=o.clone(false);
+  if(o.material)c.material=Array.isArray(o.material)?o.material.map(m=>dupeMat(m,U)):dupeMat(o.material,U);
+  if(o.isInstancedMesh)c.instanceMatrix.needsUpdate=true;
+  for(const ch of o.children)c.add(cutClone(ch,U));return c}
+function cutDispose(root){root?.traverse(o=>{if(o===root&&!o.material)return;for(const m of [].concat(o.material||[]))m.dispose?.();if(o.isInstancedMesh)o.dispose()})}
 F.cleave=function(b,n,axis){if(unfinished(b)||b.cutT>0||F.landed===b)return;
-  b.cutT=.001;b.cutN=n.clone().normalize();b.cutU2={value:new THREE.Vector4(0,0,0,1)};
-  const U2=b.cutU2;
+  // Transakcja: rozlam powstaje w calosci poza stanem planety i dopiero wtedy jest przypinany.
+  // Przy bledzie znika wszystko, co zdazylo trafic do sceny (takze czesciowy rift), planeta zostaje cala, blad idzie do diagnostyki.
+  const before=new Set(scene.children);let cut=null;
+  try{cut=cleaveBuild(b,n,axis)}catch(e){
+    // nie wycofujemy b.cutN/cutBasis tutaj: cleaveBuild robi to sam przed rzuceniem
+    for(const o of scene.children.slice())if(!before.has(o)){scene.remove(o);cutDispose(o)}
+    e.capG?.dispose();window.__diag?.fail('cleave',e,{planet:b.n,made:!!b.made,kids:b.grp.children.map(o=>o.type)});return}
+  b.cutN=cut.n;b.cutU2=cut.U2;b.mesh2=cut.m2;b.wm2=cut.w2;b.cl2=cut.c2;b.grp2=cut.g2;b.capA=cut.capA;b.capB=cut.capB;b.cutBasis=cut.basis;b.shards=cut.shards;
+  propGroups.push(cut.g2);if(b.atmM)b.atmM.visible=false;b.cutT=.001};
+function cleaveBuild(b,n,axis){
+  const U2={value:new THREE.Vector4(0,0,0,1)},cutN=n.clone().normalize();
   const m2=new THREE.Mesh(b.mesh.geometry,dupeMat(b.mesh.material,U2));m2.position.copy(b.mesh.position);
-  if(b.wm){const w2=new THREE.Mesh(b.wm.geometry,dupeMat(b.wm.material,U2));w2.renderOrder=.5;m2.add(w2);b.wm2=w2}
-  if(b.cl){const c2=new THREE.Mesh(b.cl.geometry,dupeMat(b.cl.material,U2));c2.renderOrder=1;m2.add(c2);b.cl2=c2}
-  scene.add(m2);b.mesh2=m2;
-  const g2=new THREE.Group();for(const im of b.grp.children){const i2=new THREE.InstancedMesh(im.geometry,dupeMat(im.material,U2),im.count);i2.instanceMatrix.copy(im.instanceMatrix);i2.instanceMatrix.needsUpdate=true;i2.count=im.count;i2.frustumCulled=false;g2.add(i2)}
-  g2.userData.b=b;scene.add(g2);propGroups.push(g2);b.grp2=g2;
+  let w2=null,c2=null;
+  if(b.wm){w2=new THREE.Mesh(b.wm.geometry,dupeMat(b.wm.material,U2));w2.renderOrder=.5;m2.add(w2)}
+  if(b.cl){c2=new THREE.Mesh(b.cl.geometry,dupeMat(b.cl.material,U2));c2.renderOrder=1;m2.add(c2)}
+  scene.add(m2);
+  const g2=new THREE.Group();for(const o of b.grp.children)g2.add(cutClone(o,U2));
+  g2.userData.b=b;scene.add(g2);
   const cm=()=>new THREE.ShaderMaterial({uniforms:{core:{value:new THREE.Color(b.core||0xffcf83)},inner:{value:b.inner||.21},mantle:{value:b.crust||.38},uT:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
    fragmentShader:`uniform float uT,inner,mantle;uniform vec3 core;varying vec2 vU;${NOISE_GLSL}
 void main(){
@@ -848,13 +867,15 @@ void main(){
  c=mix(c,vec3(.26,.061,.019),smoothstep(.72,.975,t));
  c=mix(c,vec3(.055,.027,.02),smoothstep(.968,.99,t));
  gl_FragColor=vec4(c,1.);}`});
-  const capG=new THREE.CircleGeometry(b.R*1.015,128);b.capA=new THREE.Mesh(capG,cm());b.capB=new THREE.Mesh(capG,cm());scene.add(b.capA,b.capB);
-  b.capA.quaternion.setFromUnitVectors(V(0,0,1),V().copy(b.cutN).negate());b.capB.quaternion.setFromUnitVectors(V(0,0,1),b.cutN);
-  if(b.atmM)b.atmM.visible=false;
-  b.cutBasis=(()=>{const u=V().crossVectors(b.cutN,Math.abs(b.cutN.y)<.9?V(0,1,0):V(1,0,0)).normalize();return [u,V().crossVectors(b.cutN,u).normalize()]})();
-  b.shards=rift(scene,b,axis,NOISE_GLSL,k=>SFX.boom?.(k))};
+  const capG=new THREE.CircleGeometry(b.R*1.015,128),capA=new THREE.Mesh(capG,cm()),capB=new THREE.Mesh(capG,cm());scene.add(capA,capB);
+  capA.quaternion.setFromUnitVectors(V(0,0,1),V().copy(cutN).negate());capB.quaternion.setFromUnitVectors(V(0,0,1),cutN);
+  const basis=(()=>{const u=V().crossVectors(cutN,Math.abs(cutN.y)<.9?V(0,1,0):V(1,0,0)).normalize();return [u,V().crossVectors(cutN,u).normalize()]})();
+  // rift czyta b.cutN, b.cutBasis i czapki: ustawione przed wywolaniem, przy bledzie przywracane
+  const keep=[b.cutN,b.cutBasis,b.capA,b.capB];b.cutN=cutN;b.cutBasis=basis;b.capA=capA;b.capB=capB;
+  let shards;try{shards=rift(scene,b,axis,NOISE_GLSL,k=>SFX.boom?.(k))}catch(e){[b.cutN,b.cutBasis,b.capA,b.capB]=keep;e.capG=capG;throw e}
+  return {n:cutN,U2,m2,w2,c2,g2,capA,capB,capG,basis,shards}}
 function healCut(b,quiet){b.shards?.dispose();b.shards=null;b.capA.geometry.dispose();b.capA.material.dispose();b.capB.material.dispose();b.cutT=0;b.cutU.value.set(0,0,0,1);b.mesh.position.copy(b.ctr);b.grp.position.set(0,0,0);
-    scene.remove(b.mesh2,b.capA,b.capB,b.grp2);b.grp2.children.forEach(o=>{o.material?.dispose();o.dispose?.()});const ix=propGroups.indexOf(b.grp2);if(ix>=0)propGroups.splice(ix,1);
+    scene.remove(b.mesh2,b.capA,b.capB,b.grp2);cutDispose(b.grp2);const ix=propGroups.indexOf(b.grp2);if(ix>=0)propGroups.splice(ix,1);
     b.mesh2.traverse(o=>{if(o.material&&o!==b.mesh)o.material.dispose&&o.material.dispose()});b.mesh2=null;b.wm2=b.cl2=null;b.grp2=null;b.capA=b.capB=null;if(b.atmM)b.atmM.visible=true;
     if(!quiet){flash(.3,'#ffe9a0');burst(b.ctr,1,1,1,1,0xffffff)}}
 function cleaveUpdate(dt){for(const b of defs){if(!(b.cutT>0)||b.absT>0)continue;b.cutT+=dt;const t=b.cutT;

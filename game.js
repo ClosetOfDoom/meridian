@@ -3,6 +3,7 @@ import {turnArc} from './motion/coronal.js';
 import {perform} from './motion/actors.js';
 import {bracers,plates,rime} from './motion/regalia.js';
 import {footwork} from './motion/footwork.js';
+import {diag} from './motion/diag.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -760,12 +761,16 @@ function fenDie(){if(!fen.active)return;fen.active=false;boss(false);fenGlow(0);
 
 /* ---------- pętla ---------- */
 let last=performance.now();
-function frame(now){const dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(window.__atlasOpen)return;if(S.running||TEST)update(dt);else{updAsts(dt);updParticles(dt);for(const m of planets2)m.rotation.y+=m.userData.spin*dt;
+function frameBody(now){const dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(window.__atlasOpen)return;if(S.running||TEST)update(dt);else{updAsts(dt);updParticles(dt);for(const m of planets2)m.rotation.y+=m.userData.spin*dt;
     // menu: kamera krąży
     camera.position.set(Math.cos(now*.0001)*900,200,1900+Math.sin(now*.0001)*200);camera.lookAt(0,0,0);heroRoot.position.set(0,-9999,0)}
   window.G.routeUpdate?.();if(window.__NOREN)return;comic.uniforms.uTime.value=now*.001;skyU.uT.value=now*.001;composer.render()}
 window.G={grab,get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,inkMat,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
 atlas(window.G,()=>{mouseDown=false});
+// Petla: wyjatek w jednej klatce nie moze zatrzymac gry na stale (three r160 zamawia nastepna klatke dopiero po callbacku).
+// Blad nie jest polykany: trafia do konsoli, na ekran i do __diag.report() z buforem ostatnich klatek.
+const DG=diag(window.G,()=>{const F=window.F;return {t:+S.t.toFixed(3),mode:S.mode,running:!!S.running,paused:!!window.__PAUSE,clip:S.clip?.n||null,aim:!!S.aim,planet:F?.landed?.n||F?.near?.n||null,wpn:F?.W?.wpn,ch:!!F?.W?.ch,cK:+(F?.W?.cK||0).toFixed(2),...(F?.diagState?.()||{})}});
+function frame(now){const t0=last;try{frameBody(now)}catch(e){DG.fail('frame',e)}DG.frame(now,(now-t0)/1000)}
 window.__ms=()=>{if(!S.running)return 'theme';if(S.won||(window.F&&F.finale===2))return 'victory';const b=window.F&&F.boss;if(b&&b.fin&&b.state!=='dead')return 'final';if((b&&b.state!=='dead')||(apep.active&&apep.state!=='dead')||fen.active)return 'battle';return 'cruise'};
 window.__M={startFree:()=>startGame('free'),startCamp:()=>startGame('camp'),fen,fenWake,fenDie,nextLevel,setupSeals,LV,get LVI(){return LVI},sealBreak,apepDie,apepKillSeg,S,H,A,apep,seals,update,frame,scene,camera,THREE,planet,shatterPlanet,heroRoot,get mixer(){return mixer},playAct,acts,fire,apepWake,keys,burst,renderer,composer,comic,TESTSTART(){S.running=true;$('start').style.display='none';$('hud').classList.add('on')}};
 (async()=>{try{await loadHero()}catch(e){$('loadt').textContent='Błąd ładowania: '+(e&&e.message||e);throw e}
