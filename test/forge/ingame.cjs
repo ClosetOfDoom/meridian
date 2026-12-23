@@ -34,15 +34,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  check(info.grazer,'grazer niewczytany');check(info.grazer?.clips.includes('walk'),'grazer bez klipu walk');
  for(const [k,t] of Object.entries(info.trees)){check(t,'drzewo '+k+' niewczytane');check(t&&Math.abs(t.h-1)<1e-3&&Math.abs(t.y0)<1e-3,'drzewo '+k+' wysokosc '+t?.h)}
  check(info.orion.tri>1000,'Orion bez siatki');
- for(const f of ['/assets/forge/animal_grazer/animal_grazer.glb','/assets/forge/tree_broad/tree_broad.glb','/assets/forge/b_orion/b_orion.glb'])check(got.has(f),'nie pobrano '+f);
+ for(const f of ['/assets/forge/animal_grazer/animal_grazer.glb','/assets/forge/tree_canopy/tree_canopy.glb','/assets/forge/tree_ancient/tree_ancient.glb','/assets/forge/tree_ancient/tree_ancient_lod1.glb','/assets/forge/b_orion/b_orion.glb'])check(got.has(f),'nie pobrano '+f);
  // grazer w swiecie gra klipem walk (nie podskakujacy posag)
 
  // ZIELONA: ladowanie, drzewa szczegolowe w poblizu
  const land=await ev(()=>{
   const {THREE:T,H}=G,V=(...a)=>new T.Vector3(...a),b=F.planets.find(b=>b.n==='ZIELONA');
-  const n=V(0,0,1);
-  F.landed=b;F.gy=undefined;F.lb=1;F.hd=V(1,0,0);H.pos.copy(b.ctr).addScaledVector(n,b.R);H.gv.setScalar(0);H.spd=0;F.ja=F.jv=0;F.jcOn=false;F.swim=0;
-  for(let j=0;j<12;j++)__M.update(1/30);
+  const d0=V(.3,1,.2).normalize(),u=V(1,0,0),ax=V().crossVectors(d0,u).normalize(),bx=V().crossVectors(d0,ax);let n=d0;
+  // strona dzienna (jak scenariusz QA 01-forward); pierwszy suchy kierunek z drzewami szczegolowymi
+  for(let i=0;i<60;i++){
+   const r=i*.012,th=i*2.39996;n=d0.clone().addScaledVector(ax,r*Math.cos(th)).addScaledVector(bx,r*Math.sin(th)).normalize();
+   const sea=b.sea!==undefined?b.sea:-1e9;if(F.tH&&F.tH(b,n,true)<=sea+40/b.R)continue;
+   F.landed=b;F.gy=undefined;F.lb=1;F.hd=V(1,0,0).projectOnPlane(n).normalize();H.pos.copy(b.ctr).addScaledVector(n,b.R);H.gv.setScalar(0);H.spd=0;F.ja=F.jv=0;F.jcOn=false;F.swim=0;
+   for(let j=0;j<12;j++)__M.update(1/30);
+   const t=F.life.zone?.root.getObjectByName('treeMeshy');if(t&&t.count>3)break
+  }
   const zone=F.life.zone,trees=['treeMeshy','treeMeshyB'].map(n=>zone.root.getObjectByName(n)).filter(Boolean);
   const mat=new T.Matrix4();let closest=null,error=Infinity;
   for(const tr of trees)for(let i=0;i<tr.count;i++){tr.getMatrixAt(i,mat);const q=V().setFromMatrixPosition(mat).applyMatrix4(zone.frame);const a=Math.abs(q.distanceTo(H.pos)-30);if(a<error){closest=q;error=a}}
@@ -54,7 +60,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const before=gz.map(bonesOf);for(let j=0;j<10;j++)__M.update(1/30);
   const anim=gz.filter((o,i)=>bonesOf(o).some((q,k)=>q!==before[i][k])).length;
   let tri=0;const R=G.renderer;R.info.autoReset=false;R.info.reset();G.composer.render();tri=R.info.render.triangles;R.info.autoReset=true;
-  return {count:trees.map(t=>t.count),names:trees.map(t=>t.name),dist:closest.distanceTo(H.pos),tri,grazers:gz.length,animated:anim}
+  return {count:trees.map(t=>t.count+t.children.reduce((a,k)=>a+(k.count||0),0)),lod:trees.map(t=>[t.count,...t.children.map(k=>k.count)]),names:trees.map(t=>t.name),dist:closest.distanceTo(H.pos),tri,grazers:gz.length,animated:anim}
  });
  console.log('ZIELONA',JSON.stringify(land));
  check(land.grazers>0&&land.animated>0,'grazer w swiecie bez ruchu kosci (klip walk)');
@@ -74,6 +80,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await shot('low',{alt:28,back:70,ahead:60,look:0});
   await shot('high',{alt:170,back:230,ahead:120,look:0});
   await shot('canopy',{alt:9,back:26,ahead:40,look:12});
+  // pien z bliska: najblizsze drzewo szczegolowe (dowolny LOD), kamera na wysokosci 4 j., 14 j. od pnia
+  for(const [nm,want] of [['treeMeshy','trunkA'],['treeMeshyB','trunkB']]){
+   const ok=await ev(nm=>{const {THREE:T,H}=G,z=F.life.zone,b=F.planets.find(b=>b.n==='ZIELONA'),m=new T.Matrix4();let best=null,bd=1e9;
+    const root=z.root.getObjectByName(nm);if(!root)return false;
+    for(const o of [root,...root.children])for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const q=new T.Vector3().setFromMatrixPosition(m).applyMatrix4(z.frame),d=q.distanceTo(H.pos);if(d<bd){bd=d;best=q}}
+    if(!best)return false;const up=best.clone().sub(b.ctr).normalize(),side=H.pos.clone().sub(best).projectOnPlane(up).normalize();
+    window.__CAM=cam=>{cam.position.copy(best).addScaledVector(side,14).addScaledVector(up,4);cam.up.copy(up);cam.lookAt(best.clone().addScaledVector(up,7));cam.updateMatrixWorld(true)};
+    __M.update(1/30);__M.frame(performance.now());return true},nm);
+   if(!ok)continue;
+   const img=await ev(()=>{G.composer.render();return G.renderer.domElement.toDataURL('image/jpeg',.92)});fs.writeFileSync(path.join(out,want+'.jpg'),Buffer.from(img.split(',')[1],'base64'))
+  }
   // Orion (istota w przestrzeni): kamera przed postacia
   await ev(()=>{const be=F.beings.find(b=>b.d.id==='orion'),T=G.THREE;be.m.updateWorldMatrix(true,true);const bb=new T.Box3().setFromObject(be.m),c=bb.getCenter(new T.Vector3()),h=bb.max.y-bb.min.y;
    const dir=new T.Vector3(0,0,1).applyQuaternion(be.g.getWorldQuaternion(new T.Quaternion()));window.__CAM=cam=>{cam.position.copy(c).addScaledVector(dir,h*1.3);cam.up.set(0,1,0);cam.lookAt(c);cam.updateMatrixWorld(true)};__M.update(1/30);__M.frame(performance.now())});

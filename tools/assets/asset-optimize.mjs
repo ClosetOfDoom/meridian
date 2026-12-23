@@ -2,7 +2,8 @@
 // asset-optimize: glTF Transform 4.5.1 (SDK z globalnej instalacji CLI): dedup, prune, weld, resample animacji,
 // tekstury (resize, webp), kompresja EXT_meshopt_compression i LOD przez simplify (meshoptimizer).
 // node tools/assets/asset-optimize.mjs we.glb wy.glb [--lod 0.5:0.004,0.22:0.012] [--lod-tex 512,256] [--tex 1024] [--webp 88]
-//      [--quantize] [--no-meshopt] [--report raport.json]
+//      [--quantize] [--no-meshopt] [--report raport.json] [--alpha-mask 0.5]
+// --alpha-mask X: materialy w tryb MASK (alphaCutoff X) i dwustronne (karty lisci roslin z FORGE2).
 // LOD-y trafiaja do wy_lod1.glb, wy_lod2.glb ... (wspolczynnik:limit bledu jako ulamek promienia siatki).
 // --quantize: pelny meshopt glTF Transform (KHR_mesh_quantization + filtry). Bez niego kompresja meshopt na danych float:
 //   pozycje zostaja Float32, bo kod gry (motion/cast.js, free.js loadProp) robi geometry.applyMatrix4/scale na sklonowanej
@@ -25,7 +26,7 @@ let sharp=null;try{sharp=(await imp('sharp')).default}catch{}
 
 const a=process.argv.slice(2);
 const opt=k=>{const i=a.indexOf(k);return i>=0?a[i+1]:null};
-const [inp,out]=a.filter((x,i)=>!x.startsWith('--')&&!['--lod','--tex','--webp','--report','--lod-tex'].includes(a[i-1]));
+const [inp,out]=a.filter((x,i)=>!x.startsWith('--')&&!['--lod','--tex','--webp','--report','--lod-tex','--alpha-mask'].includes(a[i-1]));
 if(!inp||!out){console.error('uzycie: asset-optimize.mjs we.glb wy.glb [--lod r:e,...] [--tex N] [--webp Q] [--quantize] [--no-meshopt] [--report r.json]');process.exit(2)}
 
 await MeshoptEncoder.ready;await MeshoptDecoder.ready;await MeshoptSimplifier.ready;
@@ -44,6 +45,7 @@ async function base(){
   tf.push(F.textureCompress({encoder:sharp,targetFormat:opt('--webp')?'webp':undefined,quality:+opt('--webp')||undefined,resize:n?[n,n]:undefined}));
  }
  await doc.transform(...tf);
+ if(opt('--alpha-mask'))for(const m of doc.getRoot().listMaterials())m.setAlphaMode('MASK').setAlphaCutoff(+opt('--alpha-mask')).setDoubleSided(true);
  return doc;
 }
 async function finish(doc,file){

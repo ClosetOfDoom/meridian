@@ -11,6 +11,10 @@ export const TREES=['tree_jungle','tree_broad','tree_desert','tree_ice'];
 // modele poprawione w FORGE (assets/forge/<nazwa>/<nazwa>.glb, meshopt); reszta z assets/meshy
 const FORGE={animal_grazer:1,tree_broad:1};
 const src=n=>FORGE[n]?'assets/forge/'+n+'/'+n+'.glb':'assets/meshy/'+n+'.glb';
+// FORGE2: proceduralne drzewa z Blendera (tools/assets/forge_flora.py) zamiast drzew Meshy, z LOD1/LOD2
+// (pliki <gatunek>_lod1.glb, _lod2.glb; geometria LOD normalizowana ta sama transformacja co LOD0)
+export const FLORA={tree_jungle:{id:'tree_ancient',scale:32},tree_broad:{id:'tree_canopy',scale:27}};
+const flora=(n,l)=>'assets/forge/'+FLORA[n].id+'/'+FLORA[n].id+(l?'_lod'+l:'')+'.glb';
 // predkosc (j./s), przy ktorej klip idzie w tempie 1:1
 const WALK=5.4,RUN=15;
 export function cast(G){
@@ -33,13 +37,20 @@ export function cast(G){
    lib[n]={scene:g.scene,clips:Object.fromEntries(g.animations.map(a=>[a.name,a])),norm:CAST[n]/h,base:-bb.min.y,rig:g.animations.length>0};pending--
   },undefined,()=>{pending--;lib[n]=null});
  }
+ function firstMesh(g){let mesh=null;g.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(mesh)mesh.updateWorldMatrix(true,false);return mesh}
  for(const n of TREES){
   pending++;
-  loader.load(src(n),g=>{
-   let mesh=null;g.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(!mesh){pending--;return}
-   mesh.updateWorldMatrix(true,false);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);geo.computeBoundingBox();
-   const b=geo.boundingBox,c=b.getCenter(new T.Vector3()),h=b.max.y-b.min.y;geo.translate(-c.x,-b.min.y,-c.z);geo.scale(1/h,1/h,1/h);
-   const map=mesh.material.map;if(map)map.colorSpace=T.SRGBColorSpace;trees[n]={geo,map};pending--
+  loader.load(FLORA[n]?flora(n,0):src(n),g=>{
+   const mesh=firstMesh(g);if(!mesh){pending--;return}
+   const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);geo.computeBoundingBox();
+   const b=geo.boundingBox,c=b.getCenter(new T.Vector3()),h=b.max.y-b.min.y;
+   const fit=q=>{q.translate(-c.x,-b.min.y,-c.z);q.scale(1/h,1/h,1/h);return q};fit(geo);
+   const map=mesh.material.map;if(map)map.colorSpace=T.SRGBColorSpace;
+   const t=trees[n]={geo,map,alpha:mesh.material.alphaTest>0,lods:[],scale:FLORA[n]?[FLORA[n].scale,FLORA[n].scale,FLORA[n].scale]:null};
+   if(!FLORA[n]){pending--;return}
+   // LOD1, LOD2 (bez nich drzewo dziala na samym LOD0)
+   let left=2;const done=()=>{if(--left===0)pending--};
+   for(const l of [1,2])loader.load(flora(n,l),q=>{const m=firstMesh(q);if(m){const g2=m.geometry.clone();g2.applyMatrix4(m.matrixWorld);t.lods[l-1]=fit(g2)}done()},undefined,done);
   },undefined,()=>{pending--;trees[n]=null});
  }
  // egzemplarz postaci z puli

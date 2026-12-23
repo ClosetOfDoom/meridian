@@ -3,7 +3,9 @@ import {random} from './grove.js';
 // One locally drawn cutout per climate, shared by all distant groves.
 export function silhouette(eco){
  const r=random(20639+eco),dry=eco===2,ice=eco===3;
- const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+ // FORGE2: kanwa 512x256: lewa polowa sylwetka z boku (dwie skrzyzowane karty), prawa polowa korona z gory
+ // (pozioma karta), zeby z lotu drzewa nie wygladaly jak plaskie krzyzyki
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
  const c=canvas.getContext('2d');c.lineCap='round';
  const palette=dry?['#635630','#847333','#a19340','#ceae53']:ice?['#163844','#285059','#588084','#bedada']:['#133e35','#215e3b','#408337','#83ac41'];
  function twig(x,y,u,v,w){
@@ -20,15 +22,29 @@ export function silhouette(eco){
    c.beginPath();c.ellipse(x+a*Math.cos(h)*l,y+z*b,1+r()*5,1+r()*3,r()-.5,0,6.284);c.fill()
   }
  }
+ // korona z gory: tarcza z kep lisci, ciemniejsza na brzegu (objetosc), jasniejsza w srodku
+ for(let i=0;i<34;i++){
+  const a=r()*6.283,l=Math.sqrt(r())*(ice?70:dry?96:90),x=384+Math.cos(a)*l,y=128+Math.sin(a)*l*(dry?.9:1);
+  for(let k=0;k<70;k++){
+   const h=r()*6.283,q=Math.sqrt(r())*(ice?26:30),edge=Math.hypot(x-384+Math.cos(h)*q,y-128+Math.sin(h)*q)/(ice?96:118);
+   c.fillStyle=palette[Math.min(3,Math.max(0,Math.floor(2.6-edge*2.4+r()*.9)))];
+   c.beginPath();c.ellipse(x+Math.cos(h)*q,y+Math.sin(h)*q,1.5+r()*5,1+r()*3.5,r()*3,0,6.284);c.fill()
+  }
+ }
+ if(ice)for(let k=0;k<260;k++){const h=r()*6.283,q=Math.sqrt(r())*62;c.fillStyle='#e8f5f7';c.beginPath();c.ellipse(384+Math.cos(h)*q,128+Math.sin(h)*q,1+r()*4,1+r()*3,r()*3,0,6.284);c.fill()}
  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;
  const h=dry?17:31,w=dry?27:ice?20:25;
  const g=new T.PlaneGeometry(w,h).translate(0,h/2,0),p=[],uv=[];
  for(const a of [0,Math.PI/2]){
   g.rotateY(a);
   for(const i of g.index.array){
-   const q=g.attributes.position;p.push(q.getX(i),q.getY(i),q.getZ(i));uv.push(g.attributes.uv.getX(i),g.attributes.uv.getY(i))
+   const q=g.attributes.position;p.push(q.getX(i),q.getY(i),q.getZ(i));uv.push(g.attributes.uv.getX(i)*.5,g.attributes.uv.getY(i))
   }
  }
+ // pozioma karta korony (z gory), na wysokosci gornej czesci sylwetki, lekko obrocona wzgledem krzyzyka
+ {const y=h*(dry?.78:ice?.55:.68),s=w*(dry?.5:ice?.36:.46),c45=Math.cos(.4)*s,s45=Math.sin(.4)*s;
+  const P=[[-c45+s45,-s45-c45],[c45+s45,s45-c45],[c45-s45,s45+c45],[-c45-s45,-s45+c45]],U=[[.5,0],[1,0],[1,1],[.5,1]];
+  for(const i of [0,1,2,0,2,3]){p.push(P[i][0],y,P[i][1]);uv.push(U[i][0],U[i][1])}}
  g.dispose();
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
  return {geo,tex}

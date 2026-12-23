@@ -1,0 +1,15 @@
+{
+ "skrypt": "tools/assets/flora-build.sh ancient: flora_tex.py (atlas numpy 1024 px) -> forge_flora.py (Blender 5.2 -b, geometria proceduralna) -> asset-optimize (meshopt BEZ kwantyzacji, webp, --alpha-mask 0.5) x3 LOD",
+ "zmiany": [
+  "nowy gatunek zamiast tree_jungle z Meshy: pradawny olbrzym dzungli (typ kapok/ceiba), ok. 31 m w modelu, w grze skala 32 j. na wysokosc 1 (motion/cast.js FLORA)",
+  "pien z rury o 44 bokach: bruzdy (szum), rozszerzenie podstawy i 7 przypor deskowych w stalych azymutach; 8 korzeni powierzchniowych zchodzacych do gruntu",
+  "szkielet rekurencyjny: 6-7 konarow parasolowych -> galezie -> galazki (ok. 190 rur), transport rownolegly ramek, zwezanie, grawitacja i fototropizm",
+  "ok. 850 kepek lisci na kartach z alfa (atlas: 4 kepki, kora, liana), czesc kart skrzyzowana, karty zgiete (opadanie), normalne z korony (miekkie swiatlo)",
+  "12 lian (wstegi z tekstura pnacza), 14 epifitow na konarach",
+  "kolor wierzcholkow: AO (przyziemie, wnetrze korony, wneki miedzy przyporami), mech na gornych powierzchniach, odcien kazdej kepki; atrybut _WIND (0 podstawa .. 1 konce lisci/lian) do wiatru w shaderze",
+  "LOD0/LOD1/LOD2 budowane z tego samego szkieletu (mniej bokow rur, mniej i wieksze karty), nie decymacja; gra przelacza je w motion/sight.js (70 / 125 j.)",
+  "obwiednia XZ wysrodkowana na pniu zdegenerowanym trojkatem (cast.js centruje po obwiedni); najnizszy punkt 0.45 m pod gruntem"
+ ],
+ "orientacja": "+Y w gore, pien w (0,0), podstawa ok. 0.45 m pod najnizszym punktem gruntu; gra normalizuje wysokosc do 1",
+ "integracja": "motion/cast.js FLORA.tree_jungle (LOD0 + _lod1/_lod2), motion/sight.js detailedTree (alphaTest, wiatr, LOD), docs/TECHNICAL-ART.md"
+}

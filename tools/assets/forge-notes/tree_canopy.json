@@ -1,0 +1,12 @@
+{
+ "skrypt": "tools/assets/flora-build.sh canopy: flora_tex.py (atlas numpy 1024 px) -> forge_flora.py (Blender 5.2 -b, geometria proceduralna) -> asset-optimize (meshopt BEZ kwantyzacji, webp, --alpha-mask 0.5) x3 LOD",
+ "zmiany": [
+  "nowy gatunek zamiast tree_broad (kopula Meshy): srednie drzewo dzungli z rozwidlonym pniem (3 przewodniki), ok. 24 m w modelu, w grze skala 27 j.",
+  "kora czerwonobrazowa z bruzdami w atlasie, rozszerzona podstawa, 7 korzeni powierzchniowych",
+  "ok. 600 kepek drobnych owalnych lisci na kartach z alfa, nieregularna korona, 4 liany, 5 epifitow",
+  "kolor wierzcholkow (AO, mech, odcien kepki) i atrybut _WIND jak tree_ancient",
+  "LOD0/LOD1/LOD2 z jednego szkieletu"
+ ],
+ "orientacja": "+Y w gore, pien w (0,0); gra normalizuje wysokosc do 1",
+ "integracja": "motion/cast.js FLORA.tree_broad, motion/sight.js detailedTree"
+}
