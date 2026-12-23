@@ -406,7 +406,7 @@ function updShatter(dt){if(shards.on){shards.t+=dt;const k=clamp(1-(shards.t-6)/
 /* ---------- UI helpers ---------- */
 let msgT=0;function msg(a,b){const e=$('msg');if(!a){e.classList.remove('on');return}e.innerHTML=a+(b?'<small>'+b+'</small>':'');e.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>e.classList.remove('on'),4200)}
 function boss(on,name){$('boss').style.display=on?'block':'none';if(name)$('bn').textContent=name}
-function flash(a,col='#fff'){const f=$('flash');f.style.background=col;f.style.transition='none';f.style.opacity=a;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity '+(.35+a*.9)+'s';f.style.opacity=0}))}
+function flash(a,col='#fff'){a*=window.F?.vol?.f??1;const f=$('flash');f.style.background=col;f.style.transition='none';f.style.opacity=a;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity '+(.35+a*.9)+'s';f.style.opacity=0}))}
 function objective(){const o=$('oa'),b=$('ob');if(S.phase==='fly'){o.textContent='CEL';b.textContent='Zerwij Pieczęcie '+S.seals+'/'+S.sealsTotal}
   else if(S.phase==='boss'){o.textContent='CEL';b.textContent=LV[LVI].boss==='fenrir'?(S.seals<S.sealsTotal?'Zerwij łańcuchy '+S.seals+'/'+S.sealsTotal:'Pokonaj Fenrira'):'Pokonaj Apepa'}else if(S.phase==='after'){o.textContent='';b.textContent=''}}
 
@@ -681,8 +681,8 @@ function update(dt){transitLine.start.copy(H.pos);
   }else camPos.lerp(T1,1-Math.exp(-12*dt));
   msBoomOn=msAir;
   camera.position.copy(camPos);camera.quaternion.copy(camQ);
-  if(S.mode==='free')F.clipCamera?.(camera);if(window.__CAM)window.__CAM(camera,H);
-  if(S.shake>0){camera.position.x+=rnd(-1,1)*S.shake*4;camera.position.y+=rnd(-1,1)*S.shake*4;S.shake=Math.max(0,S.shake-dt*2.2)}
+  if(S.mode==='free')F.clipCamera?.(camera,dt);if(window.__CAM)window.__CAM(camera,H);
+  if(S.shake>0){const ks=window.F?.vol?.k??1;camera.position.x+=rnd(-1,1)*S.shake*4*ks;camera.position.y+=rnd(-1,1)*S.shake*4*ks;S.shake=Math.max(0,S.shake-dt*2.2)}
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
   const msLens=MS.ok?66+4*pushIn*(1-S.aimK):66+H.boost*48+Math.max(0,(H.spd-130)/60);
   camera.fov=lerp(camera.fov,msLens,MS.ok?1-Math.exp(-8*dt):clamp(dt*3.5,0,1));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -762,12 +762,14 @@ function fenDie(){if(!fen.active)return;fen.active=false;window.F?.memory?.recor
 /* ---------- pętla ---------- */
 let last=performance.now();
 // ?test=1 liczy logikę także w menu; tryb free jest ustawiany przed załadowaniem free.js, więc do czasu window.F pętla zostaje w gałęzi menu (wcześniej: F is not defined w update przez kilka klatek)
-function frameBody(now){const dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(window.__atlasOpen)return;if(S.running||TEST&&!(S.mode==="free"&&!window.F))update(dt);else{updAsts(dt);updParticles(dt);for(const m of planets2)m.rotation.y+=m.userData.spin*dt;
+function frameBody(now){let dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(window.__DIR)dt=window.__DIR.dt(dt);if(window.__atlasOpen)return;if(S.running||TEST&&!(S.mode==="free"&&!window.F))update(dt);else{updAsts(dt);updParticles(dt);for(const m of planets2)m.rotation.y+=m.userData.spin*dt;
     // menu: kamera krąży
     camera.position.set(Math.cos(now*.0001)*900,200,1900+Math.sin(now*.0001)*200);camera.lookAt(0,0,0);heroRoot.position.set(0,-9999,0)}
-  window.G.routeUpdate?.();if(window.__NOREN)return;comic.uniforms.uTime.value=now*.001;skyU.uT.value=now*.001;composer.render()}
+  window.G.routeUpdate?.();window.__DIR?.post(dt,now);if(window.__NOREN)return;comic.uniforms.uTime.value=now*.001;skyU.uT.value=now*.001;composer.render()}
 window.G={grab,get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,inkMat,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
 atlas(window.G,()=>{mouseDown=false});
+// tryb reżyserski tylko dla deweloperów (?dev=1): pauza, krok, tempo, wolna kamera, szkielet, wydajność, scenariusze QA
+if(new URLSearchParams(location.search).get('dev')==='1')import('./motion/director.js').then(m=>m.director(window.G));
 // Petla: wyjatek w jednej klatce nie moze zatrzymac gry na stale (three r160 zamawia nastepna klatke dopiero po callbacku).
 // Blad nie jest polykany: trafia do konsoli, na ekran i do __diag.report() z buforem ostatnich klatek.
 const DG=diag(window.G,()=>{const F=window.F;return {t:+S.t.toFixed(3),mode:S.mode,running:!!S.running,paused:!!window.__PAUSE,clip:S.clip?.n||null,aim:!!S.aim,planet:F?.landed?.n||F?.near?.n||null,wpn:F?.W?.wpn,ch:!!F?.W?.ch,cK:+(F?.W?.cK||0).toFixed(2),...(F?.diagState?.()||{})}});

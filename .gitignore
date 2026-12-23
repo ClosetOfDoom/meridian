@@ -16,3 +16,4 @@ _archiwum/
 # paczki od agentow (male, do integracji)
 !paczki/
 !paczki/*.zip
+qa-out/
