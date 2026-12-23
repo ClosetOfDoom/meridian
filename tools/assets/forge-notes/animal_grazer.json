@@ -1,0 +1,15 @@
+{
+ "skrypt": "tools/assets/forge_grazer.py (Blender 5.2 -b), potem asset-optimize (meshopt z kwantyzacja, webp 88, LOD1 50% z tekstura 512)",
+ "zmiany": [
+  "szkielet czworonoga: 25 kosci (Root, Pelvis, Spine, Chest, Neck1, Neck2, Head, Tail1-2, po 4 na noge: UpperArm/Forearm/CannonF/HoofF i Thigh/Shin/CannonH/HoofH, sufiks _L/_R), kosci w osiach anatomicznych z przekrojow siatki, bez dodatkowych obrotow korygujacych",
+  "wagi liczone z odleglosci do odcinkow kosci z ograniczeniem do obszaru anatomicznego (noga tylko swojej cwiartki ponizej brzucha, przejscie bark/udo tylko po swojej stronie i nie na linii srodkowej, rogi i uszy sztywno z glowa), maks. 4 wplywy, suma 1",
+  "klipy walk (0.6 s, step lateralny 4-taktowy, duty 0.68), run (0.4 s, galop, duty 0.34), idle (4 s: oddech, glowa, ogon); stopy liczone dwukosciowym IK w plaszczyznie strzalkowej z przetaczaniem kopyta i przesuwem lopatki, wypieczone do kwaternionow",
+  "rytm i dlugosc kroku z predkosci gry: motion/cast.js gra walk 1:1 przy 5.4 j/s i run przy 15 j/s, wysokosc 6.2 j -> 1.565 i 4.346 m/s w metrach modelu; zmierzony poslizg stopy w podporze: walk maks. 12% predkosci (na krawedziach podparcia), run 4.4%, kontakt z ziemia do 1.4 cm",
+  "klatka 0 klipu walk = poza stojaca (cast.js zatrzymuje walk w czasie 0 na postoju): lewa tylna konczy wymach, reszta na ziemi",
+  "normalne: zszycie szwow UV (6789 -> 3502 unikalnych pozycji), normalne wazone polem scian, ostre krawedzie > 70 st.; geometria, UV i tekstura bez zmian"
+ ],
+ "orientacja": "+Y w gore, przod +Z, srodek obwiedni w poczatku ukladu (jak oryginal; cast.js liczy podstawe z obwiedni)",
+ "uwagaKosci": "oryginal nie mial szkieletu ani klipow (w grze tylko podskok i kolysanie z motion/habitat.js)",
+ "uwagaKlipy": "nazwy walk i run zgodne z kontraktem motion/cast.js (te same co mieszkancy i moby); idle dodatkowy, nieuzywany przez obecny kod",
+ "integracja": "patrz docs/FORGE-INTEGRATION.md"
+}

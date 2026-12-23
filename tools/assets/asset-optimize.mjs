@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // asset-optimize: glTF Transform 4.5.1 (SDK z globalnej instalacji CLI): dedup, prune, weld, resample animacji,
 // tekstury (resize, webp), kompresja EXT_meshopt_compression i LOD przez simplify (meshoptimizer).
-// node tools/assets/asset-optimize.mjs we.glb wy.glb [--lod 0.5:0.004,0.22:0.012] [--tex 1024] [--webp 88]
+// node tools/assets/asset-optimize.mjs we.glb wy.glb [--lod 0.5:0.004,0.22:0.012] [--lod-tex 512,256] [--tex 1024] [--webp 88]
 //      [--quantize] [--no-meshopt] [--report raport.json]
 // LOD-y trafiaja do wy_lod1.glb, wy_lod2.glb ... (wspolczynnik:limit bledu jako ulamek promienia siatki).
 // --quantize: pelny meshopt glTF Transform (KHR_mesh_quantization + filtry). Bez niego kompresja meshopt na danych float:
@@ -25,7 +25,7 @@ let sharp=null;try{sharp=(await imp('sharp')).default}catch{}
 
 const a=process.argv.slice(2);
 const opt=k=>{const i=a.indexOf(k);return i>=0?a[i+1]:null};
-const [inp,out]=a.filter((x,i)=>!x.startsWith('--')&&!['--lod','--tex','--webp','--report'].includes(a[i-1]));
+const [inp,out]=a.filter((x,i)=>!x.startsWith('--')&&!['--lod','--tex','--webp','--report','--lod-tex'].includes(a[i-1]));
 if(!inp||!out){console.error('uzycie: asset-optimize.mjs we.glb wy.glb [--lod r:e,...] [--tex N] [--webp Q] [--quantize] [--no-meshopt] [--report r.json]');process.exit(2)}
 
 await MeshoptEncoder.ready;await MeshoptDecoder.ready;await MeshoptSimplifier.ready;
@@ -62,6 +62,9 @@ const lods=(opt('--lod')||'').split(',').filter(Boolean).map(s=>s.split(':').map
 for(let i=0;i<lods.length;i++){
  const [ratio,error]=lods[i];const doc=await base();
  await doc.transform(F.simplify({simplifier:MeshoptSimplifier,ratio,error:error??0.01,lockBorder:false}),F.prune());
+ // --lod-tex 512,256: mniejsze tekstury dla kolejnych LOD-ow (z daleka i tak nie widac 1024 px; mniejszy plik)
+ const lt=(opt('--lod-tex')||'').split(',').filter(Boolean).map(Number)[i];
+ if(lt){if(!sharp)throw Error('brak sharp');await doc.transform(F.textureCompress({encoder:sharp,targetFormat:opt('--webp')?'webp':undefined,quality:+opt('--webp')||undefined,resize:[lt,lt]}))}
  const file=out.replace(/\.glb$/i,`_lod${i+1}.glb`);
  report.poziomy.push({lod:i+1,wspolczynnik:ratio,bladMaks:error??0.01,...await finish(doc,file)});
 }

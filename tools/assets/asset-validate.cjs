@@ -43,5 +43,5 @@ const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]
   }
  }finally{await browser.close();srv.close()}
  if(args.includes('--json'))console.log(JSON.stringify(all,null,1));
- console.log(fail?`FAIL (${fail}/${files.length})`:`PASS (${files.length}/${files.length})`);process.exitCode=fail?1:0;
+ (args.includes('--json')?console.error:console.log)(fail?`FAIL (${fail}/${files.length})`:`PASS (${files.length}/${files.length})`);process.exitCode=fail?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1;srv.close()});

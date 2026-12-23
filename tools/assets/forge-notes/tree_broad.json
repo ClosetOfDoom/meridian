@@ -1,0 +1,12 @@
+{
+ "skrypt": "tools/assets/forge_tree.py (Blender 5.2 -b), potem asset-optimize (meshopt BEZ kwantyzacji, webp 88, LOD1 75% z tekstura 512)",
+ "zmiany": [
+  "normalne korony: mieszanka wygladzonej normalnej guzow kepki (45%) i gradientu elipsoidy korony (55%) zamiast plaskich normalnych trojkatow; pien: normalne wazone polem, ostre krawedzie > 60 st.",
+  "okluzja otoczenia (AO) policzona na wierzcholkach (48 promieni w BVH, zasieg 22% wysokosci) i wypalona w teksturze albedo (sila 0.65, srednie przyciemnienie 30% na pokrytych tekselach) - gra nadpisuje kolory wierzcholkow w motion/sight.js, wiec AO musi byc w teksturze",
+  "zszycie szwow UV (8345 -> 2878 unikalnych pozycji) dla ciaglych normalnych; geometria i UV bez zmian, nadal jedna siatka i jeden material (wymog cast.js i loadProp)",
+  "pozycje Float32 (bez KHR_mesh_quantization): kod gry robi applyMatrix4/translate/scale na geometrii, kwantyzacja obcinala wysokosc (sprawdzone asset-validate --game tree)",
+  "LOD1: 75% wierzcholkow przy bledzie 1% promienia; mocniejsze uproszczenie splaszczalo kepki lisci w karty (odrzucone po obejrzeniu lod-preview)"
+ ],
+ "orientacja": "+Y w gore, podstawa pnia na dole obwiedni (gra normalizuje: translate do min.y, scale 1/h)",
+ "integracja": "patrz docs/FORGE-INTEGRATION.md"
+}

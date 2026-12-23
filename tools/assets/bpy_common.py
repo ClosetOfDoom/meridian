@@ -50,7 +50,12 @@ def import_glb(path):
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(path))
     # tylko obiekty w scenie (importer 5.x dodaje poza scena ksztalty kosci typu Icosphere)
     scn = set(bpy.context.scene.objects)
-    return [o for o in bpy.data.objects if o not in before and o in scn]
+    objs = [o for o in bpy.data.objects if o not in before and o in scn]
+    # ksztalty kosci (custom_shape) nie sa czescia modelu: wyklucz i ukryj w renderze
+    shapes = {pb.custom_shape for o in objs if o.type == 'ARMATURE' for pb in o.pose.bones if pb.custom_shape}
+    for o in shapes:
+        o.hide_render = True
+    return [o for o in objs if o not in shapes]
 
 
 def mesh_bbox(objs):
