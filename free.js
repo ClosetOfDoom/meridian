@@ -1698,6 +1698,9 @@ function camBuildings(cam,b,dt){
  if(camArm<.999||camLift>.001){cam.position.copy(_cp).addScaledVector(dir,L*camArm);
   if(camLift>.001){_cm.lookAt(cam.position,_cp,_cn);_cq.setFromRotationMatrix(_cm);cam.quaternion.slerp(_cq,Math.min(1,camLift*1.6))}}
 }
+// PERF2: sektory rekwizytów planet (InstancedMesh w b.grp) i postawione rekwizyty nie ruszają się względem grupy planety
+// (ruch przy cięciu/pochłanianiu robi sama grupa b.grp), więc macierz lokalna liczona raz (matrixAutoUpdate=false). ?perf2=0 – jak dotąd.
+const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(location.search));
 const propGroups=[];
 for(const b of defs){
  const grp=new THREE.Group();grp.userData.b=b;scene.add(grp);propGroups.push(grp);b.col=[];b.grp=grp
@@ -1732,7 +1735,7 @@ for(const b of defs){
    for(const L of cells.values()){const im=new THREE.InstancedMesh(k.geo,k.mat,L.length);const cd=V();let top=0;
     L.forEach((e,i)=>{im.setMatrixAt(i,e.m);b.col.push(...e.c);b.ci.push(im,i,n);cd.add(e.d);top=Math.max(top,e.top)});cd.normalize();
     let ca=1;for(const e of L)ca=Math.min(ca,e.d.dot(cd));im.userData.hz={x:cd.x,y:cd.y,z:cd.z,a:Math.acos(clamp(ca,-1,1)),top};
-    im.computeBoundingSphere();grp.add(im)}}
+    im.computeBoundingSphere();if(PERF2){im.updateMatrix();im.matrixAutoUpdate=false}grp.add(im)}}
   b.occR=propOccluder(b);b.pcol=b.col}
 const up0b=V(0,1,0);
 // sektor kostki-sfery (6 ścian x 3x3) dla kierunku d
@@ -1745,7 +1748,7 @@ function propOccluder(b){let m=Infinity;const d=V();for(let i=0;i<4000;i++){cons
  F.mkProp=(b,n,d)=>{if(b.sea!==undefined&&tH(b,d)<=b.sea+AMP*.1)return null;
   const row=(kinds[b.n]||[]).find(r=>r[0]===n)||[n,0xffffff,.3,50];const k=mk(n,row[1],row[2],b);if(!k)return null;
   const sc=row[3]*.5*(.9+Math.random()*.3),h=heightAt(b,d);const m=new THREE.Mesh(k.geo,k.mat);
-  m.position.copy(b.ctr).addScaledVector(d,h-sc*.03);m.quaternion.setFromUnitVectors(up0b,d).multiply(new THREE.Quaternion().setFromAxisAngle(up0b,Math.random()*6.28));m.scale.set(sc*(.9+Math.random()*.2),sc,sc*(.9+Math.random()*.2));m.frustumCulled=false;
+  m.position.copy(b.ctr).addScaledVector(d,h-sc*.03);m.quaternion.setFromUnitVectors(up0b,d).multiply(new THREE.Quaternion().setFromAxisAngle(up0b,Math.random()*6.28));m.scale.set(sc*(.9+Math.random()*.2),sc,sc*(.9+Math.random()*.2));m.frustumCulled=false;if(PERF2){m.updateMatrix();m.matrixAutoUpdate=false}
   b.grp.add(m);const c=[m.position.x,m.position.y,m.position.z,k.wid*.5*CF[n]*sc,sc*.85];b.built.push({mesh:m,c,n});b.col=[].concat(...b.built.map(z=>z.c));return m};
  F.props=propGroups})();
 // props widoczne tylko w pobliżu planety (oszczędza GPU)
