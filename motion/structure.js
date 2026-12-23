@@ -8,7 +8,8 @@
    Odłamki gasną (skala do zera, zapadanie w grunt) i znikają; pula i pył są zwalniane, gdy nic nie jest aktywne.
 
    Cele w grze: posterunki Dominium przy osadach zajętych (site.occupied) – wroga konstrukcja, osada nietknięta.
-   API (F.structure): build(b,dir,opt), hit(point,radius,power,opt), update(dt), remove(s), stats(), list, debris
+   API (F.structure): build(b,dir,opt), hit(point,radius,power,opt), update(dt), remove(s), stats(), list, debris,
+   save()/load(o) – stan posterunków w zapisie gry: {v:1,razed:['NEMEA/0',…]} (pole o.struct, opcjonalne w zapisie v4)
    Podpięcie: jedna linia w free.js po F.solids: F.structure=structures(G,F) – moduł sam opakowuje F.post (update),
    F.smash (promień, fale, wybuchy, uderzenie z lądowania) i F.solids.area (cięcia miecza i kombinacje). Balans gry bez zmian:
    uszkodzenia budowli nie zmieniają obrażeń, HP ani nagród. */
@@ -226,13 +227,21 @@ export function structures(G,F,opt={}){
 
  /* ——— posterunki Dominium przy zajętych osadach ——— */
  const razed=new Set();let post=null;
+ // zburzony posterunek zostaje zburzony na stałe: Dominium zajmuje osadę raz (dominion.js: tylko !safe&&!occupied),
+ // odbita osada jest bezpieczna na zawsze, więc fabuła nie przewiduje powrotu posterunku. Stan idzie do zapisu gry (free.js o.struct).
+ function raze(key){if(razed.has(key))return;razed.add(key);F.save?.()}
+ function saveState(){return {v:1,razed:[...razed]}}
+ function loadState(o){razed.clear();
+  if(o?.v===1&&Array.isArray(o.razed)){const known=new Set((F.life?.worlds||[]).flatMap(b=>(b.sites||[]).map(s=>b.n+'/'+s.id)));
+   for(const k of o.razed)if(typeof k==='string'&&known.has(k))razed.add(k)}
+  if(post&&razed.has(post.key)){if(!post.s.removed)remove(post.s);post=null}}
  function outposts(){const z=F.life?.zone,b=F.landed,site=z?.site;
   if(post&&(post.s.removed||post.root!==z?.root||post.b.cutT>0||post.b.absT>0)){if(!post.s.removed)remove(post.s);post=null}
-  if(post&&site&&!site.occupied&&!post.s.removed&&post.s.alive){const s=post.s;razed.add(post.key);for(const e of s.els)if(e.alive)detach(s,e,null);s.mesh.instanceMatrix.needsUpdate=true;remove(s);post=null;return}
+  if(post&&site&&!site.occupied&&!post.s.removed&&post.s.alive){const s=post.s;raze(post.key);for(const e of s.els)if(e.alive)detach(s,e,null);s.mesh.instanceMatrix.needsUpdate=true;remove(s);post=null;return}
   if(post||!b?.eco||!site?.occupied||!b.sites?.includes(site)||!z.frame||b.cutT>0||b.absT>0)return;
   const key=b.n+'/'+site.id;if(razed.has(key))return;
   const at=outpostSpot(b,z.frame);if(!at)return;
-  const s=build(b,at.dir,{kind:'watchtower',face:at.face,tag:'dominion',owner:key,onGone:()=>razed.add(key)});
+  const s=build(b,at.dir,{kind:'watchtower',face:at.face,tag:'dominion',owner:key,onGone:()=>raze(key)});
   post={s,root:z.root,b,key}}
  // posterunek na trakcie do osady (lokalnie x=0, z≈135): korytarz drogi habitat.js (|x|<43, 0<z<214) jest wolny od drzew,
  // palmy dżungli są tam odsunięte na |x|>=19 dla z<160; najazd Dominium rusza spod posterunku (z 99..132). Zapasowo: pierścień r=172.
@@ -255,7 +264,7 @@ export function structures(G,F,opt={}){
   ...st,msAvg:st.framesActive?st.msActive/st.framesActive:0,post:post?{key:post.key,alive:post.s.alive}:null,razed:[...razed]}}
 
  /* ——— podpięcie do istniejących trafień gry (bez zmiany ich działania) ——— */
- const api={build,remove,hit,update,stats,list,debris,dust,supported,BLUEPRINTS,get outpost(){return post?.s||null}};
+ const api={build,remove,hit,update,stats,list,debris,dust,supported,BLUEPRINTS,save:saveState,load:loadState,get outpost(){return post?.s||null}};
  const smash=F.smash;
  if(smash)F.smash=function(pos,rad,maxN){const n=smash.apply(this,arguments);
   // smashAhead (cięcie miecza, 2 argumenty) pomijane: to samo cięcie trafia przez F.solids.area z punktu ostrza
