@@ -25,7 +25,8 @@ import {unfinished,air,gravity,skyLayer,ground,excavate} from './motion/terra.js
 import {cosmos} from './motion/cosmos.js';
 import {perform,leviathan} from './motion/actors.js';
 import {orbits} from './motion/orbits.js';
-import {sunArc,disposeArc,bladeWake} from './motion/sunsteel.js';
+import {sunArc,disposeArc} from './motion/sunsteel.js';
+import {novaBlade,surfaceMaterial,PROP_MATERIAL} from './motion/nova-blade.js';
 import {solar,entry} from './motion/helios.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
@@ -472,22 +473,29 @@ function aimDir(o,from,range=1400){
 const beastOK=be=>be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5;
 function hitBeast(be,dmg,p){if(be.encounter)return be.encounter.hit(dmg,p);be.hp-=dmg;be.angry=true;be.trust=0;((W.swing>0||S.t-(W.lastHit||-9)<.4)?SFX.swordHit():SFX.hit());burst(p,22,200,.6,6,0xff3aa0);if(W.swing>0||S.t-(W.lastHit||-9)<.4){burst(p,18,320,.35,3,0xffffff);burst(p,10,260,.5,5,0xffd070)}S.shake=Math.max(S.shake,.2);
   if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}if(be.hp<=0)beastDie(be)}
-const wake=bladeWake(scene,H.pos),sunFire=bladeCharge();
-F.sampleBlade=dt=>{sunFire(blade,W.cK,S.t);wake(dt,blade,!S.over&&!F.duel.held&&W.swing>0&&W.blade>.82)};
+const sunFire=bladeCharge();
+// NOVA: ślad cięcia, ładowanie, kontakt materiałowy, rozpad miecza (motion/nova-blade.js); próbkowanie po finalnej pozie dłoni
+const nova=novaBlade(G,F);F.nova=nova;F.vfx=nova.vfx;
+F.sampleBlade=dt=>{sunFire(blade,W.cK,S.t);nova.sample(dt,blade)};
 const swings=[],waves=[];window.__WV=waves;
-function meleeHit(c,dir,reach,dmg){F.solids.area(c,reach,dmg);F.life.hit(c,reach,dmg*1.6,dir);meleeRocks(c,dir,reach);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2))hitShip(e,dmg*1.5,e.m.position,'blade')}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p)}}}
-function meleeRocks(c,dir,reach){const A=G.A;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive)continue;const v=_p1.copy(o.p).sub(c),d=v.length();if(d<reach+o.s*1.05+30&&(d<o.s||v.dot(dir)/Math.max(d,1)>.1))G.astBreak(i,0)}
-  F.orbits?.hitJunk(T3.copy(c).addScaledVector(dir,reach*.4),reach+20)}
+// NOVA: te same trafienia i obrażenia; dodatkowo zbiera punkty kontaktu z materiałem (do 2 efektów na cios, jeden hitstop)
+function meleeHit(c,dir,reach,dmg){const fx=[];const ss=new Set();F.solids.area(c,reach,dmg,ss);if(ss.size)fx.push(['metal',c.clone()]);if(F.life.hit(c,reach,dmg*1.6,dir))fx.push(['flesh',c.clone()]);const rk=meleeRocks(c,dir,reach);if(rk)fx.push(['rock',rk]);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2)){if(hitShip(e,dmg*1.5,e.m.position,'blade'))fx.push([e.type==='mother'?'shield':'metal',e.m.position.clone().addScaledVector(_p1.copy(H.pos).sub(e.m.position).normalize(),FS.rad(e)*.55)])}}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p);fx.push(['flesh',p.clone()])}}
+  for(let i=0;i<Math.min(2,fx.length);i++)nova.contact(fx[i][0],fx[i][1],dir,{stop:i===0});return fx}
+function meleeRocks(c,dir,reach){const A=G.A;let hit=null;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive)continue;const v=_p1.copy(o.p).sub(c),d=v.length();if(d<reach+o.s*1.05+30&&(d<o.s||v.dot(dir)/Math.max(d,1)>.1)){if(!hit)hit=o.p.clone().addScaledVector(_p2.copy(H.pos).sub(o.p).normalize(),o.s*.8);G.astBreak(i,0)}}
+  F.orbits?.hitJunk(T3.copy(c).addScaledVector(dir,reach*.4),reach+20);return hit}
 const SLASH={n:'Sun_Dawn',from:0,dur:.62,ts:1,hits:[.31],k:1,tl:-.78};
 function slash(){F.duel.down();F.duel.up()}
 function slashHit(legacy,k,tlo,side=0){k=k||1;smashAhead(k);W.hits=(W.hits||0)+1;W.lastHit=S.t;if(legacy){W.cd=.38;W.swing=.36;W.var=W.cnt%3;W.rec=3.5}const dirC=camera.getWorldDirection(_cd.clone());
   const dir=S.aim||F.landed||F.dock?dirC:_ad.copy(fwd);dir.normalize();
   if(side){dir.applyAxisAngle(up,.52*side).normalize()}
   const tilts=[.62,-.5,.08];const tl=tlo!==undefined?tlo:tilts[W.cnt%3];W.cnt++;
-  const m=sunArc(false,tl<0?-1:1);m.position.copy(H.pos).addScaledVector(dir,24).addScaledVector(up,6);m.up.copy(camera.up).applyQuaternion(camera.quaternion);m.lookAt(T1.copy(m.position).add(dir));m.rotateZ(tl);m.scale.setScalar(.096*k);scene.add(m);
-  swings.push({m,t:0,life:.29,tl,k,offset:F.landed?null:m.position.clone().sub(H.pos),last:H.pos.clone()});SFX.sword&&SFX.sword(W.cnt%3);
+  // NOVA: dawny półksiężyc (sunArc) zastąpiony śladem z kości ostrza (nova.strike wzmacnia ślad i zrzuca plazmę); F.legacyArc przywraca stary
+  if(F.legacyArc){const m=sunArc(false,tl<0?-1:1);m.position.copy(H.pos).addScaledVector(dir,24).addScaledVector(up,6);m.up.copy(camera.up).applyQuaternion(camera.quaternion);m.lookAt(T1.copy(m.position).add(dir));m.rotateZ(tl);m.scale.setScalar(.096*k);scene.add(m);
+  swings.push({m,t:0,life:.29,tl,k,offset:F.landed?null:m.position.clone().sub(H.pos),last:H.pos.clone()})}
+  nova.strike(dir,k);SFX.sword&&SFX.sword(W.cnt%3);
   const c=V().copy(H.pos).addScaledVector(dir,34);
-  S.shake=Math.max(S.shake,.12);meleeHit(c,dir,58*k,(k>1.2?3:2)*(F.style?.mul()||1));F.style?.strike();
+  S.shake=Math.max(S.shake,.12);const fx=meleeHit(c,dir,58*k,(k>1.2?3:2)*(F.style?.mul()||1));F.style?.strike();
+  if(!fx.length&&F.landed&&(W.sunMove==='Fall'||W.sunMove==='Crown'))nova.ground(F.landed,dir);
   for(const s of sparks){if(s.captured||s.ph!==0)continue;const rc=s.rc||s.r;if(s.g.position.distanceTo(H.pos)<rc*1.25+170+(s.big?0:40)){s.v.copy(dir).multiplyScalar(Math.max(s.v.length()*1.4,s.big?1100:1500));s.t=Math.max(0,s.t-.8);burst(s.g.position,24,300,.6,7,0xffd070);flash(.18,'#ffe7a0');S.shake=Math.max(S.shake,.5);SFX.hit&&SFX.hit()}}}
 function solarCut(){if(!W.sc)F.duel.start('Nova')}
 const rays=[];
@@ -513,8 +521,8 @@ function rayUpdate(dt){
 function solarCutFx(){W.cd=Math.max(W.cd,1.1);W.rec=4;W.swing=.36;W.var=2;const dir=camera.getWorldDirection(V()).normalize();
   const m=sunArc(true);m.position.copy(H.pos).addScaledVector(dir,70).addScaledVector(up,10);m.up.copy(camera.up).applyQuaternion(camera.quaternion);m.lookAt(V().copy(m.position).add(dir));const vert=!!(keys.KeyW||keys.KeyS||keys.ArrowUp||keys.ArrowDown);W.cnt++;m.rotateZ(vert?Math.PI/2:.42);m.scale.setScalar(.5);scene.add(m);
   const axis=V(1,0,0).applyQuaternion(m.quaternion).normalize();
-  waves.push({m,dir,axis,vert,t:0,g:1,dist:0,hit:new Set()});
-  burst(m.position,15,145,.23,1.35,0xffd070);SFX.boom&&SFX.boom(1)}
+  waves.push({m,dir,axis,vert,t:0,g:1,dist:0,hit:new Set(),fx:0});
+  nova.release(tipPos(V()),dir);burst(m.position,15,145,.23,1.35,0xffd070);SFX.boom&&SFX.boom(1)}
 function wavesUpdate(dt){
   for(let i=swings.length-1;i>=0;i--){const s=swings[i];
     if(s.offset){
@@ -537,7 +545,9 @@ function wavesUpdate(dt){
     for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);hitBeast(be,7,be.pos)}}
     F.life.hit(p,reach,9,null,w.hit);F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
     for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh||w.hit.has(b))continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
-      if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();w.hit.add(b);F.cleave(b,n,w.axis)}}
+      if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();w.hit.add(b);
+        // NOVA: płaszczyzna cięcia przez miejsce trafienia fali (nie zawsze przez środek); kontakt i pęknięcie startują z punktu wejścia
+        const d0=n.dot(T1.copy(p).sub(b.ctr));F.cleave(b,n,w.axis,d0);if(b.cutT>0)nova.planetHit(b,p,w.dir,n)}}
     if(w.t>3.2){disposeArc(w.m);waves.splice(i,1)}}}
 // stan dla bufora klatek diagnostyki (motion/diag.js)
 F.diagState=()=>({waves:waves.length,swings:swings.length,cuts:defs.filter(b=>b.cutT>0).length,abs:defs.filter(b=>b.absT>0).length,sparks:sparks.length});
@@ -759,22 +769,23 @@ function laserSmash(dt){const z=W.lz;if(!z||!z.len||!F.solar.beam.visible)return
 
 // ===== niszczenie surowców (drzewa, kryształy, grzyby, głazy, filary) =====
 const _zm=new THREE.Matrix4().makeScale(0,0,0);const PCOL={tree:0x7ad060,crystal:0x9fe8ff,mushroom:0xd080ff,boulder:0xb8a890,pillar:0xe0c090};
-F.smash=function(pos,rad,maxN=60){let n=0;
+F.smash=function(pos,rad,maxN=60,onHit){let n=0;
   for(const b of defs){if(!b.ci||!b.pcol)continue;if(pos.distanceToSquared(b.ctr)>(b.R*1.25)*(b.R*1.25))continue;
     // baza kolizji rekwizytów (indeksy jak b.ci); strefa (habitat) trzyma w b.col kopię z doklejonymi kolizjami przyrody i do bazy wraca po odlocie
     const c=b.pcol,cur=b.col!==c&&b.col?.length>=c.length?b.col:null;
     for(let j=0;j<c.length&&n<maxN;j+=5){const r=c[j+3];if(r<=0)continue;const dx=c[j]-pos.x,dy=c[j+1]-pos.y,dz=c[j+2]-pos.z;const rr=rad+r+c[j+4]*.4;if(dx*dx+dy*dy+dz*dz>rr*rr)continue;
       const q=j/5,im=b.ci[q*3],ix=b.ci[q*3+1],kind=b.ci[q*3+2];if(!im)continue;im.setMatrixAt(ix,_zm);im.instanceMatrix.needsUpdate=true;
       T2.set(c[j],c[j+1],c[j+2]);const h=c[j+4];if(cur&&cur[j]===c[j]&&cur[j+1]===c[j+1]){cur[j]=cur[j+1]=cur[j+2]=1e9;cur[j+3]=0}c[j]=c[j+1]=c[j+2]=1e9;c[j+3]=0;n++;
-      burst(T2,6+Math.min(10,Math.round(h*.12)),70+h*1.2,.7,3+h*.03,PCOL[kind]||0xb8a890);F.res=(F.res||0)+(kind==='crystal'?3:1)}}
+      burst(T2,6+Math.min(10,Math.round(h*.12)),70+h*1.2,.7,3+h*.03,PCOL[kind]||0xb8a890);if(onHit)onHit(kind,T2);F.res=(F.res||0)+(kind==='crystal'?3:1)}}
   if(n>0){S.shake=Math.max(S.shake,Math.min(.5,.1+n*.02));SFX.boom&&n>3&&SFX.boom(.3)}return n};
-function smashAhead(k){const gs=Math.max(1,S.grow||1);camera.getWorldDirection(_cd);T1.copy(H.pos).addScaledVector(_cd,55*gs);F.smash(T1,(60+25*k)*gs)}
+function smashAhead(k){const gs=Math.max(1,S.grow||1);camera.getWorldDirection(_cd);T1.copy(H.pos).addScaledVector(_cd,55*gs);let first=null;F.smash(T1,(60+25*k)*gs,60,(kind,p)=>{if(!first)first=[PROP_MATERIAL[kind]||'rock',p.clone()]});
+  if(first)nova.contact(first[0],first[1],_cd,{stop:true})}
 function shellFade(){for(const b of defs){const d=camera.position.distanceTo(b.ctr);const f=clamp((d-b.R*1.0)/(b.R*.2),0,1);const u=b.atmM&&b.atmM.material.uniforms.uF;if(u)u.value=f;const v=b.cl&&b.cl.material.uniforms.uF;if(v)v.value=clamp((d-b.R*1.02)/(b.R*.16),0,1)}}
 F.duel=duel(G,F,{strike:slashHit,nova:solarCutFx,salvo:sunSalvo});
 F.style=style(G,F,{beasts,beastOK,ships:tgtsShips,FS,hitBeast,hitShip,bladeParts,excavate});
 function combat(dt){shellFade();findHand();
   if(W.cmbT>0)W.cmbT-=dt;if(W.sc&&!(W.pq&&W.pq.length))W.sc=0;if(W.pq&&W.pq.length){for(const p of W.pq)p.t-=dt;while(W.pq.length&&W.pq[0].t<=0){const f=W.pq.shift().fn;if(!S.over)f()}}W.cd-=dt;W.rec=Math.max(0,W.rec-dt);W.swing=Math.max(0,W.swing-dt);W.castT=Math.max(0,(W.castT||0)-dt);muzzle(_mz);S.muzzle=_mz;
-  rayUpdate(dt);wavesUpdate(dt);sparksUpdate(dt);laserSmash(dt);bladeUpdate(dt);poseUpdate();bowFxEnd(dt);
+  rayUpdate(dt);wavesUpdate(dt);nova.update(dt);sparksUpdate(dt);laserSmash(dt);bladeUpdate(dt);poseUpdate();bowFxEnd(dt);
   F.duel.tick(dt);F.style.tick(dt);if(S.over){W.lz=null;W.ch=false;S.lmbDown=S.lmbUp=false;return}
   if(S.lmbDown&&F.style.lmb()){S.lmbDown=false;W.ch=false}
   if(S.lmbDown){
@@ -849,11 +860,13 @@ function cutClone(o,U,mm){const c=o.clone(false);const dm=m=>{let d=mm.get(m);if
   if(o.isInstancedMesh)c.instanceMatrix.needsUpdate=true;
   for(const ch of o.children)c.add(cutClone(ch,U,mm));return c}
 function cutDispose(root){root?.traverse(o=>{if(o===root&&!o.material)return;for(const m of [].concat(o.material||[]))m.dispose?.();if(o.isInstancedMesh)o.dispose()})}
-F.cleave=function(b,n,axis){if(unfinished(b)||b.cutT>0||F.landed===b)return;
+// NOVA: off = przesunięcie płaszczyzny cięcia od środka wzdłuż n (z miejsca trafienia fali); 0 = przez środek jak dotąd
+F.cleave=function(b,n,axis,off=0){if(unfinished(b)||b.cutT>0||F.landed===b)return;
+  off=clamp(off||0,-b.R*.72,b.R*.72);
   // Transakcja: rozlam powstaje w calosci poza stanem planety i dopiero wtedy jest przypinany.
   // Przy bledzie znika wszystko, co zdazylo trafic do sceny (takze czesciowy rift), planeta zostaje cala, blad idzie do diagnostyki.
   const before=new Set(scene.children);let cut=null;
-  try{cut=cleaveBuild(b,n,axis)}catch(e){
+  try{b.cutOff=off;cut=cleaveBuild(b,n,axis)}catch(e){b.cutOff=0;
     // nie wycofujemy b.cutN/cutBasis tutaj: cleaveBuild robi to sam przed rzuceniem
     for(const o of scene.children.slice())if(!before.has(o)){scene.remove(o);cutDispose(o)}
     e.capG?.dispose();window.__diag?.fail('cleave',e,{planet:b.n,made:!!b.made,kids:b.grp.children.map(o=>o.type)});return}
@@ -868,10 +881,10 @@ function cleaveBuild(b,n,axis){
   scene.add(m2);
   const g2=new THREE.Group();const mm=new Map();for(const o of b.grp.children)g2.add(cutClone(o,U2,mm));
   g2.userData.b=b;scene.add(g2);
-  const cm=()=>new THREE.ShaderMaterial({uniforms:{core:{value:new THREE.Color(b.core||0xffcf83)},inner:{value:b.inner||.21},mantle:{value:b.crust||.38},uT:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`uniform float uT,inner,mantle;uniform vec3 core;varying vec2 vU;${NOISE_GLSL}
+  const cm=()=>new THREE.ShaderMaterial({uniforms:{core:{value:new THREE.Color(b.core||0xffcf83)},inner:{value:b.inner||.21},mantle:{value:b.crust||.38},uT:{value:0},capR:{value:1},capO:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`uniform float uT,inner,mantle,capR,capO;uniform vec3 core;varying vec2 vU;${NOISE_GLSL}
 void main(){
- float r=length(vU)*1.015,n=vn(vec3(vU*12.,uT*.18))-.5;
+ float r=sqrt(pow(length(vU)*1.015*capR,2.)+capO*capO),n=vn(vec3(vU*12.,uT*.18))-.5;
  float t=r+.023*n;
  vec3 c=mix(core*1.7,vec3(1.22,.45,.065),smoothstep(inner-.02,inner,t));
  c=mix(c,vec3(.71,.118,.028)*(1.+n*.5),smoothstep(inner+mantle-.015,inner+mantle,t));
@@ -885,7 +898,7 @@ void main(){
   const keep=[b.cutN,b.cutBasis,b.capA,b.capB];b.cutN=cutN;b.cutBasis=basis;b.capA=capA;b.capB=capB;
   let shards;try{shards=rift(scene,b,axis,NOISE_GLSL,k=>SFX.boom?.(k))}catch(e){[b.cutN,b.cutBasis,b.capA,b.capB]=keep;e.capG=capG;throw e}
   return {n:cutN,U2,m2,w2,c2,g2,capA,capB,capG,basis,shards}}
-function healCut(b,quiet){b.shards?.dispose();b.shards=null;b.capA.geometry.dispose();b.capA.material.dispose();b.capB.material.dispose();b.cutT=0;b.cutU.value.set(0,0,0,1);b.mesh.position.copy(b.ctr);b.grp.position.set(0,0,0);
+function healCut(b,quiet){b.cutOff=0;b.shards?.dispose();b.shards=null;b.capA.geometry.dispose();b.capA.material.dispose();b.capB.material.dispose();b.cutT=0;b.cutU.value.set(0,0,0,1);b.mesh.position.copy(b.ctr);b.grp.position.set(0,0,0);
     scene.remove(b.mesh2,b.capA,b.capB,b.grp2);cutDispose(b.grp2);const ix=propGroups.indexOf(b.grp2);if(ix>=0)propGroups.splice(ix,1);
     b.mesh2.traverse(o=>{if(o.material&&o!==b.mesh)o.material.dispose&&o.material.dispose()});b.mesh2=null;b.wm2=b.cl2=null;b.grp2=null;b.capA=b.capB=null;if(b.atmM)b.atmM.visible=true;
     if(!quiet){flash(.3,'#ffe9a0');burst(b.ctr,1,1,1,1,0xffffff)}}
@@ -896,8 +909,11 @@ function cleaveUpdate(dt){for(const b of defs){if(!(b.cutT>0)||b.absT>0)continue
   b.mesh.position.copy(b.ctr).addScaledVector(n,off).x+=jx;b.mesh2.position.copy(b.ctr).addScaledVector(n,-off).x-=jx;
   b.grp.position.copy(n).multiplyScalar(off);b.grp.position.x+=jx;b.grp2.position.copy(n).multiplyScalar(-off);b.grp2.position.x-=jx;
   const pA=T1.copy(b.ctr).addScaledVector(n,off),pB=T2.copy(b.ctr).addScaledVector(n,-off);
-  pA.addScaledVector(n,b.R*crumble);pB.addScaledVector(n,-b.R*crumble);
-  const rad=Math.sqrt(Math.max(.000001,1-crumble*crumble));b.capA.scale.setScalar(rad);b.capB.scale.setScalar(rad);
+  // płaszczyzna przesunięta o d0 od środka: każda połowa ma własną odległość czapki od środka (dA, dB) i własny promień przekroju
+  const d0=b.cutOff||0,dA=d0+(b.R-d0)*crumble,dB=d0-(b.R+d0)*crumble;
+  pA.addScaledVector(n,d0+(b.R-d0)*crumble);pB.addScaledVector(n,d0-(b.R+d0)*crumble);
+  const radA=Math.sqrt(Math.max(.000001,1-(dA/b.R)**2)),radB=Math.sqrt(Math.max(.000001,1-(dB/b.R)**2));b.capA.scale.setScalar(radA);b.capB.scale.setScalar(radB);
+  for(const [c,r,o] of [[b.capA,radA,dA/b.R],[b.capB,radB,dB/b.R]]){const u=c.material.uniforms;if(u.capR){u.capR.value=r;u.capO.value=o}}
   b.cutU.value.set(n.x,n.y,n.z,-n.dot(pA));b.cutU2.value.set(-n.x,-n.y,-n.z,n.dot(pB));
   b.capA.position.copy(pA);b.capB.position.copy(pB);b.capA.material.uniforms.uT.value=S.t;b.capB.material.uniforms.uT.value=S.t;
   if(crumble>=1){b.mesh.visible=b.mesh2.visible=b.grp.visible=b.grp2.visible=b.capA.visible=b.capB.visible=false}

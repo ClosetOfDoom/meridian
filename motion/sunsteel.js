@@ -22,6 +22,8 @@ export function sunArc(power=false,sign=1){
  }`,
  fragmentShader:path+`
  varying vec2 st;uniform float uA;
+ float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
  void main(){
   float x=st.x,y=st.y,t=uT;
   float a=sin(x*18.-t*12.+sin(x*11.+t*7.)),b=sin(55.*x-t*17.+2.*a);
@@ -32,7 +34,17 @@ export function sunArc(power=false,sign=1){
   float dust=exp(-5.*abs(z))*(.83+.18*b+.12*sin(144.*x+t*36.));
   float point=exp(-10.*abs(x*signX+1.-age*(power>.5?38.:28.))-abs(y)*5.);
   vec3 c=vec3(1.,.19,.012)*(dust*1.52+fringe)+vec3(1.,.56,.15)*fringe+vec3(1.,.89,.64)*(line*2.35+point*2.);
-  gl_FragColor=vec4(c,uA*gate(x)*(1.-smoothstep(.68,1.,abs(y))));
+  float al=uA*gate(x)*(1.-smoothstep(.68,1.,abs(y)));
+  if(power>.5){
+   // NOVA: fala plazmy zamiast sztywnego półksiężyca: turbulentna krawędź, języki plazmy za frontem, rozpad z wiekiem
+   float n=vn2(vec2(x*9.-t*7.,y*4.+t*3.))*.6+vn2(vec2(x*23.+t*5.,y*9.-t*8.))*.4;
+   float tongue=smoothstep(.25,.75,n+.35*exp(-abs(z)*6.)-.18*clamp(age*.4,0.,1.));
+   float trail=exp(-max(0.,-z)*1.6)*step(z,0.)*(.35+.65*n);
+   float wisp=exp(-abs(z+.35+.25*sin(x*7.+t*9.))*7.)*n;
+   c=c*(.45+.8*tongue)+vec3(1.,.3,.04)*trail*1.5*n+vec3(1.,.55,.15)*wisp*1.2;
+   al*=mix(.25,1.,tongue)+trail*.6+wisp*.5;
+  }
+  gl_FragColor=vec4(c,al);
  }`});
  mat.forceSinglePass=true;
  const m=new T.Mesh(new T.PlaneGeometry(1,1,112,1),mat);
