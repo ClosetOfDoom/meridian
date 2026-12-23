@@ -40,8 +40,10 @@ export function reveal(parts){
   cut.value=11*u-.58;
   for(const o of [parts.guard,parts.grip,parts.gem,parts.pommel,parts.wraps])o.scale.setScalar(grip);
   parts.gs.position.y=2.9+Math.min(9.5,cut.value);
-  parts.gs.scale.setScalar((u===1?2:4.5)*grip*(1+power));
-  parts.glow.material.opacity=.16+.04*Math.sin(t*21)+.22*power
+  // NOVA: ładunek rozgrzewa klingę (emisja), zamiast pompować płaski duszek i płaską aurę (wyglądały jak biała łopata)
+  parts.gs.scale.setScalar((u===1?2:4.5)*grip*(1+.3*power));
+  parts.glow.material.opacity=.16+.04*Math.sin(t*21)+.1*power;
+  if(parts.core.material.emissiveIntensity!==undefined)parts.core.material.emissiveIntensity=.3+1.4*power*(.85+.15*Math.sin(t*31))
  }
 }
 export function constellation(g,c,clock){

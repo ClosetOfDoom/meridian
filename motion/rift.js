@@ -4,6 +4,8 @@ export function rift(scene,b,axis,noise,boom){
  const n=b.cutN,u=(axis||b.cutBasis[0]).clone().projectOnPlane(n).normalize();
  if(u.lengthSq()<.5)u.copy(b.cutBasis[0]);
  const v=new T.Vector3().crossVectors(n,u),root=new T.Group();
+ // NOVA: płaszczyzna przesunięta od środka o b.cutOff (z miejsca trafienia), w jednostkach promienia
+ const off=Math.max(-.9,Math.min(.9,(b.cutOff||0)/b.R)),OF=off.toFixed(5);
  root.position.copy(b.ctr);root.scale.setScalar(b.R);
  root.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u,v,n));scene.add(root);
  const time={value:0},gap={value:0},loss={value:0};
@@ -17,7 +19,7 @@ export function rift(scene,b,axis,noise,boom){
  };
  const shells=[1,-1].map(s=>sh(new T.SphereGeometry(1.043,96,64),`
  void main(){
- vec3 q=normalize(p);float z=q.z*${s}.;
+ vec3 q=normalize(p);float z=(q.z-(${OF}))*${s}.;
  if(z<loss)discard;
  float tip=smoothstep(-.06,.40,t)*2.5-1.25;
  float a=1.-smoothstep(tip-.09,tip,q.x);
@@ -32,39 +34,42 @@ export function rift(scene,b,axis,noise,boom){
  gl_FragColor=vec4(col*a,1.);}`));
  for(const c of [b.capA,b.capB]){
   const m=c.material;m.uniforms.t=time;m.uniforms.loss=loss;
-  m.fragmentShader=`uniform float t,loss,inner,mantle;uniform vec3 core;varying vec2 vU;${noise}
+  m.fragmentShader=`uniform float t,loss,inner,mantle,capR,capO;uniform vec3 core;varying vec2 vU;${noise}
   void main(){
    float d=length(vU);vec3 q=vec3(vU*5.,t*.38);
    float w=vn(q)+.55*vn(q*2.4)+.24*vn(q*7.)+.12*vn(q*17.);
-   float r=d+.15*(w-.92);
+   float r=sqrt(pow(d*1.015*capR,2.)+capO*capO)+.15*(w-.92);
    vec3 magma=mix(vec3(.13,.006,.003),vec3(1.5,.28,.009),smoothstep(.42,1.26,w));
    magma+=vec3(1.,.53,.09)*exp(-45.*abs(w-.79));
    magma+=vec3(1.,.21,.012)*(.28+.26*sin(56.*r-4.*t));
    magma=mix(magma,vec3(.055,.014,.006),smoothstep(inner+mantle,.99,r));
    magma+=vec3(1.8,.58,.06)*exp(-65.*abs(d-.975));
-   magma+=mix(core,vec3(1.,.63,.19),.6)*3.*(1.-smoothstep(inner*.6,inner+.14,r+loss));
-   gl_FragColor=vec4(magma,1.);
+   magma+=mix(core,vec3(1.,.63,.19),.6)*1.5*(1.-smoothstep(inner*.6,inner+.14,r+loss));
+   // QA 08-planet-cut: jądro przekroju bez wybielenia (miękki limit), warstwy płaszcza dalej czytelne
+   gl_FragColor=vec4(magma/(1.+.35*max(magma.r,max(magma.g,magma.b))),1.);
   }`;m.needsUpdate=true
  }
  const flare=sh(new T.PlaneGeometry(5,5),`
  void main(){
  float r=length(p.xy),a=atan(p.y,p.x);
  float shock=exp(-4.*abs(t-3.74)),first=exp(-6.*abs(t-.46));
- float hot=(.26+.28*smoothstep(1.,3.6,t)+first*.83+shock*2.6)*(1.-smoothstep(3.83,5.7,t));
+ float hot=(.26+.28*smoothstep(1.,3.6,t)+first*.83+shock*1.5)*(1.-smoothstep(3.83,5.7,t))*p.z;
  float ray=pow(max(0.,sin(19.*a+.5*t)*cos(32.*a-t)),4.);
  float glow=exp(-r*4.)*2.+exp(-r*1.9)*.39+ray*exp(-r*2.)*shock;
  float spike=exp(-abs(p.y)*93.-abs(p.x)*1.85);
  vec3 c=vec3(1.,.30,.044)*glow+vec3(1.,.78,.42)*(exp(-10.*r)*3.+spike);
- gl_FragColor=vec4(hot*c*(1.-smoothstep(1.8,2.45,r)),1.);
- }`,'vec4 q=modelViewMatrix*vec4(0.,0.,0.,1.);q.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*q;');
- flare.frustumCulled=false;
+ vec3 o=hot*c*(1.-smoothstep(1.8,2.45,r));
+ // QA 08-planet-cut: miękki limit jasności, żeby flara nie wybielała ekranu (cięcie ma zostać czytelne)
+ gl_FragColor=vec4(o/(1.+.55*max(o.r,max(o.g,o.b))),1.);
+ }`,'float R=length(modelMatrix[0].xyz);vec4 q=modelViewMatrix*vec4(0.,0.,0.,1.);q.xy+=position.xy*R;gl_Position=projectionMatrix*q;p.z=clamp(-q.z/(R*5.),.3,1.);');
+ flare.frustumCulled=false;flare.position.z=off;
  const waves=[0,1].map(i=>sh(new T.RingGeometry(.42,1.12,160),`
  void main(){float age=t-${i?'3.71':'.4'};
  float d=length(p.xy)+.024*(vn(p*16.)-.5)+.011*vn(p*47.);
  float fog=vn(p*12.+t)*vn(p*36.-t);
  float light=exp(-abs(d-1.)*135.)+exp(-abs(d-.97)*19.)*fog*2.9+exp(-abs(d-.84)*11.)*fog*.45;
  gl_FragColor=vec4(vec3(1.,.45,.115)*light*(1.-smoothstep(.05,1.45,age)),1.);}`,null,T.DoubleSide));
- waves[1].rotation.x=.34;
+ waves[1].rotation.x=.34;for(const w of waves)w.position.z=off;
  // Solid angular plates and incandescent splinters use separate instanced draws.
  const batches=[0,1].map(kind=>{
   const count=kind?1350:236,geo=new T.IcosahedronGeometry(1,0);
@@ -82,7 +87,8 @@ export function rift(scene,b,axis,noise,boom){
   }
   return {m,data,kind}
  });
- const o=new T.Object3D(),up=new T.Vector3(0,0,1);
+ const o=new T.Object3D(),up=new T.Vector3(0,0,1),camL=new T.Vector3();let camOK=false;
+ for(const {m} of batches)m.onBeforeRender=(r,sc,cam)=>{camL.setFromMatrixPosition(cam.matrixWorld);root.worldToLocal(camL);camOK=true};
  let last=0;
  function update(t,off,k){
   time.value=t;loss.value=k;gap.value=off/b.R;
@@ -98,9 +104,11 @@ export function rift(scene,b,axis,noise,boom){
     const l=size*smooth(0,.14,a)*(1-smooth(life*.57,life,a))*(1-smooth(5.62,6.88,t));
     if(l===0){m.instanceMatrix.array.fill(0,16*i,16*i+16);continue}
     o.position.copy(dir).multiplyScalar((early?1:.94)+speed*a);
-    o.position.z+=Math.sign(z)*(early?.11*a:.36+.17*a);
-    if(kind){o.quaternion.setFromUnitVectors(up,dir);o.scale.set(l,l,l*(2+speed*5))}
-    else{o.rotation.set(i+a*spin,spin+a,i*3-a*spin);o.scale.set(l*1.7,l*.59,l)}
+    o.position.z+=Math.sign(z)*(early?.11*a:.36+.17*a)+(early?off:0);
+    // QA: odłamek przy kamerze kurczy się zamiast zasłaniać kadr (pozycja kamery z poprzedniej klatki, w układzie root)
+    const f=camOK?smooth(l*1.5,l*6+.01,o.position.distanceTo(camL)):1;
+    if(kind){o.quaternion.setFromUnitVectors(up,dir);o.scale.set(l*f,l*f,l*f*(2+speed*5))}
+    else{o.rotation.set(i+a*spin,spin+a,i*3-a*spin);o.scale.set(l*1.7*f,l*.59*f,l*f)}
     o.updateMatrix();m.setMatrixAt(i,o.matrix)
    }m.instanceMatrix.needsUpdate=true
   }

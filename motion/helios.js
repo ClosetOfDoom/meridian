@@ -91,7 +91,45 @@ export function solar(G,F,targets){
  aim(c,f,dir,blend);
  pt.add(c.getWorldPosition(V()).lerp(f.getWorldPosition(V()),.78).multiplyScalar(.5));
  });return true}
+ // NOVA (QA 10-beam): czytelna faza zapowiedzi ładowania: energia zbiega się do dłoni od pierwszej klatki,
+ // światło rośnie z naładowaniem, sygnał gotowości (błysk + pierścień) w chwili pełnego ładunku, pulsowanie przy trzymaniu.
+ let ready=0,acc=0,heldL=0,rt=0;const upL=V();
+ // wskaźnik ładowania pod stopami: łuk wypełnia się z ładunkiem (0..1), po naładowaniu pulsuje
+ const gauge=new T.Mesh(new T.RingGeometry(.55,1.12,96,1),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false,
+  uniforms:{uK:{value:0},uT:{value:0},uC:{value:new T.Color()}},
+  vertexShader:'varying vec2 vU;void main(){vU=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`varying vec2 vU;uniform float uK,uT;uniform vec3 uC;
+  void main(){float r=length(vU),f=fract(.25-atan(vU.y,vU.x)/6.28319);
+   float fill=1.-smoothstep(uK-.006,uK+.006,f),head=exp(-abs(f-uK)*60.)*step(uK,.999);
+   float band=exp(-abs(r-.9)/.045),halo=exp(-abs(r-.9)/.16)*.35;
+   float beat=step(.999,uK)*(.5+.5*sin(uT*14.));
+   float a=(band*(.18+fill*(1.+beat*.8))+halo*fill+head*band*2.5)*(1.-smoothstep(1.05,1.12,r));
+   gl_FragColor=vec4(mix(uC,vec3(1.,.95,.8),band*fill*.45)*a*1.5,a);}`}));
+ gauge.frustumCulled=false;gauge.visible=false;gauge.renderOrder=6;scene.add(gauge);const cc=new T.Color(),q0=V(),q1=V();
+ function anticipate(dt,k,col){
+  const fx=F.vfx;if(!fx)return;const g=S.grow||1;cc.setHex(col).convertSRGBToLinear();
+  const beat=k>=1?.5+.5*Math.sin(S.t*14):0;
+  fx.hold(pt,(6+18*k+6*beat)*g,(50+60*k)*g,col);heldL=1;
+  // pierścienie ładowania pod stopami: widoczne także z kamery za plecami (dłonie zasłania tułów)
+  const b=F.landed;if(b){upL.copy(H.pos).sub(b.ctr).normalize();
+   gauge.visible=true;gauge.position.copy(H.pos).addScaledVector(upL,1.2*g);gauge.quaternion.setFromUnitVectors(q0.set(0,0,1),upL);gauge.scale.setScalar((7+2*k)*g);
+   const u=gauge.material.uniforms;u.uK.value=k;u.uT.value=S.t;u.uC.value.copy(cc);
+   rt-=dt;if(k>=1&&rt<=0){rt=.32;fx.ring(q1.copy(H.pos).addScaledVector(upL,1.3*g),upL,{size:16*g,life:.5,color:col,prio:1})}}
+  acc+=dt*(70+190*k);
+  for(let n=Math.min(12,Math.floor(acc));n>0;n--){acc-=1;
+   q0.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize();
+   const r=(8+Math.random()*12)*g*(1.1-.3*k),life=.22+Math.random()*.16;
+   q1.copy(pt).addScaledVector(q0,r);
+   const v=r/life;
+   fx.add.emit(q1.x,q1.y,q1.z,-q0.x*v,-q0.y*v,-q0.z*v,life,(.45+.35*k)*g,.25,cc.r,cc.g,cc.b,.85,1,2.2,0,0,0,0)}
+  acc=Math.min(acc,4);
+  if(k>=1&&!ready){ready=1;fx.flash(pt,{size:5.5*g,life:.14,color:col,prio:2});camera.getWorldDirection(q0);fx.ring(pt,q0,{size:11*g,life:.3,color:col,prio:2})}
+  if(k<1)ready=0;if(k<=0)rt=0;
+  orb.scale.setScalar(5*(1+.6*k)+.28*Math.sin(S.t*31)+2.2*beat);hot.scale.setScalar(1.25+1.4*k)
+ }
  function update(dt){
+ if(heldL){F.vfx?.hold(null);heldL=0}
+ gauge.visible=false;
  for(const m of decals)if(m.visible){m.material.opacity=Math.max(0,(m.userData.until-S.t)*.65);if(!m.material.opacity)m.visible=false}
  const z=W.lz,charging=W.wpn===2&&S.aim&&W.mode===1&&W.ch&&W.cd<=0;
  beam.visible=cloud.visible=tip.visible=false;
@@ -102,6 +140,7 @@ export function solar(G,F,targets){
  dust(col,(i,p,size)=>{const a=i*2.4+t*3,r=(1-(t*1.8+i*.618)%1)*3;
  p.setXYZ(i,Math.sin(a)*r,Math.cos(a)*r,Math.sin(i*17+t*6)*r);
  size.setX(i,.08+.25*(1-r/3))});
+ if(!z)anticipate(dt,k,col);else ready=0;
  if(!z)return;
  z.t+=dt;
  if(z.t>=z.dur){W.lz=null;cloud.visible=false;return}
