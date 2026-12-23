@@ -14,7 +14,7 @@ import {debrisSample} from './ships.js';
 const PIN_MAX=64,SLICE_MS=6;
 export function warmup(G,F){
  const r=G.renderer,q=new URLSearchParams(location.search);
- const st={on:q.get('warm')!=='0'&&q.get('perf')!=='0',started:null,compiled:null,ready:null,objects:0,programs0:0,programs1:0,pinned:0,errors:0,
+ const st={on:q.get('warm')!=='0'&&q.get('perf')!=='0',started:null,compiled:null,ready:null,objects:0,programs0:0,programs1:0,pinned:0,errors:0,slices:0,maxSlice:0,
   parallel:!!r.extensions?.has?.('KHR_parallel_shader_compile')};
  if(!st.on)return st;
  const keep=new T.Group();keep.name='WarmKeep';
@@ -41,6 +41,7 @@ export function warmup(G,F){
     const o=queue.shift();
     try{waits.push(compile(o))}catch(e){st.errors++;console.warn('[warm] kompilacja',o.name||o.type,e)}
    }
+   const dt=performance.now()-t0;if(dt>st.maxSlice)st.maxSlice=+dt.toFixed(1);st.slices++;
    if(queue.length)return setTimeout(slice,0);
    st.compiled=performance.now()-st.started;st.programs1=r.info.programs?.length??0;
    Promise.all(waits).then(()=>{st.ready=performance.now()-st.started});
