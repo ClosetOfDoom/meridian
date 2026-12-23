@@ -3,6 +3,7 @@
 #   [--frames 8] [--views bok przod] [--size 220] [--label tekst] [--ghost]
 # Kamera stoi w miejscu (kadr liczony z obwiedni calego klipu), wiec widac przesuniecia korzenia i ewentualny poslizg stop.
 import os, sys, math
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 from mathutils import Vector

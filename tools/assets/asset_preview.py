@@ -3,6 +3,7 @@
 #   [--labels "przed" "po"] [--views przod bok tyl34 gra] [--size 300] [--clip Walking --t 0.25] [--wire] [--fov 70]
 # Kazdy plik to jeden wiersz arkusza; --wire dokleja kafelek z siatka (Workbench) do oceny topologii i cieniowania normalnych.
 import os, sys, math
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import bpy_common as C

@@ -3,6 +3,7 @@
 #   [--views przod34 siatka] [--size 300]
 # Pliki z EXT_meshopt_compression nie wczytaja sie w Blenderze - podawaj wersje przed kompresja (asset-optimize --no-meshopt).
 import os, sys
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bpy
 import bpy_common as C
