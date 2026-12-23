@@ -207,8 +207,9 @@ function sunUpdate(dt,on){const S2=SUN;S2.k=lerp(S2.k,on?1:0,clamp(dt*(on?4:3),0
     if(b.t>2.6){scene.remove(b.s);b.s.material.dispose();SPR.bolts.splice(i,1)}}}
 F.SPR=SPR;const SPR_I=14;
 const lanternLight=new THREE.PointLight(0xc89aff,0,1800,1.2);scene.add(lanternLight);
-// PERF: światło Otchłani (motion/abyss.js) dodane raz przy starcie z intensywnością 0 - stała liczba świateł = brak rekompilacji shaderów przy walce z Lewiatanem
-if(new URLSearchParams(location.search).get('perf')!=='0'){G.abyssLight=new THREE.PointLight(0xb27aff,0,2500,1.3);scene.add(G.abyssLight)}
+// PERF: wygaszone światło-zaślepka dla spotkania z Lewiatanem (motion/abyss.js zamienia je na swoje światło i oddaje po walce):
+// stała liczba świateł = brak rekompilacji oświetlanych materiałów przy wejściu i wyjściu Lewiatana
+if(new URLSearchParams(location.search).get('perf')!=='0'){G.abyssSlot=new THREE.PointLight(0xb27aff,0,2500,1.3);scene.add(G.abyssSlot)}
 function makeBeast(bh,L,hp){const tpl=beastTpl;const g=tpl.skinned?skClone(tpl.g):tpl.g.clone(true);g.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.material=o.material.clone();if(!tpl.skinned)bendify(o.material,0,0,bendU)}});
     let mx=null,acts={};if(tpl.skinned&&tpl.anims.length){mx=new THREE.AnimationMixer(g);for(const c of tpl.anims){const a=mx.clipAction(c);a.setLoop(THREE.LoopRepeat);acts[c.name]=a}acts.Idle&&acts.Idle.play()}
     g.scale.setScalar(L);g.visible=false;scene.add(g);

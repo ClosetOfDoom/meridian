@@ -2,6 +2,7 @@ import * as T from 'three';
 import {sunArc} from './sunsteel.js';
 import {sunFocus} from './duel.js';
 import {debrisSample} from './ships.js';
+import {growthSample} from './genesis.js';
 // PERF: prekompilacja programów shaderów w tle, zamiast kompilacji w klatce pierwszego cięcia / rozłamu / strzału / bossa.
 // 1) Po starcie (świat gotowy) cała scena, także obiekty ukryte (efekty, broń w dłoni, planety poza kadrem), jest kompilowana
 //    porcjami w kolejnych zadaniach (setTimeout), renderer.compileAsync: z KHR_parallel_shader_compile sterownik kompiluje w tle.
@@ -23,6 +24,7 @@ export function warmup(G,F){
   try{out.push(sunArc(true,1),sunArc(false,1),sunFocus(),debrisSample())}catch(e){st.errors++;console.warn('[warm] efekty',e)}
   try{if(F.warmCut)out.push(F.warmCut())}catch(e){st.errors++;console.warn('[warm] rozłam',e)}
   try{if(F.warmDisk)out.push(F.warmDisk())}catch(e){st.errors++;console.warn('[warm] dysk',e)}
+  try{out.push(growthSample())}catch(e){st.errors++;console.warn('[warm] narodziny planety',e)}
   return out
  }
  // wariant przebiegu cieni dnia (motion/daylight.js): bohater (z bronią, także ukrytą) rysowany kamerą warstwy 27, bez świateł

@@ -26,15 +26,8 @@ let soft=null;
 function softDot(){if(soft)return soft;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.6)');g.addColorStop(.6,'rgba(255,255,255,.14)');g.addColorStop(1,'rgba(255,255,255,0)');
  x.fillStyle=g;x.fillRect(0,0,64,64);soft=new T.CanvasTexture(c);return soft}
-export function startGrowth(b,G){
- const sim=swarm(b.seed),R=b.R,root=new T.Group();
- root.position.copy(b.ctr);root.rotation.set(.37,.2,-.18);root.scale.setScalar(R);G.scene.add(root);
- const state=sim.a.map(p=>({...p,into:p.id})),count=state.length;
- // Time-warp only the playback. Measure the contraction stage for this seed.
- const scout=swarm(b.seed);let end=0;
- while(scout.a.length>1&&end<5000){scout.advance();end++}
- const O=new T.Object3D(),color=new T.Color(),cols=new T.Color();
- const geo=new T.IcosahedronGeometry(1,9),mat=new T.ShaderMaterial({
+// bryły zbijające się w planetę; osobna funkcja także dla prekompilacji (motion/warmup.js)
+function rockMat(){return new T.ShaderMaterial({
   transparent:true,uniforms:{clock:{value:0},opacity:{value:1}},fragmentShader:fire,
   vertexShader:`varying vec3 v,n; varying float heat;
   attribute vec2 body;
@@ -46,7 +39,24 @@ export function startGrowth(b,G){
    vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float rs=length((modelViewMatrix*instanceMatrix*vec4(1.,0.,0.,0.)).xyz);
    p*=smoothstep(rs*1.6,rs*4.5+40.,-c.z);
    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);
-  }`});
+  }`})}
+// PERF: próbka narodzin planety do prekompilacji: te same materiały (bryły instancjonowane, pył i iskry), nigdy nierysowana
+export function growthSample(){
+ const g=new T.Group(),geo=new T.IcosahedronGeometry(1,0);geo.setAttribute('body',new T.InstancedBufferAttribute(new Float32Array(2),2));
+ const pts=new T.BufferGeometry();pts.setAttribute('position',new T.BufferAttribute(new Float32Array(3),3));pts.setAttribute('color',new T.BufferAttribute(new Float32Array(3),3));
+ g.add(new T.InstancedMesh(geo,rockMat(),1),new T.Points(pts,new T.PointsMaterial({map:softDot(),vertexColors:true,transparent:true,blending:T.AdditiveBlending,size:1,depthWrite:false})),
+  new T.Points(pts,new T.PointsMaterial({map:softDot(),size:1,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending})));
+ return g
+}
+export function startGrowth(b,G){
+ const sim=swarm(b.seed),R=b.R,root=new T.Group();
+ root.position.copy(b.ctr);root.rotation.set(.37,.2,-.18);root.scale.setScalar(R);G.scene.add(root);
+ const state=sim.a.map(p=>({...p,into:p.id})),count=state.length;
+ // Time-warp only the playback. Measure the contraction stage for this seed.
+ const scout=swarm(b.seed);let end=0;
+ while(scout.a.length>1&&end<5000){scout.advance();end++}
+ const O=new T.Object3D(),color=new T.Color(),cols=new T.Color();
+ const geo=new T.IcosahedronGeometry(1,9),mat=rockMat();
  const body=new T.InstancedBufferAttribute(new Float32Array(count*2),2);
  geo.setAttribute('body',body);
  const rocks=new T.InstancedMesh(geo,mat,count);rocks.frustumCulled=false;root.add(rocks);
