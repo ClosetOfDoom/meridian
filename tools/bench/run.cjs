@@ -51,6 +51,15 @@ function install(){
  const pend=[];
  const poll=()=>{while(pend.length){const [q,on]=pend[0];if(!gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE))break;const dis=gl.getParameter(ext.GPU_DISJOINT_EXT),ns=gl.getQueryParameter(q,gl.QUERY_RESULT);pend.shift();gl.deleteQuery(q);if(on){if(dis)B.gpuDis++;else B.gpu.push(ns/1e6)}}};
  const P=G._P;
+ // nowe programy shaderow: Material.onBuild wolane przy budowie parametrow programu (nowy klucz dla materialu);
+ // czy powstal nowy program WebGL - porownanie info.programs.length przy nastepnym zdarzeniu/na koncu
+ const progEv=B.progEv=[];let progLast=null;
+ const settle=()=>{if(progLast){progLast.nowy=(info.programs?.length??0)>progLast.n0;progLast=null}};
+ const proto=G.THREE.Material.prototype,ob=proto.onBuild;
+ proto.onBuild=function(o,par,rnd){settle();const path=[];for(let x=o;x&&path.length<4;x=x.parent)path.push(x.name||x.type);
+  progLast={t:B.on?+((performance.now()-B.t0)/1000).toFixed(2):null,on:B.on,n0:info.programs?.length??0,mat:this.type+(this.name?':'+this.name:''),obj:path.join('<')+(o.geometry?' '+o.geometry.type+'/'+(o.geometry.attributes?.position?.count??0):'')+(this.uniforms?' u:'+Object.keys(this.uniforms).slice(0,5).join(','):''),at:(new Error().stack||'').split('\n').filter(l=>/\.js/.test(l)&&!/three\.module|run\.cjs|__puppeteer|pptr:|<anonymous>/.test(l)).slice(0,3).map(l=>(l.match(/([\w.-]+\.js):(\d+)/)||[]).slice(1).join(':')).join(' < ')};progEv.push(progLast);
+  return ob.call(this,o,par,rnd)};
+ B.progSettle=settle;
  const sample=()=>{let n=0,vis=0;G.scene.traverse(o=>{n++;if(o.visible&&(o.isMesh||o.isPoints||o.isLine||o.isSprite))vis++});
   let parts=0;const L=G._P.pLife;for(let i=0;i<L.length;i++)if(L[i]>0)parts++;
   B.obj.push(n);B.vis.push(vis);B.parts.push(parts);B.deb.push(F.fleet?.debris?.length??0);if(performance.memory){const m=performance.memory.usedJSHeapSize;B.heapMax=Math.max(B.heapMax,m)}};
@@ -69,10 +78,10 @@ function install(){
   }
   prev=t});
  try{new PerformanceObserver(l=>{for(const x of l.getEntries())if(B.long&&x.startTime>=B.t0&&(!B.t1||x.startTime<=B.t1))B.long.push([+x.duration.toFixed(0),+((x.startTime-B.t0)/1000).toFixed(2)])}).observe({type:'longtask'})}catch(_){}
- B.begin=()=>{Object.assign(B,{long:[],iv:[],at:[],cpu:[],comp:[],extra:[],calls:[],tris:[],pts:[],lines:[],gpu:[],gpuDis:0,obj:[],vis:[],parts:[],deb:[],heap0:performance.memory?.usedJSHeapSize??null,heapMax:0,t0:performance.now(),t1:0,on:true});lastS=0};
+ B.begin=()=>{settle();B.prog0=info.programs?.length??0;progEv.length=0;Object.assign(B,{long:[],iv:[],at:[],cpu:[],comp:[],extra:[],calls:[],tris:[],pts:[],lines:[],gpu:[],gpuDis:0,obj:[],vis:[],parts:[],deb:[],heap0:performance.memory?.usedJSHeapSize??null,heapMax:0,t0:performance.now(),t1:0,on:true});lastS=0};
  B.end=()=>{B.on=false;B.t1=performance.now();const m=info.memory;return new Promise(res=>setTimeout(()=>{if(ext)poll();
   res({long:B.long,iv:B.iv,at:B.at,cpu:B.cpu,comp:B.comp,extra:B.extra,calls:B.calls,tris:B.tris,pts:B.pts,lines:B.lines,gpu:B.gpu,gpuDis:B.gpuDis,gpuExt:B.gpuExt,obj:B.obj,vis:B.vis,parts:B.parts,deb:B.deb,
-   heap0:B.heap0,heap1:performance.memory?.usedJSHeapSize??null,heapMax:B.heapMax,geometries:m.geometries,textures:m.textures,programs:info.programs?.length??null,
+   heap0:B.heap0,heap1:performance.memory?.usedJSHeapSize??null,heapMax:B.heapMax,geometries:m.geometries,textures:m.textures,programs:info.programs?.length??null,prog0:B.prog0,progNew:(settle(),progEv.filter(e=>e.on&&e.nowy).map(({t,mat,obj,at})=>({t,mat,obj,at}))),
    canvas:[r.domElement.width,r.domElement.height],pixelRatio:r.getPixelRatio(),dpr:devicePixelRatio})},300))};
  return {gpuExt:!!ext};
 }
@@ -92,7 +101,7 @@ function stats(d){
   calls:{med:q(d.calls,50),max:Math.max(...d.calls)},tris:{med:q(d.tris,50),max:Math.max(...d.tris)},points:q(d.pts,50),lines:q(d.lines,50),
   objects:{med:q(d.obj,50),max:d.obj.length?Math.max(...d.obj):null},visibleDrawables:q(d.vis,50),particles:{med:q(d.parts,50),max:d.parts.length?Math.max(...d.parts):null},debris:{max:d.deb.length?Math.max(...d.deb):null},
   heapMB:{start:d.heap0&&r2(d.heap0/2**20),end:d.heap1&&r2(d.heap1/2**20),max:d.heapMax&&r2(d.heapMax/2**20),delta:d.heap0&&r2((d.heap1-d.heap0)/2**20)},
-  longTasks:{n:d.long.length,sumMs:d.long.reduce((a,x)=>a+x[0],0),top:[...d.long].sort((a,b)=>b[0]-a[0]).slice(0,5)},geometries:d.geometries,textures:d.textures,programs:d.programs,canvas:d.canvas,pixelRatio:d.pixelRatio,dpr:d.dpr};
+  longTasks:{n:d.long.length,sumMs:d.long.reduce((a,x)=>a+x[0],0),top:[...d.long].sort((a,b)=>b[0]-a[0]).slice(0,5)},geometries:d.geometries,textures:d.textures,programs:d.programs,programsStart:d.prog0,programsNew:d.progNew?.length??null,programsNewList:(d.progNew||[]).slice(0,40),canvas:d.canvas,pixelRatio:d.pixelRatio,dpr:d.dpr};
 }
 function load(){
  let tl='';try{tl=cp.execSync('tasklist /FO CSV /NH',{encoding:'utf8',stdio:['ignore','pipe','ignore']})}catch(_){}
@@ -155,10 +164,11 @@ async function runScene(sc,run,browserInfo){
   if(prof){const {profile}=await prof.send('Profiler.stop');fs.mkdirSync(profDir,{recursive:true});fs.writeFileSync(path.join(profDir,`${label}-${sc.key}-r${run}.cpuprofile`),JSON.stringify(profile));profTop=topFns(profile)}
   const cpuBusy=busy(c0,cpuT());
   const chk=await sc.check(page).catch(e=>({blad:e.message}));
+  const warmSt=await page.evaluate(()=>window.F?.warm?{...F.warm}:null).catch(()=>null);
   const rep=await wd.stop();
   for(const k of ['KeyW','ShiftLeft'])await page.keyboard.up(k).catch(()=>{});
   if(raw){fs.mkdirSync(raw,{recursive:true});fs.writeFileSync(path.join(raw,`${label}-${sc.key}-r${run}.json`),JSON.stringify(d))}
-  return {ok:true,secs:Math.round((Date.now()-t0)/1000),stats:stats(d),check:{...chk,...note},refreshHz:hz,load:{...ld,obcePrzegladarki:obce,cpuBusyPct:cpuBusy},profile:profTop,
+  return {ok:true,secs:Math.round((Date.now()-t0)/1000),stats:stats(d),check:{...chk,...note},refreshHz:hz,warm:warmSt,load:{...ld,obcePrzegladarki:obce,cpuBusyPct:cpuBusy},profile:profTop,
    watchdog:{freeze:rep.freeze,events:rep.events.map(e=>({type:e.type,ms:e.ms,sinceMs:e.sinceMs,stack:e.stack?.slice(0,6)})),longCount:rep.page?.longCount??null,longTop:rep.page?.longTop??[],longSumMs:rep.page?.longSumMs??null},errors:errors.slice(0,8)};
  }catch(e){return {ok:false,error:String(e.message).slice(0,500),errors:errors.slice(0,8),check:note}}
  finally{await browser.close().catch(()=>{})}
@@ -172,7 +182,7 @@ function aggregate(rs){
  return {runs:ok.length,fps:g(s=>s.fps),frameMed:g(s=>s.frame.med),frameP95:g(s=>s.frame.p95),frameP99:g(s=>s.frame.p99),frameMax:g(s=>s.frame.max),over16:g(s=>s.frame.over16),
   cpuMed:g(s=>s.cpu.med),cpuP95:g(s=>s.cpu.p95),simMed:g(s=>s.sim.med),simP95:g(s=>s.sim.p95),renderMed:g(s=>s.render.med),renderP95:g(s=>s.render.p95),extraMed:g(s=>s.extraRender.med),
   gpuMed:g(s=>s.gpu.med??null),gpuP95:g(s=>s.gpu.p95??null),calls:g(s=>s.calls.med),callsMax:g(s=>s.calls.max),tris:g(s=>s.tris.med),trisMax:g(s=>s.tris.max),
-  objects:g(s=>s.objects.med),particlesMax:g(s=>s.particles.max),heapDelta:g(s=>s.heapMB.delta),geometries:g(s=>s.geometries),textures:g(s=>s.textures),programs:g(s=>s.programs),
+  objects:g(s=>s.objects.med),particlesMax:g(s=>s.particles.max),heapDelta:g(s=>s.heapMB.delta),geometries:g(s=>s.geometries),textures:g(s=>s.textures),programs:g(s=>s.programs),programsNew:g(s=>s.programsNew),
   hz:[...new Set(rs.filter(r=>r.ok).map(r=>r.refreshHz))],freezes:rs.filter(r=>r.ok&&r.watchdog.freeze).length,longTasks:rs.filter(r=>r.ok).reduce((a,r)=>a+(r.stats.longTasks.n||0),0),failed:rs.filter(r=>!r.ok).length};
 }
 const f=(x,d=1)=>x==null?'n/a':(+x).toFixed(d);
@@ -192,14 +202,14 @@ function table(res){
  console.log(`MERIDIAN bench: ${label}, ${W}x${Hh}, ${runs}x przebieg, rozgrzewka ${warm} s, pomiar ${seconds} s, sceny: ${scenes.map(s=>s.key).join(',')}`);
  for(let r=1;r<=runs;r++)for(const [i,sc] of scenes.entries()){
   const x=await runScene(sc,r,browserInfo);res[i].runs.push(x);
-  const s=x.stats;console.log(`[${r}/${runs}] ${sc.id} ${sc.key}: `+(x.ok?`hz ${x.refreshHz} fps ${s.fps} med ${s.frame.med} p95 ${s.frame.p95} p99 ${s.frame.p99} max ${s.frame.max} | cpu ${s.cpu.med}/${s.cpu.p95} sim ${s.sim.med} render ${s.render.med} | gpu ${s.gpu.med??'n/a'}/${s.gpu.p95??'n/a'} | calls ${s.calls.med} tris ${s.tris.med} | wd ${x.watchdog.freeze?'ZAMROZENIE':'ok'} long ${s.longTasks.n} | ${JSON.stringify(x.check)} | load ${JSON.stringify(x.load)} | err ${x.errors.length}`:`BLAD ${x.error}`));
+  const s=x.stats;console.log(`[${r}/${runs}] ${sc.id} ${sc.key}: `+(x.ok?`hz ${x.refreshHz} fps ${s.fps} med ${s.frame.med} p95 ${s.frame.p95} p99 ${s.frame.p99} max ${s.frame.max} | cpu ${s.cpu.med}/${s.cpu.p95} sim ${s.sim.med} render ${s.render.med} | gpu ${s.gpu.med??'n/a'}/${s.gpu.p95??'n/a'} | calls ${s.calls.med} tris ${s.tris.med} | prog ${s.programsStart}->${s.programs} (+${s.programsNew} w oknie) warm ${x.warm?(x.warm.on?Math.round(x.warm.ready??-1)+' ms, plaster max '+x.warm.maxSlice+' ms, pin '+x.warm.pinned:'off'):'-'} | wd ${x.watchdog.freeze?'ZAMROZENIE':'ok'} long ${s.longTasks.n} | ${JSON.stringify(x.check)} | load ${JSON.stringify(x.load)} | err ${x.errors.length}`:`BLAD ${x.error}`));
  }
  for(const s of res)s.agg=aggregate(s.runs);
  const doc={label,when:new Date().toISOString(),commit,host,browser:browserInfo,viewport:[W,Hh],headless,runs,warmS:warm,measureS:seconds,
   vsyncNote:'rAF zsynchronizowany z ekranem (144 Hz na tym laptopie, takze w trybie headless); czas klatki ponizej 6,9 ms jest niemozliwy',scenes:res};
  fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(doc));
  const t=table(res);
- const det=res.map(s=>`### ${s.id}. ${s.name}\n`+s.runs.map((r,i)=>r.ok?`- przebieg ${i+1}: 5 najdluzszych klatek ${r.stats.frame.top5.map(x=>x.ms+' ms @'+x.s+' s').join(', ')}; dlugie zadania ${r.stats.longTasks.n} (suma ${r.stats.longTasks.sumMs} ms; ${r.stats.longTasks.top.map(x=>x[0]+' ms @'+x[1]+' s').join(', ')||'-'}); GPU n=${r.stats.gpu.n} disjoint=${r.stats.gpu.disjoint}; geometrie ${r.stats.geometries}, tekstury ${r.stats.textures}, programy ${r.stats.programs}; sterta ${r.stats.heapMB.start}->${r.stats.heapMB.end} MB (max ${r.stats.heapMB.max}); dowod ${JSON.stringify(r.check)}; obciazenie ${JSON.stringify(r.load)}; watchdog ${r.watchdog.freeze?'ZAMROZENIE '+JSON.stringify(r.watchdog.events):'ok'}; bledy ${r.errors.length?JSON.stringify(r.errors):'brak'}`+(r.profile?`
+ const det=res.map(s=>`### ${s.id}. ${s.name}\n`+s.runs.map((r,i)=>r.ok?`- przebieg ${i+1}: 5 najdluzszych klatek ${r.stats.frame.top5.map(x=>x.ms+' ms @'+x.s+' s').join(', ')}; dlugie zadania ${r.stats.longTasks.n} (suma ${r.stats.longTasks.sumMs} ms; ${r.stats.longTasks.top.map(x=>x[0]+' ms @'+x[1]+' s').join(', ')||'-'}); GPU n=${r.stats.gpu.n} disjoint=${r.stats.gpu.disjoint}; geometrie ${r.stats.geometries}, tekstury ${r.stats.textures}, programy ${r.stats.programs} (nowe w oknie ${r.stats.programsNew}${r.stats.programsNew?': '+r.stats.programsNewList.map(x=>x.t+' s '+x.mat+' ['+x.obj+'] '+x.at).join(', '):''}); sterta ${r.stats.heapMB.start}->${r.stats.heapMB.end} MB (max ${r.stats.heapMB.max}); dowod ${JSON.stringify(r.check)}; obciazenie ${JSON.stringify(r.load)}; watchdog ${r.watchdog.freeze?'ZAMROZENIE '+JSON.stringify(r.watchdog.events):'ok'}; bledy ${r.errors.length?JSON.stringify(r.errors):'brak'}`+(r.profile?`
   - profil CPU (${r.profile.msRazem} ms, idle ${r.profile.idleMs}, GC ${r.profile.gcMs}) czas wlasny: ${r.profile.wlasny.map(x=>x[0]+' '+x[1]+' ms').join('; ')}
   - czas calkowity: ${r.profile.calkowity.map(x=>x[0]+' '+x[1]+' ms').join('; ')}`:''):`- przebieg ${i+1}: BLAD ${r.error}`).join('\n')).join('\n\n');
  fs.writeFileSync(md,`# MERIDIAN bench ${label} ${doc.when}\n\nCommit ${commit}, ${browserInfo.gl?.renderer}, Chrome ${browserInfo.version}, ${W}x${Hh}, ${runs} przebiegi, rozgrzewka ${warm} s, pomiar ${seconds} s. Wartosc = mediana przebiegow (min–max).\n\n${t}\n\n## Szczegoly przebiegow\n\n${det}\n`);

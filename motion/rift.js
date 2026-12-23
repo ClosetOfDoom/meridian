@@ -5,7 +5,8 @@ export function rift(scene,b,axis,noise,boom){
  if(u.lengthSq()<.5)u.copy(b.cutBasis[0]);
  const v=new T.Vector3().crossVectors(n,u),root=new T.Group();
  // NOVA: płaszczyzna przesunięta od środka o b.cutOff (z miejsca trafienia), w jednostkach promienia
- const off=Math.max(-.9,Math.min(.9,(b.cutOff||0)/b.R)),OF=off.toFixed(5);
+ // PERF: przesunięcie jako uniform (wcześniej wpisane w tekst shadera = nowy program przy każdym cięciu, bez prekompilacji)
+ const off=Math.max(-.9,Math.min(.9,(b.cutOff||0)/b.R)),ofs={value:off};
  root.position.copy(b.ctr);root.scale.setScalar(b.R);
  root.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u,v,n));scene.add(root);
  const time={value:0},gap={value:0},loss={value:0};
@@ -13,13 +14,13 @@ export function rift(scene,b,axis,noise,boom){
  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const sh=(geo,frag,vertex,side=T.FrontSide)=>{
   const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side,blending:T.AdditiveBlending,
-   uniforms:{t:time,gap,loss},vertexShader:'varying vec3 p;void main(){p=position;'+(vertex||'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);')+'}',
-   fragmentShader:'varying vec3 p;uniform float t,gap,loss;'+noise+frag});
+   uniforms:{t:time,gap,loss,ofs},vertexShader:'varying vec3 p;void main(){p=position;'+(vertex||'gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);')+'}',
+   fragmentShader:'varying vec3 p;uniform float t,gap,loss,ofs;'+noise+frag});
   const m=new T.Mesh(geo,mat);root.add(m);m.renderOrder=5;return m
  };
  const shells=[1,-1].map(s=>sh(new T.SphereGeometry(1.043,96,64),`
  void main(){
- vec3 q=normalize(p);float z=(q.z-(${OF}))*${s}.;
+ vec3 q=normalize(p);float z=(q.z-ofs)*${s}.;
  if(z<loss)discard;
  float tip=smoothstep(-.06,.40,t)*2.5-1.25;
  float a=1.-smoothstep(tip-.09,tip,q.x);

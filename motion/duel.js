@@ -112,16 +112,13 @@ export function duel(G,F,{strike,nova,salvo}){
 }
 
 // Bind in blade space so sprint, bank and the final hand override cannot detach the charge.
-export function bladeCharge(){
- let mesh;
- return (blade,k,t)=>{
-  if(!blade||k<=0||!blade.visible){if(mesh)mesh.visible=false;return}
-  if(!mesh){
+// iskry skupienia na ostrzu przy ładowaniu; osobna funkcja także dla prekompilacji (motion/warmup.js)
+export function sunFocus(){
    const geo=new T.BufferGeometry(),pts=[],ids=[];
    for(let i=0;i<116;i++){pts.push(0,0,0);ids.push(i)}
    geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
    geo.setAttribute('seed',new T.Float32BufferAttribute(ids,1));
-   mesh=new T.Points(geo,new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,
+   const mesh=new T.Points(geo,new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     uniforms:{t:{value:0},k:{value:0}},vertexShader:`
     uniform float t,k;attribute float seed;varying float hot;
     void main(){
@@ -135,8 +132,13 @@ export function bladeCharge(){
     }`,fragmentShader:`varying float hot;void main(){
      vec2 p=gl_PointCoord*2.-1.;float f=max(0.,1.-dot(p,p));gl_FragColor=vec4(1.,.34+.42*f,.07+.29*f,hot*f*f);
     }`}));
-   mesh.frustumCulled=false;mesh.name='SunFocus';blade.add(mesh)
-  }
+   mesh.frustumCulled=false;mesh.name='SunFocus';return mesh
+}
+export function bladeCharge(){
+ let mesh;
+ return (blade,k,t)=>{
+  if(!blade||k<=0||!blade.visible){if(mesh)mesh.visible=false;return}
+  if(!mesh){mesh=sunFocus();blade.add(mesh)}
   mesh.visible=true;mesh.material.uniforms.t.value=t;mesh.material.uniforms.k.value=k
  }
 }

@@ -21,6 +21,8 @@ let glowTex;
 function glow(){if(glowTex)return glowTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
  for(const [t,a] of [[0,1],[.25,.7],[.6,.15],[1,0]])g.addColorStop(t,'rgba(255,255,255,'+a+')');x.fillStyle=g;x.fillRect(0,0,64,64);return glowTex=new T.CanvasTexture(c)}
 const sprite=(col,size,op=1)=>{const s=new T.Sprite(new T.SpriteMaterial({map:glow(),color:col,transparent:true,opacity:op,depthWrite:false,blending:T.AdditiveBlending}));s.scale.setScalar(size);return s};
+// PERF: próbka odłamka kadłuba (Lambert, flat) do prekompilacji (motion/warmup.js); materiał z tej samej pamięci podręcznej
+export function debrisSample(){return new T.Mesh(new T.BoxGeometry(1,1,1),lamb(0x2a2d36))}
 export function shipSystem(G,F,env){
  const {ships,derel}=env,{H,S,scene}=G,burst=(...a)=>G.burst(...a),emit=(...a)=>G.emit(...a);
  const t1=V(),t2=V(),t3=V(),t4=V(),qa=new T.Quaternion(),qb=new T.Quaternion(),mx=new T.Matrix4(),UP=V(0,1,0),eu=new T.Euler();

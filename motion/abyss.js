@@ -75,6 +75,9 @@ export function breach(G,F,b,source,animate,finish){
  }));
  tear.position.copy(origin);tear.lookAt(H.pos);scene.add(tear);tear.visible=false;
  const light=new T.PointLight(0xb27aff,1,2500,1.3);scene.add(light);
+ // PERF: światło spotkania zajmuje miejsce stałego, wygaszonego światła-zaślepki z free.js (G.abyssSlot): liczba świateł w scenie
+ // się nie zmienia, więc oświetlane materiały nie kompilują się od nowa przy wejściu i wyjściu Lewiatana (wcześniej przycięcia 200-330 ms)
+ const slot=G.abyssSlot?.parent===scene?G.abyssSlot:null;slot?.removeFromParent();
  const mark=new T.Mesh(new T.RingGeometry(.92,1,64),new T.MeshBasicMaterial({color:0xff6934,side:T.DoubleSide,transparent:true,depthWrite:false}));
  scene.add(mark);mark.visible=false;
  // wir grawitacyjny przed paszczą (faza II)
@@ -145,7 +148,7 @@ export function breach(G,F,b,source,animate,finish){
  function close(win){
   if(done)return;done=true;clear();F.rift=null;
   for(const x of [tear,mark,vortex]){scene.remove(x);x.material.dispose();x.geometry.dispose()}
-  scene.remove(light);for(const x of [geo,mat,halo,shardGeo,shardMat,plateGeo,plateMat,coreMat,coreGeo])x.dispose();
+  scene.remove(light);if(slot&&!slot.parent)scene.add(slot);for(const x of [geo,mat,halo,shardGeo,shardMat,plateGeo,plateMat,coreMat,coreGeo])x.dispose();
   b.g.traverse(o=>{if(o.isMesh)o.material.dispose();if(o.isSkinnedMesh)o.skeleton.dispose()});
   b.mx?.stopAllAction();
   source.g.visible=source.halo.visible=!win;if(source.swarm)source.swarm.mesh.visible=!win;
