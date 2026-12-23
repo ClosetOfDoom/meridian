@@ -16,7 +16,7 @@ const {open}=require('../flota/lib.cjs');
  try{
   const r=await p.evaluate(()=>{
    const {H,S,THREE:T,scene,renderer}=G,V=(...a)=>new T.Vector3(...a),out={};
-   const count=()=>{window.__NOREN=false;for(let i=0;i<3;i++)__M.frame(performance.now()+i*16);window.__NOREN=true;let objs=0;scene.traverse(o=>{if(/^struct-/.test(o.name))objs++});const m=renderer.info.memory;return {objs,kids:scene.children.length,geo:m.geometries,tex:m.textures}};
+   const count=()=>{window.__NOREN=false;for(let i=0;i<3;i++)__M.frame(performance.now()+i*16);window.__NOREN=true;let objs=0;scene.traverse(o=>{if(/^struct-/.test(o.name))objs++});const m=renderer.info.memory;return {objs,kids:scene.children.filter(c=>!c.userData.vfxPool).length,geo:m.geometries,tex:m.textures}};
    const w=F.life.worlds.find(w=>w.n==='NEMEA'),i=F.life.worlds.indexOf(w);w.sites[0].occupied=true;
    F.life.travel(i,0);step(225,30);H.inv=1e9;S.hp=100;
    const s=F.structure.outpost;out.landed=F.landed?.n;if(!s)return {...out,err:'brak posterunku'};

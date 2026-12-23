@@ -46,7 +46,7 @@ export function vfxManager(G,{quality='high'}={}){
  const POOL_MAX=24;
  let created=0;
  // obiekt z puli zostaje w scenie (ukryty), więc audit/leaks nie widzi geometrii poza sceną; nadmiar ponad POOL_MAX jest usuwany
- function take(kind){const m=pools[kind].pop()||(created++,mk[kind]());if(m.parent!==scene)scene.add(m);m.visible=true;return m}
+ function take(kind){const m=pools[kind].pop()||(created++,mk[kind]());if(m.parent!==scene){m.userData.vfxPool=1;scene.add(m)}m.visible=true;return m}
  function give(kind,m){m.visible=false;if(pools[kind].length<POOL_MAX)pools[kind].push(m);else{m.removeFromParent();m.material.dispose();created--}}
  const tmp=new T.Vector3();
  // 0..1: jak mocno pokazać efekt w tym miejscu (odległość od kamery, jakość)
