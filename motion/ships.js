@@ -23,7 +23,7 @@ function glow(){if(glowTex)return glowTex;const c=document.createElement('canvas
 const sprite=(col,size,op=1)=>{const s=new T.Sprite(new T.SpriteMaterial({map:glow(),color:col,transparent:true,opacity:op,depthWrite:false,blending:T.AdditiveBlending}));s.scale.setScalar(size);return s};
 export function shipSystem(G,F,env){
  const {ships,derel}=env,{H,S,scene}=G,burst=(...a)=>G.burst(...a),emit=(...a)=>G.emit(...a);
- const t1=V(),t2=V(),t3=V(),t4=V(),qa=new T.Quaternion(),qb=new T.Quaternion(),mx=new T.Matrix4(),UP=V(0,1,0);
+ const t1=V(),t2=V(),t3=V(),t4=V(),qa=new T.Quaternion(),qb=new T.Quaternion(),mx=new T.Matrix4(),UP=V(0,1,0),eu=new T.Euler();
  const DEB=[],PKM=[],TRC=[];let hudT=0;
  const stats={hits:0,kills:0,rewards:0,debris:0,pickups:0,crashes:0,collisions:0,sucked:0};
  const all=()=>ships.concat(derel);
@@ -128,7 +128,7 @@ export function shipSystem(G,F,env){
  /* ——— sterowanie przesunięciem AI ——— */
  /* telemetria testowa: F.fleet.logOn=true -> F.fleet.log (zdarzenia zmian stanu AI, zadan eskorty); bez wplywu na symulacje */
  const LOG=[];function lg(e,ev,x){if(!api.logOn)return;if(LOG.length>6000)LOG.shift();LOG.push({t:+S.t.toFixed(2),id:e.tick??e.id,type:e.type,ev,...x})}
- function go(e,s,why,t){const a=e.ai;if(a.s!==s)lg(e,'state',{from:a.s,to:s,why,pos:e.m.position.toArray().map(Math.round),d:Math.round(e.m.position.distanceTo(H.pos)),dt:e.task?.tgt?Math.round(e.m.position.distanceTo(e.task.tgt.m.position)):null});a.s=s;if(t!==undefined)a.t=t}
+ function go(e,s,why,t){const a=e.ai;if(a.s!==s&&api.logOn)lg(e,'state',{from:a.s,to:s,why,pos:e.m.position.toArray().map(Math.round),d:Math.round(e.m.position.distanceTo(H.pos)),dt:e.task?.tgt?Math.round(e.m.position.distanceTo(e.task.tgt.m.position)):null});a.s=s;if(t!==undefined)a.t=t}
  function endTask(e,why){if(e.task){lg(e,'task-end',{why,tgt:e.task.tgt?.tick??e.task.tgt?.id,dt:e.task.tgt?Math.round(e.m.position.distanceTo(e.task.tgt.m.position)):null});e.task=null}}
  function seek(e,tgt,maxV,acc,dt){
   t1.copy(tgt).sub(e.off);const d=t1.length();const want=d>1e-3?t1.multiplyScalar(Math.min(maxV,d*1.6)/d):t1.set(0,0,0);
@@ -353,7 +353,7 @@ export function shipSystem(G,F,env){
  function wobble(e,dt){
   const h=e.m.userData.hull||e.m.children[0];if(!h)return;
   if(!e.hq0)e.hq0=h.quaternion.clone();
-  if(e.wob>0&&!e.free&&!e.bh){const a=e.wob,t=S.t*2.3+e.tick*20;qa.setFromEuler(new T.Euler(Math.sin(t*1.7)*.12*a,Math.sin(t*1.1)*.08*a,Math.sin(t*2.9)*.22*a));h.quaternion.copy(e.hq0).multiply(qa)}
+  if(e.wob>0&&!e.free&&!e.bh){const a=e.wob,t=S.t*2.3+e.tick*20;qa.setFromEuler(eu.set(Math.sin(t*1.7)*.12*a,Math.sin(t*1.1)*.08*a,Math.sin(t*2.9)*.22*a));h.quaternion.copy(e.hq0).multiply(qa)}
   else if(e.wobbled){h.quaternion.copy(e.hq0)}
   e.wobbled=e.wob>0&&!e.free&&!e.bh}
  /* ——— rejestracja zewnętrznych modeli ——— */
