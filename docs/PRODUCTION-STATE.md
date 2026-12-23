@@ -62,11 +62,14 @@ Testy: test/chronicle/akt1.cjs 13/13 (dwa przebiegi), test/flota/zapis.cjs 11/11
 | 271608a | tools/qa/slice.cjs – vertical slice 129 s (17 ujęć) → _archiwum/MERIDIAN-AAA-vertical-slice.mp4 |
 | f3afbdd | deploy.mjs obejmuje assets/forge/*/*.glb (bez tego produkcja nie miałaby drzew FORGE2 ani Oriona); tools/build-local.mjs → _archiwum/MERIDIAN-build-<sha>.zip, sprawdzony na serwerze z paczki |
 
-Regresja po scaleniach: 34/34 testów PASS (lista w scratchpad/reg.sh; opis w commitach).
+| 0c67c17 | GAIA: region bohaterski NEMEA (motion/nemea.js) – trakt, brama, Studnia Korzeni, targ, ogród, brzegi i bród |
+| 214b7e7 | audit/leaks: pula VFX (userData.vfxPool) liczona osobno z limitem 48 – usunięte losowe FAIL; 5/5 PASS |
+| 90e9878 | PERF: prekompilacja shaderów w tle (motion/warmup.js), tańsze daylight i morze, zaślepka światła Lewiatana |
+
+Regresja po wszystkich scaleniach: 36/36 testów rc=0. Raport końcowy: docs/AAA-PRODUCTION-REPORT.md.
 
 ## Agenci
-- CHRONICLE, FORGE, FORGE2, KINETIC, PANTHEON, BENCH, NOVA, STRUCT – zakończeni, scaleni.
-- PERF (C:\dev\ws-meridian-bench, sprint-perf): prewarm shaderów, daylight, cache terenu – w toku.
+- CHRONICLE, FORGE, FORGE2, KINETIC, PANTHEON, BENCH, NOVA, STRUCT, GAIA, PERF – zakończeni, scaleni. Żaden agent nie pracuje.
 
 ## Wyniki testów
 - regresja 72 testów (runall30) PASS; po każdym scaleniu zestaw dotkniętych obszarów PASS (szczegóły w opisach commitów i VISUAL-QA.md).
@@ -78,4 +81,7 @@ Regresja po scaleniach: 34/34 testów PASS (lista w scratchpad/reg.sh; opis w co
 - C:\dev\meridian\camA\ – tymczasowe klatki testu kamery; rm-logged odmawia (chroniony katalog repo) – czeka na decyzję właściciela.
 
 ## Niewykonane
-- optymalizacje PERF, region bohaterski środowiska, raport końcowy AAA (docs/AAA-PRODUCTION-REPORT.md).
+- przelot obok planety w scenie 2 (~200 ms kompilacji strefy), matrixAutoUpdate dla statyki, LOD połówek planety po cięciu;
+- zapis stanu zburzonego posterunku (zapis v5);
+- mgiełka wodospadu i dym z kominów NEMEI;
+- decyzja właściciela: kamera naziemna (bohater mały w kadrze), balans Lewiatana (PANTHEON).
