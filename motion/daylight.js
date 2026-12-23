@@ -90,7 +90,7 @@ function target(size,depth){
  if(depth)rt.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType);
  return rt
 }
-const PERF=new URLSearchParams(location.search).get('perf')!=='0'; // ?perf=0: poprzednia ścieżka (porównania wydajności)
+const PERF=new URLSearchParams(location.search).get('perf')!=='0'; // ?perf=0 albo window.__perfOff=true: poprzednia ścieżka (porównania wydajności)
 export function daylight(G,F){
  const {composer,scene,camera,H,S}=G;
  const index=composer.passes.findIndex(x=>x.scene===scene&&x.camera===camera);
@@ -136,7 +136,7 @@ export function daylight(G,F){
   // PERF: macierze świata całej sceny liczone raz na klatkę (wcześniej dwa razy: w przebiegu cieni i w głównym renderze),
   // a przebieg cieni obchodzi tylko strefę i bohatera (jedyne obiekty z warstwą 27) zamiast ok. 3 tys. obiektów sceny.
   // Lista rysowania cieni i stan renderera bez zmian: ta sama scena (mgła, otoczenie = te same programy), ta sama kamera.
-  const lean=PERF;if(lean)scene.updateMatrixWorld();
+  const lean=PERF&&!window.__perfOff;if(lean)scene.updateMatrixWorld();
   const kids=scene.children,auto=scene.matrixWorldAutoUpdate;
   try{
    if(lean){scene.matrixWorldAutoUpdate=false;scene.children=[root,G.heroRoot].filter(x=>x?.parent===scene)}

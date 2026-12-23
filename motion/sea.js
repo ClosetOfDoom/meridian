@@ -86,8 +86,8 @@ export function sea(G,F,{emit,burst,SFX}){
   // PERF: odległość w poziomie (rzut bohatera na sferę morza). Wcześniej liczona od bohatera w 3D, więc powyżej ok. 280 j. nad morzem
   // (np. osada NEMEA na wzgórzu) plat przeliczał się w każdej klatce: 64×64 próbek terenu (szum fbm) = główny koszt szumu w osadzie.
   // Próg poziomy jak dotąd przy samym morzu (RECENTER); ?perf=0 = stara ścieżka.
-  const drift=()=>PERF?seaPt.copy(H.pos).sub(b.ctr).setLength(seaR(b)).add(b.ctr).distanceTo(mesh.userData.at):H.pos.distanceTo(mesh.userData.at);
-  if(mesh.userData.b!==b||drift()>(PERF?RECENTER:RECENTER+Math.max(0,alt)*.5))recenter(b);
+  const on=PERF&&!window.__perfOff,drift=()=>on?seaPt.copy(H.pos).sub(b.ctr).setLength(seaR(b)).add(b.ctr).distanceTo(mesh.userData.at):H.pos.distanceTo(mesh.userData.at);
+  if(mesh.userData.b!==b||drift()>(on?RECENTER:RECENTER+Math.max(0,alt)*.5))recenter(b);
   mesh.visible=true;mesh.updateMatrixWorld();
   const inv=new T.Matrix4().copy(mesh.matrixWorld).invert();
   U.uCam.value.copy(camera.position).applyMatrix4(inv);

@@ -25,21 +25,23 @@ export function warmup(G,F){
   try{if(F.warmDisk)out.push(F.warmDisk())}catch(e){st.errors++;console.warn('[warm] dysk',e)}
   return out
  }
- function compile(o){
+ // wariant przebiegu cieni dnia (motion/daylight.js): bohater (z bronią, także ukrytą) rysowany kamerą warstwy 27, bez świateł
+ const shadowCam=new T.PerspectiveCamera();shadowCam.layers.set(27);
+ function compile(o,cam=G.camera){
   const rt=r.getRenderTarget();
-  try{r.setRenderTarget(G.composer?.readBuffer||null);return r.compileAsync(o,G.camera,G.scene)}
+  try{r.setRenderTarget(G.composer?.readBuffer||null);return r.compileAsync(o,cam,G.scene)}
   finally{r.setRenderTarget(rt)}
  }
  function run(){
   st.started=performance.now();st.programs0=r.info.programs?.length??0;
   for(const o of samples())keep.add(o);
   try{F.vfx?.prewarm?.()}catch(e){st.errors++;console.warn('[warm] NOVA',e)}
-  const queue=[keep,...G.scene.children],waits=[];st.objects=queue.length;
+  const queue=[keep,...G.scene.children,[G.heroRoot,shadowCam]].filter(Boolean),waits=[];st.objects=queue.length;
   (function slice(){
    const t0=performance.now();
    while(queue.length&&performance.now()-t0<SLICE_MS){
-    const o=queue.shift();
-    try{waits.push(compile(o))}catch(e){st.errors++;console.warn('[warm] kompilacja',o.name||o.type,e)}
+    const e=queue.shift(),[o,cam]=Array.isArray(e)?e:[e];if(!o)continue;
+    try{waits.push(compile(o,cam))}catch(e){st.errors++;console.warn('[warm] kompilacja',o.name||o.type,e)}
    }
    const dt=performance.now()-t0;if(dt>st.maxSlice)st.maxSlice=+dt.toFixed(1);st.slices++;
    if(queue.length)return setTimeout(slice,0);
