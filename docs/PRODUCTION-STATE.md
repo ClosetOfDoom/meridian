@@ -66,10 +66,15 @@ Testy: test/chronicle/akt1.cjs 13/13 (dwa przebiegi), test/flota/zapis.cjs 11/11
 | 214b7e7 | audit/leaks: pula VFX (userData.vfxPool) liczona osobno z limitem 48 – usunięte losowe FAIL; 5/5 PASS |
 | 90e9878 | PERF: prekompilacja shaderów w tle (motion/warmup.js), tańsze daylight i morze, zaślepka światła Lewiatana |
 
-Regresja po wszystkich scaleniach: 36/36 testów rc=0. Raport końcowy: docs/AAA-PRODUCTION-REPORT.md.
+| 8ee1116 | kamera naziemna bliżej (46/15 → 34/11): bohater ~20% wysokości kadru; lot, boost, celowanie bez zmian |
+| e66b07f | STRUCT2: zburzony posterunek trwały w zapisie (pole `struct`, zapis zostaje v4, wstecznie zgodny); test/struct/persist.cjs (przed 3 FAIL, po 17 PASS) |
+| 48726e5 | GAIA2: mgiełka i smuga wodospadu, tęczowy refleks w południe, dym z 10 kominów zależny od pory dnia (motion/nemea-atmo.js); +2 draw calle, ~0,01 ms; test/nemea/atmo.cjs 32/32 |
+| 822586c | PERF2: wejście w strefę planety – programy strefy 150 → 34, bank geometrii w tle, prekompilacja i rysowanie próbne porcjami; scena 2 maks. klatka 229/125/77 → 76/42/83 ms (zdarzenie strefy ≤ 35 ms); culling sektorów po cięciu planety; ?perf2=0 wyłącza. Konflikt motion/habitat.js: zachowane zonePrep (PERF2) i atmosphere (GAIA2) |
+
+Regresja po wszystkich scaleniach: 36/36 testów rc=0; po scaleniach etapu 5 18/18 rc=0 (nemea/atmo, struct ×2, kamera ×5, forge/ingame, nova/testmode, audit/leaks, glade/walk360, hud, pantheon ×3, flota/zapis, kinetic/strafe). Raport końcowy: docs/AAA-PRODUCTION-REPORT.md.
 
 ## Agenci
-- CHRONICLE, FORGE, FORGE2, KINETIC, PANTHEON, BENCH, NOVA, STRUCT, GAIA, PERF – zakończeni, scaleni. Żaden agent nie pracuje.
+- CHRONICLE, FORGE, FORGE2, KINETIC, PANTHEON, BENCH, NOVA, STRUCT, GAIA, PERF, STRUCT2, GAIA2, PERF2 – zakończeni, scaleni. Żaden agent nie pracuje.
 
 ## Wyniki testów
 - regresja 72 testów (runall30) PASS; po każdym scaleniu zestaw dotkniętych obszarów PASS (szczegóły w opisach commitów i VISUAL-QA.md).
@@ -81,7 +86,6 @@ Regresja po wszystkich scaleniach: 36/36 testów rc=0. Raport końcowy: docs/AAA
 - C:\dev\meridian\camA\ – tymczasowe klatki testu kamery; rm-logged odmawia (chroniony katalog repo) – czeka na decyzję właściciela.
 
 ## Niewykonane
-- przelot obok planety w scenie 2 (~200 ms kompilacji strefy), matrixAutoUpdate dla statyki, LOD połówek planety po cięciu;
-- zapis stanu zburzonego posterunku (zapis v5);
-- mgiełka wodospadu i dym z kominów NEMEI;
-- decyzja właściciela: kamera naziemna (bohater mały w kadrze), balans Lewiatana (PANTHEON).
+- wydajność: rozmieszczanie obiektów strefy przy pokazaniu (20–45 ms CPU), lżejszy model drzewa rekwizytów (główne źródło trójkątów przy cięciu planety); matrixAutoUpdate dał zysk w granicach szumu;
+- wodospad NEMEI niewidoczny od bramy w dżungli (zasłaniają go drzewa);
+- build lokalny 9616561 i film v2 sprzed etapu 5 – nowy build po decyzji o usunięciu starych paczek (rm-logged odmawia w repo).

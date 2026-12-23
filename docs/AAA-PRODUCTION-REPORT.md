@@ -41,10 +41,16 @@ Cel 60 FPS / p95 < 16,7 ms spełniają lot, prędkość, dżungla i tworzenie pl
 - `MERIDIAN-build-9616561.zip` (83,3 MB) – build lokalny (`node tools/build-local.mjs`), sprawdzony na serwerze z paczki (0 błędów HTTP/strony, testy PASS).
 - Arkusze QA: `docs/visual-qa/` (w gicie).
 
-## 5. Otwarte / decyzje właściciela
-- Kamera naziemna 46 j.: bohater mały w kadrze (01, 09, 24) – zmiana stylu kamery wymaga decyzji.
+## 5. Etap 5 (po raporcie, właściciel: „rób co uważasz za najlepsze")
+- Kamera naziemna bliżej: 46/15 → 34/11 j. (bohater ~20% wysokości kadru) – 8ee1116.
+- Zburzony posterunek trwały w zapisie (STRUCT2) – e66b07f.
+- NEMEA: mgiełka wodospadu, tęcza w południe, dym z kominów (GAIA2) – 48726e5.
+- Wejście w strefę planety bez przycięć, culling sektorów po cięciu (PERF2) – 822586c.
+- Regresja 18/18 rc=0; arkusze QA 08 i 17 obejrzane po scaleniu.
+- Build 9616561 i film v2 są sprzed etapu 5 (`node tools/build-local.mjs` i `node tools/qa/slice.cjs` odtwarzają je z bieżącego commita).
+
+## 6. Otwarte / decyzje właściciela
 - Balans (PANTHEON, do akceptacji): nowe ataki Lewiatana (wir 20 + gruz 8, rozbłysk 18), pancerz fazy II (płyty 4 HP, rdzenie ×2), szarża fazy III tylko po chybieniu; HP 84 i progi bez zmian.
-- Wydajność: przelot obok planety (kompilacja strefy ~200 ms), `matrixAutoUpdate` dla statyki, LOD połówek planety po cięciu.
-- Posterunek zburzony nie trafia do zapisu (wraca po wczytaniu przy zajętej osadzie) – wymaga zapisu v5.
-- NEMEA: brak mgiełki przy wodospadzie i dymu z kominów; wodospad jako punkt orientacyjny nadal mały.
+- Wydajność: rozmieszczanie obiektów strefy przy pokazaniu (20–45 ms), lżejsze drzewo rekwizytów przy cięciu planety.
+- Wodospad NEMEI niewidoczny od bramy w dżungli.
 - Zejście z dużej wysokości: krótki pokład chmur (2–3 s białego) nad NEMEĄ.
