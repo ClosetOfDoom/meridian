@@ -1,5 +1,7 @@
 # MERIDIAN – Łamacz Światów (gra 3D, vanilla Three.js r160)
 
+**Agenci: zacznij od [MERIDIAN-HANDOFF.md](MERIDIAN-HANDOFF.md)** – jedyny handoff (gałęzie, zasady pracy wielu agentów, lista sterowania, stan, testy, następny krok).
+
 Live: https://meridian-lamacz-swiatow.netlify.app
 Obowiązujące zasady: [MERIDIAN-ZASADY.md](MERIDIAN-ZASADY.md). Stan prac: [MERIDIAN-RAPORT.md](MERIDIAN-RAPORT.md).
 
