@@ -1,0 +1,31 @@
+{
+ "species": "ancient",
+ "seed": 11,
+ "H": 31.0,
+ "branches": 270,
+ "per_level": [
+  1,
+  7,
+  45,
+  217
+ ],
+ "leaf_clusters": 1220,
+ "lianas": 12,
+ "roots": 8,
+ "epiphytes": 14,
+ "crown_r": 17.98,
+ "lods": {
+  "lod0": {
+   "tri": 17349,
+   "verts": 18060
+  },
+  "lod1": {
+   "tri": 4909,
+   "verts": 4802
+  },
+  "lod2": {
+   "tri": 2737,
+   "verts": 2271
+  }
+ }
+}

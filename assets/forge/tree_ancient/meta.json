@@ -1,0 +1,222 @@
+{
+ "nazwa": "tree_ancient",
+ "zrodlo": {
+  "plik": "assets/meshy/tree_jungle.glb",
+  "KB": 708.8,
+  "trojkaty": 5846,
+  "wierzcholki": 14062,
+  "materialy": 1,
+  "tekstury": [
+   "jpeg 1024x1024 199.6 KB"
+  ],
+  "kosci": 0,
+  "klipy": []
+ },
+ "zrodloBlend": {
+  "plik": "tree_ancient.blend",
+  "KB": 1812.8,
+  "kompresja": true
+ },
+ "zmiany": [
+  "nowy gatunek zamiast tree_jungle z Meshy: pradawny olbrzym dzungli (typ kapok/ceiba), ok. 31 m w modelu, w grze skala 32 j. na wysokosc 1 (motion/cast.js FLORA)",
+  "pien z rury o 44 bokach: bruzdy (szum), rozszerzenie podstawy i 7 przypor deskowych w stalych azymutach; 8 korzeni powierzchniowych zchodzacych do gruntu",
+  "szkielet rekurencyjny: 6-7 konarow parasolowych -> galezie -> galazki (ok. 190 rur), transport rownolegly ramek, zwezanie, grawitacja i fototropizm",
+  "ok. 850 kepek lisci na kartach z alfa (atlas: 4 kepki, kora, liana), czesc kart skrzyzowana, karty zgiete (opadanie), normalne z korony (miekkie swiatlo)",
+  "12 lian (wstegi z tekstura pnacza), 14 epifitow na konarach",
+  "kolor wierzcholkow: AO (przyziemie, wnetrze korony, wneki miedzy przyporami), mech na gornych powierzchniach, odcien kazdej kepki; atrybut _WIND (0 podstawa .. 1 konce lisci/lian) do wiatru w shaderze",
+  "LOD0/LOD1/LOD2 budowane z tego samego szkieletu (mniej bokow rur, mniej i wieksze karty), nie decymacja; gra przelacza je w motion/sight.js (70 / 125 j.)",
+  "obwiednia XZ wysrodkowana na pniu zdegenerowanym trojkatem (cast.js centruje po obwiedni); najnizszy punkt 0.45 m pod gruntem"
+ ],
+ "skrypt": "tools/assets/flora-build.sh ancient: flora_tex.py (atlas numpy 1024 px) -> forge_flora.py (Blender 5.2 -b, geometria proceduralna) -> asset-optimize (meshopt BEZ kwantyzacji, webp, --alpha-mask 0.5) x3 LOD",
+ "poziomyLOD": [
+  {
+   "plik": "tree_ancient.glb",
+   "KB": 706.3,
+   "trojkaty": 17349,
+   "wierzcholki": 18060,
+   "tekstury": [
+    "webp 1024x1024 139.3 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    41.5368,
+    31.6463,
+    34.0296
+   ]
+  },
+  {
+   "plik": "tree_ancient_lod1.glb",
+   "KB": 185.5,
+   "trojkaty": 4909,
+   "wierzcholki": 4802,
+   "tekstury": [
+    "webp 256x256 25.5 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    47.598,
+    35.1046,
+    40.7734
+   ]
+  },
+  {
+   "plik": "tree_ancient_lod2.glb",
+   "KB": 107.1,
+   "trojkaty": 2737,
+   "wierzcholki": 2271,
+   "tekstury": [
+    "webp 256x256 25.5 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    49.8604,
+    40.3328,
+    44.2843
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.1637,
+   1.8836,
+   1.1612
+  ],
+  "obwiedniaNowa": [
+   41.5368,
+   31.6463,
+   34.0296
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "+Y w gore, pien w (0,0), podstawa ok. 0.45 m pod najnizszym punktem gruntu; gra normalizuje wysokosc do 1",
+ "kosci": {
+  "oryginal": [],
+  "nowe": [],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [],
+  "nowe": [],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "flora_ancient",
+   "metal": 0,
+   "szorstkosc": 0.8500000238418579,
+   "mapy": [
+    "base"
+   ],
+   "alfa": "MASK",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 708.8,
+  "nowyKB": 706.3,
+  "zmianaProc": -0.4,
+  "wszystkieGlbKB": 998.9
+ },
+ "optymalizacja": {
+  "zrodlo": "tree_ancient_lod0_raw.glb",
+  "zrodloKB": 1625.9,
+  "meshopt": true,
+  "kwantyzacja": false,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "tree_ancient.glb",
+    "KB": 706.3,
+    "trojkaty": 17349,
+    "wierzcholki": 18060,
+    "zrodlo": "tree_ancient_lod0_raw.glb",
+    "zrodloTrojkaty": 17349
+   },
+   {
+    "lod": 1,
+    "plik": "tree_ancient_lod1.glb",
+    "KB": 185.5,
+    "trojkaty": 4909,
+    "wierzcholki": 4802,
+    "zrodlo": "tree_ancient_lod1_raw.glb",
+    "zrodloTrojkaty": 4909
+   },
+   {
+    "lod": 2,
+    "plik": "tree_ancient_lod2.glb",
+    "KB": 107.1,
+    "trojkaty": 2737,
+    "wierzcholki": 2271,
+    "zrodlo": "tree_ancient_lod2_raw.glb",
+    "zrodloTrojkaty": 2737
+   }
+  ],
+  "zrodloTrojkaty": 17349,
+  "zrodloWierzcholki": 18060
+ },
+ "walidacja": [
+  {
+   "plik": "tree_ancient.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 17349,
+   "msWczytania": 102,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)"
+   ]
+  },
+  {
+   "plik": "tree_ancient_lod1.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 4909,
+   "msWczytania": 37.2,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)"
+   ]
+  },
+  {
+   "plik": "tree_ancient_lod2.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 2737,
+   "msWczytania": 41.9,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)"
+   ]
+  }
+ ],
+ "integracja": "motion/cast.js FLORA.tree_jungle (LOD0 + _lod1/_lod2), motion/sight.js detailedTree (alphaTest, wiatr, LOD), docs/TECHNICAL-ART.md"
+}

@@ -1227,7 +1227,7 @@ for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
   const pv=new THREE.Group();g.add(pv);be.pv=pv;buildQuarters(be);
   // siedziba nie może leżeć w planecie (po powiększeniu planet punkt gwiazdy Oriona wypadł 4268 j. pod powierzchnią ZIELONEJ): wypchnij radialnie nad atmosferę
   for(const pl of defs){const dv=g.position.clone().sub(pl.ctr),dd=dv.length(),need=pl.R*1.1+be.R*2;if(dd<need){if(dd<1e-3)dv.set(0,1,0);g.position.copy(pl.ctr).addScaledVector(dv.normalize(),need);be.lifted={from:pl.n,by:Math.round(need-dd),up:dv.clone()}}}
-  gl.load('assets/living/b_'+d.id+'.glb',gt=>{const m=gt.scene;be.actor=perform(gt);m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.emissive=new THREE.Color(d.tint);o.material.emissiveMap=o.material.map||null;o.material.emissiveIntensity=.22}}});
+  gl.load(d.id==='orion'?'assets/forge/b_orion/b_orion.glb':'assets/living/b_'+d.id+'.glb',gt=>{const m=gt.scene;be.actor=perform(gt);m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.emissive=new THREE.Color(d.tint);o.material.emissiveMap=o.material.map||null;o.material.emissiveIntensity=.22}}});
     const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(V()),ct=bb.getCenter(V());m.position.sub(ct);m.position.y+=sz.y*.5;const w=new THREE.Group();w.add(m);w.scale.setScalar(d.h/sz.y);pv.add(w);be.m=w;aura.scale.setScalar(d.h*1.5);aura.material.opacity=.25},undefined,e=>console.error(d.id,e));
   if(be.lifted)g.quaternion.setFromUnitVectors(V(0,1,0),be.lifted.up);else g.lookAt(0,g.position.y,0)}
 

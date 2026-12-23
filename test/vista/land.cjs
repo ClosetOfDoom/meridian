@@ -92,25 +92,27 @@ try{
  });
  const run=async fn=>console.log(await p.evaluate(fn));
  const save=async name=>require('fs').writeFileSync(name+'.jpg',Buffer.from((await p.evaluate(()=>snap())).split(',')[1],'base64'));
- await p.waitForFunction(()=>F.vistaTree?.map);
+ // drzewa szczegolowe (FLORA: 2 gatunki x 3 LOD) powstaja w habitat dopiero po F.cast.ready - jak w grze
+ await p.waitForFunction(()=>F.vistaTree?.map&&(!F.cast||F.cast.ready),null,{timeout:120000});
  await run(()=>{
  const {THREE:T,H}=G,b=F.planets.find(b=>b.n==='ZIELONA');
  const axis=G.sunDir.clone().normalize();
  for(let i=0;i<80;i++){if(F.tH(b,axis)>(b.sea??-1)+.001)break;axis.applyAxisAngle(new T.Vector3(0,1,0),.15)}
  H.pos.copy(b.ctr).addScaledVector(axis,b.R*(1+F.tH(b,axis))+3);
  F.landed=null;H.spd=0;H.gv.copy(axis).multiplyScalar(-280);tick(38,60);F.sky();
- const z=F.life.zone,trees=z.root.getObjectByName('treeMeshy');
- if(!trees?.count||!trees.material.map||F.landed!==b)throw Error('tree '+trees?.count);
+ // instancje drzewa szczegolowego razem z poziomami LOD (treeMeshy_lod1/2 to dzieci treeMeshy)
+ const z=F.life.zone,trees=z.root.getObjectByName('treeMeshy'),all=t=>t?t.count+t.children.reduce((a,k)=>a+(k.count||0),0):0;
+ if(!all(trees)||!trees.material.map||F.landed!==b)throw Error('tree '+all(trees));
  window.checkView=(x,y,d)=>{
  const c=G.camera;c.up.copy(axis);c.position.set(x,y,d).applyMatrix4(z.frame);c.lookAt(H.pos);c.updateMatrixWorld(true);F.sky()
  };
  checkView(0,16,34);
- return [b.n,trees.count,trees.geometry.attributes.position.count,H.pos.toArray()]
+ return [b.n,all(trees),trees.geometry.attributes.position.count,H.pos.toArray()]
  });
  if(mode==='movie')await save('vista-ground');
  await run(()=>{checkView(0,36,46);return 'canopy'});
  if(mode==='movie')await save('vista-above');
- await run(()=>{F.life.travel(0,0,true);tick(224,30);F.life.hour(16.05);tick(4,60);F.sky();const z=F.life.zone;if(!z.root.getObjectByName('treeMeshy')?.count)throw Error('river');return state()});
+ await run(()=>{F.life.travel(0,0,true);tick(224,30);F.life.hour(16.05);tick(4,60);F.sky();const z=F.life.zone,t=z.root.getObjectByName('treeMeshy');if(!(t&&t.count+t.children.reduce((a,k)=>a+(k.count||0),0)))throw Error('river');return state()});
  if(mode==='movie')await save('vista-river');
  if(errors.length)throw Error(errors.join(','));console.log('PASS')
 }finally{await browser.close()}})()

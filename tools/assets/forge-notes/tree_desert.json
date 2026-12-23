@@ -1,0 +1,12 @@
+{
+ "skrypt": "tools/assets/flora-build.sh desert: flora_tex.py (atlas numpy 1024 px, paleta pustynna) -> forge_flora.py (Blender 5.2 -b, geometria proceduralna) -> asset-optimize (meshopt BEZ kwantyzacji, webp, --alpha-mask 0.5) x3 LOD",
+ "zmiany": [
+  "nowy gatunek zamiast tree_desert (Meshy) na PIASKOWEJ: akacja sawannowa, ok. 15 m w modelu, w grze skala 20 j.",
+  "niski, pochylony pien z 3 rozlozystymi konarami, plaska korona drobnych lisci, 5 korzeni powierzchniowych, bez lian i epifitow",
+  "kora szarobrazowa, liscie oliwkowo-zolte z palety pustynnej atlasu",
+  "kolor wierzcholkow (AO, odcien kepki) i atrybut _WIND jak pozostale drzewa FORGE2",
+  "LOD0/LOD1/LOD2 z jednego szkieletu"
+ ],
+ "orientacja": "+Y w gore, pien w (0,0); gra normalizuje wysokosc do 1",
+ "integracja": "motion/cast.js FLORA.tree_desert, motion/sight.js detailedTree"
+}

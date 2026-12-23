@@ -6,6 +6,7 @@ import {footwork} from './motion/footwork.js';
 import {diag} from './motion/diag.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -180,7 +181,7 @@ function capeFix(o){try{const g=o.geometry,pos=g.attributes.position,nor=g.attri
   const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){const base=m.onBeforeCompile;m.onBeforeCompile=sh=>{if(base)base(sh);Object.assign(sh.uniforms,CAPE);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float cape;uniform float uTm,uD,uA;').replace('#include <begin_vertex>','#include <begin_vertex>\n{float cw=cape*cape;transformed.z-=cw*uD;transformed.x+=cw*sin(uTm*4.+position.y*7.+position.x*10.)*uA;transformed.z+=cw*sin(uTm*5.3+position.y*9.+position.x*6.)*uA*.8;transformed.y+=cw*sin(uTm*3.1+position.x*8.)*uA*.25;}')};m.customProgramCacheKey=()=>'cape1';m.needsUpdate=true}
   console.log('cape verts',n)}catch(e){console.warn('capeFix',e)}}
-const gl=new GLTFLoader();
+const gl=new GLTFLoader();gl.setMeshoptDecoder(MeshoptDecoder);
 
 // Warstwa górnej połowy ciała: broń. Nie zmienia nóg ani zegara globalnego.
 function mkUpper(mixer,cl){

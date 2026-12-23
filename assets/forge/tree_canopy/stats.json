@@ -1,0 +1,31 @@
+{
+ "species": "canopy",
+ "seed": 11,
+ "H": 24.0,
+ "branches": 155,
+ "per_level": [
+  1,
+  4,
+  26,
+  124
+ ],
+ "leaf_clusters": 698,
+ "lianas": 4,
+ "roots": 7,
+ "epiphytes": 5,
+ "crown_r": 13.04,
+ "lods": {
+  "lod0": {
+   "tri": 10565,
+   "verts": 10712
+  },
+  "lod1": {
+   "tri": 3399,
+   "verts": 3123
+  },
+  "lod2": {
+   "tri": 2079,
+   "verts": 1673
+  }
+ }
+}
