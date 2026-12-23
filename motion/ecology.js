@@ -61,6 +61,7 @@ export function ecology(G,F,FS){
   const m=u.m;t1.copy(u.form).applyQuaternion(r.q).add(r.pos);m.position.copy(t1);m.quaternion.slerp(r.q,fk(.12,dt));
   m.visible=!(u.dead>0)&&m.position.distanceTo(H.pos)<VIS}
  const alive=list=>list.filter(u=>!(u.dead>0)&&!(u.dying>0)&&!u.gone);
+ const cripCargo=cv=>cv.units.find(u=>u.crip&&u.type!=='fighter'&&!(u.dead>0)&&!(u.dying>0)&&!u.gone)||null;
  function startRaid(r,cv){
   r.target=cv;r.state='hunt';r.helped=false;r.resolved=false;r.flee=0;stats.raids++;
   const a=rnd(0,6.28);t1.set(Math.cos(a),rnd(-.15,.15),Math.sin(a)).multiplyScalar(rnd(9000,13000));
@@ -83,9 +84,11 @@ export function ecology(G,F,FS){
    if(d<2200){r.state='attack';r.attackT=0;cv.alarm?.();if(r.pos.distanceTo(H.pos)<30000)G.msg('PIRACI ATAKUJĄ KONWÓJ',cv.A.n+' → '+cv.B.n)}}
   else if(r.state==='attack'){
    r.attackT+=dt;r.orbit+=dt*.35;
-   t1.set(Math.cos(r.orbit)*1500,Math.sin(r.orbit*1.7)*300,Math.sin(r.orbit)*1500).add(cv.pos);t2.copy(t1).sub(r.pos);const d=t2.length();
+   /* uszkodzony frachtowiec dryfuje poza konwój: piraci lecą za nim i go dobijają (wcześniej zostawał poza zasięgiem i rajd wisiał do limitu 150 s) */
+   const wr=cripCargo(cv),ctr=wr?wr.m.position:cv.pos;
+   t1.set(Math.cos(r.orbit)*1500,Math.sin(r.orbit*1.7)*300,Math.sin(r.orbit)*1500).add(ctr);t2.copy(t1).sub(r.pos);const d=t2.length();
    if(d>1)r.pos.addScaledVector(t2,Math.min(1,dt*1.2));
-   t3.copy(cv.pos).sub(r.pos).normalize();r.fw.lerp(t3,fk(.1,dt)).normalize();lookQ(r.q,r.fw);
+   t3.copy(ctr).sub(r.pos).normalize();r.fw.lerp(t3,fk(.1,dt)).normalize();lookQ(r.q,r.fw);
    r.tick+=dt;if(r.tick>=.8){r.tick=0;combat(r,cv)}
    const hpAvg=a.reduce((s,u)=>s+FS.hpFrac(u),0)/a.length;
    if(a.length<=1&&r.units.length>1||hpAvg<.4||r.attackT>150){r.state='flee';r.flee=0;for(const u of a){u.ai.s='flee';u.ai.t=30;u.ai.att.copy(cv.pos)}}}
@@ -94,9 +97,9 @@ export function ecology(G,F,FS){
    if(r.flee>30||r.pos.distanceTo(H.pos)>VIS*1.2&&r.flee>10){retire(r)}}}
  function combat(r,cv){
   stats.ticks++;const near=r.pos.distanceTo(H.pos)<FS.LOD_FULL*1.2;
-  const prey=alive(cv.units),def=alive(cv.units).filter(u=>u.type==='fighter');
+  const prey=alive(cv.units),def=alive(cv.units).filter(u=>u.type==='fighter'),wr=cripCargo(cv);
   for(const p of alive(r.units)){
-   if(!prey.length)break;const tgt=prey[(Math.random()*prey.length)|0];
+   if(!prey.length)break;const tgt=wr||prey[(Math.random()*prey.length)|0];
    if(p.m.position.distanceTo(tgt.m.position)<2600){
     if(near){FS.tracer(p.m.position,tgt.m.position,0xff4a30,40)}
     if(Math.random()<.75)FS.hit(tgt,.4,p.m.position,'laser','npc',true)}}
