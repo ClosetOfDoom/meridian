@@ -88,7 +88,7 @@ export function breach(G,F,b,source,animate,finish){
  const halo=new T.MeshBasicMaterial({color:0xff287f,transparent:true,opacity:.32,blending:T.AdditiveBlending,depthWrite:false});
  const shardGeo=new T.OctahedronGeometry(26,0),shardMat=new T.MeshBasicMaterial({color:0xc58cff});
  // pancerz fazy II: płyty na kościach, które promień i strzały trafiają osobno (Spine05/10/15)
- const plateGeo=new T.OctahedronGeometry(.05,0),plateMat=new T.MeshStandardMaterial({color:0x2a1846,emissive:0x7a3cff,emissiveIntensity:.55,metalness:.6,roughness:.35,flatShading:true});
+ const plateGeo=new T.OctahedronGeometry(.032,0),plateMat=new T.MeshStandardMaterial({color:0x1c1226,emissive:0x5a2cc0,emissiveIntensity:.35,metalness:.7,roughness:.3,flatShading:true});
  const coreMat=new T.MeshBasicMaterial({color:0xffb25a,transparent:true,blending:T.AdditiveBlending,depthWrite:false});
  const coreGeo=new T.SphereGeometry(.03,16,12);
  const plates=[];
@@ -118,7 +118,7 @@ export function breach(G,F,b,source,animate,finish){
  }
  const api={update,hit:damage,cancel:()=>close(b.hp<=0),open:false,source,rig,route,
   get phase(){return phase},get plates(){return plates},get shards(){return shards},get shock(){return shock},
-  timeline:{sink:SINK,emerge:EMERGE,sP,length}};
+  timeline:{sink:SINK,emerge:EMERGE,sP,length},fx:{ghost,edge,flick,tear:u,tearMesh:tear,vortex,mark,light}};
  const names={sink:'ZAPAŚĆ',tele:'SZARŻA  ·  Y UNIK W BOK',lunge:'KŁY',recover:'ODSŁONIĘTY  ·  ×2',
   volley:'SALWA  ·  Y W GÓRĘ',well:'GRAWITACJA  ·  UCIEKAJ',nova:'ROZBŁYSK  ·  Y W GÓRĘ',fall:'ROZPAD'};
  const circleNames=['','OBSERWACJA','KRĄŻENIE','POŚCIG'];
@@ -181,7 +181,7 @@ export function breach(G,F,b,source,animate,finish){
   if(!rig)return;
   for(const i of [5,10,15]){
    const bone=rig.bone[i],shell=new T.Group();
-   for(let k=0;k<5;k++){const m=new T.Mesh(plateGeo,plateMat);const a=k/5*6.283;m.position.set(Math.cos(a)*.035,.01,Math.sin(a)*.035);m.scale.set(1,1.7,.6);m.lookAt(0,.01,0);shell.add(m)}
+   for(let k=0;k<6;k++){const m=new T.Mesh(plateGeo,plateMat);const a=k/6*6.283;m.position.set(Math.cos(a)*.03,.012*(k%2),Math.sin(a)*.03);m.scale.set(1.3,1.9,.45);m.lookAt(0,m.position.y,0);shell.add(m)}
    bone.add(shell);plates.push({i,bone,shell,hp:4,flash:0,core:null});
   }
  }
@@ -281,14 +281,15 @@ export function breach(G,F,b,source,animate,finish){
    steer(dt,phase===1?1.05:phase===2?1.3:1.8,phase===1?650:phase===2?900:1300);
    if(vel.lengthSq()>100)lookV.lerp(tmp.copy(vel).normalize(),.35);
    lookV.lerp(tmp.subVectors(H.pos,b.pos).normalize(),.45).normalize();
-   wave=phase===1?85:phase===2?100:120;speed=phase===1?2.2:phase===2?2.8:3.6;jt=-.12+.06*Math.sin(age*1.3);
+   wave=phase===1?95:phase===2?110:125;speed=phase===1?2.2:phase===2?2.8:3.6;jt=-.12+.06*Math.sin(age*1.3);
    const hold=firstCircle?1.3:phase===3?1.05:phase===2?1.8:2.2;
    if(t>hold){firstCircle=false;chain=phase===3?1:0;enter(pick())}
   }else if(st==='tele'){
    // antycypacja: głowa cofa się i skręca ciało w S, paszcza otwiera się do ataku
-   const k=ease(t/wind);
-   dest.copy(from).addScaledVector(axis,-220*k).addScaledVector(up,40*k);
-   steer(dt,3.2,700,5000);
+   const k=ease(t/wind),k0=ease((t-dt)/wind);
+   // głowa cofa się po własnej ścieżce (ciało zbiera się jak sprężyna), potem lekko unosi
+   if(rig){rig.retract(220*(k-k0));vel.setScalar(0);dest.copy(b.pos)}
+   else{dest.copy(from).addScaledVector(axis,-220*k);steer(dt,3.2,700,5000)}
    lookV.copy(axis);coil=.8*k;wave=40;speed=1.4;jt=.05+.2*k;headRate=12;
    if(t>=wind)enter('lunge');
   }else if(st==='lunge'){
@@ -377,9 +378,9 @@ export function breach(G,F,b,source,animate,finish){
   flick.value=phase===3&&api.open?age:0;
   if(phase===3&&rig&&api.open){shed+=dt*14;while(shed>=1){shed--;burst(rig.joint(Math.floor(Math.random()*19),tmp),2,160,.5,5,0xff8a3a)}}
   let fl=0;for(const q of plates){q.flash=Math.max(0,q.flash-dt);fl+=q.flash;if(q.core)q.core.scale.setScalar(1+.35*Math.sin(age*9))}
-  plateMat.emissiveIntensity=.55+fl*4;
+  plateMat.emissiveIntensity=.35+fl*4;
   vortex.visible=st==='well';
-  if(vortex.visible){vortex.position.copy(mouth);vortex.lookAt(H.pos);const k=ease(t);vortex.scale.setScalar(80+240*k);vortex.material.uniforms.t.value=age;vortex.material.uniforms.k.value=k}
+  if(vortex.visible){vortex.position.copy(mouth);vortex.lookAt(H.pos);const k=ease(t);vortex.scale.setScalar(70+170*k);vortex.material.uniforms.t.value=age;vortex.material.uniforms.k.value=.55*k}
   if(mark.visible){
    if(st==='nova'){mark.position.copy(b.pos);mark.lookAt(tmp.copy(b.pos).add(up));mark.scale.setScalar(80+900*ease(t/1.1));mark.material.color.set(0xff5a2a)}
    else if(st==='well'){mark.position.copy(mouth);mark.lookAt(H.pos);mark.scale.setScalar(260);mark.material.color.set(0xb46bff)}

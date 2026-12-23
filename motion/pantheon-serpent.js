@@ -26,15 +26,8 @@ export function serpentRig(T,b,frame){
  // --- historia ścieżki głowy: punkty chronologicznie, z narastającą długością łuku ---
  const hist=[],arcs=[],tA=V(),tB=V();
  function push(p){
-  let n=hist.length;
+  const n=hist.length;
   if(n&&hist[n-1].distanceToSquared(p)<9)return;
-  // cofanie głowy wzdłuż własnej ścieżki (powrót po ataku): ciało wsuwa się z powrotem
-  // zamiast składać się wzdłuż drogi ataku
-  while(n>2){
-   const a=hist[n-1],q=hist[n-2];
-   if(tA.subVectors(p,a).dot(tB.subVectors(a,q))>=0||p.distanceToSquared(q)>a.distanceToSquared(q))break;
-   hist.pop();arcs.pop();n--;
-  }
   arcs.push(n?arcs[n-1]+hist[n-1].distanceTo(p):0);hist.push(p.clone());
   while(hist.length>3&&arcs[arcs.length-1]-arcs[1]>total+600){hist.shift();arcs.shift()}
   if(hist.length>4000){hist.shift();arcs.shift()}
@@ -80,11 +73,11 @@ export function serpentRig(T,b,frame){
    lat.crossVectors(t,up);if(lat.lengthSq()<.04)lat.copy(side);lat.normalize();ver.crossVectors(lat,t).normalize();
    // fala biegnie od głowy do ogona: faza k*u - w*t; amplituda rośnie ku ogonowi, kark sztywniejszy
    const env=(o.stiff??.5)*(1-Math.min(1,u/(.22*total)))+(1-(o.stiff??.5));
-   const ph=u*.0105-clock;
+   const ph=u*.0048-clock;
    const A=amp*(.28+.72*f)*env;
    c.addScaledVector(lat,A*Math.sin(ph)+coil*.12*total*Math.sin(f*Math.PI*2.1)*(1-f*.5)).addScaledVector(ver,heave*(.3+.7*f)*Math.sin(.5*ph+1.3));
    if(first||!ready)want[i].copy(c);
-   else want[i].lerp(c,1-Math.exp(-dt*(16-11*f*drag)));
+   else want[i].lerp(c,1-Math.exp(-dt*(40-22*f*drag)));
    dir.subVectors(want[i],pos[i+1]);
    if(dir.lengthSq()<1e-9)dir.copy(t).negate();
    dir.normalize();

@@ -603,6 +603,26 @@ function abyssHit(a,p,r){
  chron(F.story.onEvent('boss_spawned',{id:'leviathan'}));
  return true
 }
+// QA (PANTHEON): deterministyczne wywołanie spotkania z Lewiatanem bez strzału łuku.
+// F.leviathan.qaSpawn() – gracz 2250 j. od WRATA (jak klawisz 8), promień prosto w środek dziury → abyssHit.
+// F.leviathan.qaFight(faza=1) – jak qaSpawn, potem przewinięcie ZAPAŚCI i PRZEBUDZENIA (7.6 s w krokach 1/60)
+// i ustawienie HP na początek fazy (1: 84, 2: 50, 3: 25). Zwraca F.boss.encounter albo null.
+F.leviathan={
+ qaSpawn(){
+  if(F.boss||!beastTpl||!bhs.length)return null;
+  const h=bhs.find(x=>x.n==='WRATA')||bhs[0],d=V(.42,-.54,-1).normalize();
+  F.landed=F.depart=null;F.lift=F.windup=F.ja=F.jv=F.megaT=F.swim=0;F.megaFly=false;
+  S.hover=true;ring.visible=true;H.spd=H.boost=0;H.gv.setScalar(0);
+  H.pos.copy(h.ctr).addScaledVector(d,2250);H.q.setFromUnitVectors(V(0,0,1),d.clone().negate());
+  const a=h.ctr.clone().addScaledVector(d,h.Rs*3),p=h.ctr.clone().addScaledVector(d,h.Rs*.5);
+  return abyssHit(a,p,1)&&F.boss?F.boss.encounter:null;
+ },
+ qaFight(phase=1){
+  const e=F.leviathan.qaSpawn();if(!e)return null;
+  for(let i=0;i<Math.round((e.timeline.sink+e.timeline.emerge)*60)+2&&!e.open;i++)e.update(1/60);
+  F.boss.hp=[84,84,50,25][phase]||84;e.update(1/60);return e;
+ }
+};
 function summonBoss(pos,rc){if(!beastTpl||F.boss)return;
   const bh={ctr:pos.clone(),Rs:Math.max(260,Math.min(420,rc*.5)),u:V(1,0,0),v:V(0,0,1),ax:V(0,1,0),n:'WŁADCA OTCHŁANI'};
   const be=makeBeast(bh,1900,90);be.boss=true;be.angry=true;be.state='emerge';be.t=0;be.sc=0;be.rest=1.4;be.pos.copy(pos);be.g.position.copy(pos);be.g.visible=true;F.boss=be;
