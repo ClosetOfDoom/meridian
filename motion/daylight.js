@@ -104,6 +104,20 @@ export function daylight(G,F){
  invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0}))u[k]={value};
  function quad(fragmentShader){return new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false}))}
  const march=quad(shafts),finish=quad(resolve);
+ // PERF2: programy obu przebiegów pełnoekranowych (promienie, resolve) i bufor mapy cieni przygotowane po starcie, a nie w klatce,
+ // w której bohater pierwszy raz schodzi poniżej 1120 j. nad planetą eko (było: 2 programy + bufory w jednej klatce, 150–210 ms).
+ // Klucz programu jak przy rysowaniu: siatka quada bez świateł, cel = render target (liniowo, bez tone mappingu).
+ if(new URLSearchParams(location.search).get('perf')!=='0'&&new URLSearchParams(location.search).get('perf2')!=='0')setTimeout(()=>{
+  const r=G.renderer,rt=r.getRenderTarget();
+  // bufory w rozmiarze bufora composera (przy pierwszym użyciu setSize nic nie zmienia) i rysowanie próbne obu przebiegów:
+  // ANGLE/D3D11 tworzy wykonywalne shadery przy pierwszym rysowaniu, nie przy kompilacji
+  const rb=G.composer.readBuffer,probe=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType});
+  try{
+   color.setSize(rb.width,rb.height);vol.setSize(Math.ceil(rb.width/2),Math.ceil(rb.height/2));
+   for(const q of [march,finish])r.compile(q._mesh||new T.Mesh(new T.PlaneGeometry(2,2),q.material),ortho);
+   r.setRenderTarget(map);r.setRenderTarget(color);r.setRenderTarget(vol);march.render(r);r.setRenderTarget(probe);finish.render(r)
+  }catch(e){console.warn('[daylight] prekompilacja',e)}finally{r.setRenderTarget(rt);probe.dispose()}
+ },0);
  const lights=scene.children.filter(x=>x.isDirectionalLight||x.isHemisphereLight).filter(x=>x.intensity>0);
  const save=lights.map(x=>[x.position.clone(),x.color.clone(),x.intensity]);
  const flags=new Set(),temp=new T.Color();
