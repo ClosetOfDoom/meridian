@@ -708,7 +708,7 @@ function sealBreak(s){if(!s.alive)return;SFX.seal();s.alive=false;s.g.visible=fa
 function astBreak(i,dmg){const o=A[i];if(!o.alive)return;SFX.boom(.3+o.s/60);o.alive=false;burst(o.p,36,160+o.s*2,1.1,6+o.s*.1,0xb89ad0,1.4);burst(o.p,10,120,.7,5,0xffc060,1.2);if(dmg)hurt(dmg);S.shake=Math.max(S.shake,.15+o.s*.004);S.kills++}
 function planetImpact(p){const n=p.clone().normalize();for(let i=0;i<24;i++){const v=T3.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).addScaledVector(n,1.6).normalize().multiplyScalar(rnd(40,160));emit(p.x,p.y,p.z,v.x,v.y,v.z,rnd(.6,1.4),rnd(4,9),0xd98a2b,1.2)}}
 function igniteShatter(){S.phase='ignite';let t=0;const sh=setInterval(()=>{t+=.1;S.shake=.5+t*.35;planet.position.set(rnd(-1,1)*t*3,rnd(-1,1)*t*3,rnd(-1,1)*t*3);if(t>2.6){clearInterval(sh);planet.position.set(0,0,0);shatterPlanet()}},100)}
-function apepDie(){if(apep.state==='dead')return;apep.state='dead';boss(false);msg('Apep pokonany','Zapłon…');let i=0;const iv=setInterval(()=>{for(let k=0;k<3&&i<APN;k++,i++)apepKillSeg(i);burst(apep.pos[Math.min(i,APN-1)],20,200,.8,8,0xffc060);S.shake=.4;if(i>=APN){clearInterval(iv)}},60);
+function apepDie(){if(apep.state==='dead')return;apep.state='dead';window.F?.memory?.record('boss_defeated',{id:'apep'});boss(false);msg('Apep pokonany','Zapłon…');let i=0;const iv=setInterval(()=>{for(let k=0;k<3&&i<APN;k++,i++)apepKillSeg(i);burst(apep.pos[Math.min(i,APN-1)],20,200,.8,8,0xffc060);S.shake=.4;if(i>=APN){clearInterval(iv)}},60);
   burst(apep.pos[0],160,400,1.6,14,0xff5a1a,.9);headG.visible=false;flash(.5,'#ffd070');igniteShatter()}
 function nextLevel(){LVI++;
   if(LVI>=LV.length){S.phase='end';msg('Koniec prototypu','Dwie planety rozbite — Pierwotni czekają dalej');return}
@@ -757,7 +757,7 @@ function fenUpdate(dt){if(!fen.active)return;fen.t+=dt;const shield=S.seals<S.se
   fen.actor?.boss(dt,fen.state,fen.t2,1);
   if(dsr<78&&H.inv<=0){hurt(10);H.pos.addScaledVector(T1.copy(H.pos).sub(fen.hd).normalize(),90);H.spd=60}
 }
-function fenDie(){if(!fen.active)return;fen.active=false;boss(false);fenGlow(0);msg('Fenrir pokonany','Zapłon…');burst(fen.hd,200,420,1.8,14,0x9fe8ff,.9);flash(.5,'#bfe8ff');fenG.visible=false;fenRing.visible=false;for(const c of chains)c.visible=false;SFX.win();igniteShatter()}
+function fenDie(){if(!fen.active)return;fen.active=false;window.F?.memory?.record('boss_defeated',{id:'fenrir'});boss(false);fenGlow(0);msg('Fenrir pokonany','Zapłon…');burst(fen.hd,200,420,1.8,14,0x9fe8ff,.9);flash(.5,'#bfe8ff');fenG.visible=false;fenRing.visible=false;for(const c of chains)c.visible=false;SFX.win();igniteShatter()}
 
 /* ---------- pętla ---------- */
 let last=performance.now();

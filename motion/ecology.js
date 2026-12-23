@@ -127,6 +127,16 @@ export function ecology(G,F,FS){
   for(const cv of convoys){stepConvoy(cv,dt);if(cv.alarmT&&t-cv.alarmT>40&&!cv.hunted)cv.alarmT=0}
   for(const r of raids)stepRaid(r,dt)}
  /* hak testowy i dla narracji */
+ /* konwój ocalałych (CHRONICLE, konsekwencja UCHODŹCY): nowy konwój w trakcie gry, te same mk/poseOf/convoyCtl */
+ function spawnRefugees({from,to,units=3,tag}={}){
+  const A=F.planets.find(b=>b.n===from&&!(b.absT>0))||F.planets.find(b=>b.n===from),B=F.planets.find(b=>b.n===to);if(!A||!B||A===B||!built)return null;
+  const cv={i:convoys.length,A,B,u:0,dir:1,dwell:0,speed:360,units:[],pos:V(),fw:V(0,0,1),q:new T.Quaternion(),rescued:0,refugees:tag||'ref'};
+  const pd=B.ctr.clone().sub(A.ctr).normalize();cv.p0=A.ctr.clone().addScaledVector(pd,A.R*1.5);cv.p1=B.ctr.clone().addScaledVector(pd,-B.R*1.5);cv.L=cv.p0.distanceTo(cv.p1);
+  cv.alarm=()=>{cv.alarmT=t};
+  const off=[V(0,0,0),V(-500,40,-300),V(500,-30,-300)].slice(0,Math.max(1,Math.min(3,units)));
+  cv.units=off.map(f=>mk('skyjunk',cv,f,'transport',{respawn:1e9}));
+  for(const u of cv.units)u.ctl=dt=>convoyCtl(cv,u,dt);
+  cv.pose=()=>poseOf(cv);poseOf(cv);convoys.push(cv);return cv}
  function forceRaid(i=0,ci=0){const r=raids[i],cv=convoys[ci];if(!r||!cv)return null;r.state='wait';r.timer=0;cv.hunted=r;startRaid(r,cv);return r}
- return {update,convoys,raids,stats,forceRaid,alive,get built(){return built}}
+ return {update,convoys,raids,stats,forceRaid,spawnRefugees,alive,get built(){return built}}
 }

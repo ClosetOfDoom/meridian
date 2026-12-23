@@ -31,6 +31,9 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeAstralArcher} from './motion/astral-action.js';
 import {DLG} from './dialogues.js';
+import {worldMemory,diffDominion,diffEchoes} from './motion/memory.js';
+import {storyAct1} from './motion/story-act1.js';
+import {refugees,refugeeArrived,gratitude,legacy,legacyStep,legacyRestore,legacyDestroyedKind} from './motion/consequences.js';
 
 export function init(G){
 const {THREE,scene,camera,composer,H,S,keys,fwd,up,right,T1,T2,T3,rnd,clamp,lerp,fbm,heroRoot,ring,emit,burst,flash,msg,hurt,SFX,planets2,seals,shots,lock,gl,$}=G;
@@ -267,7 +270,7 @@ function tamedUpdate(be,dt){be.sc=lerp(be.sc,.62,dt*1.5);const L=be.L*.62;
   be.mats.forEach(m=>m.emissiveIntensity=lerp(m.emissiveIntensity,.55+Math.sin(S.t*2)*.15,dt*3));
   S.hp=Math.min(100,S.hp+2.2*dt);be.lamp=true;
   lanternLight.position.copy(be.pos).addScaledVector(be.fwdv,be.L*.3);lanternLight.intensity=lerp(lanternLight.intensity,3.2,dt*2)}
-function beastDie(be){if(be.boss){be.state='dead';be.g.visible=false;scene.remove(be.g);const i=beasts.indexOf(be);if(i>=0)beasts.splice(i,1);F.boss=null;$('boss').style.display='none';F.res+=700;if(be.fin)setTimeout(victory,1800);burst(be.pos,300,900,2,30,0xff3aa0);burst(be.pos,200,700,1.8,22,0xffd070);burst(be.pos,120,500,1.5,16,0xffffff);flash(.7,'#ffd0f0');S.shake=1.4;SFX.win&&SFX.win();return}F.res+=60;be.state='dead';be.dead=50;be.g.visible=false;burst(be.pos,160,420,1.6,16,0xff3aa0);burst(be.pos,100,300,1.4,12,0x9a4aff);flash(.4,'#ff6ad0');S.shake=.8;SFX.win();msg('Bestia pokonana','Wróci, gdy wszystko ucichnie')}
+function beastDie(be){if(be.boss){F.memory.record('boss_defeated',{id:be.fin?'serce_pustki':'pierwotny'});be.state='dead';be.g.visible=false;scene.remove(be.g);const i=beasts.indexOf(be);if(i>=0)beasts.splice(i,1);F.boss=null;$('boss').style.display='none';F.res+=700;if(be.fin)setTimeout(victory,1800);burst(be.pos,300,900,2,30,0xff3aa0);burst(be.pos,200,700,1.8,22,0xffd070);burst(be.pos,120,500,1.5,16,0xffffff);flash(.7,'#ffd0f0');S.shake=1.4;SFX.win&&SFX.win();return}F.res+=60;be.state='dead';be.dead=50;be.g.visible=false;burst(be.pos,160,420,1.6,16,0xff3aa0);burst(be.pos,100,300,1.4,12,0x9a4aff);flash(.4,'#ff6ad0');S.shake=.8;SFX.win();msg('Bestia pokonana','Wróci, gdy wszystko ucichnie')}
 
 /* --- fizyka --- */
 const acc=V();
@@ -593,8 +596,9 @@ function abyssHit(a,p,r){
  be.boss=be.angry=true;be.pos.copy(src.ctr);F.boss=be;
  be.encounter=breach(G,F,be,src,leviathan,win=>{
    be.state='dead';scene.remove(be.g);beasts.splice(beasts.indexOf(be),1);F.boss=null;$('boss').style.display='none';
-   if(win){F.res+=700;burst(be.pos,180,780,1.8,14,0xffbc55);SFX.win?.();msg('Otchłań ucichła','+700 materii')}
+   if(win){F.res+=700;burst(be.pos,180,780,1.8,14,0xffbc55);SFX.win?.();msg('Otchłań ucichła','+700 materii');F.memory.record('boss_defeated',{id:'leviathan'});chron(F.story.onEvent('boss_defeated',{id:'leviathan'}))}
  });
+ chron(F.story.onEvent('boss_spawned',{id:'leviathan'}));
  return true
 }
 function summonBoss(pos,rc){if(!beastTpl||F.boss)return;
@@ -629,7 +633,7 @@ function absorbFlare(b,s,pt){const col=b.atm||0xffd070;burst(pt,160,1100,1.5,24,
   for(let i=0;i<70;i++){const sg=i%2?1:-1;emit(pt.x,pt.y,pt.z,ax.x*sg*rnd(900,2200)+rnd(-80,80),ax.y*sg*rnd(900,2200)+rnd(-80,80),ax.z*sg*rnd(900,2200)+rnd(-80,80),rnd(.8,1.6),rnd(6,16)+rc*.015,0x9fd8ff,.3)}
   if(s){s.flare=.9}}
 function absorbUpdate(dt){for(let bi=defs.length-1;bi>=0;bi--){const b=defs[bi];if(!(b.absT>0))continue;const s=b.absS,m=b.mesh;
-  if(b.absPh===0){const alive=s&&(s.fixed||sparks.includes(s))&&s.ph===0;if(alive){b.absK=Math.min(1,b.absK+dt/1.8);if(b.absK>=1){b.absPh=2;b.absWait=60;m.visible=false;b.grp.visible=false;grantTitan(b);if(s.life!==undefined){s.life=Math.max(s.life,s.t+10)}absorbFlare(b,s,s.g.position);if(b.mesh2){healCut(b,true);b.cutT=1e-6;b.absP=null;m.quaternion.identity();m.scale.setScalar(1);b.grp.quaternion.identity();b.grp.scale.setScalar(1);m.visible=false;b.grp.visible=false}F.res+=Math.round(b.R/8);if(F.unl&&!F.unl.includes(b.n))F.unl.push(b.n);
+  if(b.absPh===0){const alive=s&&(s.fixed||sparks.includes(s))&&s.ph===0;if(alive){b.absK=Math.min(1,b.absK+dt/1.8);if(b.absK>=1){b.absPh=2;b.absWait=60;m.visible=false;b.grp.visible=false;grantTitan(b);if(s.life!==undefined){s.life=Math.max(s.life,s.t+10)}absorbFlare(b,s,s.g.position);if(b.mesh2){healCut(b,true);b.cutT=1e-6;b.absP=null;m.quaternion.identity();m.scale.setScalar(1);b.grp.quaternion.identity();b.grp.scale.setScalar(1);m.visible=false;b.grp.visible=false}F.res+=Math.round(b.R/8);chronPlanetGone(b,'absorb');if(F.unl&&!F.unl.includes(b.n))F.unl.push(b.n);
         if(b.made){scene.remove(m,b.grp);const ix=propGroups.indexOf(b.grp);if(ix>=0)propGroups.splice(ix,1);defs.splice(bi,1);continue}}}else b.absPh=1}
   else if(b.absPh===2){b.absWait-=dt;if(b.absWait<=0){b.absPh=1;m.visible=true;b.grp.visible=true}}
   else if(b.absPh===1){b.absK=Math.max(0,b.absK-dt/5)}
@@ -744,7 +748,8 @@ function creatorFire(){F.evCreate=S.t+1e-6;aimDir(_ad,_mz);camera.getWorldDirect
   if(F.res<PCOST){tip('Za mało materii: '+PCOST+' — zdobywaj ją czarną dziurą, pochłaniając planety');return}
   const pos=V().copy(camera.position).addScaledVector(_cd,MADE_R*3.1);
   for(const b of defs){if(b.absT>0)continue;if(pos.distanceTo(b.ctr)<b.R+MADE_R+500){tip('Za blisko innej planety');return}}
-  F.res-=PCOST;creatorRay(pos);const ty=F.unl[F.pt%F.unl.length];makePlanet(pos,ty)}
+  F.res-=PCOST;creatorRay(pos);const ty=F.unl[F.pt%F.unl.length];const nb=makePlanet(pos,ty);
+  nb.memId='M'+nb.seed+'_'+Math.round(F.memory.time);F.memory.record('planet_created',{id:nb.memId,planet:nb.memId,x:{pos:pos.toArray().map(Math.round),type:ty}});nb.legacyApplied=0}
 // Cosmic Bolt — Solar Ray (motion/helios.js)
 W.tier=0;
 F.solar=solar(G,F,{ships:tgtsShips,beasts,ok:beastOK,ship:hitShip,beast:hitBeast});
@@ -897,7 +902,7 @@ function cleaveUpdate(dt){for(const b of defs){if(!(b.cutT>0)||b.absT>0)continue
   b.capA.position.copy(pA);b.capB.position.copy(pB);b.capA.material.uniforms.uT.value=S.t;b.capB.material.uniforms.uT.value=S.t;
   if(crumble>=1){b.mesh.visible=b.mesh2.visible=b.grp.visible=b.grp2.visible=b.capA.visible=b.capB.visible=false}
   if(t>=CUT_HOLD+CUT_BACK){const m=b.mesh;
-    b.absT=1;b.absS=null;b.absPh=2;b.absK=1;b.absWait=75;b.absTo=null;b.absP=null;healCut(b,true);b.cutT=1e-6;m.quaternion.identity();m.scale.setScalar(1);b.grp.quaternion.identity();b.grp.scale.setScalar(1);m.visible=false;b.grp.visible=false;F.res+=Math.round(b.R/10);
+    b.absT=1;b.absS=null;b.absPh=2;b.absK=1;b.absWait=75;b.absTo=null;b.absP=null;healCut(b,true);b.cutT=1e-6;m.quaternion.identity();m.scale.setScalar(1);b.grp.quaternion.identity();b.grp.scale.setScalar(1);m.visible=false;b.grp.visible=false;F.res+=Math.round(b.R/10);chronPlanetGone(b,'cleave');
     if(b.made){scene.remove(m,b.grp);const ix=propGroups.indexOf(b.grp);if(ix>=0)propGroups.splice(ix,1);const di=defs.indexOf(b);if(di>=0)defs.splice(di,1)}}}}
 F.spWant=false;
 addEventListener('keydown',e=>{if(S.mode==='free'&&!e.repeat&&e.code==='KeyQ')F.spWant=!F.spWant});
@@ -907,7 +912,7 @@ function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
   F.sl=clamp(F.sl+(want?(S.buffs&&S.buffs.light?0:-5):11)*dt,0,100);
   sunUpdate(dt,want);
   if(!beasts.some(b=>b.state==='tamed'))lanternLight.intensity=lerp(lanternLight.intensity,0,dt*3)}
-F.post=function(dt){F.dominion.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
+F.post=function(dt){chronFrame(dt);F.dominion.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
   let nearBH=null,dBH=1e9;
   for(const b of bhs){const d=H.pos.distanceTo(b.ctr);if(d<dBH){dBH=d;nearBH=b}}
@@ -1236,6 +1241,8 @@ function showNode(b,key,heroLine){const D=DLG[b.d.id];if(!D)return;const n=D.tre
 function choose(k){if(!curNode||!typed)return;const {b,n}=curNode,o=n.o[k];if(!o)return;
   if(o[2]){b.seen=b.seen||{};const sk=curNode.key+'#'+k;if(!b.seen[sk]){b.seen[sk]=1;b.rep+=o[2];if(b.rep>=3&&!b.ally){b.ally=true;setTimeout(()=>{msg('SOJUSZNIK',b.d.name);SFX.win&&SFX.win();flash(.25,'#ffe7a0')},700)}}}
   updHead(b);F.save();
+  if(o[1]&&o[1].startsWith('__story:')){closeTalk();chron(F.story.onEvent('dialogue_choice',{who:b.d.id,choice:o[1].slice(8)}));return}
+  if(o[1]&&o[1].startsWith('__cons:')){consChoice(b,o[1].slice(7));return}
   if(o[1]==='__a'){startQuest(b);closeTalk();say(o[0],2.6);F.save();return}
   if(o[1]==='__r'){claimQuest(b);closeTalk();return}
   if(o[1]==='__q'){showNode(b,questNode(b),o[0]);return}
@@ -1273,13 +1280,83 @@ function questNode(b){const D=DLG[b.d.id],q=F.quest,nm=b.d.name.split(',')[0],sh
 const SHOP=[['Naprawa pancerza (pełne HP)',60,()=>{S.hp=100}],['Zapas światła (Stellar Light na 40 s)',80,()=>{F.sl=100;S.buffs.light=Math.max(S.buffs.light||0,40)}]];
 function shopNode(b,res){const D=DLG[b.d.id];D.tree.__shop={t:(res||'Hehe, dobry klient! Materii masz '+Math.floor(F.res)+'. Co biorę dla ciebie z ładowni?'),o:[[SHOP[0][0]+' — '+SHOP[0][1],'__buy0',0],[SHOP[1][0]+' — '+SHOP[1][1],'__buy1',0],['Wystarczy, dziękuję.','__q',0]]};return '__shop'}
 function buyItem(b,i){const it=SHOP[i];if(F.res<it[1])return 'Ho ho, brakuje ci materii — masz '+Math.floor(F.res)+', a trzeba '+it[1]+'. Wróć z pełniejszymi kieszeniami.';F.res-=it[1];it[2]();SFX.seal&&SFX.seal();F.save();return 'Umowa stoi! Zostało ci '+Math.floor(F.res)+' materii. Czego jeszcze?'}
-function openTalk(b){if(!DLG[b.d.id])return;F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,b.ally?questNode(b):'start','');b.greeted=true;playVoice(b.d.id);if(b.bub)b.bub.classList.remove('on')}
+function openTalk(b){if(F.story.wantsTalk(b.d.id)){const c=F.story.onEvent('talk',{who:b.d.id});if(c.length){playVoice(b.d.id);b.greeted=true;if(b.bub)b.bub.classList.remove('on');chron(c);return}}
+  if(!DLG[b.d.id])return;F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,b.ally?questNode(b):'start','');b.greeted=true;playVoice(b.d.id);if(b.bub)b.bub.classList.remove('on')}
 function closeTalk(){F.talk=null;dlgEl.classList.remove('on');clearInterval(typeTm);curNode=null}
+/* --- CHRONICLE: polecenia fabuły, konsekwencje, obserwatory pamięci --- */
+function chron(cmds){for(const c of cmds||[])switch(c.type){
+  case 'dialog':storyDialog(c);break;
+  case 'objective':F.storyObj=c;break;
+  case 'clearObjective':F.storyObj=null;break;
+  case 'startEcho':if(!F.echoes.active)F.echoes.start(c.i);break;
+  case 'forceRaid':{const ri=F.eco.raids.findIndex(r=>r.state==='wait');const r=ri<0?null:F.eco.forceRaid(ri,c.convoy),cv=F.eco.convoys[c.convoy];
+    F.storyRaid=r&&cv?{r,cv,lost:F.eco.stats.lost,rescued:cv.rescued}:null;
+    chron(F.story.onEvent(F.storyRaid?'raid_started':'raid_failed',{convoy:c.convoy}));break}
+  case 'reward':if(c.res)F.res+=c.res;
+    if(c.rep){const b=F.beings.find(x=>x.d.id===c.rep.who);if(b){b.rep+=c.rep.add;if(b.rep>=3&&!b.ally){b.ally=true;msg('SOJUSZNIK',b.d.name)}}}
+    if(c.sl)F.sl=c.sl;if(c.light)S.buffs.light=Math.max(S.buffs.light||0,c.light);F.save();break;
+  case 'memory':F.memory.record(c.kind,c.data);break;
+  case 'say':say(c.text,c.t);break;
+  case 'msg':case 'chapter':msg(c.title,c.sub);break;
+}}
+function storyDialog(c){
+  let b;
+  if(c.who==='orion'){b=F.beings.find(x=>x.d.id==='orion');if(!b)return;Object.assign(DLG.orion.tree,c.tree)}
+  else{DLG[c.who]={greet:'',barks:[],tree:c.tree};
+    b=F.storyNpc[c.who]||(F.storyNpc[c.who]={d:{id:c.who},rep:0,ally:false,met:true,seen:{},virt:true});b.d.name=c.name;b.d.title=c.title}
+  F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,c.node,'')}
+F.chron=chron;F.storyDialog=storyDialog;F.DLG=DLG;
+function nearChief(){const z=F.life.zone,ch=z?.people?.[0];return !!(F.landed&&F.landed.eco&&z?.site&&ch?.world&&ch.world.distanceTo(H.pos)<19)}
+function siteKey(){return F.landed.n+'/'+F.life.zone.site.id}
+function nearRefugee(){const rf=F.refugee;if(!rf||rf.done)return null;for(const u of rf.cv.units)if(!(u.dead>0)&&u.m.position.distanceTo(H.pos)<600)return rf;return null}
+function consChoice(b,act){
+  if(act==='refugee_escort'){const rf=F.refugee;closeTalk();if(rf&&!rf.done){F.consObj={id:'cons.escort',text:'Odprowadź konwój ocalałych na '+rf.r.to,target:{kind:'convoy',i:rf.cv.i}};say('Lećcie. Jestem przy was.',2.4)}return}
+  if(act.startsWith('buy:')){const g=F.gratNow,sv=g&&g.services.find(s=>s.id===act.slice(4));if(!sv){closeTalk();return}
+    let t;if(F.res<sv.cost)t='Brakuje ci materii. Masz '+Math.floor(F.res)+', a trzeba '+sv.cost+'.';
+    else{F.res-=sv.cost;if(sv.id==='repair')S.hp=100;else{F.sl=100;S.buffs.light=Math.max(S.buffs.light||0,40)}SFX.seal&&SFX.seal();F.save();t='Zrobione. Zostało ci '+Math.floor(F.res)+' materii.'}
+    DLG[b.d.id].tree.__cons={t,o:DLG[b.d.id].tree.start.o};showNode(b,'__cons','');return}
+  closeTalk()}
+function chronPlanetGone(b,how){
+  const id=b.made?b.memId:b.n;if(!id)return;
+  const inhabited=b.made?legacyDestroyedKind(F.memory,id).inhabited:!!(b.eco&&b.sites?.length);
+  F.memory.record('planet_destroyed',{planet:id,inhabited,x:{how}})}
+function storyTarget(tg){if(!tg)return null;
+  if(tg.kind==='being'){const b=F.beings.find(x=>x.d.id===tg.who);return b&&b.g.position}
+  if(tg.kind==='convoy'){const cv=F.eco.convoys[tg.i];return cv&&cv.pos}
+  if(tg.kind==='planet'){const b=F.life.worlds.find(w=>w.n===tg.name);return b&&b.ctr}
+  if(tg.kind==='blackhole'){let best=null,bd=1e18;for(const h of bhs){const d=h.ctr.distanceToSquared(H.pos);if(d<bd){bd=d;best=h.ctr}}return best}
+  return null}
+function chronSnap(){F._domPrev=F.dominion.save();F._echoPrev=F.echoes.save();F._killPrev=F.kills|0;F._rescPrev=F.eco.convoys.map(c=>c.rescued);F._pdmgPrev=F.eco.convoys.map(pdmgOf);F._echoRun=null;F._nearChief=false}
+const pdmgOf=cv=>cv.units.reduce((s,u)=>s+(u.pDmg||0),0);
+function chronWatch(){const M=F.memory;
+  const d=F.dominion.save();for(const e of diffDominion(F._domPrev,d))M.record(e.kind,e.data);F._domPrev=d;
+  const ec=F.echoes.save();for(const x of diffEchoes(F._echoPrev,ec)){M.record(x.kind,x.data);chron(F.story.onEvent('echo_found',{i:x.data.x.echo}))}F._echoPrev=ec;
+  const run=F.echoes.active?F.echoes.active.i:null;if(F._echoRun!=null&&run==null&&!(ec[F._echoRun]>0))chron(F.story.onEvent('echo_failed',{i:F._echoRun}));F._echoRun=run;
+  F.eco.convoys.forEach((cv,i)=>{if(cv.rescued>(F._rescPrev[i]|0))M.record('convoy_saved',{id:'convoy:'+i});F._rescPrev[i]=cv.rescued;
+    const p=pdmgOf(cv);if(p>(F._pdmgPrev[i]||0))M.record('faction_attacked',{faction:'convoy',x:{convoy:i}});F._pdmgPrev[i]=p});
+  const sr=F.storyRaid;if(sr){const ev=sr.cv.rescued>sr.rescued?'convoy_saved':F.eco.stats.lost>sr.lost?'convoy_lost':sr.r.resolved?'raid_over':null;if(ev){F.storyRaid=null;chron(F.story.onEvent(ev,{convoy:sr.cv.i}))}}
+  for(;F._killPrev<F.kills;F._killPrev++)chron(F.story.onEvent('enemy_killed'));
+  const nc=nearChief();if(nc&&!F._nearChief)chron(F.story.onEvent('settlement_visit',{planet:F.landed.n,site:siteKey()}));F._nearChief=nc;
+  // UCHODŹCY
+  if(!F.refugee||F.refugee.done){const r=refugees(M);if(r){const cv=F.eco.spawnRefugees?.({from:r.planet,to:r.to,units:3,tag:r.key});if(cv){M.mark(r.key);F.refugee={r,cv,done:false};msg(...r.calls[1].args)}}}
+  else{const rf=F.refugee;if(rf.cv.u>=1||rf.cv.dir<0){rf.done=true;if(F.consObj?.id==='cons.escort'){const a=refugeeArrived(rf.r);M.record(a.kind,a.data);F.consObj=null;msg('OCALENI DOTARLI',rf.r.to+' przyjmuje uchodźców')}}
+    else if(!rf.cv.units.some(u=>!(u.dead>0))){rf.done=true;if(F.consObj?.id==='cons.escort')F.consObj=null}}
+  // DZIEDZICTWO
+  if(F.mkProp)for(const p of legacy(M)){const b=defs.find(x=>x.memId===p.id);if(!b||!(b.birth>=1)||b.absT>0||p.stage<=(b.legacyApplied||0))continue;
+    const st=legacyStep(p,b.legacyApplied||0);for(const pr of st.props)F.mkProp(b,pr.kind,V(...pr.dir));
+    if(st.msg&&!b.legacyQuiet)msg(...st.msg);b.legacyApplied=st.stage;b.legacyQuiet=false}
+  if(!F.echoes.active){const o=F.storyObj||F.consObj,p=storyTarget(o?.target);G.echoRoute?.(p?{p,name:o.text.split(' · ')[0]}:null)}}
+function chronFrame(dt){F.memory.tick(dt);chron(F.story.update(dt));F.chronT=(F.chronT||0)+dt;if(F.chronT>=.5){F.chronT=0;chronWatch()}}
+function chronAfterLoad(){chronSnap();
+  for(const p of legacyRestore(F.memory)){const pos=V(...p.pos);if(defs.some(b=>b.absT<=0&&pos.distanceTo(b.ctr)<b.R+MADE_R+500)||defs.some(b=>b.memId===p.id))continue;const b=makePlanet(pos,p.type);b.memId=p.id;b.legacyApplied=0;b.legacyQuiet=true}
+  chron(F.story.resume())}
 addEventListener('keydown',e=>{
   if(F.talk){if(e.code==='Escape'||e.code==='KeyT'){closeTalk();e.stopImmediatePropagation();e.preventDefault();return}
     if(/^Digit[1-3]$/.test(e.code)){choose(+e.code[5]-1);e.stopImmediatePropagation();e.preventDefault();return}
     if(e.code==='Space'&&curNode&&!typed){curNode.finish();e.stopImmediatePropagation();e.preventDefault();return}}
-  else if(e.code==='KeyT'&&F.nearB){openTalk(F.nearB);e.stopImmediatePropagation()}},true);
+  else if(e.code==='KeyT'&&F.nearB){openTalk(F.nearB);e.stopImmediatePropagation()}
+  else if(e.code==='KeyT'&&S.mode==='free'&&nearChief()){const site=siteKey(),g=gratitude(F.memory,site);F.gratNow=g;storyDialog({who:'chronicle_warden_'+site.replace('/','_'),name:'Strażnik osady',title:g.planet+' · '+site.split('/')[1],node:'start',tree:g.dlg.tree});e.stopImmediatePropagation()}
+  else if(e.code==='KeyT'&&S.mode==='free'&&nearRefugee()){const r=F.refugee.r;storyDialog({who:'chronicle_refugee',name:r.speaker.name,title:r.speaker.title,node:'start',tree:r.dlg.tree});e.stopImmediatePropagation()}},true);
 const _bp=new THREE.Vector3();
 function projTo(el,pos,dy){camera.updateMatrixWorld();_bp.copy(pos);_bp.y+=dy;_bp.project(camera);if(_bp.z>1||_bp.z<-1){el.classList.remove('on');return false}el.style.left=((_bp.x*.5+.5)*innerWidth)+'px';el.style.top=((-_bp.y*.5+.5)*innerHeight)+'px';return true}
 function beingsUpdate(dt){let near=null;
@@ -1317,6 +1394,7 @@ function goalUpdate(dt){if(!F.loaded)loadSave();F.posT=(F.posT||0)+dt;if(F.posT>
     if(F.perkUrsa){F.perkUrsa=false;S.buffs.shield=20;H.inv=Math.max(H.inv,20);setTimeout(()=>{msg('OSŁONA URSY','Lodowy Niedźwiedź osłania cię przez 20 s');say('Ursa trzyma lód nad nami!',3)},1800)}F.save()}
   F.pace=(F.pace||0)+dt;if(F.pace>10){F.pace=0;F.save()}
   let t;if(F.finale===2)t='';else if(F.finale===1)t='★ FINAŁ: POKONAJ SERCE PUSTKI'+(F.boss&&F.boss.p2?' (FAZA II)':'');else if(F.quest&&!F.quest.done){const q=F.quest,c=qCount(q);let extra='';if(q.type==='nav'&&q.n<3)extra=' · '+Math.round(H.pos.distanceTo(navPts()[q.n]))+' m';t='★ ZADANIE: '+c+'/'+q.need+' '+qLabel(q)+extra+' · sojusznicy '+n+'/'+N}else if(F.quest&&F.quest.done)t='★ ZADANIE WYKONANE: wróć do '+F.quest.b.d.name.split(',')[0];else t='★ CEL: zjednocz konstelacje (T przy postaciach) · sojusznicy '+n+'/'+N;
+  {const so=F.storyObj||F.consObj;if(so&&F.finale!==1&&!(F.quest&&!F.quest.done))t='★ '+so.text}
   setText(goalEl,t);goalEl.style.display=t&&!F.talk?'block':'none';
   if(!F.finale&&n>=N&&N>0&&!S.over){finT+=dt;if(finT<.05){msg('KONSTELACJE STOJĄ ZA TOBĄ','Pustka wyczuła zjednoczone światło…');SFX.win&&SFX.win();flash(.4,'#ffe7a0')}
     if(finT>5&&beastTpl&&!F.boss){F.finale=1;const fw=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).setY(0).normalize();const p=H.pos.clone().addScaledVector(fw,1100);summonBoss(p,900);if(F.boss){F.boss.fin=true;F.boss.nm='SERCE PUSTKI';F.boss.hp=F.boss.max=4200}msg('SERCE PUSTKI','Ostatnia bitwa o światło')}}}
@@ -1331,7 +1409,7 @@ const SKEY='mer_save_v1';F.vol={m:.8,v:.9,s:.8};F.loaded=false;let saveWarned=fa
    v1: postęp, sojusznicy, zadanie, głośność (bez pozycji gracza)
    v2: + layout (układ planet: 1 = przed x3,5, 2 = obecny), + pos (pozycja gracza względem planety, w jednostkach promienia)
    Zapis nowszej wersji niż ta gra rozumie nigdy nie jest nadpisywany. Przed migracją powstaje kopia mer_save_v1_v<N>. */
-const SAVE_VERSION=3,LAYOUT=3;F.SAVE_VERSION=SAVE_VERSION;F.LAYOUT=LAYOUT;
+const SAVE_VERSION=4,LAYOUT=3;F.SAVE_VERSION=SAVE_VERSION;F.LAYOUT=LAYOUT;
 const OLD_LAYOUT={ZIELONA:{R:4200,c:[0,-600,-9000]},LODOWA:{R:3100,c:[11000,1500,-12000]},PIASKOWA:{R:4800,c:[-13000,-400,-5000]}};
 const clearPlanets=p=>{for(const b of defs){if(b.made||b.absT>0)continue;T1.copy(p).sub(b.ctr);const L=T1.length(),lim=b.R*1.03+60;if(L<lim)p.copy(b.ctr).addScaledVector(T1.multiplyScalar(1/Math.max(L,1)),lim)}return p};
 /* pozycja bezwzględna zapisana w starszym układzie -> bieżący. Blisko planety: zachowaj położenie względne w jednostkach promienia. Reszta przestrzeni bez zmian, ale nie w bryle planety. */
@@ -1343,7 +1421,7 @@ function remapAbs(a,layout){const v=V(...a);if(layout===LAYOUT)return clearPlane
   let best=null,bd=1e18,bo=null;for(const b of defs){if(b.made||b.absT>0)continue;const o=oldGeo(b,layout),d=v.distanceTo(o.c)/o.R;if(d<bd){bd=d;best=b;bo=o}}
   if(best&&bd<4)v.sub(bo.c).multiplyScalar(best.R/bo.R).add(best.ctr);
   return clearPlanets(v)}
-const MIGRATE={1:o=>{o.v=2;o.layout=1;o.pos=null;return o},2:o=>{o.v=3;return o}};
+const MIGRATE={1:o=>{o.v=2;o.layout=1;o.pos=null;return o},2:o=>{o.v=3;return o},3:o=>{o.v=4;o.memory=null;o.story=null;return o}};
 function migrateSave(o){const from=o.v;while(o.v<SAVE_VERSION){const f=MIGRATE[o.v];if(!f)throw Error('brak migracji z v'+o.v);o=f(o)}return {o,from}}
 function capturePos(){
   if(S.over||F.life?.trip)return null;
@@ -1364,14 +1442,17 @@ F.restorePos=function(pos){
 F.save=function(){if(!F.loaded||F.saveLocked)return;try{const o={v:SAVE_VERSION,layout:LAYOUT,t:Date.now(),fin:F.finale===2?2:0,res:Math.floor(F.res),unl:F.unl,perk:!!F.perkUrsa,vol:F.vol,b:{},pos:capturePos()};
   for(const b of F.beings)o.b[b.d.id]={rep:b.rep,ally:b.ally,met:b.met,qd:b.qd||0,seen:b.seen||{}};
   const q=F.quest;if(q)o.q={id:q.b.d.id,type:q.type,need:q.need,n:q.type==='kill'?Math.min(F.kills-q.k0,q.need):q.n,got:q.got||[],done:q.done};
-  o.dominion=F.dominion.save();o.echoes=F.echoes.save();localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){if(!saveWarned){saveWarned=true;msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu')}}};
-function loadSave(){F.loaded=true;let raw=null;try{raw=localStorage.getItem(SKEY)}catch(e){msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu');return}
+  o.dominion=F.dominion.save();o.echoes=F.echoes.save();o.memory=F.memory.save();o.story=F.story.save();localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){if(!saveWarned){saveWarned=true;msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu')}}};
+function loadSave(){loadSave0();chronAfterLoad()}
+function loadSave0(){F.loaded=true;let raw=null;try{raw=localStorage.getItem(SKEY)}catch(e){msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu');return}
   if(!raw)return;let o,mig=0;
   try{o=JSON.parse(raw);if(!o||!Number.isInteger(o.v)||o.v<1||typeof o.b!=='object')throw 0}catch(e){try{localStorage.setItem(SKEY+'_bad',raw);localStorage.removeItem(SKEY)}catch(_){}msg('ZAPIS USZKODZONY','Zaczynasz od nowa (kopia zachowana)');return}
   if(o.v>SAVE_VERSION){F.saveLocked=true;msg('ZAPIS Z NOWSZEJ WERSJI','Gra nie nadpisze go. Zaczynasz od nowa w tej sesji');return}
   if(o.v<SAVE_VERSION){try{localStorage.setItem(SKEY+'_v'+o.v,raw)}catch(_){}try{o=migrateSave(o).o;mig=1}catch(e){try{localStorage.setItem(SKEY+'_bad',raw)}catch(_){}msg('ZAPIS NIE DA SIĘ PRZENIEŚĆ','Zaczynasz od nowa (kopia zachowana)');return}}
   for(const b of F.beings){const d=o.b[b.d.id];if(!d)continue;b.rep=d.rep|0;b.ally=!!d.ally;b.met=!!d.met;b.qd=d.qd|0;b.seen=d.seen||{}}
-  F.dominion.load(o.dominion);F.echoes.load(o.echoes);if(typeof o.res==='number')F.res=o.res;if(Array.isArray(o.unl))F.unl=o.unl;F.perkUrsa=!!o.perk;if(o.vol)Object.assign(F.vol,o.vol);
+  F.dominion.load(o.dominion);F.echoes.load(o.echoes);
+  {const mr=F.memory.load(o.memory);if(!mr.ok&&mr.reason==='future')F.saveLocked=true;else if(!mr.ok)msg('PAMIĘĆ ŚWIATA','Uszkodzona, zaczyna od nowa');F.story.load(o.story)}
+  if(typeof o.res==='number')F.res=o.res;if(Array.isArray(o.unl))F.unl=o.unl;F.perkUrsa=!!o.perk;if(o.vol)Object.assign(F.vol,o.vol);
   if(o.fin===2){F.finale=2;S.won=true}
   if(o.q){const b=F.beings.find(x=>x.d.id===o.q.id);if(b){F.quest={b,type:o.q.type,need:o.q.need,k0:F.kills-(o.q.n|0),n:o.q.n|0,got:o.q.got||[],done:!!o.q.done};if(!F.quest.done)setupQMarks(F.quest)}}
   applyVol();F.migrated=mig;F.restored=o.pos?F.restorePos(o.pos):false;msg('ZAPIS WCZYTANY','Sojusznicy '+F.beings.filter(b=>b.ally).length+'/'+F.beings.length+(F.restored?' · wracasz w ostatnie miejsce':'')+(mig?' · zapis zaktualizowany do v'+SAVE_VERSION:''));if(mig)F.save()}
@@ -1554,6 +1635,14 @@ function propCull(g,b){const off=!b.occR||b.cutT>0||b.absT>0;_hc.copy(camera.pos
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
 F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.echoes=echoes(G,F);F.dominion=dominion(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
 F.armada=armada(G,F,ships,derel,box);F.eco=ecology(G,F,FS);
+// CHRONICLE: pamięć świata i akt I (docs/INTEGRATION-CHRONICLE.md); musi istnieć przed pierwszym loadSave()
+F.memory=worldMemory();
+F.story=storyAct1({query:{
+  echoDone:i=>F.echoes.save()[i]>0,
+  ecoReady:()=>!!F.eco.built,
+  pickConvoy:()=>{const c=F.eco.convoys.filter(c=>!c.hunted&&!c.lostT&&!c.refugees).sort((a,b)=>a.pos.distanceTo(H.pos)-b.pos.distanceTo(H.pos))[0];return c?c.i:-1}
+}});
+F.storyNpc={};
 const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);SFX.boom&&SFX.boom(.8)};
 F.solids=solids(G,F,tgtsShips,shipBlast);
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
