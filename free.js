@@ -1199,9 +1199,11 @@ for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
   const be={c,d,g,aura,m:null,line:0,quests:[],shop:d.shopSlot?[]:null,rep:0,ally:false,met:false};
   F.beings.push(be);
   const pv=new THREE.Group();g.add(pv);be.pv=pv;buildQuarters(be);
+  // siedziba nie może leżeć w planecie (po powiększeniu planet punkt gwiazdy Oriona wypadł 4268 j. pod powierzchnią ZIELONEJ): wypchnij radialnie nad atmosferę
+  for(const pl of defs){const dv=g.position.clone().sub(pl.ctr),dd=dv.length(),need=pl.R*1.1+be.R*2;if(dd<need){if(dd<1e-3)dv.set(0,1,0);g.position.copy(pl.ctr).addScaledVector(dv.normalize(),need);be.lifted={from:pl.n,by:Math.round(need-dd),up:dv.clone()}}}
   gl.load('assets/living/b_'+d.id+'.glb',gt=>{const m=gt.scene;be.actor=perform(gt);m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.emissive=new THREE.Color(d.tint);o.material.emissiveMap=o.material.map||null;o.material.emissiveIntensity=.22}}});
     const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(V()),ct=bb.getCenter(V());m.position.sub(ct);m.position.y+=sz.y*.5;const w=new THREE.Group();w.add(m);w.scale.setScalar(d.h/sz.y);pv.add(w);be.m=w;aura.scale.setScalar(d.h*1.5);aura.material.opacity=.25},undefined,e=>console.error(d.id,e));
-  g.lookAt(0,g.position.y,0)}
+  if(be.lifted)g.quaternion.setFromUnitVectors(V(0,1,0),be.lifted.up);else g.lookAt(0,g.position.y,0)}
 
 // ===== ROZMOWY: dymki, głosy, drzewka dialogowe =====
 (()=>{const st=document.createElement('style');st.textContent=`
@@ -1557,7 +1559,31 @@ function skyUpdate(){stime.value=S.t;
  atmosphere()
 }
 F.sky=skyUpdate;
+// kamera dialogowa: przy rozmowie ujęcie na rozmówcę (zza ramienia przy olbrzymie, z boku na obie postacie przy bliskim NPC); wejście i wyjście płynne
+let talkK=0,talkSide=0,talkHas=false;const _tf=V(),_tm=V(),_th=V(),_tu=V(),_tsd=V(),_tdir=V(),_tpos=V(),_tch=V(),_tq=new THREE.Quaternion(),_tmx=new THREE.Matrix4(),_tlast=V();
+function talkFocus(b){if(!b)return false;
+ if(b.g){b.g.updateMatrixWorld(true);b.g.getWorldPosition(_tf);_tu.set(0,1,0).applyQuaternion(b.g.getWorldQuaternion(_tq));_tf.addScaledVector(_tu,(b.d.h||2)*.55);return true}
+ const z=F.life?.zone,ch=z?.people?.[0];if(b.virt&&nearChief()&&ch?.world){_tf.copy(ch.world).addScaledVector(_tu.subVectors(H.pos,F.landed.ctr).normalize(),2.6);return true}
+ const rf=b.virt&&nearRefugee();if(rf){let best=null,bd=1e9;for(const u of rf.cv.units){if(u.dead>0)continue;const d=u.m.position.distanceTo(H.pos);if(d<bd){bd=d;best=u}}if(best){_tf.copy(best.m.position);return true}}
+ return false}
+function talkCam(cam,dt){
+ const on=!!F.talk&&talkFocus(F.talk);if(on){_tlast.copy(_tf);talkHas=true}
+ talkK+=((on?1:0)-talkK)*(1-Math.exp(-(on?3.5:4.5)*Math.min(.1,dt||0)));if(!on&&talkK<.003){talkK=0;talkSide=0;return}if(!talkHas)return;
+ const gk=heroRoot.scale.x/(G.hscale||1),b=F.landed;
+ if(b)_th.subVectors(H.pos,b.ctr).normalize();else _th.set(0,1,0).applyQuaternion(cam.quaternion);
+ _tch.copy(H.pos).addScaledVector(_th,2.4*gk);
+ _tdir.subVectors(_tlast,_tch);const D=_tdir.length();if(D<1e-3)return;_tdir.divideScalar(D);
+ _tsd.crossVectors(_tdir,_th);if(_tsd.lengthSq()<1e-6)_tsd.set(1,0,0);_tsd.normalize();
+ if(!talkSide)talkSide=_tsd.dot(_tpos.subVectors(cam.position,_tch))>=0?1:-1;_tsd.multiplyScalar(talkSide);
+ let look;
+ if(D<40*gk){_tm.copy(_tch).add(_tlast).multiplyScalar(.5);_tpos.copy(_tm).addScaledVector(_tsd,Math.max(11*gk,D*1.15)).addScaledVector(_th,2.5*gk).addScaledVector(_tdir,-D*.15);look=_tm}
+ else{_tpos.copy(_tch).addScaledVector(_tdir,-15*gk).addScaledVector(_th,3.5*gk).addScaledVector(_tsd,8.5*gk);look=_tlast}
+ const k=talkK*talkK*(3-2*talkK);
+ _tmx.lookAt(_tpos,look,_th);_tq.setFromRotationMatrix(_tmx);
+ cam.position.lerp(_tpos,k);cam.quaternion.slerp(_tq,k)}
+F.talkCamK=()=>talkK;
 F.clipCamera=(cam,dt)=>{
+ talkCam(cam,dt);
  const b=F.landed||F.near;if(!b||unfinished(b)||b.cutT>0)return;
  const n=V().subVectors(cam.position,b.ctr),d=n.length();if(d>b.R*1.16)return;
  n.normalize();const low=heightAt(b,n)+3;

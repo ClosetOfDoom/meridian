@@ -18,7 +18,8 @@ Render na prawdziwym GPU (ANGLE d3d11), 1280×720, prawdziwa pętla gry, sterowa
 | 09-bow | błąd czytelności | bohater mały, łuk i strzała nieczytelne, minotaur wchodzi w kadr |
 | 10-beam | częściowo | ładowanie czytelne dopiero w klatkach 10–11 |
 | 11/12 | częściowo | w 12 bohater mały i daleko wśród drzew |
-| 13-npc | częściowo | brak kamery dialogowej: Orion poza kadrem gry (widok front poprawny) |
+| 13-npc | NAPRAWIONE | Orion leżał 4268 j. pod powierzchnią ZIELONEJ (błąd produkcji) – wypchnięty nad atmosferę, wyprostowany; kamera dialogowa zza ramienia |
+| 13b-npc-village | OK | kamera dialogowa przy wodzu: obie postacie w planie średnim, płynny powrót |
 | 14-wildlife | częściowo | brak widocznych roślinożerców w kadrze |
 | 17-defense | OK | kamera w osadzie ~48 j. – bohater ~90 px wysokości |
 | 19-consequence | błąd scenariusza | konwój uchodźców poza kadrem |
@@ -32,9 +33,12 @@ Render na prawdziwym GPU (ANGLE d3d11), 1280×720, prawdziwa pętla gry, sterowa
 - **Kamera w budynkach** (bea8976): raycast po geometrii budynków + unoszenie ramienia. Test `test/kamera/budynki.cjs`:
   po poprawce 0/1600 zasłoniętych klatek w VELIN, NEMEA, SARGA; produkcja 96d48a7: 214 (VELIN) i 108 (NEMEA).
 
+- **Orion niedostępny** (błąd produkcji 96d48a7): siedziba w planecie ZIELONA. Test `test/kamera/orion-dostepny.cjs`: produkcja FAIL 4 (bohater odpychany 4833 j., brak F.nearB), po poprawce PASS (207 j., bliskość wykryta przez grę, rozmowa).
+- **Kamera dialogowa** (CINEMA): `test/kamera/dialog.cjs` 12/12 – rozmówca i bohater w kadrze, powrót po zamknięciu.
+
 ## Otwarte (właściciel)
 1. Planet-cut i zejście atmosferyczne: prześwietlenie – NOVA / główna sesja (atmosfera).
 2. Ultra: kamera i poza – KINETIC.
 3. Kolizje pni, LOD drzew z góry – FORGE2.
-4. Kamera dialogowa, kadrowanie bohatera w walce (stworzenia zasłaniają) – główna sesja (CINEMA).
+4. Kadrowanie bohatera w walce (stworzenia zasłaniają) – główna sesja (CINEMA).
 5. Scenariusze 19 i 24 (woda) do przestawienia; opcja QA „spokój" (bez wrogich stworzeń) dla ujęć pozy.
