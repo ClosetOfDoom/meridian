@@ -229,7 +229,7 @@ export function structures(G,F,opt={}){
  function outposts(){const z=F.life?.zone,b=F.landed,site=z?.site;
   if(post&&(post.s.removed||post.root!==z?.root||post.b.cutT>0||post.b.absT>0)){if(!post.s.removed)remove(post.s);post=null}
   if(post&&site&&!site.occupied&&!post.s.removed&&post.s.alive){const s=post.s;razed.add(post.key);for(const e of s.els)if(e.alive)detach(s,e,null);s.mesh.instanceMatrix.needsUpdate=true;remove(s);post=null;return}
-  if(post||!b?.eco||!site?.occupied||!z.frame||b.cutT>0||b.absT>0)return;
+  if(post||!b?.eco||!site?.occupied||!b.sites?.includes(site)||!z.frame||b.cutT>0||b.absT>0)return;
   const key=b.n+'/'+site.id;if(razed.has(key))return;
   const at=outpostSpot(b,z.frame);if(!at)return;
   const s=build(b,at.dir,{kind:'watchtower',face:at.face,tag:'dominion',owner:key,onGone:()=>razed.add(key)});
