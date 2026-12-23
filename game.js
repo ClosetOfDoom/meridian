@@ -761,7 +761,8 @@ function fenDie(){if(!fen.active)return;fen.active=false;boss(false);fenGlow(0);
 
 /* ---------- pętla ---------- */
 let last=performance.now();
-function frameBody(now){const dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(window.__atlasOpen)return;if(S.running||TEST)update(dt);else{updAsts(dt);updParticles(dt);for(const m of planets2)m.rotation.y+=m.userData.spin*dt;
+// ?test=1 liczy logikę także w menu; tryb free jest ustawiany przed załadowaniem free.js, więc do czasu window.F pętla zostaje w gałęzi menu (wcześniej: F is not defined w update przez kilka klatek)
+function frameBody(now){const dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(window.__atlasOpen)return;if(S.running||TEST&&!(S.mode==="free"&&!window.F))update(dt);else{updAsts(dt);updParticles(dt);for(const m of planets2)m.rotation.y+=m.userData.spin*dt;
     // menu: kamera krąży
     camera.position.set(Math.cos(now*.0001)*900,200,1900+Math.sin(now*.0001)*200);camera.lookAt(0,0,0);heroRoot.position.set(0,-9999,0)}
   window.G.routeUpdate?.();if(window.__NOREN)return;comic.uniforms.uTime.value=now*.001;skyU.uT.value=now*.001;composer.render()}
