@@ -7,7 +7,7 @@
 const {chromium}=require('playwright'),path=require('node:path'),fs=require('node:fs'),{spawn,spawnSync}=require('node:child_process');
 const argv=process.argv.slice(2),url=new URL(argv[0]||'http://127.0.0.1:4173/');
 const opt=k=>{const i=argv.indexOf('--'+k);return i<0?null:argv[i+1]};
-const only=opt('only')?.split(','),slow=argv.includes('--slow'),video=argv.includes('--video');
+const only=opt('only')?.split(','),slow=argv.includes('--slow'),video=argv.includes('--video'),trace=argv.includes('--trace');
 const W=+(opt('w')||1280),Hh=+(opt('h')||720),OUT=path.resolve(opt('out')||'qa-out'),SHEET=path.resolve(opt('sheet')||'docs/visual-qa');
 if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname))throw Error('tylko lokalny serwer');
 fs.mkdirSync(OUT,{recursive:true});fs.mkdirSync(SHEET,{recursive:true});
@@ -47,6 +47,7 @@ function sheet(frames,file,title){ // frames: Buffer[] JPEG
     await p.evaluate(()=>__QA.advance(2));
     const want=Math.floor(f/every)!==Math.floor((f+2)/every)||f===0;
     if(ff){const b=await p.screenshot({type:'jpeg',quality:80});ff.stdin.write(b);if(want&&frames.game&&frames.game.length<shots)frames.game.push(b)}
+    if(want&&trace){const st=await p.evaluate(()=>{const {H,heroRoot,camera}=G,c=camera||G.cam;let vis=heroRoot.visible;heroRoot.traverseAncestors(o=>{if(!o.visible)vis=false});return {t:+__QA.t.toFixed(2),cam:c?+c.position.distanceTo(H.pos).toFixed(1):null,vis,hp:Math.round(G.S.hp),scr:c?(v=>[+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(3)])(H.pos.clone().project(c)):null,hs:+G.heroRoot.getWorldScale(new G.THREE.Vector3()).x.toFixed(3),hm:(()=>{let n=0,op=1;G.heroRoot.traverseVisible(o=>{if(o.isMesh){n++;const m=[].concat(o.material);for(const x of m)op=Math.min(op,x.transparent?x.opacity:1)}});return [n,+op.toFixed(2)]})(),hp3:G.heroRoot.getWorldPosition(new G.THREE.Vector3()).distanceTo(G.H.pos).toFixed(1),landed:F.landed?.n||null,talk:F.talk?.d?.id||null}});console.log('   trace',JSON.stringify(st));(rec.trace??=[]).push(st)}
     if(want){for(const v of views){if(v==='game'&&ff)continue;if(frames[v].length>=shots)continue;await p.evaluate(v=>{__DIR.hud(false);__QA.view(v)},v);frames[v].push(await p.screenshot({type:'jpeg',quality:82}));await p.evaluate(()=>__DIR.hud(true))}}
    }
    if(ff){ff.stdin.end();await new Promise(r=>ff.on('close',r))}

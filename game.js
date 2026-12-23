@@ -681,7 +681,7 @@ function update(dt){transitLine.start.copy(H.pos);
   }else camPos.lerp(T1,1-Math.exp(-12*dt));
   msBoomOn=msAir;
   camera.position.copy(camPos);camera.quaternion.copy(camQ);
-  if(S.mode==='free')F.clipCamera?.(camera);if(window.__CAM)window.__CAM(camera,H);
+  if(S.mode==='free')F.clipCamera?.(camera,dt);if(window.__CAM)window.__CAM(camera,H);
   if(S.shake>0){const ks=window.F?.vol?.k??1;camera.position.x+=rnd(-1,1)*S.shake*4*ks;camera.position.y+=rnd(-1,1)*S.shake*4*ks;S.shake=Math.max(0,S.shake-dt*2.2)}
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
   const msLens=MS.ok?66+4*pushIn*(1-S.aimK):66+H.boost*48+Math.max(0,(H.spd-130)/60);

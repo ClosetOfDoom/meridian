@@ -1557,12 +1557,46 @@ function skyUpdate(){stime.value=S.t;
  atmosphere()
 }
 F.sky=skyUpdate;
-F.clipCamera=cam=>{
+F.clipCamera=(cam,dt)=>{
  const b=F.landed||F.near;if(!b||unfinished(b)||b.cutT>0)return;
  const n=V().subVectors(cam.position,b.ctr),d=n.length();if(d>b.R*1.16)return;
  n.normalize();const low=heightAt(b,n)+3;
- if(d<low)cam.position.addScaledVector(n,low-d)
+ if(d<low)cam.position.addScaledVector(n,low-d);
+ camBuildings(cam,b,dt)
 };
+// kamera a budynki: promień od piersi bohatera do kamery po prawdziwej geometrii budynków osady (house/villa/roof/tower, w obie strony,
+// bo dachy są jednostronne) i po walcach ścian b.col (r>=3) dla brył spoza osad. Ramię skraca się natychmiast, wraca płynnie;
+// gdy za plecami brak miejsca (bohater przy ścianie), ramię unosi się nad bohatera i kamera celuje w jego pierś.
+const _cp=V(),_cs=V(),_cn=V(),_cd2=V(),_ce=V(),_cq=new THREE.Quaternion(),_cm=new THREE.Matrix4(),_rc=new THREE.Raycaster(),_rh=[];
+let camArm=1,camLift=0,camBld=null,camBldRoot=null,camBldT=0;
+const BLD=/^(house|villa\d|roof\d|tower)$/;
+function camMeshes(){const z=F.life?.zone,root=z?.root;if(!root)return [];const now=performance.now();
+ if(root!==camBldRoot||now-camBldT>2000){camBldRoot=root;camBldT=now;camBld=[];root.traverse(o=>{if(o.isMesh&&BLD.test(o.name)&&(!o.isInstancedMesh||o.count>0)){if(o.isInstancedMesh)o.computeBoundingSphere();camBld.push(o)}})}
+ return camBld}
+function camClear(col,dir,L,ms){const N=24,m=1.5;let hit=1;
+ for(let k=0;k<col.length;k+=5){const r=col[k+3],h=col[k+4];if(r<3)continue;
+  const bx=col[k]-_cp.x,by=col[k+1]-_cp.y,bz=col[k+2]-_cp.z;if(bx*bx+by*by+bz*bz>(L+r+h+m)**2)continue;
+  for(let s=1;s<=N;s++){const t=s/N;if(t>=hit)break;const dx=_cp.x+dir.x*L*t-col[k],dy=_cp.y+dir.y*L*t-col[k+1],dz=_cp.z+dir.z*L*t-col[k+2];
+   const dn=dx*_cn.x+dy*_cn.y+dz*_cn.z;if(dn<-2||dn>h+m)continue;const l=Math.hypot(dx-_cn.x*dn,dy-_cn.y*dn,dz-_cn.z*dn);
+   if(l<r+m){hit=(s-1)/N;break}}}
+ if(ms.length){const mg=1.2;
+  _rc.set(_cp,dir);_rc.far=L*hit+mg;_rh.length=0;_rc.intersectObjects(ms,false,_rh);if(_rh.length)hit=Math.min(hit,Math.max(0,(_rh[0].distance-mg)/L));
+  _ce.copy(_cp).addScaledVector(dir,L*hit+mg);_rc.set(_ce,_cd2.copy(dir).negate());_rc.far=L*hit+mg;_rh.length=0;_rc.intersectObjects(ms,false,_rh);
+  if(_rh.length){const d=_rh[_rh.length-1].distance;hit=Math.min(hit,Math.max(0,(L*hit+mg-d-mg)/L))}}
+ return hit}
+function camBuildings(cam,b,dt){
+ const col=b.col||[];dt=Math.min(.1,dt||0);const ms=F.landed?camMeshes():[];
+ if(!F.landed||(!col.length&&!ms.length)){camArm=1;camLift=0;return}
+ _cn.subVectors(H.pos,b.ctr).normalize();const gk=heroRoot.scale.x/(G.hscale||1);
+ _cp.copy(H.pos).addScaledVector(_cn,3*gk);_cs.subVectors(cam.position,_cp);const L=_cs.length();if(L<1e-3)return;_cs.divideScalar(L);
+ const want=Math.min(L,12*gk),dirAt=a=>_ce.copy(_cs).multiplyScalar(1-a).addScaledVector(_cn,a).normalize().clone();
+ let lift=0;if(camClear(col,_cs,L,ms)*L<want){let best=0,bl=-1;for(const a of [.3,.55,.8,1]){const c=camClear(col,dirAt(a),L,ms)*L;if(c>bl){bl=c;best=a}if(c>=want){best=a;break}}lift=best}
+ camLift=lift>camLift?lift:camLift+(lift-camLift)*(1-Math.exp(-2.5*dt));
+ const dir=camLift>.001?dirAt(camLift):_cs.clone();let hit=Math.max(Math.min(1,4*gk/L),camClear(col,dir,L,ms));
+ camArm=hit<camArm?hit:camArm+(hit-camArm)*(1-Math.exp(-3*dt));
+ if(camArm<.999||camLift>.001){cam.position.copy(_cp).addScaledVector(dir,L*camArm);
+  if(camLift>.001){_cm.lookAt(cam.position,_cp,_cn);_cq.setFromRotationMatrix(_cm);cam.quaternion.slerp(_cq,Math.min(1,camLift*1.6))}}
+}
 const propGroups=[];
 for(const b of defs){
  const grp=new THREE.Group();grp.userData.b=b;scene.add(grp);propGroups.push(grp);b.col=[];b.grp=grp
