@@ -57,8 +57,8 @@ export function globe(b,G){
  function layer(geo,body,transparent=false){
   const mat=new T.ShaderMaterial({transparent,depthWrite:!transparent,side:transparent?T.DoubleSide:T.FrontSide,
    uniforms:{grain:{value:mineral()},uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
-   vertexShader:`attribute vec3 color;varying vec3 v,w,n,c;void main(){v=position;c=color;n=normal;w=(modelMatrix*vec4(v,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
-   fragmentShader:`varying vec3 v,w,n,c;uniform vec4 uCut;uniform vec3 uSun,tint,deep;uniform float uT,cloud;
+   vertexShader:`attribute vec3 color;varying vec3 v,w,n,c;varying float ca;void main(){v=position;c=color;n=normal;w=(modelMatrix*vec4(v,1.)).xyz;ca=length(cameraPosition-(modelMatrix*vec4(0.,0.,0.,1.)).xyz)-length(position);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+   fragmentShader:`varying vec3 v,w,n,c;varying float ca;uniform vec4 uCut;uniform vec3 uSun,tint,deep;uniform float uT,cloud;
    ${noise}
    uniform sampler2D grain;
    ${surface}
@@ -74,7 +74,8 @@ export function globe(b,G){
  vec3 col=c*(.49+.58*a+.31*s+blades*.19)*L;
  if(distance(w,cameraPosition)<900.)col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),(1.-smoothstep(530.,900.,distance(w,cameraPosition)))*day);
  col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
- float fog=smoothstep(340.,1400.,length(cameraPosition-w))*(1.-smoothstep(4800.,15600.,length(cameraPosition-w)));
+ // mgła przyziemna: przy wysokiej kamerze (zejście J) gaśnie, żeby ziemia pod bohaterem nie tonęła w bieli
+ float fog=smoothstep(340.,1400.,length(cameraPosition-w))*(1.-smoothstep(4800.,15600.,length(cameraPosition-w)))*(1.-smoothstep(900.,3200.,ca));
  gl_FragColor=vec4(mix(col,vec3(.24,.38,.45)*L,fog*.86),1.);`);
  b.wm=layer(new T.SphereGeometry(R*(1+sea),288,192),`
  float rip=vn(v*.06+uT*.42)+.47*vn(v*.23-uT*.52);
@@ -90,7 +91,7 @@ export function globe(b,G){
    vec3 a=D*10.+vec3(uT*.012,${j*.16},0.);
    float f=.58*vn(a)+.25*vn(a*2.51)+.12*vn(a*6.)+.05*vn(a*20.);
    float k=smoothstep(.57-cloud*.36,.76-cloud*.32,f);
-   gl_FragColor=vec4(mix(vec3(.52,.66,.82),vec3(1.,.98,.86),k)*L*.61,k*.62*smoothstep(12.,165.,distance(w,cameraPosition)));`,true);
+   gl_FragColor=vec4(mix(vec3(.52,.66,.82),vec3(1.,.98,.86),k)*L*.61,k*.62*smoothstep(300.,2500.,distance(w,cameraPosition)));`,true);
   cl.renderOrder=19+j;m.add(cl);b.bands.push(cl)
  }
  b.atmM=layer(new T.SphereGeometry(R*1.155,80,48),`
