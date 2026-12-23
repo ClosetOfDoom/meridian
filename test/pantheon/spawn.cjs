@@ -3,7 +3,7 @@
 // Mierzy fazy: ZAPAŚĆ (destabilizacja, zanik dziury) → rozdarcie i cień stwora → wynurzenie głowy →
 // ciało podąża (kolejność przekroczenia płaszczyzny) → opłatanie areny → faza I. Sprawdza brak NaN
 // w kościach, brak przenikania głowy przez tułów, zwolnienie zasobów (sceny i GPU) po wygranej.
-// node test/pantheon/spawn.cjs http://127.0.0.1:4185/
+// node test/pantheon/spawn.cjs http://127.0.0.1:4173/
 const {open}=require('./lib.cjs');
 (async()=>{const g=await open(process.argv[2]);let fail=0;
  const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++};

@@ -2,10 +2,10 @@
 // FORGE2: kolizja pni drzew szczegolowych na ZIELONEJ. Bohater biegnie (W+Shift) prosto w pien z 16 j.;
 // musi zatrzymac sie lub obsunac przed widocznym pniem: najmniejsza odleglosc od osi >= promien pnia na wysokosci kolan
 // (80. percentyl wierzcholkow siatki instancji) + 0.4 j. Sprawdza 6 najblizszych drzew (oba gatunki).
-// node test/forge/trunk.cjs http://127.0.0.1:4181/
+// node test/forge/trunk.cjs http://127.0.0.1:4173/
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('path');
 (async()=>{
- const url=new URL(process.argv[2]||'http://127.0.0.1:4181/');
+ const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');
  if(!['127.0.0.1','localhost'].includes(url.hostname))throw Error('Local server only');
  url.searchParams.set('test','1');
  const browser=await chromium.launch({executablePath:process.env.MERIDIAN_CHROME,headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});

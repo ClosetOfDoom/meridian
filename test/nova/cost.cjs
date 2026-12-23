@@ -2,10 +2,10 @@
 /* NOVA: orientacyjny koszt klatki walki (GPU współdzielone, headless Chromium, 960x540).
    Ten sam przebieg na dowolnym serwerze (np. stara i nowa wersja): spokój, combo Świt-Zenit-Korona, ładowanie i Supernowa.
    Czas = __M.update + composer.render + gl.finish (synchronizacja GPU), średnia i p95 w ms.
-   node test/nova/cost.cjs http://127.0.0.1:4184/ [powtórzenia=3] */
+   node test/nova/cost.cjs http://127.0.0.1:4173/ [powtórzenia=3] */
 const path=require('node:path');const {chromium}=require('playwright');
 (async()=>{
- const url=new URL(process.argv[2]||'http://127.0.0.1:4184/');url.searchParams.set('test','1');const reps=+(process.argv[3]||3);
+ const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');url.searchParams.set('test','1');const reps=+(process.argv[3]||3);
  const b=await chromium.launch({executablePath:process.env.MERIDIAN_CHROME,headless:true,args:['--use-angle=d3d11','--ignore-gpu-blocklist']});
  try{
   const p=await b.newPage({viewport:{width:960,height:540}});p.setDefaultTimeout(180000);

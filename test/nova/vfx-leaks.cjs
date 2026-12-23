@@ -2,7 +2,7 @@
 /* NOVA: wycieki VFX. Rozgrzewka (wszystkie rodzaje efektów raz), potem 200 efektów: kontakt 9 materiałów, prawdziwe ciosy przez F.duel
    (ślad, echo, hitstop), wyzwolenie Supernowej, wejście fali w planetę (planetHit) i rozpad miecza; render co 3 klatki.
    Rozgrzewka = 3 rundy (wszystkie sloty echa i puli użyte raz). PASS: geometrie (nowe w scenie i porzucone bez dispose), tekstury, programy, dzieci sceny i liczba obiektów VFX w puli bez wzrostu względem rozgrzewki; brak błędów strony.
-   node test/nova/vfx-leaks.cjs http://127.0.0.1:4184/ */
+   node test/nova/vfx-leaks.cjs http://127.0.0.1:4173/ */
 const path=require('node:path');const {chromium}=require('playwright');
 // GPU (ANGLE D3D11), bo test renderuje: w SwiftShaderze kompozytor z bloomem jest zbyt wolny
 async function open(u){
@@ -17,7 +17,7 @@ async function open(u){
  return {p,errors,close:()=>browser.close()}
 }
 (async()=>{
- const o=await open(process.argv[2]||'http://127.0.0.1:4184/');const p=o.p;let fail=0;
+ const o=await open(process.argv[2]||'http://127.0.0.1:4173/');const p=o.p;let fail=0;
  const ok=(n,c,d)=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(d!==undefined?'  '+JSON.stringify(d):''))};
  try{
   const r=await p.evaluate(control=>{

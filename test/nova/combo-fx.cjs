@@ -6,10 +6,10 @@
    - kontakt z celem daje jeden hitstop (przed chwilą trafienia Świtu, żeby nie liczyć kontaktu z otoczeniem); tempo klipu wraca po hitstopie,
    - po bezczynności miecz rozpada się w cząstki (raz na zniknięcie),
    - liczba trafień na cios bez zmian (1 tap = 1 trafienie), Supernowa wyzwala falę i efekt wyzwolenia.
-   node test/nova/combo-fx.cjs http://127.0.0.1:4184/ */
+   node test/nova/combo-fx.cjs http://127.0.0.1:4173/ */
 const {open}=require('../flota/lib.cjs');
 (async()=>{
- const o=await open(process.argv[2]||'http://127.0.0.1:4184/');const p=o.p;let fail=0;
+ const o=await open(process.argv[2]||'http://127.0.0.1:4173/');const p=o.p;let fail=0;
  const ok=(n,c,d)=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(d!==undefined?'  '+JSON.stringify(d):''))};
  try{
   const r=await p.evaluate(()=>{

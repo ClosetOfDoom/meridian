@@ -1,10 +1,10 @@
 // MERIDIAN NOVA: arkusze klatek walki z kamery gry (renderuje sama gra: G.composer), bez zapisu klatek pośrednich.
 // Każdy scenariusz składa N klatek w jeden JPG (siatka) w przeglądarce i zapisuje tylko arkusz.
-// node test/nova/shots.cjs http://127.0.0.1:4184/ <katalog> [--only=a,b] [--size=960x540] [--tile=320]
+// node test/nova/shots.cjs http://127.0.0.1:4173/ <katalog> [--only=a,b] [--size=960x540] [--tile=320]
 'use strict';
 const path=require('node:path'),fs=require('node:fs');
 const {chromium}=require('playwright');
-const address=new URL(process.argv[2]||'http://127.0.0.1:4184/');
+const address=new URL(process.argv[2]||'http://127.0.0.1:4173/');
 if(!['127.0.0.1','localhost'].includes(address.hostname))throw Error('Local server only');
 const outDir=path.resolve(process.argv[3]||'shots');
 const arg=(k,d)=>{const a=process.argv.find(x=>x.startsWith('--'+k+'='));return a?a.slice(k.length+3):d};

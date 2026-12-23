@@ -2,10 +2,10 @@
 // FORGE2: modele i roślinność w prawdziwej grze (ZIELONA). Sprawdza: brak błędów konsoli, dekoder meshopt,
 // grazer z klipem walk, drzewa Meshy/FORGE wczytane z wysokością 1 (znormalizowaną), Orion wczytany,
 // drzewa szczegółowe obecne w świecie. Z drugim argumentem (katalog) zapisuje zrzuty: ziemia, niski lot, z wysoka.
-// node test/forge/ingame.cjs http://127.0.0.1:4181/ [katalog_zrzutow] [--swiftshader]
+// node test/forge/ingame.cjs http://127.0.0.1:4173/ [katalog_zrzutow] [--swiftshader]
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('fs'),path=require('path');
 (async()=>{
- const url=new URL(process.argv[2]||'http://127.0.0.1:4181/');
+ const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');
  if(!['127.0.0.1','localhost'].includes(url.hostname))throw Error('Local server only');
  url.searchParams.set('test','1');
  const out=process.argv[3]&&!process.argv[3].startsWith('--')?process.argv[3]:null,soft=process.argv.includes('--swiftshader');
