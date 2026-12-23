@@ -3,14 +3,18 @@
 // Dopoki model sie nie wczyta (albo gdy plik brakuje), habitat rysuje stare postacie proceduralne.
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 // wysokosc w jednostkach gry przy sc=1 (proceduralny mieszkaniec ma ok. 7 j., zwierze ok. 6 j.)
 export const CAST={npc_nemea:7.4,npc_sarga:7.4,npc_velin:7.4,npc_guard:8.2,mob_raider:7.6,mob_brute:8.4,animal_grazer:6.2};
 export const TREES=['tree_jungle','tree_broad','tree_desert','tree_ice'];
+// modele poprawione w FORGE (assets/forge/<nazwa>/<nazwa>.glb, meshopt); reszta z assets/meshy
+const FORGE={animal_grazer:1,tree_broad:1};
+const src=n=>FORGE[n]?'assets/forge/'+n+'/'+n+'.glb':'assets/meshy/'+n+'.glb';
 // predkosc (j./s), przy ktorej klip idzie w tempie 1:1
 const WALK=5.4,RUN=15;
 export function cast(G){
- const loader=new GLTFLoader(),lib={},trees={},pool={};let pending=0;
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),lib={},trees={},pool={};let pending=0;
  const box=new T.Box3(),tmp=new T.Box3();
  function measure(root){
   root.updateMatrixWorld(true);box.makeEmpty();
@@ -23,7 +27,7 @@ export function cast(G){
  }
  for(const n of Object.keys(CAST)){
   pending++;
-  loader.load('assets/meshy/'+n+'.glb',g=>{
+  loader.load(src(n),g=>{
    const bb=measure(g.scene),h=bb.max.y-bb.min.y;
    g.scene.traverse(o=>{if(o.isMesh){o.material=toon(o.material);o.frustumCulled=false;o.castShadow=false}});
    lib[n]={scene:g.scene,clips:Object.fromEntries(g.animations.map(a=>[a.name,a])),norm:CAST[n]/h,base:-bb.min.y,rig:g.animations.length>0};pending--
@@ -31,7 +35,7 @@ export function cast(G){
  }
  for(const n of TREES){
   pending++;
-  loader.load('assets/meshy/'+n+'.glb',g=>{
+  loader.load(src(n),g=>{
    let mesh=null;g.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(!mesh){pending--;return}
    mesh.updateWorldMatrix(true,false);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);geo.computeBoundingBox();
    const b=geo.boundingBox,c=b.getCenter(new T.Vector3()),h=b.max.y-b.min.y;geo.translate(-c.x,-b.min.y,-c.z);geo.scale(1/h,1/h,1/h);
