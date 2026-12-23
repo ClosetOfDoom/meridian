@@ -20,7 +20,7 @@ build(){ # nazwa oryginal skrypt opcje_optymalizacji tryb_gry klip_podgladu
  node tools/assets/asset-optimize.mjs "$WORK/${n}_raw.glb" "$d/$n.glb" $opt --report "$WORK/${n}_opt.json" | grep -v '^prune'
  node tools/assets/asset-optimize.mjs "$WORK/${n}_raw.glb" "$WORK/${n}_plain.glb" $opt --no-meshopt | grep -v '^prune' >/dev/null
  echo "== $n: walidacja three r160"
- local gm=""; [ "$game" != "std" ] && gm="--game $game"
+ local gm="--game $game"
  local clips=""; [ -n "$clip" ] && clips="--clips $clip"
  local outs; outs=$(node -e "for(const p of JSON.parse(require('fs').readFileSync(process.argv[1])).poziomy)console.log(process.argv[2]+'/'+p.plik)" "$WORK/${n}_opt.json" "$d")
  node tools/assets/asset-validate.cjs $outs --ref "$orig" $gm $clips --json > "$WORK/${n}_val.json" || true
@@ -48,6 +48,6 @@ if sel tree_broad; then
  build tree_broad assets/meshy/tree_broad.glb forge_tree.py "--webp 88 --lod 0.75:0.01 --lod-tex 512" tree
 fi
 if sel b_orion; then
- build b_orion assets/living/b_orion.glb forge_orion.py "--quantize --webp 88 --lod 0.5:0.005,0.2:0.02 --lod-tex 512,512" std Rest,Greet,Speak
+ build b_orion assets/living/b_orion.glb forge_orion.py "--quantize --webp 88 --lod 0.5:0.005,0.2:0.02 --lod-tex 512,512" being Rest,Greet,Speak
 fi
 echo "== gotowe"

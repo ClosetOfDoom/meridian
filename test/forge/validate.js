@@ -43,6 +43,8 @@ function gameTree(g){let mesh=null;g.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=
  geo.translate(-c.x,-b.min.y,-c.z);geo.scale(1/h,1/h,1/h);geo.computeBoundingBox();const n=geo.boundingBox;
  return {h:+h.toFixed(4),znormalizowana:[n.min.toArray(),n.max.toArray()].map(v=>v.map(x=>+x.toFixed(3))),szerokosc:+(Math.max(n.max.x-n.min.x,n.max.z-n.min.z)).toFixed(3),mapa:!!mesh.material.map,uv:!!geo.attributes.uv,normalne:!!geo.attributes.normal}}
 function gameCast(g){const b=skinnedBox(g.scene),h=b.max.y-b.min.y;return {h:+h.toFixed(4),baza:+(-b.min.y).toFixed(4),walk:g.animations.some(a=>a.name==='walk'),run:g.animations.some(a=>a.name==='run')}}
+// being = free.js istoty (b_*): Box3().setFromObject(scene) bez precise, centrowanie i skala do wysokosci
+function gameBeing(g){g.scene.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(g.scene),sz=bb.getSize(new THREE.Vector3());return {rozmiar:sz.toArray().map(v=>+v.toFixed(4)),skonczona:finiteBox(bb)}}
 async function run(){
  const info={gpu,three:THREE.REVISION,plik:file};
  const {g,ms}=await load(file);info.msWczytania=+ms.toFixed(1);
@@ -79,6 +81,7 @@ async function run(){
  const errs=glErr();check('render',lit>384*384*.03,{pikseleModelu:lit});check('bledy GL',errs.length===0,{bledy:errs});
  info.programy=renderer.info.programs?.length;scene.remove(g.scene);
  if(mode==='tree'){const t=gameTree(g);info.gra=t;check('sciezka gry: drzewo/prop (cast.js, loadProp)',Math.abs(t.znormalizowana[1][1]-1)<.01&&Math.abs(t.znormalizowana[0][1])<.01&&t.mapa&&t.uv&&t.normalne,t)}
+ if(mode==='being'){const t=gameBeing(g);info.gra=t;check('sciezka gry: istota free.js (setFromObject)',t.skonczona&&t.rozmiar[1]>0,t)}
  if(mode==='cast'){const t=gameCast(g);info.gra=t;check('sciezka gry: postac cast.js (walk+run, wysokosc)',t.h>0&&t.walk&&t.run,t)}
  // porownanie z oryginalem
  if(ref){
@@ -91,6 +94,7 @@ async function run(){
   if(rb.length)check('poza spoczynkowa zgodna',dp<1e-3*rbox.length()&&dq<THREE.MathUtils.degToRad(.5),{maksPrzesuniecie:+dp.toFixed(6),maksKatStopnie:+THREE.MathUtils.radToDeg(dq).toFixed(4)});
   const ratio=size0.toArray().map((v,i)=>+(v/rbox.getComponent(i)).toFixed(4));
   check('skala i orientacja (obwiednia)',ratio.every(x=>Math.abs(x-1)<.03),{stosunekXYZ:ratio,oryginal:rbox.toArray().map(v=>+v.toFixed(4))});
+  if(mode==='being'){const a=gameBeing(g).rozmiar,b=gameBeing(r).rozmiar;check('sciezka gry: obwiednia istoty jak oryginal',a.every((v,i)=>Math.abs(v/b[i]-1)<.03),{nowa:a,oryginal:b})}
   if(mode==='tree'){const a=gameTree(g),b=gameTree(r);check('sciezka gry: proporcje jak oryginal',Math.abs(a.szerokosc/b.szerokosc-1)<.03,{nowa:a.szerokosc,oryginal:b.szerokosc})}
   const rc=r.animations.map(c=>c.name);
   check('klipy zgodne z oryginalem',rc.every(n=>g.animations.some(c=>c.name===n)),{oryginal:rc,nowe:g.animations.map(c=>c.name)});

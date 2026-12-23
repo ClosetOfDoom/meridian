@@ -9,7 +9,9 @@ import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 
 const q=new URLSearchParams(location.search);
 const files=q.get('f').split(','),labels=(q.get('labels')||'').split(','),mode=q.get('mode')||'std',clipName=q.get('clip'),tClip=+(q.get('t')||0);
-const W=+(q.get('w')||520),H=+(q.get('h')||420);
+const W=+(q.get('w')||520),H=+(q.get('h')||420),BENCH=+(q.get('bench')||0);   // bench=N: N egzemplarzy i pomiar ms/klatke
+// siatka N punktow przed kamera (do pomiaru): [x,y,z,obrot,przesuniecie fazy]
+const grid=(n,step,z0)=>Array.from({length:n},(_,i)=>{const c=Math.ceil(Math.sqrt(n));return [((i%c)-c/2)*step,0,z0+Math.floor(i/c)*step,(i*2.39)%6.28,(i*.137)%1]});
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});
 renderer.setPixelRatio(1);renderer.setSize(W*files.length,H,false);canvas.style.width=W*files.length+'px';canvas.style.height=H+'px';
@@ -33,7 +35,7 @@ async function treeScene(url){
  geo.setAttribute('color',new THREE.BufferAttribute(col,3));
  const map=mesh.material.map;if(map)map.colorSpace=THREE.SRGBColorSpace;
  const mat=new THREE.MeshBasicMaterial({map,vertexColors:true});mat.color.setRGB(.116+.98,.18+.89,.32+.61);
- const s=sceneBase();const spots=[[0,0,62,0],[-26,0,84,1.3],[22,0,92,2.4],[-6,0,128,.7],[40,0,140,4],[-44,0,150,5]];
+ const s=sceneBase();const spots=BENCH?grid(BENCH,30,40):[[0,0,62,0],[-26,0,84,1.3],[22,0,92,2.4],[-6,0,128,.7],[40,0,140,4],[-44,0,150,5]];
  const im=new THREE.InstancedMesh(geo,mat,spots.length);const m=new THREE.Matrix4(),qq=new THREE.Quaternion();
  spots.forEach(([x,y,z,r],i)=>{const k=.85+.3*((i*37)%10)/10;m.compose(new THREE.Vector3(x,y,z),qq.setFromAxisAngle(new THREE.Vector3(0,1,0),r),new THREE.Vector3(k,k,k));im.setMatrixAt(i,m)});s.add(im);
  const cam=new THREE.PerspectiveCamera(70,W/H,1,3000);cam.position.set(4,11,22);cam.lookAt(0,16,90);
@@ -45,11 +47,11 @@ async function castScene(url){
  const h=box.max.y-box.min.y,norm=6.2/h,base=-box.min.y;
  g.scene.traverse(o=>{if(o.isMesh){const map=o.material.map||null;if(map)map.colorSpace=THREE.SRGBColorSpace;o.material=new THREE.MeshToonMaterial({map,color:0xffffff,gradientMap:toonGrad,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.32});o.frustumCulled=false}});
  const clip=clipName&&g.animations.find(a=>a.name===clipName);
- const spots=[[0,0,0,Math.PI/2,0],[-9,0,6,Math.PI*.8,.33],[9,0,7,-Math.PI*.15,.66]];const mixers=[];
+ const spots=BENCH?grid(BENCH,7,4):[[0,0,0,Math.PI/2,0],[-9,0,6,Math.PI*.8,.33],[9,0,7,-Math.PI*.15,.66]];const mixers=[];
  for(const [x,y,z,yaw,dt] of spots){const o=skClone(g.scene);o.position.set(x,base*norm,z);o.rotation.y=yaw;o.scale.setScalar(norm);s.add(o);
   if(clip){const mx=new THREE.AnimationMixer(o);const a=mx.clipAction(clip);a.play();mx.setTime((tClip+dt)*clip.duration);mixers.push(mx)}}
  const cam=new THREE.PerspectiveCamera(70,W/H,.5,3000);cam.position.set(0,8.5,-17);cam.lookAt(0,3,4);
- return {s,cam,info:{wysokoscModelu:+h.toFixed(3),klip:clip?clip.name:null}};
+ return {s,cam,mixers,info:{wysokoscModelu:+h.toFixed(3),klip:clip?clip.name:null}};
 }
 async function stdScene(url){
  const g=await loader.loadAsync(url);const s=sceneBase();s.environment=envTex;
@@ -68,6 +70,9 @@ async function stdScene(url){
   renderer.setViewport(i*W,0,W,H);renderer.setScissor(i*W,0,W,H);renderer.render(r.s,r.cam);
   const d=document.createElement('div');d.textContent=(labels[i]||files[i].split('/').pop())+(r.info.trojkaty?' | '+Math.round(r.info.trojkaty)+' tri':'');
   d.style.cssText=`position:absolute;top:8px;left:${i*W+10}px;color:#ffe08a;font:bold 15px sans-serif;text-shadow:0 0 3px #000,0 0 6px #000`;document.body.appendChild(d);
+  if(BENCH){const gl=renderer.getContext();for(let k=0;k<20;k++){r.mixers?.forEach(m=>m.update(1/60));renderer.render(r.s,r.cam)}gl.finish();
+   const t0=performance.now(),N=200;for(let k=0;k<N;k++){r.mixers?.forEach(m=>m.update(1/60));renderer.render(r.s,r.cam);gl.finish()}
+   r.info.bench={egzemplarze:BENCH,msNaKlatke:+((performance.now()-t0)/N).toFixed(3),wywolania:renderer.info.render.calls,trojkatyKlatki:renderer.info.render.triangles}}
   info.push(r.info);
  }
  const gl=renderer.getContext();window.__look={ok:gl.getError()===gl.NO_ERROR,info};

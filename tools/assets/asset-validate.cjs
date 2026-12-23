@@ -1,6 +1,6 @@
 'use strict';
 // asset-validate: import GLB w three r160 w przegladarce (Playwright), wynik PASS/FAIL z liczbami.
-// node tools/assets/asset-validate.cjs plik.glb [--ref oryginal.glb] [--clips walk,run] [--game tree|cast] [--json] [--soft]
+// node tools/assets/asset-validate.cjs plik.glb [--ref oryginal.glb] [--clips walk,run] [--game tree|cast|being] [--json] [--soft]
 // Wymaga: test/compat/node_modules/three (cd test/compat && npm ci --legacy-peer-deps), playwright w NODE_PATH,
 // przegladarka: MERIDIAN_CHROME (sciezka chrome.exe) albo Chromium z Playwright. Serwer plikow startuje sam (port FORGE_PORT, domyslnie 4181).
 const path=require('path'),fs=require('fs'),http=require('http');
