@@ -1,7 +1,7 @@
 'use strict';
 /* NOVA: wycieki VFX. Rozgrzewka (wszystkie rodzaje efektów raz), potem 200 efektów: kontakt 9 materiałów, prawdziwe ciosy przez F.duel
    (ślad, echo, hitstop), wyzwolenie Supernowej, wejście fali w planetę (planetHit) i rozpad miecza; render co 3 klatki.
-   Rozgrzewka = 3 rundy (wszystkie sloty echa i puli użyte raz). PASS: geometrie, tekstury, programy, dzieci sceny i liczba obiektów VFX w puli bez wzrostu względem rozgrzewki; brak błędów strony.
+   Rozgrzewka = 3 rundy (wszystkie sloty echa i puli użyte raz). PASS: geometrie (nowe w scenie i porzucone bez dispose), tekstury, programy, dzieci sceny i liczba obiektów VFX w puli bez wzrostu względem rozgrzewki; brak błędów strony.
    node test/nova/vfx-leaks.cjs http://127.0.0.1:4184/ */
 const path=require('node:path');const {chromium}=require('playwright');
 // GPU (ANGLE D3D11), bo test renderuje: w SwiftShaderze kompozytor z bloomem jest zbyt wolny
@@ -39,13 +39,21 @@ async function open(u){
    const snap=()=>({geo:info.memory.geometries,tex:info.memory.textures,prog:info.programs.length,kids:G.scene.children.length,vfx:F.nova?F.nova.vfx.stats().created:0,echo:F.nova?F.nova.trail.echoes:0});
    const geos=()=>{const m=new Map();G.scene.traverse(o=>{if(o.geometry)m.set(o.geometry.uuid,(o.name||o.type)+'<'+(o.parent?.name||o.parent?.type||'')+'>')});return m};
    round();round();round();tick(120);const a=snap();const fx0=fx;const g0=geos();
+   // diagnostyka: geometrie wyrenderowane po rozgrzewce, których nie ma już w scenie i nie dostały dispose
+   const seen=new Map(),gone=new WeakSet(),R=G.renderer,orig=R.render.bind(R);
+   R.render=(sc,cam)=>{sc.traverse(o=>{if(o.geometry&&!seen.has(o.geometry)&&o!==sc){seen.set(o.geometry,(o.name||o.type)+'<'+(o.parent?.name||o.parent?.type||'')+'>'+o.geometry.type);o.geometry.addEventListener('dispose',e=>gone.add(e.target))}});return orig(sc,cam)};
    let rounds=0;while(fx-fx0<200){round();console.log('# runda '+(++rounds)+' efekty '+(fx-fx0))}
    tick(240);const z=snap();const g1=geos();z.newGeo=[...g1].filter(([k])=>!g0.has(k)).map(([,v])=>v).slice(0,8);z.goneGeo=[...g0].filter(([k])=>!g1.has(k)).length;
+   R.render=orig;const inS=new Set();G.scene.traverse(o=>{if(o.geometry)inS.add(o.geometry)});z.orphan=[...seen].filter(([g])=>!inS.has(g)&&!gone.has(g)).map(([,v])=>v).slice(0,8);
    return {a,z,fx:fx-fx0,stats:F.nova?.stats,vfx:F.nova?.vfx.stats(),hs:F.nova?F.nova.hitstop:0};
   },!!process.env.CONTROL);
   console.log(JSON.stringify(r));
   ok('efektów >= 200',r.fx>=200,r.fx);
-  ok('geometrie bez wzrostu',r.z.geo<=r.a.geo,[r.a.geo,r.z.geo]);
+  // renderer.info.memory.geometries rośnie też, gdy obiekt obecny w scenie od startu pierwszy raz wejdzie w kadr (frustum),
+  // więc wyciek liczymy wprost: nowe geometrie w scenie + geometrie wyrenderowane i porzucone bez dispose
+  console.log('info: renderer.info geometrie',r.a.geo,'->',r.z.geo);
+  ok('geometrie w scenie bez wzrostu',r.z.newGeo.length===0,r.z.newGeo);
+  ok('geometrie porzucone bez dispose',r.z.orphan.length===0,r.z.orphan);
   ok('tekstury bez wzrostu',r.z.tex<=r.a.tex,[r.a.tex,r.z.tex]);
   ok('programy bez wzrostu',r.z.prog<=r.a.prog,[r.a.prog,r.z.prog]);
   ok('dzieci sceny bez wzrostu',r.z.kids<=r.a.kids,[r.a.kids,r.z.kids]);

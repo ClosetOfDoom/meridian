@@ -45,8 +45,9 @@ export function vfxManager(G,{quality='high'}={}){
  };
  const POOL_MAX=24;
  let created=0;
- function take(kind){const m=pools[kind].pop()||(created++,mk[kind]());scene.add(m);m.visible=true;return m}
- function give(kind,m){m.removeFromParent();if(pools[kind].length<POOL_MAX)pools[kind].push(m);else{m.material.dispose();created--}}
+ // obiekt z puli zostaje w scenie (ukryty), więc audit/leaks nie widzi geometrii poza sceną; nadmiar ponad POOL_MAX jest usuwany
+ function take(kind){const m=pools[kind].pop()||(created++,mk[kind]());if(m.parent!==scene)scene.add(m);m.visible=true;return m}
+ function give(kind,m){m.visible=false;if(pools[kind].length<POOL_MAX)pools[kind].push(m);else{m.removeFromParent();m.material.dispose();created--}}
  const tmp=new T.Vector3();
  // 0..1: jak mocno pokazać efekt w tym miejscu (odległość od kamery, jakość)
  function lod(p){const d=camera.position.distanceTo(p);return Math.max(0,1-d/Q.far)}
@@ -91,7 +92,7 @@ export function vfxManager(G,{quality='high'}={}){
  const tmp2=new T.Vector2();
  function setQuality(q){if(QUALITY[q]){Q=QUALITY[q];qName=q}}
  function clear(){while(active.length)kill(active.length-1);add.clear();dust.clear();light.intensity=0;lightPeak=0;lightHold=null}
- function dispose(){clear();for(const k in pools){for(const m of pools[k])m.material.dispose();pools[k].length=0}quad.dispose();ringGeo.dispose();add.dispose();dust.dispose();light.removeFromParent();light.dispose?.()}
+ function dispose(){clear();for(const k in pools){for(const m of pools[k]){m.removeFromParent();m.material.dispose()}pools[k].length=0}quad.dispose();ringGeo.dispose();add.dispose();dust.dispose();light.removeFromParent();light.dispose?.()}
  // rozgrzewka shaderów: kompilacja programów VFX przy starcie zamiast hitchu przy pierwszym ciosie
  function prewarm(extra=[]){
   for(const k of ['flash','ring'])for(let i=0;i<2;i++)if(pools[k].length<2){pools[k].push(mk[k]());created++}

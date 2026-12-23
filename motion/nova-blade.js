@@ -149,11 +149,17 @@ export function novaBlade(G,F,{quality='high'}={}){
  const LAG=.07,queue=[];
  function later(t,fn){queue.push({t,fn})}
  function strike(d,k=1){const dd=d.clone();since=0;later(LAG,()=>strikeNow(dd,k))}
+ // echo wymaga >=3 próbek śladu; przy niskim FPS (30 Hz) w chwili LAG bywa ich mniej, więc ponawiamy co 30 ms (do 4 razy)
+ function echoTry(k,tries){
+  const tip=trail.tip(t1);
+  if(tip){const r0=Math.max(1,tip.distanceTo(H.pos)*1.4);const sc=Math.min(5,Math.max(2,.5*58*k*Math.max(1,S.grow||1)/r0));
+   G.camera.getWorldDirection(t2).negate();if(trail.echo(sc,{life:.2+.04*k,intensity:1.25,charge:k>1.2?.6:0,face:t2})){stats.echoes=(stats.echoes||0)+1;return}}
+  if(tries>0)later(.03,()=>echoTry(k,tries-1))
+ }
  function strikeNow(d,k=1){strikeBoost=Math.max(strikeBoost,.7);
-  const tip=trail.tip(t1);if(!tip)return;
   // echo śladu na zasięg ciosu (zasięg trafienia 58*k od punktu przed bohaterem; echo sięga ok. 0,55 tego)
-  {const r0=Math.max(1,tip.distanceTo(H.pos)*1.4);const sc=Math.min(5,Math.max(2,.5*58*k*Math.max(1,S.grow||1)/r0));
-   G.camera.getWorldDirection(t2).negate();trail.echo(sc,{life:.2+.04*k,intensity:1.25,charge:k>1.2?.6:0,face:t2});stats.echoes=(stats.echoes||0)+1}
+  echoTry(k,4);
+  const tip=trail.tip(t1);if(!tip)return;
   for(let i=0,n=vfx.count(16*k,tip,4);i<n;i++){
    t2.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.9).add(d).normalize();const s=60+Math.random()*120;
    vfx.add.emit(tip.x,tip.y,tip.z,t2.x*s,t2.y*s,t2.z*s,.16+Math.random()*.2,.3,.2,1,.7+Math.random()*.25,.3,1,1,2.8,0,0,0,4)}
