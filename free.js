@@ -1755,10 +1755,16 @@ function propOccluder(b){let m=Infinity;const d=V();for(let i=0;i<4000;i++){cons
 const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;F.propStat.vis=F.propStat.all=0;for(const g of propGroups){const b=g.userData.b;g.visible=!unfinished(b)&&b.absPh!==2&&camera.position.distanceTo(b.ctr)<b.R*2.6;if(g.visible)propCull(g,b)}};
 // sektor niewidoczny, gdy cały leży za horyzontem kuli zasłaniającej (b.occR); wyłączone przy cięciu i pochłanianiu (bryła nie jest wtedy pełna)
 const _hc=V();F.propStat={vis:0,all:0};
+// PERF2: przy cięciu planety każda połowa rysowała wszystkie sektory rekwizytów całej planety (shader odrzuca fragmenty po złej
+// stronie płaszczyzny, uCut), czyli 2 x 22,8 mln trójkątów na ZIELONEJ. Sektor, którego kula ograniczająca leży w całości po
+// odrzucanej stronie płaszczyzny swojej połowy (z zapasem na przesunięcie połowy w klatce), nie jest rysowany – obraz ten sam.
+const _cutS=new THREE.Sphere();
+function cutAway(o,v,m){if(!o.boundingSphere)o.computeBoundingSphere();const c=_cutS.copy(o.boundingSphere).applyMatrix4(o.matrixWorld);return c.center.x*v.x+c.center.y*v.y+c.center.z*v.z+v.w<-c.radius-m}
 function propCull(g,b){const off=!b.occR||b.cutT>0||b.absT>0;_hc.copy(camera.position).sub(b.ctr);const dc=_hc.length();_hc.divideScalar(dc||1);
   const ro=b.occR,hz=off||dc<=ro?9:Math.acos(ro/dc);
+  const U=PERF2&&F.cutCull!==false&&b.cutT>0&&!b.absT?(g===b.grp?b.cutU:g===b.grp2?b.cutU2:null):null,mg=b.R*.05;
   for(const o of g.children){const z=o.userData.hz;if(!z)continue;F.propStat.all++;
-    if(hz===9){o.visible=true;F.propStat.vis++;continue}
+    if(hz===9){o.visible=!U||!cutAway(o,U.value,mg);if(o.visible)F.propStat.vis++;continue}
     const th=Math.acos(clamp(_hc.x*z.x+_hc.y*z.y+_hc.z*z.z,-1,1));o.visible=th-z.a<hz+Math.acos(Math.min(1,ro/z.top))+.02;if(o.visible)F.propStat.vis++}}
 
 {const wp=document.createElement('div');wp.className='ink';wp.style.cssText='position:absolute;right:26px;bottom:128px;text-align:right;font-size:13px;line-height:1.7;color:#ffe08a;white-space:nowrap';box.appendChild(wp);
