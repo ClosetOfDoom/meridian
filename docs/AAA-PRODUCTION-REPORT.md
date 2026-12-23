@@ -36,9 +36,9 @@ Cel 60 FPS / p95 < 16,7 ms spełniają lot, prędkość, dżungla i tworzenie pl
 - audit/leaks był niestabilny (leniwy wzrost puli VFX) – test liczy teraz pulę osobno z limitem; 5/5 PASS.
 
 ## 4. Pliki do obejrzenia (poza gitem, `_archiwum/`)
-- `MERIDIAN-AAA-vertical-slice-v2.mp4` – 129 s, 17 ujęć w kolejności fabularnej (kosmos → podróż → NEMEA → obrona i destrukcja → moce → konsekwencja → Lewiatan), nagrane w pętli gry krokiem 1/60 s (odtworzenie: `node tools/qa/slice.cjs <url> --out <plik>`).
+- `MERIDIAN-AAA-vertical-slice-v2.mp4` (82 MB) – 129 s, 17 ujęć w kolejności fabularnej (kosmos → podróż → NEMEA → obrona i destrukcja → moce → konsekwencja → Lewiatan), nagrane w pętli gry krokiem 1/60 s (odtworzenie: `node tools/qa/slice.cjs <url> --out <plik>`).
 - `MERIDIAN-AAA-slow-07-charged.mp4`, `-08-planet-cut.mp4`, `-23-structural.mp4` – 0,25×.
-- `MERIDIAN-build-<sha>.zip` – build lokalny (`node tools/build-local.mjs`), sprawdzony na serwerze z paczki (0 błędów HTTP/strony, testy PASS).
+- `MERIDIAN-build-9616561.zip` (83,3 MB) – build lokalny (`node tools/build-local.mjs`), sprawdzony na serwerze z paczki (0 błędów HTTP/strony, testy PASS).
 - Arkusze QA: `docs/visual-qa/` (w gicie).
 
 ## 5. Otwarte / decyzje właściciela
