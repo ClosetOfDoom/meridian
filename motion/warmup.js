@@ -35,7 +35,7 @@ export function warmup(G,F){
  function run(){
   st.started=performance.now();st.programs0=r.info.programs?.length??0;
   for(const o of samples())keep.add(o);
-  try{F.vfx?.prewarm?.()}catch(e){st.errors++;console.warn('[warm] NOVA',e)}
+  try{F.vfx?.prewarm?.([],false)}catch(e){st.errors++;console.warn('[warm] NOVA',e)}
   const queue=[keep,...G.scene.children,[G.heroRoot,shadowCam]].filter(Boolean),waits=[];st.objects=queue.length;
   (function slice(){
    const t0=performance.now();

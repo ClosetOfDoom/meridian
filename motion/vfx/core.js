@@ -94,8 +94,9 @@ export function vfxManager(G,{quality='high'}={}){
  function clear(){while(active.length)kill(active.length-1);add.clear();dust.clear();light.intensity=0;lightPeak=0;lightHold=null}
  function dispose(){clear();for(const k in pools){for(const m of pools[k]){m.removeFromParent();m.material.dispose()}pools[k].length=0}quad.dispose();ringGeo.dispose();add.dispose();dust.dispose();light.removeFromParent();light.dispose?.()}
  // rozgrzewka shaderów: kompilacja programów VFX przy starcie zamiast hitchu przy pierwszym ciosie
- function prewarm(extra=[]){
-  for(const k of ['flash','ring'])for(let i=0;i<2;i++)if(pools[k].length<2){pools[k].push(mk[k]());created++}
+ // grow=false (ponowna rozgrzewka z motion/warmup.js): bez dokładania obiektów do puli - liczba obiektów VFX w scenie zależy tylko od użycia
+ function prewarm(extra=[],grow=true){
+  if(grow)for(const k of ['flash','ring'])for(let i=0;i<2;i++)if(pools[k].length<2){pools[k].push(mk[k]());created++}
   const objs=[add.mesh,dust.mesh,...pools.flash,...pools.ring,...extra],keep=objs.map(o=>[o.parent,o.visible]),warm=new T.Scene();
   for(const o of objs){warm.add(o);o.visible=true}
   // PERF: klucz programu zależy od świateł sceny i celu rysowania (bufor composera: liniowo, bez tone mappingu) - inaczej program
