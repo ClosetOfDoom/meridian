@@ -19,7 +19,9 @@ function ctx(G,api){
   // kilka jednostek nad gruntem: grawitacja wywołuje prawdziwe lądowanie gry (land(), kierunek F.hd)
   H.pos.copy(b.ctr).addScaledVector(d,b.R*(1+F.tH(b,d,true))+4);H.gv.setScalar(0);H.spd=0;S.hover=false;
   for(let i=0;i<120&&F.landed!==b;i++)window.__M.update(1/60);for(let i=0;i<30;i++)window.__M.update(1/60)};
- const space=(p,dir)=>{F.restorePos({layout:F.LAYOUT,abs:p.toArray()});S.hover=true;if(dir)H.q.setFromUnitVectors(V(0,0,1),dir.clone().normalize())};
+ // kierunek lotu sprawdzany na faktycznym wektorze G.fwd po jednej klatce (konwencja osi bohatera)
+ const space=(p,dir,hover=false)=>{F.restorePos({layout:F.LAYOUT,abs:p.toArray()});S.hover=hover;if(!dir)return;const d=dir.clone().normalize();
+  for(let k=0;k<3;k++){window.__M.update(1/60);H.q.premultiply(new T.Quaternion().setFromUnitVectors(G.fwd.clone().normalize(),d))}window.__M.update(1/60);F.restorePos({layout:F.LAYOUT,abs:p.toArray()});H.spd=0};
  const frontier=(name,site=0)=>{const i=F.life.worlds.findIndex(w=>w.n===name);F.life.travel(i,site);return i};
  return {T,H,S,F,V,keys,planet,clearKeys,land,space,frontier,api};
 }
@@ -38,8 +40,8 @@ def('05-flight-steer','Lot: skręty w lewo i w prawo (przechył)',{dur:7,views:[
  tick(c,t){const k=c.keys;k.KeyW=true;k.KeyA=t>1.5&&t<3.5;k.KeyD=t>4.5&&t<6.5}});
 def('06-ultra','Boost i ultraprędkość, hamowanie',{dur:8,views:['game','side'],setup(c){const b=c.planet('LODOWA');c.space(b.ctr.clone().add(c.V(0,b.R*4,0)),c.V(0,0,1))},
  tick(c,t){c.keys.KeyW=t<6;c.keys.ShiftLeft=t>1&&t<6}});
-def('22-atmo-entry','Wejście w atmosferę i lądowanie',{dur:10,views:['game'],setup(c){const b=c.planet('ZIELONA'),d=c.V(.2,1,.1).normalize();c.space(b.ctr.clone().addScaledVector(d,b.R*1.35),d.clone().negate());c.api.hour(15)},
- tick(c,t){c.keys.KeyW=t<9}});
+def('22-atmo-entry','Podróż J na NEMEĘ: przelot, wejście w atmosferę, zejście',{dur:8,views:['game'],setup(c){const b=c.planet('ZIELONA');c.space(b.ctr.clone().add(c.V(0,b.R*2.2,0)));c.frontier('NEMEA',0)},
+ tick(){}});
 /* ——— walka ——— */
 const hold=(c,t,a,b)=>{const on=t>a&&t<b;if(on&&!c._h){c.S.lmbDown=true}if(!on&&c._h){c.S.lmbUp=true}c.S.lmb=on;c._h=on};
 def('07-charged','Naładowany atak mieczem (ładowanie, wyzwolenie)',{dur:5,views:['game','side'],setup(c){c.land(c.planet('ZIELONA'),c.V(-.2,1,-.3));c.api.hour(17);c.F.W.wpn=2;c.F.W.mode=0},
@@ -62,9 +64,9 @@ def('21-creation','Tworzenie planety (Stwórca)',{dur:7,views:['game'],setup(c){
 def('24-water','Woda: wejście, pływanie, wyjście (VELIN)',{dur:8,views:['game'],setup(c){c.frontier('VELIN',0);for(let i=0;i<220;i++)window.__M.update(1/30);c.api.hour(12)},
  tick(c,t){c.keys.KeyW=true}});
 /* ——— NPC, fabuła, osady ——— */
-def('13-npc','Rozmowa z Orionem',{dur:4,views:['game','front'],setup(c){const o=c.F.beings.find(b=>b.d.id==='orion'),{H,T}=c;H.pos.copy(o.g.position).add(new T.Vector3(0,o.d.h*.6,o.d.h*1.6).applyQuaternion(o.g.quaternion));c.S.hover=true;H.spd=0},
+def('13-npc','Rozmowa z Orionem',{dur:4,views:['game','front'],setup(c){const o=c.F.beings.find(b=>b.d.id==='orion'),{T}=c;o.g.updateMatrixWorld(true);const op=o.g.getWorldPosition(new T.Vector3()),p=op.clone().add(new T.Vector3(0,o.d.h*.35,o.d.h*1.5).applyQuaternion(o.g.quaternion));c.space(p,op.clone().add(new T.Vector3(0,o.d.h*.35,0)).sub(p),true)},
  tick(c,t){if(t>.5&&!c._t){c._t=1;c.F.nearB=c.F.beings.find(b=>b.d.id==='orion');dispatchEvent(new KeyboardEvent('keydown',{code:'KeyT'}))}}});
-def('17-defense','Obrona osady (Dominium)',{dur:8,views:['game'],setup(c){c.frontier('NEMEA',0);for(let i=0;i<210;i++)window.__M.update(1/30);const z=c.F.life.zone;c.H.pos.copy(z.people[0].world);c.H.gv.setScalar(0)},
+def('17-defense','Obrona osady (Dominium)',{dur:8,views:['game'],setup(c){c.frontier('NEMEA',0);for(let i=0;i<210;i++)window.__M.update(1/30);const z=c.F.life.zone,b=c.F.landed||c.planet('NEMEA'),w=z.people[0].world,d=w.clone().sub(b.ctr).normalize(),t=c.V().crossVectors(d,c.V(0,1,0)).normalize();c.land(b,d.clone().multiplyScalar(b.R).addScaledVector(t,9).normalize())},
  tick(c,t){if(t>.3&&!c._d){c._d=1;dispatchEvent(new KeyboardEvent('keydown',{code:'Digit7'}))}c.keys.KeyW=t>2&&t<4}});
 def('19-consequence','Konsekwencja: konwój uchodźców',{dur:5,views:['game'],setup(c){c.F.memory.record('planet_destroyed',{planet:'NEMEA',inhabited:true,x:{how:'qa'}});for(let i=0;i<25;i++)c.F.memory.tick(1);for(let i=0;i<20;i++)window.__M.update(1/30);const rf=c.F.refugee;if(rf){c.space(rf.cv.pos.clone().add(c.V(0,700,1800)),rf.cv.fw.clone().negate())}},
  tick(){}});

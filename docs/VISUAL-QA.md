@@ -1,0 +1,40 @@
+# VISUAL-QA — automatyczny reżyser i autokrytyka wizualna
+
+Narzędzia: `?dev=1` (motion/director.js), scenariusze `motion/director-scenarios.js`, runner `tools/qa/run.cjs`
+(`--only ids`, `--slow`, `--video`, `--trace`), arkusze 4×3 w `docs/visual-qa/<id>-<widok>.jpg`.
+Render na prawdziwym GPU (ANGLE d3d11), 1280×720, prawdziwa pętla gry, sterowanie wejściem gracza.
+
+## Stan scenariuszy (23.12.2026)
+
+| Id | Wynik | Uwagi |
+|---|---|---|
+| 01-forward | OK | bohater przechodzi przez pnie drzew (ZIELONA) – FORGE2: kolizje pni |
+| 02/03 | OK | |
+| 04-weapon-align | częściowo | wrogie stworzenia zasłaniają bohatera |
+| 05-flight-steer | OK | przechył i ślady czytelne |
+| 06-ultra | błąd | ultra: kamera tuż przy bohaterze, pierścień zajmuje pół kadru, postawa wyprostowana – KINETIC |
+| 07-charged | częściowo | stworzenia w kadrze |
+| 08-planet-cut | błąd | prawie biały ekran w klatkach 6, 9, 10 (glow/flash) – NOVA |
+| 09-bow | błąd czytelności | bohater mały, łuk i strzała nieczytelne, minotaur wchodzi w kadr |
+| 10-beam | częściowo | ładowanie czytelne dopiero w klatkach 10–11 |
+| 11/12 | częściowo | w 12 bohater mały i daleko wśród drzew |
+| 13-npc | częściowo | brak kamery dialogowej: Orion poza kadrem gry (widok front poprawny) |
+| 14-wildlife | częściowo | brak widocznych roślinożerców w kadrze |
+| 17-defense | OK | kamera w osadzie ~48 j. – bohater ~90 px wysokości |
+| 19-consequence | błąd scenariusza | konwój uchodźców poza kadrem |
+| 21-creation | OK | bryła przelatuje przez kamerę (kl. 3); cząsteczki jako twarde kwadraty – NOVA |
+| 22-atmo-entry | częściowo | kl. 1–6 biały ekran przy zejściu przez atmosferę; drzewa z góry jako płaskie krzyżyki (LOD) |
+| 24-water | NAPRAWIONE kamera | kamera wchodziła w dachy chat; naprawione (bea8976). Scenariusz nie dochodzi do wody |
+| 15, 16, 23 | oczekuje | PANTHEON (Lewiatan), P5 (zniszczenie strukturalne) |
+| 18, 20, 25 | pokryte testami | zapis, soak, akt I |
+
+## Naprawione w tej iteracji
+- **Kamera w budynkach** (bea8976): raycast po geometrii budynków + unoszenie ramienia. Test `test/kamera/budynki.cjs`:
+  po poprawce 0/1600 zasłoniętych klatek w VELIN, NEMEA, SARGA; produkcja 96d48a7: 214 (VELIN) i 108 (NEMEA).
+
+## Otwarte (właściciel)
+1. Planet-cut i zejście atmosferyczne: prześwietlenie – NOVA / główna sesja (atmosfera).
+2. Ultra: kamera i poza – KINETIC.
+3. Kolizje pni, LOD drzew z góry – FORGE2.
+4. Kamera dialogowa, kadrowanie bohatera w walce (stworzenia zasłaniają) – główna sesja (CINEMA).
+5. Scenariusze 19 i 24 (woda) do przestawienia; opcja QA „spokój" (bez wrogich stworzeń) dla ujęć pozy.
