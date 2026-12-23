@@ -12,6 +12,7 @@ import {channel,grow} from './green.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
+import {atmosphere} from './nemea-atmo.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 export function habitat(b,G,F,ground){
  const visual=b.eco?b:{...b,eco:({ZIELONA:1,PIASKOWA:2,LODOWA:3})[b.n]||1};
@@ -21,6 +22,8 @@ export function habitat(b,G,F,ground){
  const ambience=soundscape(G,b);court(bank,visual);fauna(bank,visual);horizon(bank,visual);scene.add(root);grow(bank,visual);const parts=b.eco?dress(bank,visual):null;const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
  if(J)canopy(bank,b.seed);woodland(bank,visual);
+ // GAIA2: mgiełka wodospadu, poświata, dym z kominów (motion/nemea-atmo.js); ?atmo=0 wyłącza (porównania wydajności)
+ const atmo=J&&parts&&new URLSearchParams(location.search).get('atmo')!=='0'?atmosphere(G,root):null;
  const grove=silhouette(visual.eco),climate=weather(root,b,visual.eco);
  for(const k of ['skyline','treeFar0','treeFar1','treeFar2','treeFar3']){
   bank[k].dispose();bank[k]=grove.geo.clone()
@@ -100,7 +103,7 @@ export function habitat(b,G,F,ground){
     const a=1.02+j*.462+rand()*.07,r=(j%2&&D?92:68)+rand()*25;
     const z=Math.cos(a)*r,px=Math.sin(a)*r;
     const x=!D&&px<-24?(-88-(j%2)*18):px,y=height(x,z),sc=.75+rand()*.52;
-    homes.push({x,z,a,sc});if(b.eco)add('roof'+((j+site.id)%3),x,y-.35,z,sc,a+Math.PI);add(b.eco&&((j+site.id)%3)?'villa'+((j+site.id)%3):'house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
+    homes.push({x,z,a,sc,k:(j+site.id)%3});if(b.eco)add('roof'+((j+site.id)%3),x,y-.35,z,sc,a+Math.PI);add(b.eco&&((j+site.id)%3)?'villa'+((j+site.id)%3):'house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
     add('shadow',x,y+.05,z,15*sc);solid(x,y,z,11.86*sc,27*sc)
    }
    const h=height(0,-121);
@@ -125,8 +128,9 @@ export function habitat(b,G,F,ground){
    chief=people[0];
    for(const [x,z] of [[-117,48],[76,133],[39,-136]])tokens.push(V(x,height(x,z)+3,z));
    if(!D)fall=waterfall(add,solid,height,b);
-   if(parts)furnish({add,solid,height,fall,homes,seed:s.seed,parts,mesh:k=>groups[k]})
-  }
+   const chimneys=parts?furnish({add,solid,height,fall,homes,seed:s.seed,parts,mesh:k=>groups[k]}):null;
+   atmo?.place({fall,height,chimneys})
+  }else atmo?.place(null);
   for(let i=0;i<16;i++){
    const a=tau*i/16,d=s?125+rand()*92:42+rand()*124;
    const x=d*Math.sin(a),z=d*Math.cos(a),hostile=i>0&&i<=(D?5:J?2:3);
@@ -326,6 +330,7 @@ export function habitat(b,G,F,ground){
    if(f&&Math.random()<dt*28)G.emit(...H.pos.toArray(),...site.axis.clone().multiplyScalar(5).toArray(),.42,.8,0xb4ffff);
    if(Math.random()<dt*36){const p=V(-49+Math.sin(t*41)*6,height(-49,-104)+1,-104).applyMatrix4(frame);G.emit(...p.toArray(),...site.axis.clone().multiplyScalar(9).toArray(),.66,1.1,0xb4ffff)}
   }
+  atmo?.update(dt,t,local,day,light.value,!!site&&F.landed===b,b.sun?n.dot(b.sun):day);
   let text=hint;
   const wet=stream(H.pos);
   if(site&&F.landed===b){
@@ -374,7 +379,7 @@ export function habitat(b,G,F,ground){
   if(!v)return;
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
- return {update,hit,sky,stream,defend,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {update,hit,sky,stream,defend,atmo,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
   grove.tex.dispose();ambience.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.()}
   // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
