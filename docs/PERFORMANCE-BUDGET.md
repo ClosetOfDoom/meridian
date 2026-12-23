@@ -40,9 +40,9 @@ Pomiar: `node tools/bench/run.cjs --wait-quiet=120` (10 scen w prawdziwej pętli
 2. Zrobione (sprint-perf): prekompilacja shaderów w tle – `motion/warmup.js` (opis niżej). Liczba nowych programów w oknie pomiaru: cięcie 20–23 → 0, rozłam 18 → 0, Lewiatan 16–17 → 0, walka w osadzie 10 → 0.
 3. Zrobione (sprint-perf): daylight – macierze świata raz na klatkę zamiast dwa razy, przebieg cieni obchodzi tylko strefę i bohatera. Cienie aktualizowane co klatkę jak dotąd (bez skakania); `traverseVisible` strefy (oznaczanie warstwy 27) zostaje – koszt mały wobec reszty.
 4. Zrobione inaczej niż planowano (sprint-perf): pamięć wysokości w obrębie klatki nie pomaga – zmierzone 2,7 tys. trafień na 10,5 mln wywołań `tH`. Prawie cały szum w osadzie to `motion/sea.js recenter()`: 64×64 próbek terenu w **każdej** klatce, bo próg przeliczenia platu morza liczono od bohatera w 3D (powyżej ok. 280 j. nad poziomem morza warunek był zawsze spełniony). Teraz próg w poziomie (rzut na sferę morza), jak dotąd tuż nad wodą.
-5. Połówki planety po cięciu: LOD / mniejsza siatka przekroju (GPU p95 cięcia/rozłamu 14–20 ms – bez zmian).
+5. Częściowo (sprint-perf2): połówki planety mają tylko ok. 0,33 M trójkątów każda – 40–50 M trójkątów przy cięciu to rekwizyty (sektory `b.grp` 22,8 M + klon `b.grp2` 22,8 M; przy cięciu chowanie za horyzontem jest wyłączone). Teraz sektor leżący w całości po odciętej stronie płaszczyzny połówki nie jest rysowany (sekcja „Sprint-perf2”). Zostaje: lżejszy model drzewa rekwizytów (LOD) – nie zrobione.
 6. Pomiar bazowy do powtórzenia na cichym komputerze (bez równoległych testów Playwright).
-7. Do zrobienia: strefa (habitat) przy przelocie obok planety – ok. 70 programów kompiluje się przy budowie strefy (`frontier.js warm`, scena 2: przycięcie 200–230 ms, w tym budowa geometrii); `matrixAutoUpdate=false` dla statycznych obiektów (compose/updateMatrixWorld nadal na szczycie profilu).
+7. Zrobione (sprint-perf2): wejście w strefę przy przelocie obok planety (scena 2) – programów strefy 150 → 34, bank geometrii w tle, prekompilacja i rysowanie próbne porcjami; `matrixAutoUpdate=false` dla statycznych sektorów rekwizytów, postawionych rekwizytów i partii strefy (zysk niemierzalny – sekcja „Sprint-perf2”).
 
 ## Sprint-perf 23.12.2026: przed/po
 
@@ -92,3 +92,34 @@ Wygląd: zrzuty osady NEMEA (deterministyczne klatki, ziarno RNG, stoi / idzie /
 - Narodziny planety (`motion/genesis.js`): materiały brył/pyłu/iskier w próbce `growthSample()` (scena 9: 1 → 0 nowych programów).
 - `vfx.prewarm` (NOVA) kompiluje teraz ze światłami sceny i do bufora composera (wcześniej klucz nie pasował i program i tak powstawał przy pierwszym ciosie).
 - Benchmark wypisuje nowe programy w oknie pomiaru (materiał, obiekt, chwila; `Material.onBuild`) i stan `F.warm`.
+
+## Sprint-perf2 23.12.2026: wejście w strefę, statyczne macierze, rozłam
+
+Przełącznik do porównań: `?perf2=0` – stara ścieżka wszystkich zmian sprint-perf2 (`?perf=0` wyłącza też je). `F.cutCull=false` w działającej stronie – bez pomijania sektorów przy cięciu. Warunki: ten sam laptop (RTX 5060 współdzielony), równolegle testy innych agentów (CPU systemu 26–58 %, 0–2 obce przeglądarki automatyczne).
+
+### Przyczyna przycięcia ok. 200 ms w scenie 2 (dowody: profil CPU `tools/bench/zone-probe.cjs --profile`, podział klatki)
+1. Klatka wejścia w strefę: `habitat()` buduje bank geometrii (37–60 ms, zimny JIT), potem `frontier.js warm()` kompilował synchronicznie ok. 150 programów (45–157 ms; każda partia roślin miała własny `customProgramCacheKey` = nazwa partii, mimo identycznego shadera; w `?test=1` dodatkowo `getProgramInfoLog` czeka na link).
+2. Ok. 4 s później (zejście, strefa staje się widoczna): kolejne programy (postać, Grazer, drzewa Meshy z LOD) i ich warianty cieni, dwa pełnoekranowe przebiegi `daylight.js`, 16–22 tekstury i ok. 80 geometrii trafiają do GPU w jednej klatce: 150–230 ms. Nawet prekompilowane programy kosztowały do ok. 28 ms przy pierwszym rysowaniu (ANGLE/D3D11 tworzy shader i bufory dopiero przy pierwszym draw).
+
+### Zmiany (`motion/habitat.js`, `motion/frontier.js`, `motion/daylight.js`, `free.js`)
+- Partie roślin dzielą program wg wariantu animacji (`hab-push…`/`hab-sway…` + amplituda): programy jednej strefy 150 → 34 (cała gra w osadzie 257 → 139).
+- Bank geometrii strefy (`zonePrep`) liczony w tle porcjami po 4 ms, gdy bohater zbliża się do planety (eko 0,9 R, pozostałe 0,6 R), i dla planet eko w chwilach bezczynności; przy wejściu `habitat()` bierze gotowy bank. Koszt: ok. 1,8 MB sterty JS na planetę (3 planety eko ≈ 5,4 MB).
+- `warm()`: kompilacja programów strefy (kamera gry i kamera cieni, warstwa 27) w porcjach po 5 ms, potem „rysowanie próbne” – po jednym obiekcie na zadanie do celu 4×4 (HalfFloat), też w wariancie cieni; tekstury `initTexture` po jednej na zadanie. Anulowane przy zmianie strefy.
+- `daylight.js`: cele promieni/resolve w rozmiarze bufora composera i oba pełnoekranowe programy kompilowane i rysowane raz po starcie (ok. 24 MB GPU zajęte od startu zamiast od pierwszego lądowania).
+- Drzewa Meshy strefy tworzone razem ze strefą (także niewidoczną), a nie przy pierwszym pokazaniu.
+
+### Wynik: scena 2 (`tools/bench/run.cjs --scenes=2`), 3 przebiegi każdej wersji przeplatane
+| wersja | max klatka ms (przebiegi) | nowe programy w oknie | klatki zdarzenia strefy |
+|---|---|---|---|
+| `?perf2=0` | 228,9 / 125,1 / 76,6 | 150–153 | 76–229 ms |
+| nowa | 75,8 / 41,6 / 83,4 | 34 | ≤ 34,8 ms |
+
+Maks. 75,8 i 83,4 ms w nowej wersji wypadły 0,5–1,3 s po starcie okna, poza zdarzeniem strefy (stara wersja ma takie same, np. 104 ms w 2,16 s) – szum obciążenia. `zone-probe` (2 przebiegi): okno strefy (0,3 s przed – 2 s po wejściu) maks. 52–173 ms → 20,8–27,8 ms; klatka pokazania strefy bez przycięcia (maks. w całym przebiegu 48,7 / 69,6 ms). Najdłuższa porcja przygotowania banku: 36,5 ms (zimny JIT, tuż po starcie).
+
+Wygląd (deterministyczne zrzuty, ziarno RNG, sztuczny zegar): osada stara/nowa 0,001 % pikseli różnych (stara/stara 0 %), lot nad NEMEĄ 0 %, rekwizyty ZIELONEJ 0 %.
+
+### `matrixAutoUpdate=false` dla statycznych obiektów
+Statyczne: sektory rekwizytów planet (`InstancedMesh`), rekwizyty `F.mkProp`, partie instancji strefy (707 z 3586 obiektów w osadzie). Nie ruszane: drzewa animowane, NPC, posterunek (`motion/structure.js` – zburzenie przesuwa części), Meshy z LOD. A/B w jednej stronie (osada, przełączanie flagi): `scene.updateMatrixWorld` 0,38 vs 0,415 ms i 0,412 vs 0,407 ms, CPU klatki med 9,4/9,4 i 6,9/6,8 ms – zysk w granicach szumu (całe `scene.updateMatrixWorld` to ok. 0,4 ms na klatkę; skąd wysoka pozycja `compose` w profilach scen 5/7/8 – niezbadane). Niewidoczne grupy rekwizytów (ok. 630 obiektów) nadal są obchodzone – możliwy dalszy krok.
+
+### Rozłam planety: rekwizyty po odciętej stronie
+`propCull` (free.js): w czasie cięcia każda połówka (`b.grp`, `b.grp2`) pomija sektory, których sfera otaczająca leży w całości po odrzucanej stronie płaszczyzny cięcia (margines 5 % R) – shader i tak by je odrzucił. Pomiar (cięcie ZIELONEJ, ten sam przebieg): widoczne sektory 408 → 266 (cutT 1,7–2,9), 408 → 57 (cutT 4,9); trójkąty w głównej fazie ok. 45,7 M → 32–37,5 M, później 10 M → 3,8 M. Zrzut tej samej klatki z `F.cutCull` włączonym i wyłączonym: 0 % różnych pikseli (3 chwile cięcia). Próba chowania za horyzontem osobno dla każdej połówki: bez zysku (kamera po odrzucanej stronie obu płaszczyzn) – wycofana. Czas GPU scen 7/8 po tej zmianie niezmierzony.
