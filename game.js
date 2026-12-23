@@ -672,10 +672,12 @@ function update(dt){transitLine.start.copy(H.pos);
   const pushIn=msAir?THREE.MathUtils.smoothstep(H.boost,0,.81):0;
   // bez mnożenia zbliżenia przez zoom łuku; kierunek strzału i bark zostają
   const cruiseDist=46+.09*clamp(H.spd,0,130);
+  // kamera naziemna: bliżej niż lot, bohater ~1/4 wysokości kadru (było 46/15 – postać ginęła w kadrze)
+  const GND_D=34,GND_H=11;
   const closeDist=26,closeHeight=8.5; // KINETIC: było 13.6/7.6 - pierścień i smuga zasłaniały pół kadru w boost/ULTRA
   const dist=msAir?lerp(lerp(cruiseDist,closeDist,pushIn),cruiseDist*.58,S.aimK)*gk:
-    (lerp(46,MS.ok?28:15,Math.pow(H.boost,1.4))+H.spd*.015*(1-H.boost*(MS.ok?.5:.85)))*(1-.42*S.aimK)*gk;
-  const hgt=msAir?lerp(lerp(15,closeHeight,pushIn),12,S.aimK)*gk:lerp(15,MS.ok?5:4.2,H.boost)*(1-.2*S.aimK)*gk;
+    (lerp(GND_D,MS.ok?28:15,Math.pow(H.boost,1.4))+H.spd*.015*(1-H.boost*(MS.ok?.5:.85)))*(1-.42*S.aimK)*gk;
+  const hgt=msAir?lerp(lerp(15,closeHeight,pushIn),12,S.aimK)*gk:lerp(GND_H,MS.ok?5:4.2,H.boost)*(1-.2*S.aimK)*gk;
   T1.copy(H.pos).addScaledVector(fwd,-dist).addScaledVector(up,hgt).addScaledVector(right,-9*S.aimK);
   tmpQ.setFromAxisAngle(T2.set(0,1,0),Math.PI);const tq=H.q.clone().multiply(tmpQ);
   if(gndNow){F.cp=clamp((F.cp||0)-S.fdy*.0021*(S.aim?.55:1)*(S.invY?-1:1),-.5,.35);if(F.cp){T3.copy(T1).sub(H.pos);tmpQ.setFromAxisAngle(right,-F.cp);T3.applyQuaternion(tmpQ);T1.copy(H.pos).add(T3);tq.premultiply(tmpQ)}}
