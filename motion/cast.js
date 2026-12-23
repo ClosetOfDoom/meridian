@@ -13,7 +13,7 @@ const FORGE={animal_grazer:1,tree_broad:1};
 const src=n=>FORGE[n]?'assets/forge/'+n+'/'+n+'.glb':'assets/meshy/'+n+'.glb';
 // FORGE2: proceduralne drzewa z Blendera (tools/assets/forge_flora.py) zamiast drzew Meshy, z LOD1/LOD2
 // (pliki <gatunek>_lod1.glb, _lod2.glb; geometria LOD normalizowana ta sama transformacja co LOD0)
-export const FLORA={tree_jungle:{id:'tree_ancient',scale:32},tree_broad:{id:'tree_canopy',scale:27}};
+export const FLORA={tree_jungle:{id:'tree_ancient',scale:32},tree_broad:{id:'tree_canopy',scale:27},tree_desert:{id:'tree_desert',scale:17}};
 const flora=(n,l)=>'assets/forge/'+FLORA[n].id+'/'+FLORA[n].id+(l?'_lod'+l:'')+'.glb';
 // predkosc (j./s), przy ktorej klip idzie w tempie 1:1
 const WALK=5.4,RUN=15;

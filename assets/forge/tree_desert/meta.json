@@ -1,0 +1,219 @@
+{
+ "nazwa": "tree_desert",
+ "zrodlo": {
+  "plik": "assets/meshy/tree_desert.glb",
+  "KB": 564.4,
+  "trojkaty": 4885,
+  "wierzcholki": 8638,
+  "materialy": 1,
+  "tekstury": [
+   "jpeg 1024x1024 236 KB"
+  ],
+  "kosci": 0,
+  "klipy": []
+ },
+ "zrodloBlend": {
+  "plik": "tree_desert.blend",
+  "KB": 1186.3,
+  "kompresja": true
+ },
+ "zmiany": [
+  "nowy gatunek zamiast tree_desert (Meshy) na PIASKOWEJ: akacja sawannowa, ok. 15 m w modelu, w grze skala 20 j.",
+  "niski, pochylony pien z 3 rozlozystymi konarami, plaska korona drobnych lisci, 5 korzeni powierzchniowych, bez lian i epifitow",
+  "kora szarobrazowa, liscie oliwkowo-zolte z palety pustynnej atlasu",
+  "kolor wierzcholkow (AO, odcien kepki) i atrybut _WIND jak pozostale drzewa FORGE2",
+  "LOD0/LOD1/LOD2 z jednego szkieletu"
+ ],
+ "skrypt": "tools/assets/flora-build.sh desert: flora_tex.py (atlas numpy 1024 px, paleta pustynna) -> forge_flora.py (Blender 5.2 -b, geometria proceduralna) -> asset-optimize (meshopt BEZ kwantyzacji, webp, --alpha-mask 0.5) x3 LOD",
+ "poziomyLOD": [
+  {
+   "plik": "tree_desert.glb",
+   "KB": 371.7,
+   "trojkaty": 7237,
+   "wierzcholki": 6683,
+   "tekstury": [
+    "webp 1024x1024 154.5 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    21.899,
+    12.7457,
+    27.9141
+   ]
+  },
+  {
+   "plik": "tree_desert_lod1.glb",
+   "KB": 113.8,
+   "trojkaty": 2721,
+   "wierzcholki": 2308,
+   "tekstury": [
+    "webp 256x256 33.4 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    26.2947,
+    13.8016,
+    30.8988
+   ]
+  },
+  {
+   "plik": "tree_desert_lod2.glb",
+   "KB": 85.1,
+   "trojkaty": 1797,
+   "wierzcholki": 1398,
+   "tekstury": [
+    "webp 256x256 33.4 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    31.9694,
+    16.4617,
+    30.9549
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.2215,
+   1.8774,
+   0.8856
+  ],
+  "obwiedniaNowa": [
+   21.899,
+   12.7457,
+   27.9141
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "+Y w gore, pien w (0,0); gra normalizuje wysokosc do 1",
+ "kosci": {
+  "oryginal": [],
+  "nowe": [],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [],
+  "nowe": [],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "flora_desert",
+   "metal": 0,
+   "szorstkosc": 0.8500000238418579,
+   "mapy": [
+    "base"
+   ],
+   "alfa": "MASK",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 564.4,
+  "nowyKB": 371.7,
+  "zmianaProc": -34.1,
+  "wszystkieGlbKB": 570.6
+ },
+ "optymalizacja": {
+  "zrodlo": "tree_desert_lod0_raw.glb",
+  "zrodloKB": 1051.2,
+  "meshopt": true,
+  "kwantyzacja": false,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "tree_desert.glb",
+    "KB": 371.7,
+    "trojkaty": 7237,
+    "wierzcholki": 6683,
+    "zrodlo": "tree_desert_lod0_raw.glb",
+    "zrodloTrojkaty": 7237
+   },
+   {
+    "lod": 1,
+    "plik": "tree_desert_lod1.glb",
+    "KB": 113.8,
+    "trojkaty": 2721,
+    "wierzcholki": 2308,
+    "zrodlo": "tree_desert_lod1_raw.glb",
+    "zrodloTrojkaty": 2721
+   },
+   {
+    "lod": 2,
+    "plik": "tree_desert_lod2.glb",
+    "KB": 85.1,
+    "trojkaty": 1797,
+    "wierzcholki": 1398,
+    "zrodlo": "tree_desert_lod2_raw.glb",
+    "zrodloTrojkaty": 1797
+   }
+  ],
+  "zrodloTrojkaty": 7237,
+  "zrodloWierzcholki": 6683
+ },
+ "walidacja": [
+  {
+   "plik": "tree_desert.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 7237,
+   "msWczytania": 99.7,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)"
+   ]
+  },
+  {
+   "plik": "tree_desert_lod1.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 2721,
+   "msWczytania": 207.5,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)"
+   ]
+  },
+  {
+   "plik": "tree_desert_lod2.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 1797,
+   "msWczytania": 52.9,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)"
+   ]
+  }
+ ],
+ "integracja": "motion/cast.js FLORA.tree_desert, motion/sight.js detailedTree"
+}

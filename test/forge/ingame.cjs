@@ -34,12 +34,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  check(info.grazer,'grazer niewczytany');check(info.grazer?.clips.includes('walk'),'grazer bez klipu walk');
  for(const [k,t] of Object.entries(info.trees)){check(t,'drzewo '+k+' niewczytane');check(t&&Math.abs(t.h-1)<1e-3&&Math.abs(t.y0)<1e-3,'drzewo '+k+' wysokosc '+t?.h)}
  check(info.orion.tri>1000,'Orion bez siatki');
- for(const f of ['/assets/forge/animal_grazer/animal_grazer.glb','/assets/forge/tree_canopy/tree_canopy.glb','/assets/forge/tree_ancient/tree_ancient.glb','/assets/forge/tree_ancient/tree_ancient_lod1.glb','/assets/forge/b_orion/b_orion.glb'])check(got.has(f),'nie pobrano '+f);
+ for(const f of ['/assets/forge/animal_grazer/animal_grazer.glb','/assets/forge/tree_canopy/tree_canopy.glb','/assets/forge/tree_ancient/tree_ancient.glb','/assets/forge/tree_ancient/tree_ancient_lod1.glb','/assets/forge/tree_desert/tree_desert.glb','/assets/forge/tree_desert/tree_desert_lod2.glb','/assets/forge/b_orion/b_orion.glb'])check(got.has(f),'nie pobrano '+f);
  // grazer w swiecie gra klipem walk (nie podskakujacy posag)
 
- // ZIELONA: ladowanie, drzewa szczegolowe w poblizu
+ // ladowanie (domyslnie ZIELONA, --planet PIASKOWA itp.), drzewa szczegolowe w poblizu
+ const PL=process.argv.includes('--planet')?process.argv[process.argv.indexOf('--planet')+1]:'ZIELONA';
+ await ev(pl=>{window.__PL=pl},PL);
  const land=await ev(()=>{
-  const {THREE:T,H}=G,V=(...a)=>new T.Vector3(...a),b=F.planets.find(b=>b.n==='ZIELONA');
+  const {THREE:T,H}=G,V=(...a)=>new T.Vector3(...a),b=F.planets.find(b=>b.n===window.__PL);
   const d0=V(.3,1,.2).normalize(),u=V(1,0,0),ax=V().crossVectors(d0,u).normalize(),bx=V().crossVectors(d0,ax);let n=d0;
   // strona dzienna (jak scenariusz QA 01-forward); pierwszy suchy kierunek z drzewami szczegolowymi
   for(let i=0;i<60;i++){
@@ -62,9 +64,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   let tri=0;const R=G.renderer;R.info.autoReset=false;R.info.reset();G.composer.render();tri=R.info.render.triangles;R.info.autoReset=true;
   return {count:trees.map(t=>t.count+t.children.reduce((a,k)=>a+(k.count||0),0)),lod:trees.map(t=>[t.count,...t.children.map(k=>k.count)]),names:trees.map(t=>t.name),dist:closest.distanceTo(H.pos),tri,grazers:gz.length,animated:anim}
  });
- console.log('ZIELONA',JSON.stringify(land));
- check(land.grazers>0&&land.animated>0,'grazer w swiecie bez ruchu kosci (klip walk)');
- check(land.count&&land.count.reduce((a,b)=>a+b,0)>0,'brak drzew szczegolowych na ZIELONEJ');
+ console.log(PL,JSON.stringify(land));
+ // grazery zyja na ZIELONEJ; na innych planetach test sprawdza tylko drzewa
+ if(PL==='ZIELONA')check(land.grazers>0&&land.animated>0,'grazer w swiecie bez ruchu kosci (klip walk)');
+ check(land.count&&land.count.reduce((a,b)=>a+b,0)>0,'brak drzew szczegolowych na '+PL);
  if(out){
   fs.mkdirSync(out,{recursive:true});
   // diagnostyka: --hide <regex> ukrywa obiekty strefy o pasujacych nazwach (ktora warstwa roslin jest ktora na zrzutach)
@@ -73,7 +76,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const shot=async(name,cam)=>{
    await ev(c=>{
     const {THREE:T,H}=G;window.__CAM=null;
-    if(c){const b=F.planets.find(b=>b.n==='ZIELONA'),up=H.pos.clone().sub(b.ctr).normalize(),side=new T.Vector3(1,0,0).projectOnPlane(up).normalize(),fw=new T.Vector3().crossVectors(up,side);
+    if(c){const b=F.planets.find(b=>b.n===window.__PL),up=H.pos.clone().sub(b.ctr).normalize(),side=new T.Vector3(1,0,0).projectOnPlane(up).normalize(),fw=new T.Vector3().crossVectors(up,side);
      window.__CAM=(cam)=>{cam.position.copy(H.pos).addScaledVector(up,c.alt).addScaledVector(fw,-c.back);cam.up.copy(up);cam.lookAt(H.pos.clone().addScaledVector(fw,c.ahead).addScaledVector(up,c.look||0));cam.updateMatrixWorld(true)}}
     for(let j=0;j<4;j++)__M.update(1/30);__M.frame(performance.now())},cam);
    const img=await ev(()=>{G.composer.render();return G.renderer.domElement.toDataURL('image/jpeg',.92)});
@@ -85,7 +88,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await shot('canopy',{alt:9,back:26,ahead:40,look:12});
   // pien z bliska: najblizsze drzewo szczegolowe (dowolny LOD), kamera na wysokosci 4 j., 14 j. od pnia
   for(const [nm,want] of [['treeMeshy','trunkA'],['treeMeshyB','trunkB']]){
-   const ok=await ev(nm=>{const {THREE:T,H}=G,z=F.life.zone,b=F.planets.find(b=>b.n==='ZIELONA'),m=new T.Matrix4();let best=null,bd=1e9;
+   const ok=await ev(nm=>{const {THREE:T,H}=G,z=F.life.zone,b=F.planets.find(b=>b.n===window.__PL),m=new T.Matrix4();let best=null,bd=1e9;
     const root=z.root.getObjectByName(nm);if(!root)return false;
     for(const o of [root,...root.children])for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const q=new T.Vector3().setFromMatrixPosition(m).applyMatrix4(z.frame),d=q.distanceTo(H.pos);if(d<bd){bd=d;best=q}}
     if(!best)return false;const up=best.clone().sub(b.ctr).normalize(),side=H.pos.clone().sub(best).projectOnPlane(up).normalize();

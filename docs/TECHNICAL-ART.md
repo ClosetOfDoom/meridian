@@ -30,13 +30,14 @@ Branch `sprint-forge2`. This document covers the pipeline for procedural trees (
 |---|---|---|---|---|
 | `tree_ancient` (jungle giant, H≈31 m, 7 buttress fins, 12 lianas) | 17,349 / 706 KB | 4,909 / 186 KB | 2,737 / 107 KB | webp 1024 (LOD1/2: 256) |
 | `tree_canopy` (medium umbrella-crowned tree, H≈24 m, 3 leaders) | 10,565 / 499 KB | 3,399 / 139 KB | 2,079 / 94 KB | as above |
+| `tree_desert` (savanna acacia for PIASKOWA, H≈15 m before crown squash, flat crown `squash=0.42`) | 7,237 / 372 KB | 2,721 / 114 KB | 1,797 / 85 KB | as above |
 
 LOD distances (from the eye, `motion/sight.js`): `LOD_NEAR=70`, `LOD_MID=125`, hysteresis 6 units. Detailed trees are placed within ~112/158 units of the hero (cap 260 instances), procedural woodland trees out to 218, and `treeFar` billboards beyond that. Measured on ZIELONA (ingame.cjs): 25+28 detailed instances, ~6.5 M scene triangles per frame (whole scene with grass).
 
 ### Hook point
-- `motion/cast.js`: `FLORA={tree_jungle:{id:'tree_ancient',scale:32},tree_broad:{id:'tree_canopy',scale:27}}`; the loader fetches LOD0, `_lod1` and `_lod2` and normalizes all of them using LOD0's bounding box.
+- `motion/cast.js`: `FLORA={tree_jungle:{id:'tree_ancient',scale:32},tree_broad:{id:'tree_canopy',scale:27},tree_desert:{id:'tree_desert',scale:17}}` (LODOWA still uses the Meshy `tree_ice`); the loader fetches LOD0, `_lod1` and `_lod2` and normalizes all of them using LOD0's bounding box.
 - `motion/sight.js` `detailedTree(asset,H,cap,name)`: InstancedMesh + LOD children `name_lod1/2`. LOD partitioning happens in an `updateMatrixWorld` override; the eye comes from the previous frame's camera (one-frame lag, invisible with hysteresis).
-- New species: add a `P[...]` dictionary to `forge_flora.py` (palettes for desert/ice already exist in `flora_tex.py`), run `sh tools/assets/flora-build.sh <species>`, then add a `FLORA` entry.
+- New species: add a `P[...]` dictionary to `forge_flora.py` (the ice palette already exists in `flora_tex.py`), run `sh tools/assets/flora-build.sh <species>`, then add a `FLORA` entry.
 
 ### Distant groves
 `motion/wilderness.js` `silhouette()`: 512×256 canvas, left half is the side silhouette (two crossed cards), right half is the crown seen from above (horizontal card at 0.68 h). From above (atmospheric descent, QA 22-atmo-entry) these read as crowns rather than crosses. The green palette is brightened to match the detailed trees' leaves; the same applies to the jungle palette in `motion/woodland.js`.
@@ -84,4 +85,4 @@ Note on `camBuildings` (free.js, sprint-aaa): the camera stops only on colliders
 
 ## 7. Tests
 
-`node test/forge/run.cjs` (validation of all FORGE assets), `node test/forge/ingame.cjs <url> [outdir] [--hide regex]` (assets in game, LODs, grazers, screenshots ground/low/high/canopy/trunk/orion), `node test/forge/trunk.cjs <url>`, `test/vista/sight.cjs`, `test/glade/pixels.cjs`. QA scenarios: `node tools/qa/run.cjs <url> --only 01-forward,11-jungle,12-occlusion,22-atmo-entry`.
+`node test/forge/run.cjs` (validation of all FORGE assets), `node test/forge/ingame.cjs <url> [outdir] [--planet PIASKOWA] [--hide regex]` (assets in game, LODs, grazers, screenshots ground/low/high/canopy/trunk/orion), `node test/forge/trunk.cjs <url>`, `test/vista/sight.cjs`, `test/glade/pixels.cjs`. QA scenarios: `node tools/qa/run.cjs <url> --only 01-forward,11-jungle,12-occlusion,22-atmo-entry`.

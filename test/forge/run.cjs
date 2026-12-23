@@ -10,6 +10,7 @@ const cases=[
  // FORGE2: nowe drzewa proceduralne i luk - bez --ref (nowe modele; proporcje celowo inne niz drzewa Meshy)
  {n:'tree_ancient',args:['--game','tree']},
  {n:'tree_canopy',args:['--game','tree']},
+ {n:'tree_desert',args:['--game','tree']},
  {n:'stellar_bow',args:['--clips','Rest,Draw,Release']},
 ];
 let fail=0;

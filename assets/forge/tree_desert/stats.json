@@ -1,0 +1,31 @@
+{
+ "species": "desert",
+ "seed": 11,
+ "H": 15.0,
+ "branches": 120,
+ "per_level": [
+  1,
+  4,
+  19,
+  96
+ ],
+ "leaf_clusters": 422,
+ "lianas": 0,
+ "roots": 5,
+ "epiphytes": 0,
+ "crown_r": 14.61,
+ "lods": {
+  "lod0": {
+   "tri": 7237,
+   "verts": 6683
+  },
+  "lod1": {
+   "tri": 2721,
+   "verts": 2308
+  },
+  "lod2": {
+   "tri": 1797,
+   "verts": 1398
+  }
+ }
+}

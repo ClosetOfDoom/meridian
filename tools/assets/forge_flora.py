@@ -51,6 +51,19 @@ P = {
         roots=7, root_len=(0.08, 0.14), droop=0.008, crown_flat=0.9,
         bark_col=(1.0, 1.0, 1.0), moss=(0.36, 0.48, 0.2),
     ),
+    # akacja sawannowa (PIASKOWA): niski, krzywy pien, 3 rozlozyste konary, plaski parasol drobnych lisci, bez lian
+    'desert': dict(
+        H=15.0, trunk_h=0.34, trunk_r=0.62, lean=0.12, flare=0.35,
+        fins=0, fin_h=0.0, fin_out=0.0, fin_w=0.2,
+        kids=[0, 3, 5, 5], kid_t0=[0.82, 0.30, 0.25, 0.0], angle=[0, 1.0, 0.95, 0.85],
+        length=[0, 0.80, 0.52, 0.40], squash=0.42, rratio=[0, 0.66, 0.45, 0.45], taper=[0.35, 0.74, 0.8, 0.85],
+        up=[0.0, 0.02, 0.0, 0.0], wobble=[0.14, 0.18, 0.2, 0.22], seg=[0.7, 0.8, 0.7, 0.5],
+        sides=[[22, 10, 6, 3], [10, 6, 4, 0], [7, 5, 3, 0]],
+        leaf_per=[0, 0, 1, 3], card=2.1, card_k=[1.0, 1.95, 3.2], card_keep=[1.0, 0.28, 0.09], crossed=0.15,
+        leaf_regions=['B', 'D', 'D', 'C'], lianas=0, liana_len=(0.1, 0.2), epiphytes=0,
+        roots=5, root_len=(0.07, 0.12), droop=0.004, crown_flat=1.6,
+        bark_col=(1.0, 1.0, 1.0), moss=(0.5, 0.45, 0.28),
+    ),
 }[SPECIES]
 
 H = P['H']
@@ -120,6 +133,14 @@ def grow(p0, d0, length, r0, level, parent=None, tpar=0.0):
 
 trunk_top = Vector((H * P['lean'] * rng.uniform(-1, 1), H * P['lean'] * rng.uniform(-1, 1), H * P['trunk_h']))
 grow(Vector((0, 0, -0.45)), (trunk_top - Vector((0, 0, -0.45))).normalized(), (trunk_top - Vector((0, 0, -0.45))).length, P['trunk_r'], 0)
+# plaska korona (akacja): ciagle sciesnienie Z powyzej szczytu pnia; jedno odwzorowanie dla wszystkich punktow
+# szkieletu, wiec polaczenia galezi z rodzicami zostaja nienaruszone
+if P.get('squash', 1.0) != 1.0:
+    z0 = trunk_top.z
+    for b_ in branches:
+        for q in b_['pts']:
+            if q.z > z0:
+                q.z = z0 + (q.z - z0) * P['squash']
 
 # srodek korony (do normalnych kart i AO)
 leafy = [b for b in branches if b['level'] >= 2]
