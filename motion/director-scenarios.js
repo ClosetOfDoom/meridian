@@ -45,13 +45,13 @@ def('22-atmo-entry','Podróż J na NEMEĘ: przelot, wejście w atmosferę, zejś
 /* ——— walka ——— */
 const hold=(c,t,a,b)=>{const on=t>a&&t<b;if(on&&!c._h){c.S.lmbDown=true}if(!on&&c._h){c.S.lmbUp=true}c.S.lmb=on;c._h=on};
 def('07-charged','Naładowany atak mieczem (ładowanie, wyzwolenie)',{dur:5,views:['game','side'],setup(c){c.land(c.planet('ZIELONA'),c.V(-.2,1,-.3));c.api.hour(17);c.F.W.wpn=2;c.F.W.mode=0},
- tick(c,t){hold(c,t,.5,2.8)}});
+ tick(c,t){c.H.inv=1e9;hold(c,t,.5,2.8)}});
 def('08-planet-cut','Naładowane cięcie planety',{dur:9,views:['game'],setup(c){const b=c.planet('LODOWA'),d=c.V(1,0,0);c.space(b.ctr.clone().addScaledVector(d,-(b.R+2600)),d);c.F.W.wpn=2;c.F.W.mode=0},
  tick(c,t){hold(c,t,.5,2.8)}});
 def('09-bow','Łuk gwiezdny: celowanie, naciąg, strzał',{dur:5,views:['game','side'],setup(c){c.land(c.planet('ZIELONA'),c.V(.5,1,0));c.api.hour(13);c.F.W.wpn=1},
  tick(c,t){c.S.aim=t>.5&&t<4.5;hold(c,t,1,2.6)}});
 def('10-beam','Promień słoneczny: ładowanie i wystrzał',{dur:5,views:['game','side'],setup(c){c.land(c.planet('ZIELONA'),c.V(.5,1,.3));c.api.hour(19);c.F.W.wpn=2},
- tick(c,t){c.S.aim=t>.5&&t<4.6;hold(c,t,1,3.6)}});
+ tick(c,t){c.H.inv=1e9;c.S.aim=t>.5&&t<4.6;hold(c,t,1,3.6)}});
 /* ——— środowisko ——— */
 def('11-jungle','Przejście przez dżunglę ZIELONEJ',{dur:8,views:['game'],setup(c){c.land(c.planet('ZIELONA'),c.V(-.3,1,.6));c.api.hour(8)},
  tick(c,t){c.keys.KeyW=true;c.keys.KeyA=t>3&&t<4}});
