@@ -1647,8 +1647,13 @@ F.clipCamera=(cam,dt)=>{
  const n=V().subVectors(cam.position,b.ctr),d=n.length();if(d>b.R*1.16)return;
  n.normalize();const low=heightAt(b,n)+3;
  if(d<low)cam.position.addScaledVector(n,low-d);
- camBuildings(cam,b,dt)
+ camBuildings(cam,b,dt);if(F.landed&&!F.talk)keepHeroInFrame(cam)
 };
+// kamera podniesiona nad wzniesienie (przycięcie terenu/budynków) bez zmiany orientacji gubiła bohatera pod dolną krawędzią: pochyl w dół o brakujący kąt
+const _kf=new THREE.Vector3(),_kq=new THREE.Quaternion(),_kx=new THREE.Vector3(1,0,0);
+function keepHeroInFrame(cam){_kf.copy(H.pos).sub(cam.position).applyQuaternion(_kq.copy(cam.quaternion).invert());if(_kf.z>=-1)return;
+ const ang=Math.atan2(-_kf.y,-_kf.z),lim=Math.atan(.85*Math.tan(cam.fov*Math.PI/360));if(ang>lim)cam.quaternion.multiply(_kq.setFromAxisAngle(_kx,-(ang-lim)))}
+
 // kamera a budynki: promień od piersi bohatera do kamery po prawdziwej geometrii budynków osady (house/villa/roof/tower, w obie strony,
 // bo dachy są jednostronne) i po walcach ścian b.col (r>=3) dla brył spoza osad. Ramię skraca się natychmiast, wraca płynnie;
 // gdy za plecami brak miejsca (bohater przy ścianie), ramię unosi się nad bohatera i kamera celuje w jego pierś.
