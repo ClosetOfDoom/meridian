@@ -25,7 +25,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const tick=(n,render=6)=>{for(let j=0;j<n;j++){camera.position.copy(H.pos);camera.up.set(0,1,0);camera.lookAt(H.pos.clone().add(d));camera.updateMatrixWorld();
    if(j%render===0){now+=1000/60;__M.frame(now)}else __M.update(1/60)}};
   const charge=n=>{S.lmbDown=S.lmb=true;tick(n);S.lmb=false;S.lmbUp=true;tick(1)};
-  const count=()=>{let objs=0;scene.traverse(()=>objs++);const m=renderer.info.memory;return {geo:m.geometries,tex:m.textures,prog:renderer.info.programs.length,kids:scene.children.length,objs}};
+  // obiekty puli VFX (NOVA, userData.vfxPool) rosną leniwie do szczytowej liczby jednoczesnych efektów i są ponownie używane – liczone osobno, z limitem
+  const count=()=>{let objs=0,pool=0;scene.traverse(o=>{if(o.userData.vfxPool){pool++;return}let p=o.parent;while(p){if(p.userData.vfxPool)return;p=p.parent}objs++});const m=renderer.info.memory;return {geo:m.geometries,tex:m.textures,prog:renderer.info.programs.length,kids:scene.children.filter(c=>!c.userData.vfxPool).length,objs,pool}};
   const snaps=[],seen=new Map(),disposed=new WeakSet();
   const orig=renderer.render.bind(renderer);renderer.render=(sc,cam)=>{sc.traverse(o=>{if(o.geometry&&!seen.has(o.geometry)){seen.set(o.geometry,{type:o.geometry.type,obj:o.type,name:o.name||o.parent?.name||'',mat:o.material?.type,frag:(o.material?.fragmentShader||'').slice(0,60),p:JSON.stringify(o.geometry.parameters||{}).slice(0,80)});o.geometry.addEventListener('dispose',function(){disposed.add(this)})}});return orig(sc,cam)};
   for(let c=0;c<N;c++){
@@ -42,9 +43,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const agg={};for(const l of leaked){const k=l.type+' | '+l.obj+' | '+l.mat+' | '+l.name+' | '+l.p+' | '+l.frag;agg[k]=(agg[k]||0)+1}
   return {snaps,leaked:agg}},N);
  console.log(JSON.stringify(r.leaked,null,1));const a=r.snaps[1],z=r.snaps.at(-1);
- console.log('delta od cyklu 2:',JSON.stringify({geo:z.geo-a.geo,tex:z.tex-a.tex,prog:z.prog-a.prog,kids:z.kids-a.kids,objs:z.objs-a.objs}));
+ console.log('delta od cyklu 2:',JSON.stringify({geo:z.geo-a.geo,tex:z.tex-a.tex,prog:z.prog-a.prog,kids:z.kids-a.kids,objs:z.objs-a.objs,pool:[a.pool,z.pool]}));
  const own=Object.keys(r.leaked).filter(k=>!k.includes('tDiffuse'));
- assert.equal(z.geo-a.geo,0,'geometrie rosna co cykl');assert.equal(z.tex-a.tex,0,'tekstury rosna');assert.equal(z.prog-a.prog,0,'programy rosna');assert.equal(z.objs-a.objs,0,'obiekty sceny rosna');
+ assert.equal(z.geo-a.geo,0,'geometrie rosna co cykl');assert.equal(z.tex-a.tex,0,'tekstury rosna');assert.equal(z.prog-a.prog,0,'programy rosna');assert.equal(z.objs-a.objs,0,'obiekty sceny rosna');assert.equal(z.kids-a.kids,0,'dzieci sceny rosna');assert(z.pool<=48,'pula VFX ponad limit: '+z.pool);
  assert.deepEqual(own,[],'geometrie bez dispose');assert.deepEqual(errors,[]);console.log('Resource cycles PASS')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
