@@ -4,7 +4,7 @@ import {model,random} from './grove.js';
 export function woodland(bank,b){
  const j=b.eco===1,d=b.eco===2,w=b.eco===3;
  const bark=j?0x62402c:d?0x754133:0x50342e;
- const palette=j?[0x155341,0x338643,0x619c36,0xa7c850]:d?[0x65592c,0x968137,0xabba48,0xe3c95a]:[0x0d3442,0x185663,0x307771,0x9ebfb9];
+ const palette=j?[0x2a6334,0x4a8f3c,0x79ad38,0xb6d25a]:d?[0x65592c,0x968137,0xabba48,0xe3c95a]:[0x0d3442,0x185663,0x307771,0x9ebfb9];
  for(let k=0;k<4;k++){
   const r=random(b.seed+937*k),h=(j?20:d?10:21)*(1+r()*.54),p=[],c=[];
   const vec=(...a)=>new T.Vector3(...a);

@@ -67,6 +67,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  check(land.count&&land.count.reduce((a,b)=>a+b,0)>0,'brak drzew szczegolowych na ZIELONEJ');
  if(out){
   fs.mkdirSync(out,{recursive:true});
+  // diagnostyka: --hide <regex> ukrywa obiekty strefy o pasujacych nazwach (ktora warstwa roslin jest ktora na zrzutach)
+  const hi=process.argv.indexOf('--hide');
+  if(hi>0)console.log('ukryte',await ev(re=>{const r=new RegExp(re),h=[];F.life.zone.root.traverse(o=>{if(o.name&&r.test(o.name)){o.visible=false;h.push(o.name)}});return h},process.argv[hi+1]));
   const shot=async(name,cam)=>{
    await ev(c=>{
     const {THREE:T,H}=G;window.__CAM=null;

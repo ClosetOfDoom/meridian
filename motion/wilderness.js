@@ -7,7 +7,7 @@ export function silhouette(eco){
  // (pozioma karta), zeby z lotu drzewa nie wygladaly jak plaskie krzyzyki
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;
  const c=canvas.getContext('2d');c.lineCap='round';
- const palette=dry?['#635630','#847333','#a19340','#ceae53']:ice?['#163844','#285059','#588084','#bedada']:['#133e35','#215e3b','#408337','#83ac41'];
+ const palette=dry?['#635630','#847333','#a19340','#ceae53']:ice?['#163844','#285059','#588084','#bedada']:['#3a6a2c','#578a33','#82b03b','#b6d458'];
  function twig(x,y,u,v,w){
   c.strokeStyle=dry?'#713f29':'#44322b';c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo((x+u)/2+4,y+(v-y)*.24,u,v);c.stroke()
  }

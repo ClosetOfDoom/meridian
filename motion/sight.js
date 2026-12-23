@@ -43,7 +43,7 @@ export function clearView(mat,H,height=0){
     if(-vistaEye.z<1.2)discard;
     if(vistaFade>.002){
       float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-      if(vistaFade*.9>grain)discard;
+      if(vistaFade>grain)discard;
     }`);
  };
  mat.customProgramCacheKey=()=>key+'-vista5-'+VH;mat.needsUpdate=true;
