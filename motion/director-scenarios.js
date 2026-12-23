@@ -73,8 +73,8 @@ def('17-defense','Obrona osady (Dominium)',{dur:8,views:['game'],setup(c){c.fron
 def('19-consequence','Konsekwencja: konwój uchodźców',{dur:5,views:['game'],setup(c){c.F.memory.record('planet_destroyed',{planet:'NEMEA',inhabited:true,x:{how:'qa'}});for(let i=0;i<25;i++)c.F.memory.tick(1);for(let i=0;i<20;i++)window.__M.update(1/30);const rf=c.F.refugee;if(rf){c.space(rf.cv.pos.clone().add(c.V(0,700,1800)),rf.cv.fw.clone().negate())}},
  tick(){}});
 /* ——— wymagające prac agentów ——— */
-def('15-leviathan-spawn','Pojawienie się Lewiatana',{dur:10,pending:'PANTHEON: wyzwalacz sekwencji pojawienia'});
-def('16-leviathan-fight','Walka z Lewiatanem',{dur:12,pending:'PANTHEON'});
+def('15-leviathan-spawn','Pojawienie się Lewiatana: zapaść dziury, rozdarcie, wynurzenie',{dur:10,views:['game'],setup(c){c.H.inv=1e9;c.S.hp=100;if(!c.F.leviathan.qaSpawn())throw Error('qaSpawn: boss istnieje albo szablon nie wczytany')},tick(c){c.H.inv=1e9}});
+def('16-leviathan-fight','Walka z Lewiatanem: faza II (salwa, wir, pancerz)',{dur:12,views:['game'],setup(c){c.H.inv=1e9;c.S.hp=100;if(!c.F.leviathan.qaFight(2))throw Error('qaFight: brak spotkania')},tick(c){c.H.inv=1e9}});
 def('23-structural','Zniszczenie strukturalne',{dur:8,pending:'brak systemu grafu konstrukcji (P5)'});
 def('18-save','Zapis i wczytanie (patrz test/flota/zapis.cjs, test/chronicle/akt1.cjs)',{dur:1,pending:'pokryte testami zapisu – bez nagrania'});
 def('20-long','Długa sesja (patrz test/audit/soak)',{dur:1,pending:'pokryte test/audit/soak i benchmarkiem BENCH'});
