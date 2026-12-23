@@ -92,6 +92,13 @@ export function vfxManager(G,{quality='high'}={}){
  function setQuality(q){if(QUALITY[q]){Q=QUALITY[q];qName=q}}
  function clear(){while(active.length)kill(active.length-1);add.clear();dust.clear();light.intensity=0;lightPeak=0;lightHold=null}
  function dispose(){clear();for(const k in pools){for(const m of pools[k])m.material.dispose();pools[k].length=0}quad.dispose();ringGeo.dispose();add.dispose();dust.dispose();light.removeFromParent();light.dispose?.()}
+ // rozgrzewka shaderów: kompilacja programów VFX przy starcie zamiast hitchu przy pierwszym ciosie
+ function prewarm(extra=[]){
+  for(const k of ['flash','ring'])for(let i=0;i<2;i++)if(pools[k].length<2){pools[k].push(mk[k]());created++}
+  const objs=[add.mesh,dust.mesh,...pools.flash,...pools.ring,...extra],keep=objs.map(o=>[o.parent,o.visible]),warm=new T.Scene();
+  for(const o of objs){warm.add(o);o.visible=true}
+  try{renderer.compile(warm,camera)}finally{objs.forEach((o,i)=>{const [p,v]=keep[i];if(p)p.add(o);else o.removeFromParent();o.visible=v})}
+ }
  function stats(){return {active:active.length,pooled:pools.flash.length+pools.ring.length,created,quality:qName,sparks:add.emitted,dust:dust.emitted,light:+light.intensity.toFixed(2)}}
- return {add,dust,flash,ring,pulse,hold,count,lod,update,clear,dispose,stats,setQuality,get quality(){return qName},get Q(){return Q},light,get time(){return time}}
+ return {add,dust,flash,ring,pulse,hold,count,lod,update,clear,dispose,stats,prewarm,setQuality,get quality(){return qName},get Q(){return Q},light,get time(){return time}}
 }

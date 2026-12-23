@@ -9,8 +9,9 @@ attribute vec4 acc;     // xyz przyspieszenie, w = opór
 attribute vec4 col;     // rgb, a = jasność
 attribute vec4 shp;     // x = rozmiar, y = rozmiar końcowy (mnożnik), z = rozciąganie wzdłuż ruchu, w = kształt (0 kropla,1 iskra,2 płatek,3 odłamek)
 uniform float uTime;uniform vec2 uRes;
-varying vec4 vCol;varying vec2 vUv;varying float vShape,vAge;
+varying vec4 vCol;varying vec2 vUv;varying float vShape,vAge,vSeed;
 void main(){
+ vSeed=fract(dot(vel.xyz,vec3(.1311,.7173,.3797))+p0.w*3.7);
  float age=uTime-p0.w,life=vel.w;
  float k=max(acc.w,1e-3);
  if(age<0.||age>life){gl_Position=vec4(2.,2.,2.,1.);return;}
@@ -39,7 +40,9 @@ void main(){
  vCol=vec4(col.rgb,col.a*fade*smoothstep(0.,.04,age)*smoothstep(2.,9.,-mv.z));
 }`;
 const frag=`
-varying vec4 vCol;varying vec2 vUv;varying float vShape,vAge;
+varying vec4 vCol;varying vec2 vUv;varying float vShape,vAge,vSeed;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 uniform float uAlpha;
 void main(){
  float d=length(vUv);
@@ -47,7 +50,12 @@ void main(){
  if(vShape==1.)m=exp(-4.*dot(vUv*vec2(1.,2.2),vUv*vec2(1.,2.2)));
  else if(vShape==2.)m=smoothstep(1.,.6,length(vUv*vec2(.8,1.6)));
  else if(vShape==3.)m=step(abs(vUv.x)+abs(vUv.y)*1.4,1.);
- else m=uAlpha>.5?smoothstep(1.,.15,d)*.85:exp(-3.2*d*d);
+ else if(uAlpha>.5){
+  // kłąb pyłu: miękki brzeg + szum zależny od cząstki i wieku (rozrywa się w miarę rozszerzania)
+  vec2 q=vUv*1.7+vec2(vSeed*17.,vSeed*9.);
+  float n=vn(q+vAge*1.3)*.6+vn(q*2.3-vAge)*.4;
+  m=pow(max(0.,1.-d*d),1.6)*smoothstep(.15+vAge*.35,.7,n+.25*(1.-d));
+ }else m=exp(-3.2*d*d);
  float a=vCol.a*m;if(a<.003)discard;
  vec3 c=vCol.rgb;
  if(uAlpha<.5)c+=vec3(.35)*exp(-9.*d*d)*vCol.a;

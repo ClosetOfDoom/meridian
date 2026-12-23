@@ -25,6 +25,7 @@ export function novaBlade(G,F,{quality='high'}={}){
  const vfx=vfxManager(G,{quality});
  const trail=slashTrail(scene,{samples:36,sub:3,name:'NovaSlashTrail'});
  const hits=impacts(vfx);
+ try{vfx.prewarm([trail.mesh,...trail.echoMeshes])}catch(e){console.warn('NOVA prewarm',e)}
  const a=V(),b=V(),m=V(),t1=V(),t2=V(),dir=V(),upv=V(),prevTip=V();
  let since=9,hasPrev=false,wasVisible=false,lastBlade=0,ready=0,hitstop=0,hsClip=null,hsTs=1,chargeT=0,strikeBoost=0;
  const stats={trailFrames:0,resets:0,impacts:0,hitstops:0,releases:0,dissolves:0,chargeEmits:0};
@@ -91,12 +92,14 @@ export function novaBlade(G,F,{quality='high'}={}){
  function dissolve(blade){
   if(!blade.visible)return;bladePoints(blade);stats.dissolves++;
   localUp(upv);
-  for(let i=0,n=vfx.count(46,a,10);i<n;i++){
+  const L=a.distanceTo(b);
+  for(let i=0,n=vfx.count(90,a,16);i<n;i++){
    const k=Math.pow(Math.random(),.7);m.lerpVectors(a,b,k);
-   t1.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(10).addScaledVector(upv,6+Math.random()*10);
+   t1.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(2.2*L).addScaledVector(upv,(1.2+Math.random()*2)*L);
    const hot=Math.random()<.35;
-   vfx.add.emit(m.x,m.y,m.z,t1.x,t1.y,t1.z,.6+Math.random()*.7,hot?.32:.22,.1,1,hot?.85:.55,hot?.5:.12,1,0,1,upv.x*4,upv.y*4,upv.z*4,1.8)
+   vfx.add.emit(m.x,m.y,m.z,t1.x,t1.y,t1.z,.5+Math.random()*.8,(hot?.1:.07)*L,.15,1,hot?.8:.5,hot?.42:.08,1,0,1,upv.x*L,upv.y*L,upv.z*L,2.2)
   }
+  vfx.flash(m.lerpVectors(a,b,.5),{size:.8*L,life:.12,color:0xffc060,prio:1})
  }
  // naładowane wyzwolenie: krótki kontrolowany błysk + pierścień + fala plazmy z ostrza
  function release(p,d){

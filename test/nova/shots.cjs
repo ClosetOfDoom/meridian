@@ -59,6 +59,8 @@ sc('cleave-view',`Z.clear();{const b=F.planets.find(b=>b.n==='LODOWA');window.__
 // fala Supernowej w pustej przestrzeni, kamera obok fali
 sc('nova-wave',`Z.clear();{W.wpn=0;H.pos.set(-30000,26000,-60000);H.gv.setScalar(0);H.spd=0;Z.run(.4,60)}`,
  [[0,'tap'],[.39,'tap'],[.95,'press'],[2.1,'release']],[2.2,2.28,2.36,2.5,2.7,3.0],3,'wave');
+// uderzenia materiałowe: ten sam punkt przed bohaterem, kolejno 9 materiałów (klatka 0,14 s po kontakcie)
+sc('impacts',`Z.clear();H.pos.set(-30000,26000,-60000);H.gv.setScalar(0);H.spd=0;Z.run(.3,60);window.__mats=F.nova.hits.materials;window.__mi=0;`,[],[],3,'imp');
 // promień (Cosmic Bolt) z celowaniem
 sc('beam',`Z.land();Z.clear();Z.run(.6,60);W.wpn=2;W.cd=0;`,[[0,'aim'],[.1,'press'],[1.3,'release'],[3.2,'unaim']],frames(.2,3.0,12),4);
 // łuk
@@ -81,10 +83,14 @@ sc('bow',`Z.land();Z.clear();Z.run(.6,60);W.wpn=1;W.cd=0;`,[[0,'aim'],[.1,'press
    await p.evaluate(()=>window.__M.startFree());
    await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');
    await p.waitForFunction(()=>F.cosmos?.protos?._ready&&F.props,null,{timeout:90000});
-   const t0=Date.now();if(arg('notrail',''))await p.evaluate(()=>{window.__NOTRAIL=1});if(arg('nohs',''))await p.evaluate(()=>{const f=F.nova.contact;F.nova.contact=(m,p,d,o={})=>f(m,p,d,{...o,stop:false})});
+   const t0=Date.now();if(arg('impT',''))await p.evaluate(v=>{window.__impT=v},+arg('impT',''));if(arg('notrail',''))await p.evaluate(()=>{window.__NOTRAIL=1});if(arg('nohs',''))await p.evaluate(()=>{const f=F.nova.contact;F.nova.contact=(m,p,d,o={})=>f(m,p,d,{...o,stop:false})});
    const res=await p.evaluate(`(()=>{${PRE}
     ${s.setup}
     const plan=${JSON.stringify(s.plan)},shots=${JSON.stringify(s.shots)};
+    if(name==='impacts'){const mats=window.__mats;Z.grid(mats.length,3);const up=G.up.clone(),f=G.fwd.clone(),p=H.pos.clone().addScaledVector(f,14).addScaledVector(up,4);
+     for(const m of mats){F.nova.vfx.clear();F.nova.contact(m,p,f.clone().negate().addScaledVector(up,-.3).normalize(),{now:true,stop:false});for(let i=0;i<+(window.__impT||22);i++)Z.tick(1/240);
+      const tg=p.clone();c.position.copy(tg).addScaledVector(G.right,11).addScaledVector(up,2).addScaledVector(f,-3);c.up.copy(up);c.lookAt(tg);c.updateMatrixWorld(true);Z.snap(m)}
+     return {img:Z.out(),cost:0,calls:G.renderer.info.render.calls,tris:0,nova:F.nova.hits.counts}}
     Z.grid(shots.length,${s.cols});let t=0,pi=0,si=0;const dt=1/240;const cost=[];
     const act=a=>{if(a==='tap')Z.tap();else if(a==='press')Z.press();else if(a==='release')Z.release();else if(a==='aim')S.aim=true;else if(a==='unaim')S.aim=false;else if(a==='W')keys.KeyW=true;else if(a==='w')keys.KeyW=false};
     while(si<shots.length){

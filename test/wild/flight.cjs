@@ -100,13 +100,14 @@ try{
  let frames=0,waves=0,max=0;
  for(let f=0;f<.64*hz;f++){
   H.pos.x+=950/hz;tick(1,hz);
-  const blade=scene.getObjectByName('SwordWake'),arc=scene.getObjectByName('SolarSlash');
+  // NOVA: ślad z kości to NovaSlashTrail (wierzchołki względem bohatera), fala zamachu to jego echo (NovaSlashTrailEcho) zamiast SolarSlash
+  const blade=scene.getObjectByName('NovaSlashTrail'),arc=scene.getObjectByName('NovaSlashTrailEcho');
   if(blade?.visible){
    frames++;const a=blade.geometry.attributes.position;
    for(let j=0;j<blade.geometry.drawRange.count/3+2;j++)max=Math.max(max,Math.hypot(a.getX(j),a.getY(j),a.getZ(j)));
    if(blade.position.distanceTo(H.pos)>.1)throw Error('anchor')
   }
-  if(arc){waves++;if(arc.position.distanceTo(H.pos)>50)throw Error('arc')}
+  if(arc?.visible){waves++;if(new G.THREE.Vector3().setFromMatrixPosition(arc.matrixWorld).distanceTo(H.pos)>50)throw Error('arc')}
  }
  stats.push([hz,frames,waves,max]);if(!waves||!frames||!(max<60))throw Error(JSON.stringify(stats))
  }

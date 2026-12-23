@@ -17,6 +17,7 @@ export function impacts(vfx){
    layer(p.x,p.y,p.z,tmpV.x*s,tmpV.y*s,tmpV.z*s,R(...life),R(...size),end,c.r,c.g,c.b,alpha,shape,stretch,-up.x*grav,-up.y*grav,-up.z*grav,drag)}
  }
  function puffs(p,axis,up,n,{speed=[8,30],life=[.6,1.2],size=[1.5,3],end=2.6,colors=[0xb0a090],spread=1,rise=6,drag=3,alpha=.5}){
+  size=[size[0]*.6,size[1]*.6];alpha*=.75;
   for(let i=0;i<n;i++){cone(tmpV,axis,spread);const s=R(...speed);const c=hex(colors[i%colors.length]);
    dust(p.x,p.y,p.z,tmpV.x*s,tmpV.y*s,tmpV.z*s,R(...life),R(...size),end,c.r,c.g,c.b,alpha,0,1,up.x*rise,up.y*rise,up.z*rise,drag)}
  }

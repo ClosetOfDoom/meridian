@@ -153,5 +153,5 @@ export function slashTrail(scene,{samples=36,sub=3,name='NovaSlashTrail'}={}){
   e.m.matrix.copy(mT).multiply(mR).multiply(mP);e.m.matrixWorld.copy(e.m.matrix)}}
  function tip(o,i=0){if(n<=i)return null;return o.copy(ring[i].t).add(anchor)}
  function dispose(){mesh.removeFromParent();geo.dispose();mat.dispose();for(const e of echoes){e.m.removeFromParent();e.g.dispose();e.m.material.dispose()}}
- return {sample,reset,dispose,tip,echo,mesh,get echoes(){return echoes.filter(e=>e.on).length},get count(){return n},get resets(){return resets},get life(){return life},anchor}
+ return {sample,reset,dispose,tip,echo,mesh,echoMeshes:echoes.map(e=>e.m),get echoes(){return echoes.filter(e=>e.on).length},get count(){return n},get resets(){return resets},get life(){return life},anchor}
 }
