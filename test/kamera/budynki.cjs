@@ -1,5 +1,5 @@
 'use strict';
-/* Kamera a budynki osad: (1) kamera nigdy w ścianie budynku (walce b.col, r>=3), (2) geometria budynków (house/villa/roof/tower)
+/* Kamera a budynki osad: (1) kamera nigdy w ścianie budynku (walce b.col, r>=6: budynki; pnie FORGE2 r<=4.6 obsługuje zanikanie), (2) geometria budynków (house/villa/roof/tower)
    nigdy nie zasłania piersi bohatera – promień kamera↔pierś w obie strony, bo dachy są jednostronne.
    Odtwarza QA 24-water (marsz W przez VELIN kończył się kamerą w dachu chaty) oraz cofanie i obroty przy chatach w trzech osadach.
    node test/kamera/budynki.cjs http://127.0.0.1:4173/ */
@@ -14,7 +14,7 @@ const {open}=require('../flota/lib.cjs');
     F.life.travel(i,0);step(225,30);F.life.hour(12);step(10,60);S.hp=100;H.inv=1e9;
     const b=F.landed;if(!b)return {err:'nie wylądował'};
     const inside=()=>{const col=b.col||[],c=camera.position,n=c.clone().sub(b.ctr).normalize();let worst=0;
-     for(let k=0;k<col.length;k+=5){const r=col[k+3],h=col[k+4];if(r<3)continue;const dx=c.x-col[k],dy=c.y-col[k+1],dz=c.z-col[k+2],dn=dx*n.x+dy*n.y+dz*n.z;if(dn<0||dn>h)continue;
+     for(let k=0;k<col.length;k+=5){const r=col[k+3],h=col[k+4];if(r<6)continue;const dx=c.x-col[k],dy=c.y-col[k+1],dz=c.z-col[k+2],dn=dx*n.x+dy*n.y+dz*n.z;if(dn<0||dn>h)continue;
       const l=Math.hypot(dx-n.x*dn,dy-n.y*dn,dz-n.z*dn);if(l<r)worst=Math.max(worst,r-l)}return worst};
     const T=G.THREE,ms=[];F.life.zone.root.traverse(o=>{if(o.isMesh&&/^(house|villa\d|roof\d|tower)$/.test(o.name)&&(!o.isInstancedMesh||o.count>0))ms.push(o)});
     const rc=new T.Raycaster(),chest=new T.Vector3(),dir=new T.Vector3();
@@ -25,7 +25,7 @@ const {open}=require('../flota/lib.cjs');
     __M.update(1/60);prev.copy(camera.position);
     const tick=n=>{for(let f=0;f<n;f++){__M.update(1/60);frames++;const w=inside();if(w>0){bad++;depth=Math.max(depth,w)}if(occluded())occ++;
      camera.updateMatrixWorld();hp.copy(H.pos).project(camera);if(hp.z>1||Math.abs(hp.x)>.95||Math.abs(hp.y)>.95)off++;jump=Math.max(jump,camera.position.distanceTo(prev));prev.copy(camera.position)}};
-    const big=(b.col||[]).filter((v,k)=>k%5===3&&v>=3).length;
+    const big=(b.col||[]).filter((v,k)=>k%5===3&&v>=6).length;
     keys.KeyW=true;tick(480);keys.KeyW=false;                    // jak QA 24: 8 s marszu
     keys.KeyS=true;tick(360);keys.KeyS=false;                    // cofanie w stronę zabudowy
     for(let s=0;s<4;s++){keys.KeyA=true;tick(40);keys.KeyA=false;keys.KeyS=true;tick(150);keys.KeyS=false}

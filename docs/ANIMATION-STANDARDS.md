@@ -1,0 +1,90 @@
+# Standardy animacji bohatera (KINETIC)
+
+Krótki zbiór zasad dla każdego, kto dotyka animacji Meridiana. Liczby pochodzą z kodu i testów w `test/kinetic/`.
+
+## Szkielet i osie
+- Szkielet Mixamo, kości z prefiksem `mixamorig` (w kodzie porównujemy nazwy bez prefiksu: `Hips`, `Spine`, `Spine1`, `Spine2`, `LeftUpLeg`, `LeftLeg`, `LeftFoot`, `LeftToeBase`, …).
+- Model: lokalne **+Z = przód**, **+Y = góra**, **+X = LEWA strona postaci** (od tyłu: lewa strona ekranu). `G.right` (= `(1,0,0)·H.q`) też wskazuje lewą stronę gracza.
+- Skala: `hscale = 4.6` jednostki gry na metr modelu. `H.pos` (punkt kolizji) leży 1,1 j. nad terenem.
+- Na planecie: orientacja `heroRoot` pochodzi z kamery (`F.hd`) i radialnej góry. Kierunek twarzy względem niej to `heroModel.rotation.y = F.myaw`. Kolejność Eulera modelu to `'YXZ'`: najpierw yaw, potem pochylenie `x` (dodatnie = do przodu), na końcu przechył `z`.
+- `assets/meridian_atk.glb` rozpoznaje `motion/skin.js` po odcisku siatki (21 223 wierzchołki, FNV-1a pozycji). Zmiana siatki w Blenderze wymaga kopii źródła i świadomej aktualizacji `fingerprint` w `motion/mask.js`.
+
+## Klipy
+- Chód i bieg: `Walking` i `Running` z `meridian_atk.glb` (w miejscu, ze ścieżką `Hips.position`). Sprint to `Running` z poszerzonym krokiem (`warpStride` w `motion/kinetic-gait.js`: odchylenie ud ×1,3, biodra −3,5 cm). Te trzy klipy buduje `buildGait`.
+- `meridian-motion.glb` (`motion/motion.js`, `readMotion`) zawiera:
+  - lot: `Orbit`, `Cruise`, `BankLeft`, `BankRight`, `Ignition`, `Zenith`, `Brake`;
+  - pozostałe: `Stand`, `Coil`, `Rise`, `Fall`, `Land`, `Tread`, `Swim`, `Draw`, `Anchor`, `Loose`, `Pulse`, `Beam`, `Create`, `Run`, `Sprint`.
+
+  `MS_Run` i `MS_Sprint` to tylko rezerwa (słabe dane).
+- Wspólna faza chodu: 0 = kontakt lewej stopy. Parametry każdego klipu mierzy z danych `calibrate()` (`MS.cal`).
+
+  | Klip | Krok (m/cykl) | Czas (s) | Przesunięcie fazy |
+  |---|---|---|---|
+  | Walk | 1,784 | 1,033 | ,275 |
+  | Run | 3,496 | ,633 | ,25 |
+  | Sprint | 4,399 | ,633 | ,292 |
+
+  Faza rośnie o `prędkość · dt / (krok · skala)`. Nigdy nie przyspieszaj klipu „na oko”.
+- Nazwy klipów nie mają spacji. Pętle wymieniamy w zbiorze `loops` w `motion.js`. Klipy górnej części ciała robimy maską `upperBody()`.
+
+## Warstwy (kolejność w klatce)
+1. `steering()` (`motion/footwork.js`) ustala osobno: kierunek wejścia, prędkość docelową, prędkość rzeczywistą (`F.stepInfo.v`, z przemieszczenia po kolizjach) i kierunek twarzy. Parametry: przyspieszenie `.18 s`, hamowanie `.15 s`, dobieg `F.glide`, obrót w miejscu powyżej 75°.
+2. `strafe.pre()` (`motion/kinetic.js`): przy celowaniu biodra odwracają się w stronę ruchu (do ±100°), tułów zostaje na celu, a cofanie to odwrócony bieg.
+3. Transformacja modelu **przed** mikserem:
+   - `rootDrop` (miednica do najniższej stopy);
+   - pochylenie i przechył `posture()`: `roll = −atan(v·ω/g)·.4`, `pitch = atan(a/g)·.3`;
+   - w locie `MS.airLean` (boost do ,46 rad, ULTRA +,14, hamowanie −,18).
+4. `mixer.update`, `narrowLegs`, `strafe.apply()`.
+5. `footIK.update()` (`motion/foot-ik.js`):
+   - kontakt wykryty z animowanej kostki (< 18 cm nad gruntem modelu, mała prędkość);
+   - blokada stopy, IK dwóch kości i stopa wyrównana do normalnej terenu;
+   - krok proceduralny przy dryfie > 24 cm albo skręcie > ,75 rad;
+   - stopa obrotowa przy zawrocie.
+6. Peleryna `capeChain` (`motion/kinetic-cape.js`), zob. niżej.
+
+Zasada: nie obracamy kości na sztywno, żeby ukryć złe dane. Zły klip poprawiamy w Blenderze (bpy), a procedurami dodajemy tylko fizykę: IK, pochylenia i bezwładność.
+
+## Peleryna
+- 3 łańcuchy Verleta × 6 węzłów zawieszone na `Spine2`, stały podkrok 1/120 s. Siły:
+  - grawitacja wzdłuż `−up`;
+  - opór kwadratowy względem powietrza: bieg ~45°, w locie poziomo;
+  - bezwładność układu z ruchu `heroModel`, przycięta do 25 m/s²;
+  - woda: grawitacja ×,15, opór 9.
+- Kolizja w przestrzeni wiązania: peleryna nie wchodzi przed pozycję spoczynkową (plecy) ani w uda i łydki. Najwyżej ~76° od pionu.
+- Normalne wierzchołków obracają się razem z segmentem, bez tego peleryna świeci na biało.
+- Budżet: 15 węzłów i 1843 wierzchołki na klatkę, bez `computeVertexNormals`.
+
+## Budżety
+| Pomiar (60 Hz) | Limit (test) | Teraz (ok.) |
+|---|---|---|
+| Poślizg podeszwy w kontakcie, chód | 1 cm/klatkę | ~25 cm/s |
+| Poślizg podeszwy w kontakcie, bieg | 1,2 cm/klatkę | ~41 cm/s |
+| Poślizg podeszwy w kontakcie, sprint | 1,8 cm/klatkę | ~65 cm/s |
+| Poślizg podeszwy w kontakcie, celowanie | 1 cm/klatkę | ~31 cm/s |
+| Minimalna wysokość podeszwy | −4…14 cm | ~9 cm |
+| Start do 90% prędkości | ≤ ,25 s | ,15 s |
+| Stop | ≤ ,3 s, dobieg 1–6 j. | ,22 s, 2,2 j. |
+| Zawrót 180° | ≤ ,35 s, kostka podporowa < 1,5 cm/klatkę | ,2 s, ,6 |
+
+Limity poślizgu skalują się z częstotliwością (×60/Hz). Każdy test działa przy 30, 60 i 120 Hz.
+
+## Jak mierzyć poślizg
+`node test/kinetic/slip.cjs URL [--report] [--json plik]`
+- Punkt pomiaru to środek podeszwy (`Foot`–`ToeBase`). „Kontakt” znaczy wysokość < minimum + 3 cm.
+- Liczymy styczny przyrost położenia względem środka planety.
+- Przypadki: chód, bieg, sprint i celowanie, każdy na płaskim i na zboczu (PIASKOWA, nachylenie ,45).
+- Przed zmianą zapisz `--json docs/kinetic/slip-przed.json`, po zmianie `slip-po.json`.
+
+Pozostałe testy:
+- `strafe.cjs`: 8 kierunków przy celowaniu;
+- `turns.cjs`: start, stop, zawrót, przechył i obrót w miejscu;
+- `cape.cjs`: penetracja i reakcje peleryny;
+- `bank.cjs`: przechył w locie, pochylenie w boost i kadr kamery.
+
+Arkusze kontaktowe: `node test/kinetic/audit.cjs URL katalog [scenariusze]`. Rzędy: kamera gry, bok i przód. Tempo 1x i 0,25x.
+
+## Jak dodać klip
+1. W Blenderze: szkielet Mixamo bez zmian nazw. Klip w miejscu z kanałem `Hips.position`, bez kości palców, jeśli nie są potrzebne. Eksport do `meridian-motion.glb` (lub osobnego pliku `motion/*.glb`), bez zmiany siatki.
+2. Nazwa bez spacji. Jeśli to pętla, dopisz ją do `loops` i `all` w `motion/motion.js`.
+3. Klip lokomocji (z kontaktami stóp) musi przejść przez `calibrate()`: sprawdź `MS.cal[nazwa]` (krok, faza i okna podparcia). Wagę ustaw w `motion/ground.js` według prędkości w m/s.
+4. Uruchom `slip.cjs`, `turns.cjs`, `strafe.cjs` i `audit.cjs`, obejrzyj arkusz 0,25x z boku, dopisz wynik do `docs/kinetic/`.
