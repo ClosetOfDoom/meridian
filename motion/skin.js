@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {fingerprint, body, cape} from './mask.js';
+import {capeChain} from './kinetic-cape.js';
 const smooth=T.MathUtils.smoothstep;
 function each(pairs,f){for(let j=0;j<pairs.length;j+=2)for(let i=pairs[j],end=i+pairs[j+1];i<end;i++)f(i)}
 export function adjustSkin(mesh) {
@@ -53,19 +54,25 @@ export function adjustSkin(mesh) {
   for(let i=0;i<pos.count;i++)dynamic.setXYZ(i,pos.getX(i),pos.getY(i),pos.getZ(i));
   dynamic.setUsage(T.DynamicDrawUsage);
   geo.setAttribute('position',dynamic);
-  const pivot=1.48;
+  const nrm=orig.getAttribute('normal'),dn=nrm?new T.BufferAttribute(new Float32Array(pos.count*3),3):null;
+  if(dn){for(let i=0;i<pos.count;i++)dn.setXYZ(i,nrm.getX(i),nrm.getY(i),nrm.getZ(i));dn.setUsage(T.DynamicDrawUsage);geo.setAttribute('normal',dn)}
+  const pivot=1.48,len=1.17;
   let time=0,current=0;
-  function update(dt,wind=0){
+  // KINETIC: łańcuchy Verleta (motion/kinetic-cape.js); falowanie materiału zostaje jako drobny dodatek zależny od wiatru
+  const chain=capeChain(mesh,ends,pos,ch,pivot,len),o=new T.Vector3(),q=new T.Vector3();
+  function update(dt,wind=0,ctx={}){
     time+=dt;
     current=T.MathUtils.damp(current,T.MathUtils.clamp(wind,0,1),6.5,dt);
-    for(const i of ends){
-      const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
-      const h=pivot-y, t=h/1.17, phi=t*(.17+.47*current)+.078*Math.sin(time*4-7*t+3*x)*t;
-      dynamic.setXYZ(i,x+.033*t*t*Math.sin(time*3-5*t),pivot-h*Math.cos(phi),z-h*Math.sin(phi));
+    chain.update(dt,{up:ctx.up,wind:current,water:!!ctx.water});
+    for(let j=0;j<ends.length;j++){
+      const i=ends[j],x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+      const t=(pivot-y)/len,r=(.012+.03*current)*t;
+      chain.offset(j,o);
+      dynamic.setXYZ(i,x+o.x+r*Math.sin(time*3.1-5*t+2*x),y+o.y,z+o.z-r*.6*Math.sin(time*4-7*t+3*x));
+      if(dn){q.set(nrm.getX(i),nrm.getY(i),nrm.getZ(i));chain.rotate(j,q);dn.setXYZ(i,q.x,q.y,q.z)}
     }
-    dynamic.needsUpdate=true;
+    dynamic.needsUpdate=true;if(dn)dn.needsUpdate=true;
   }
   function dispose(){if(mesh.geometry===geo)mesh.geometry=orig;geo.dispose()}
-  update(0);
-  return {update,dispose};
+  return {update,dispose,chain};
 }

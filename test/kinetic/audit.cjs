@@ -50,8 +50,8 @@ const S={
     const fw=K.frame.clone().projectOnPlane(up).normalize(),rt=new T.Vector3().crossVectors(up,fw);
     const air=!F.landed,tgt=H.pos.clone().addScaledVector(up,air?0:3.6);
     const save=[c.position.clone(),c.quaternion.clone(),c.fov];
-    if(view==='side'){c.fov=40;c.position.copy(tgt).addScaledVector(rt,air?42:16).addScaledVector(up,1);c.up.copy(up);c.lookAt(tgt)}
-    else if(view==='front'){c.fov=40;c.position.copy(tgt).addScaledVector(fw,air?42:16).addScaledVector(up,air?4:2);c.up.copy(up);c.lookAt(tgt)}
+    if(view==='side'){c.fov=40;c.position.copy(tgt).addScaledVector(rt,air?22:16).addScaledVector(up,1);c.up.copy(up);c.lookAt(tgt)}
+    else if(view==='front'){c.fov=40;c.position.copy(tgt).addScaledVector(fw,air?22:16).addScaledVector(up,air?4:2);c.up.copy(up);c.lookAt(tgt)}
     else c.fov=save[2]/2; // kamera gry, zoom 2x (ta sama pozycja i kierunek)
     // widoki boczny/przedni: "studio" = bez grup (ludzie, zwierzęta, statki, trawa strefy), teren planety i bohater zostają
     const hid=[];if(view!=='game'){const keep=new Set([G.heroRoot,F.landed?.grp]);for(const o of G.scene.children)if(o.visible&&o.isGroup&&!keep.has(o)){o.visible=false;hid.push(o)}}
