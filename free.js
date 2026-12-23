@@ -1066,8 +1066,9 @@ F.hud=function(dt){
   for(const t of targets){if(t.o?.consumed){t.el.style.opacity=0;continue}const d=H.pos.distanceTo(t.pos);_p.copy(t.pos).project(camera);let x=_p.x,y=_p.y;const behind=_p.z>1;if(behind){x=-x;y=-y}
     const m=.8;let off=false;if(Math.abs(x)>m||Math.abs(y)>m||behind){off=true;const k=Math.max(Math.abs(x),Math.abs(y))||1;x=x/k*m;y=y/k*m*.88}
     t.el.style.transform='translate('+((x*.5+.5)*innerWidth)+'px,'+((-y*.5+.5)*innerHeight)+'px) translate(-50%,-50%)';
-    const far=d>(t.o.Rs?t.o.Rs*14:t.o.R*4);{const fade=clamp(1.15-d/45000,.35,.85),mine=F.landed&&F.gb===t.o,nearOnly=t.sec&&d>11000;t.el.style.opacity=((off||far)&&!mine&&!nearOnly)?(off?fade*.8:fade):0}setText(t.nEl??=t.el.querySelector('.n'),t.name+' · '+Math.round(d/10)+' km')}
+    const far=d>(t.o.Rs?t.o.Rs*14:t.o.R*4);{const fade=clamp(1.15-d/45000,.35,.85),mine=F.landed&&F.gb===t.o,nearOnly=t.sec&&d>11000,hid=!off&&mkHidden(t,camP);const op=((off||far)&&!mine&&!nearOnly&&!hid)?(off?fade*.8:fade):0;t.el.style.opacity=op;t._sx=(x*.5+.5)*innerWidth;t._sy=(-y*.5+.5)*innerHeight;t._d=d;t._on=op>0&&!off;if(t._off!==off){t._off=off;t.el.dataset.off=off?1:''}}setText(t.nEl??=t.el.querySelector('.n'),t.name+' · '+Math.round(d/10)+' km')}
   for(const t of targets)if(t.sec&&!t.keep)t.el.style.opacity=0;
+  mkDeclutter(targets);
   // podpowiedzi
   let txt='';
   if(F.landed)txt=F.landed.n+' · grawitacja '+(F.landed.g/90).toFixed(1)+' g<br><span style="color:#8fe6ff">E — start z planety</span>';
@@ -1619,6 +1620,10 @@ function bossCam(cam,dt){
  if(!fits(0)){cam.updateMatrixWorld();return}let lo=0,hi=.5;for(let i=0;i<7;i++){const m=(lo+hi)/2;if(fits(m))lo=m;else hi=m}
  aim(lo);const k=bossK*bossK*(3-2*bossK);cam.quaternion.copy(_kbq0).slerp(_kbq,k);cam.updateMatrixWorld()}
 F.bossCamK=()=>bossK;
+// etykiety celów: zasłonięte przez planetę pod bohaterem i nakładające się na bliższe – ukryte
+const _mko=new THREE.Vector3(),_mkv=new THREE.Vector3();
+function mkHidden(t,camP){const b=F.landed||F.near;if(!b||b===t.o)return false;_mkv.copy(t.pos).sub(camP);const L=_mkv.length();if(L<1)return false;_mkv.divideScalar(L);_mko.copy(b.ctr).sub(camP);const tc=_mko.dot(_mkv);if(tc<0||tc>L)return false;return _mko.lengthSq()-tc*tc<b.R*b.R*.995}
+const _mkList=[];let _mkWT=0;function mkDeclutter(ts){_mkList.length=0;const now=performance.now(),re=now-_mkWT>1000;if(re)_mkWT=now;for(const t of ts){if(re||t._w===undefined){t._w=t.el.offsetWidth||160;t._h=t.el.offsetHeight||18}if(t._on&&!(t.sec&&!t.keep))_mkList.push(t)}_mkList.sort((a,b)=>a._d-b._d);for(let i=1;i<_mkList.length;i++){const t=_mkList[i];for(let j=0;j<i;j++){const u=_mkList[j];if(u._on&&Math.abs(u._sx-t._sx)<(u._w+t._w)/2+6&&Math.abs(u._sy-t._sy)<(u._h+t._h)/2+2){t.el.style.opacity=0;t._on=false;break}}}}
 F.clipCamera=(cam,dt)=>{
  talkCam(cam,dt);bossCam(cam,dt);
  const b=F.landed||F.near;if(!b||unfinished(b)||b.cutT>0)return;
