@@ -48,11 +48,25 @@ Testy: test/chronicle/akt1.cjs 13/13 (dwa przebiegi), test/flota/zapis.cjs 11/11
 | 8a1e28e | KINETIC: stopy na ziemi, bezwładność, celowanie w ruchu, peleryna Verleta, pochylenie lotu, kamera boost |
 | 6dad26e | QA 19 (konwój w kadrze), 24 (wybrzeże VELIN: wejście, pływanie, wyjście) |
 
+## Etap 4 – scalenia agentów, HUD, wydajność, slice (zrobione)
+| Commit | Co |
+|---|---|
+| 62855a8 | `F is not defined` w każdej klatce w trybie ?test=1 (KINETIC, F.stepInfo bez osłony) – ramka BŁĄD na ekranie; test/nova/testmode przed FAIL, po PASS |
+| 626f143 | HUD: etykiety celów nie prześwitują przez planetę, bez nakładania; test/hud/etykiety.cjs (przed 12 FAIL, po PASS) |
+| 8f91891 | BENCH: tools/bench (10 scen w prawdziwej pętli), docs/BENCHMARK.md |
+| 8d6cba0 | checkShaderErrors tylko w ?test/?dev; docs/PERFORMANCE-BUDGET.md |
+| 6e84f31 | PANTHEON: NaN w shaderach atmosfery/wody (czarna plama QA 15), ożywione NPC |
+| 4143504 | NOVA: motion/vfx, ślad z kości ostrza, 9 materiałów trafień, Supernowa, poprawki QA 08/10/21, VFX-STANDARDS |
+| 10bae50, bba8e75 | STRUCT: destrukcja strukturalna (posterunek Dominium przy zajętej osadzie, graf podpór, odłamki), test/struct/collapse 24/24 |
+| 729c154 | kamera na gruncie trzyma stopy bohatera w kadrze po podniesieniu nad wzniesienie; test/kamera/posterunek.cjs |
+| 271608a | tools/qa/slice.cjs – vertical slice 129 s (17 ujęć) → _archiwum/MERIDIAN-AAA-vertical-slice.mp4 |
+| f3afbdd | deploy.mjs obejmuje assets/forge/*/*.glb (bez tego produkcja nie miałaby drzew FORGE2 ani Oriona); tools/build-local.mjs → _archiwum/MERIDIAN-build-<sha>.zip, sprawdzony na serwerze z paczki |
+
+Regresja po scaleniach: 34/34 testów PASS (lista w scratchpad/reg.sh; opis w commitach).
+
 ## Agenci
-- CHRONICLE, FORGE, FORGE2, KINETIC, PANTHEON (etap 1) – zakończeni, scaleni.
-- NOVA (walka, VFX: biel przy cięciu planety, kwadratowe cząstki, gruz przez kamerę, zapowiedź promienia) – w toku.
-- BENCH (C:\dev\ws-meridian-bench, sprint-bench, RTX 5060) – w toku.
-- PANTHEON (czarna plama w 15-leviathan-spawn kl. 2, Orion/NPC `perform`) – w toku.
+- CHRONICLE, FORGE, FORGE2, KINETIC, PANTHEON, BENCH, NOVA, STRUCT – zakończeni, scaleni.
+- PERF (C:\dev\ws-meridian-bench, sprint-perf): prewarm shaderów, daylight, cache terenu – w toku.
 
 ## Wyniki testów
 - regresja 72 testów (runall30) PASS; po każdym scaleniu zestaw dotkniętych obszarów PASS (szczegóły w opisach commitów i VISUAL-QA.md).
@@ -64,4 +78,4 @@ Testy: test/chronicle/akt1.cjs 13/13 (dwa przebiegi), test/flota/zapis.cjs 11/11
 - C:\dev\meridian\camA\ – tymczasowe klatki testu kamery; rm-logged odmawia (chroniony katalog repo) – czeka na decyzję właściciela.
 
 ## Niewykonane
-- destrukcja strukturalna (P5, scenariusz 23), docs/PERFORMANCE-BUDGET.md (po BENCH), region bohaterski środowiska, HUD, nagranie 90–180 s, raport końcowy AAA.
+- optymalizacje PERF, region bohaterski środowiska, raport końcowy AAA (docs/AAA-PRODUCTION-REPORT.md).
