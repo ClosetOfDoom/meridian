@@ -10,7 +10,7 @@ import * as T from 'three';
 export function footIK(G,F){
  const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
  let bones=null,wgt=0,shift=0,drop=0;
- const st=[0,1].map(()=>({lock:null,lw:0,on:false,prev:null}));
+ const st=[0,1].map(()=>({lock:null,lw:0,on:false,prev:null,qL:null,twist:0,step:null,reach:false}));
  const tmp={a:V(),b:V(),c:V(),n:V()};
  function find(){
   const bn=n=>G.heroModel.getObjectByName('mixamorig'+n)||G.heroModel.getObjectByName('mixamorig:'+n);
@@ -23,7 +23,7 @@ export function footIK(G,F){
   const q=Q().setFromUnitVectors(cur,tmp.c.copy(dir).normalize().applyQuaternion(inv));
   b.quaternion.premultiply(q);b.updateWorldMatrix(true,true)}
  const scaleOf=()=>Math.max(.5,(G.hscale||4.6)*(G.S.grow||1));
- function release(){for(const s of st){s.lock=null;s.lw=0;s.on=false;s.prev=null}}
+ function release(){for(const s of st){s.lock=null;s.lw=0;s.on=false;s.prev=null;s.qL=null;s.twist=0;s.step=null}}
  return {get weight(){return wgt},get shift(){return shift},get drop(){return drop},get locks(){return st.map(s=>s.lw)},release,
  rootDrop(dt,active){
   const b=F.landed;
@@ -41,6 +41,8 @@ export function footIK(G,F){
   const {H}=G,hs=scaleOf(),ctr=b.ctr;
   G.heroRoot.updateWorldMatrix(true,true);
   const nrm=tmp.n.copy(H.pos).sub(ctr).normalize(),G0=F.heightAt(b,nrm),base=ctr.clone().addScaledVector(nrm,G0);
+  // zawrót (steering.pivot): niższa stopa staje się osią obrotu - blokada pozycji bez blokady obrotu
+  const pv=active&&(F.stepInfo?.pivot||0)>.5,low=bones.L.map(([u,k,f])=>f.getWorldPosition(V()).sub(base).dot(nrm)),pf=low[0]<=low[1]?0:1;
   const info=bones.L.map(([u,k,f],i)=>{
    const P=f.getWorldPosition(V()),dir=P.clone().sub(ctr).normalize();
    const dg=F.heightAt(b,dir)-G0,hA=P.clone().sub(base).dot(nrm);
@@ -50,20 +52,38 @@ export function footIK(G,F){
    // i stopa prawie nieruchoma względem planety (zsynchronizowany krok) -> blokada; zwolnienie: uniesienie lub rozjazd
    const v=s.prev&&dt>0?s.prev.distanceTo(rel)/dt:0;s.prev=(s.prev||V()).copy(rel);
    const body=(F.stepInfo?.v)||0;
-   if(active&&!s.on&&hA<.18*hs&&v<Math.max(.6*hs,.2*body)){s.on=true;s.lock=(s.lock||V()).copy(rel)}
-   if(s.on&&(!active||hA>.22*hs))s.on=false;
+   // krok proceduralny (obrót w miejscu, rozjazd zablokowanej stopy): łuk od punktu blokady do celu z animacji
+   if(s.step){
+    s.step.t+=dt/s.step.dur;const e=T.MathUtils.smootherstep(Math.min(1,s.step.t),0,1);
+    const from=s.step.from.clone().add(ctr);
+    const tgt=from.lerp(free,e).addScaledVector(nrm,Math.sin(Math.PI*Math.min(1,s.step.t))*.08*hs);
+    if(s.step.t>=1){s.step=null;s.on=active&&hA<.18*hs;s.lock=(s.lock||V()).copy(rel);s.qL=null;s.lw=s.on?1:0}
+    return {dir,dg,tgt,sup:0};
+   }
+   s.pivot=pv&&i===pf&&!st[i].step;
+   if(active&&!s.on&&(s.pivot||hA<.18*hs&&v<Math.max(.6*hs,.2*body))){s.on=true;
+    // ponowna blokada w trakcie wygaszania poprzedniej: od miejsca, gdzie stopa jest teraz rysowana (bez przeskoku)
+    s.lock=(s.lock||V()).copy(s.lw>0&&s.disp?s.disp:rel);if(!(s.lw>0))s.qL=null}
+   if(s.on&&!s.pivot&&(!active||hA>.22*hs))s.on=false;
    let tgt=free;
    if(s.lock){
     const L=s.lock.clone().add(ctr);
-    if(s.on&&L.distanceTo(free)>hs*.3)s.on=false;
+    // rozjazd (pozycja lub obrót stopy względem blokady) -> krok, o ile druga stopa nie jest w kroku
+    if(s.on&&s.pivot&&s.reach){s.on=false;s.pivot=false}
+    if(s.on&&!s.pivot&&(L.distanceTo(free)>hs*.24||s.twist>.75||s.reach)){
+     if(!st[1-i].step&&active){s.on=false;s.step={from:s.lock.clone(),t:0,dur:.2};s.lw=0;s.lock=null;s.qL=null;return {dir,dg,tgt:L,sup:0}}
+     if(L.distanceTo(free)>hs*.34||s.reach)s.on=false;
+    }
     s.lw=s.on?1:T.MathUtils.damp(s.lw,0,32,dt);
-    if(s.lw<.01&&!s.on)s.lock=null;
+    if(s.lw<.01&&!s.on){s.lock=null;s.qL=null}
     else{
      const ld=L.clone().sub(ctr).normalize(),dgL=F.heightAt(b,ld)-G0;
-     L.addScaledVector(nrm,-L.clone().sub(base).dot(nrm)+dgL+hA);
+     if(s.pivot)s.h0=Math.min(s.h0??hA,hA);else s.h0=null;
+     L.addScaledVector(nrm,-L.clone().sub(base).dot(nrm)+dgL+(s.pivot?s.h0:hA));
      tgt=free.clone().lerp(L,s.lw);
     }
    }else s.lw=0;
+   s.disp=(s.disp||V()).copy(tgt).sub(ctr);
    return {dir,dg,tgt,sup:s.lw}});
   // miednica: w dół do najniżej stojącej stopy (z limitem zasięgu)
   let want=Math.min(0,...info.map(x=>x.dg));want=Math.max(want,-hs*.45);
@@ -76,6 +96,7 @@ export function footIK(G,F){
    const tgt=C.clone().lerp(x.tgt,wgt);
    const l1=A.distanceTo(B),l2=B.distanceTo(C);
    const AT=tgt.clone().sub(A);let d=AT.length();const dirAT=AT.clone().divideScalar(d||1);
+   st[i].reach=d>(l1+l2)*.985&&st[i].on; // poza zasięgiem nogi: w następnej klatce krok albo zwolnienie (bez rozciągania)
    d=T.MathUtils.clamp(d,Math.abs(l1-l2)+1e-3,(l1+l2)*.999);
    const xx=(d*d+l1*l1-l2*l2)/(2*d),hh=Math.sqrt(Math.max(0,l1*l1-xx*xx));
    const pole=B.clone().sub(A);pole.addScaledVector(dirAT,-pole.dot(dirAT));if(pole.lengthSq()<1e-8)pole.copy(G.fwd);pole.normalize();
@@ -90,7 +111,10 @@ export function footIK(G,F){
    const nt=V().crossVectors(pa.sub(pb),pc.sub(pd)).normalize();if(nt.dot(nrm)<0)nt.negate();
    const qa=Q().setFromUnitVectors(nrm,nt);
    const qi=Q().slerp(qa,Math.min(1,(.4+.6*x.sup)*wgt));
-   f.quaternion.copy(f.parent.getWorldQuaternion(Q()).invert().multiply(qi.multiply(q0)));
+   const qw=qi.multiply(q0),s=st[i];
+   // zablokowana stopa trzyma też obrót (nie obraca się z biodrami przy skręcie w miejscu)
+   if(s.lock&&s.lw>0&&!s.pivot){if(!s.qL)s.qL=qw.clone();s.twist=qw.angleTo(s.qL);qw.slerp(s.qL,s.lw*wgt)}else{s.twist=0;if(s.pivot)s.qL=null}
+   f.quaternion.copy(f.parent.getWorldQuaternion(Q()).invert().multiply(qw));
    f.updateWorldMatrix(true,true)});
  }}
 }

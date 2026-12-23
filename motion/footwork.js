@@ -1,35 +1,58 @@
 import * as T from 'three';
 const tau=2*Math.PI,wrap=x=>Math.atan2(Math.sin(x),Math.cos(x)),sat=T.MathUtils.clamp;
+// KINETIC: prędkość pożądana (z wejścia) != prędkość faktyczna: krótkie przyspieszenie (~0,18 s do pełnej) i hamowanie
+// (~0,15 s), po puszczeniu klawiszy bohater dobiega po F.glide (haczyk w free.js walk()). Kierunek twarzy (F.myaw, względem
+// kierunku kamery F.hd) obraca się z ograniczoną prędkością; na postoju twarz trzyma kierunek w świecie, a po przekroczeniu
+// ~75° od kamery bohater obraca się w miejscu (stopy przestawia foot-ik).
+const YAW_RATE=15,TURN_IDLE=1.3,TURN_RATE=7,ACC_T=.18,DEC_T=.15;
 export function steering(){
- let last=null,yaw=0,plant=0,lean=0;
- const prev=new T.Vector3(),side=new T.Vector3();
+ let last=null,yaw=0,plant=0,lean=0,vel=0,turning=false;
+ const prev=new T.Vector3(),side=new T.Vector3(),prevHd=new T.Vector3(),dir=new T.Vector3(),cr=new T.Vector3();
  return function(F,G,b,normal,mv,speed,dt,swim,charge,moving){
   const {S,H}=G,W=F.W;
-  if(last!==b||F.lb<1||prev.distanceToSquared(H.pos)>2500||swim){yaw=lean=plant=0;last=b}
+  if(last!==b||F.lb<1||prev.distanceToSquared(H.pos)>2500||swim){yaw=lean=plant=vel=0;turning=false;last=b;prevHd.set(0,0,0)}
   prev.copy(H.pos);
   const clip=S.clip,slash=clip&&/^(Sun_|Slash_|Punch)/.test(clip.n);
   const armed=!!(S.aim||S.lmbDown||W.ch||W.swing>0||W.lz||W.castT>0||slash||H.punch>0||F.archer?.status?.weight>.05);
   const fixed=charge||!!slash||H.punch>0;
   const a=F.stepInfo={v:0,back:false,armed:armed&&!swim,fixed:!!fixed,turn:0,lean:0,x:0,z:0};
-  if(swim){F.myaw=0;return speed}
+  F.glide=null;
+  // zmiana kierunku kamery w tej klatce (dodatnia = w stronę +X modelu, czyli w lewo postaci)
+  const dh=prevHd.lengthSq()>.5?Math.atan2(cr.crossVectors(prevHd,F.hd).dot(normal),prevHd.dot(F.hd)):0;prevHd.copy(F.hd);
+  if(swim){F.myaw=0;vel=0;return speed}
   side.crossVectors(normal,F.hd).normalize();
   let amount=1;
   if(armed){
-   yaw=0;plant=0;
+   yaw=0;plant=0;turning=false;
    if(moving){const forward=mv.dot(F.hd)/mv.length();speed=Math.min(speed,(forward<-.25?17:forward<.8?19:24)*(S.spdMul||1)*Math.pow(S.grow||1,.6))}
   }else if(moving&&!fixed&&F.ja<.2){
+   turning=false;
    const goal=Math.atan2(mv.dot(side),mv.dot(F.hd)),err=wrap(goal-yaw);
-   const delta=sat(err,-dt*19,dt*19);
+   const delta=sat(err,-dt*YAW_RATE,dt*YAW_RATE);
    yaw=wrap(yaw+delta);
    // A reversal pivots over the supporting foot before pushing off.
    plant=Math.abs(err)>1.95?1:Math.max(0,plant-dt*12);
    amount=1-T.MathUtils.smoothstep(Math.abs(err-delta),.12,1.35);
    mv.copy(F.hd).multiplyScalar(Math.cos(yaw)).addScaledVector(side,Math.sin(yaw));
    a.turn=dt>0?delta/dt:0;
-  }else if(!fixed&&F.ja<.2)plant=0;
+  }else if(!fixed&&F.ja<.2){
+   plant=0;
+   // postój: twarz zostaje w świecie, obrót w miejscu po przekroczeniu progu
+   yaw=wrap(yaw-dh);
+   if(Math.abs(yaw)>TURN_IDLE)turning=true;
+   if(turning){const d=sat(-yaw,-dt*TURN_RATE,dt*TURN_RATE);yaw+=d;a.turn=dt>0?d/dt:0;if(Math.abs(yaw)<.05)turning=false}
+  }
+  // prędkość faktyczna dąży do pożądanej z ograniczonym przyspieszeniem
+  const want=moving&&!fixed?speed*amount:0,ref=Math.max(want,vel,1);
+  if(fixed)vel=0;
+  else if(want>vel)vel=Math.min(want,vel+ref/ACC_T*dt);
+  else vel=Math.max(want,vel-Math.max(ref,32)/DEC_T*dt);
+  if(moving&&mv.lengthSq()>1e-8)dir.copy(mv).projectOnPlane(normal).normalize();
+  else if(vel>.5&&F.ja<.2&&dir.lengthSq()>.5){dir.projectOnPlane(normal).normalize();F.glide=dir.clone().multiplyScalar(vel)}
+  else if(!moving)vel=0;
   lean=T.MathUtils.damp(lean,!armed&&moving&&!fixed?sat(-a.turn*.009,-.115,.115)*amount:0,14,dt);
-  a.lean=lean;a.pivot=plant;F.myaw=yaw;
-  return fixed?0:speed*amount
+  a.lean=lean;a.pivot=plant;a.turning=turning;F.myaw=yaw;
+  return fixed?0:moving?vel:0
  }
 }
 export function measured(F,delta,n,dt,limit,moving,swim){

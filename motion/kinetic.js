@@ -41,3 +41,24 @@ export function strafe(G){
   }
  };
 }
+// KINETIC: pochylenie całego ciała wokół punktu podparcia (początek modelu = grunt pod korzeniem):
+// w zakręcie do środka (przyspieszenie dośrodkowe v·ω), przy przyspieszaniu do przodu, przy hamowaniu do tyłu.
+// Zwraca kąty (rad) dla heroModel.rotation (kolejność YXZ: yaw, potem pitch wokół osi bocznej, roll wokół osi przodu).
+export function posture(G){
+ let pitch=0,roll=0,v0=null,acc=0,yaw0=null,om=0;
+ const f=new T.Vector3(),n=new T.Vector3(),c=new T.Vector3(),last=new T.Vector3();
+ return {get pitch(){return pitch},get roll(){return roll},
+  update(dt,active,v,scale){
+   if(!active||dt<=0){pitch=T.MathUtils.damp(pitch,0,10,dt);roll=T.MathUtils.damp(roll,0,10,dt);v0=null;yaw0=null;return}
+   const m=G.heroModel;m.updateWorldMatrix(true,false);
+   f.set(0,0,1).transformDirection(m.matrixWorld);n.set(0,1,0).transformDirection(G.heroRoot.matrixWorld);f.projectOnPlane(n).normalize();
+   if(yaw0){const d=Math.atan2(c.crossVectors(last,f).dot(n),last.dot(f));om=T.MathUtils.damp(om,d/dt,12,dt)}
+   yaw0=true;last.copy(f);
+   const ms=v/scale; // m/s
+   if(v0!==null)acc=T.MathUtils.damp(acc,(ms-v0)/dt,10,dt);v0=ms;
+   const g=9.8,lat=ms*om,lon=acc;
+   // dodatnie ω = skręt w lewo (+X modelu) -> przechył w lewo = ujemny roll
+   const wantR=T.MathUtils.clamp(-Math.atan(lat/g)*.4,-.24,.24),wantP=T.MathUtils.clamp(Math.atan(lon/g)*.3,-.14,.12);
+   roll=T.MathUtils.damp(roll,wantR,9,dt);pitch=T.MathUtils.damp(pitch,wantP,8,dt);
+  }};
+}

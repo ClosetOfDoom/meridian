@@ -22,6 +22,8 @@ const S={
  aimback:{pre:1,keys:{KeyS:1},aim:true},
  aimflip:{pre:1,keys:{KeyD:1,KeyW:1},aim:true,at:{0:{KeyW:0,KeyS:1}}},
  idle:{pre:1,keys:{},span:2},
+ idleturn:{pre:1,keys:{},span:1.6,rot:3.2},
+ aimturn:{pre:1,keys:{},span:1.2,rot:2.5,aim:true},
  hover:{fly:true,pre:1.5,keys:{},span:2},
  cruise:{fly:true,pre:2,keys:{KeyW:1}},
  boost:{fly:true,pre:2,keys:{KeyW:1,ShiftLeft:1}},
@@ -72,6 +74,7 @@ const S={
      set(sc.keys);
      if(sc.fly)keys.KeyW=false; // w locie W pochyla nos; prędkość przelotowa z H.spd
      const hz=60;K.step(Math.round(sc.pre*hz),hz);
+     K.each=sc.rot?(dt=>{const n=H.pos.clone().sub(F.landed.ctr).normalize();F.hd.applyAxisAngle(n,sc.rot*dt)}):null;
      const span=(sc.span||1)*tempo,n=8,out=[];let t=0;const at=sc.at||{};const fired=new Set();
      for(let i=0;i<n;i++){
       const tt=i*span/(n-1);
@@ -80,7 +83,7 @@ const S={
       const lab=(t).toFixed(2)+'s v'+(F.landed?(F.stepInfo?.v||0).toFixed(0):H.spd.toFixed(0));
       out.push({src:K.shot('game'),t:lab},{src:K.shot('side'),t:''},{src:K.shot('front'),t:''});
      }
-     K.clearKeys();
+     K.clearKeys();K.each=null;
      // rzędy: gra / bok / przód
      const rows=[[],[],[]];out.forEach((f,i)=>rows[i%3].push(f));return rows.flat();
     },[sc,tempo]);

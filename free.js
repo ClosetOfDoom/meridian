@@ -323,7 +323,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   const mv=_mv.set(0,0,0).addScaledVector(F.hd,f).addScaledVector(rt,s);const moving=!charging&&mv.lengthSq()>.01;
   sp=steer(F,G,b,n,mv,sp,dt,swm,charging,moving);
   const wading=F.life.zone?.stream(H.pos);
-  if(moving){mv.normalize();H.pos.addScaledVector(mv,sp*dt*(wading?.62:1))}
+  if(moving){mv.normalize();H.pos.addScaledVector(mv,sp*dt*(wading?.62:1))}else if(F.glide&&!charging&&!swm)H.pos.addScaledVector(F.glide,dt*(wading?.62:1)); // KINETIC: dobieg po puszczeniu klawiszy
   if(wading&&!charging)H.pos.addScaledVector(wading,dt);
   // kolizje z obiektami 3D (nieprzenikalne)
   const col=b.col;if(!charging&&col&&col.length&&!swm){const px=H.pos.x,py=H.pos.y,pz=H.pos.z;

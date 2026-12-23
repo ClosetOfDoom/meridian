@@ -17,7 +17,7 @@ import {makeSolarWake} from './motion/solar-wake.js';
 import {groundLayer,narrowLegs} from './motion/ground.js';
 import {footIK} from './motion/foot-ik.js';
 import {buildGait,calibrate} from './motion/kinetic-gait.js';
-import {strafe} from './motion/kinetic.js';
+import {strafe,posture} from './motion/kinetic.js';
 import {upperBody} from './motion/motion.js';
 import {makeBowContact,drawProgress} from './motion/bow-contact.js';
 
@@ -651,7 +651,8 @@ function update(dt){transitLine.start.copy(H.pos);
       MS.strafe??=strafe(window.G);const kArm=gMS&&!F.swim&&!F.dock&&!!F.stepInfo?.armed,kS=MS.strafe.pre(dt,kArm,F.stepInfo);if(window.F)window.F.stridePhase=MS.ground.phase;MS.ground.update(dt,{speed:(gMS&&F.dock?0:MS.vT),back:kS.back,armed:kArm,air,rising:gMS&&F.jv>0,coil:(gMS&&F.jcOn&&F.jc>.2)?clamp((F.jc-.2)/1.3,0,1):(gMS&&F.windup>0)?clamp((.28-F.windup)/.28,0,1):-1,swim:swm,fresh:gMS&&F.lb<.6,scale:hscale*(S.grow||1)},MS.gw<.01?0:MS.gw)}
     if(MS.ok&&MS.up){const fr=S.mode==='free'&&!!window.F&&!!F.W;MS.up.update(dt,{W:fr?F.W:{},free:fr&&!S.over&&!S.clip,t:S.t,pulseAt:fr?(F.evPulse||0):0,createAt:fr?(F.evCreate||0):0})}
     // KINETIC: transformacja modelu PRZED mikserem i IK (IK liczy cele w świecie; obrót/obniżenie po IK przesuwałoby stopy)
-    {const gnd=window.F&&S.mode==='free'&&(F.landed||F.dock);if(MS.ok&&window.F)MS.ik??=footIK(window.G,window.F);const kd=MS.ik?MS.ik.rootDrop(dt,!!(gMS&&F.landed&&!F.swim)):0;heroModel.position.y=kd+(H.spd<8&&!gnd?Math.sin(S.t*2.2)*.12:0)+(gnd?(MS.ok?(F.swim?-.55:0):(F.swimDy||0)):0);heroModel.rotation.y=gnd&&!F.swim?(F.myaw||0):0;heroModel.rotation.x=lerp(heroModel.rotation.x,gnd?(MS.ok?0:(F.swimRx||0)):(MS.ok?0:H.boost*.32)-(window.F&&F.slOn?.14:0),clamp(dt*6,0,1));heroModel.rotation.z=lerp(heroModel.rotation.z,gnd&&F.swim===2?Math.sin(S.t*3.2)*.16:0,clamp(dt*8,0,1));}
+    if(MS.ok){MS.lean??=posture(window.G);MS.lean.update(dt,!!(gMS&&F.landed&&!F.swim&&F.ja<.2),MS.vT,hscale*(S.grow||1))}
+    {const gnd=window.F&&S.mode==='free'&&(F.landed||F.dock);if(MS.ok&&window.F)MS.ik??=footIK(window.G,window.F);const kd=MS.ik?MS.ik.rootDrop(dt,!!(gMS&&F.landed&&!F.swim)):0;heroModel.position.y=kd+(H.spd<8&&!gnd?Math.sin(S.t*2.2)*.12:0)+(gnd?(MS.ok?(F.swim?-.55:0):(F.swimDy||0)):0);heroModel.rotation.y=gnd&&!F.swim?(F.myaw||0):0;heroModel.rotation.order='YXZ';heroModel.rotation.x=lerp(heroModel.rotation.x,gnd?(MS.ok?(F.swim?0:(MS.lean?.pitch||0)):(F.swimRx||0)):(MS.ok?0:H.boost*.32)-(window.F&&F.slOn?.14:0),clamp(dt*6,0,1));heroModel.rotation.z=lerp(heroModel.rotation.z,gnd&&F.swim===2?Math.sin(S.t*3.2)*.16:(gnd&&MS.ok&&!F.swim?(MS.lean?.roll||0):0),clamp(dt*8,0,1));}
     mixer.update(dt);if(MS.ok&&MS.ground){MS.narrow??=narrowLegs(window.G);MS.narrow(gMS?(MS.ground.weights.Walk||0):0)}if(MS.ok&&MS.strafe&&gMS)MS.strafe.apply();if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,gMS&&MS.gw>.5&&!F.swim&&F.ja<.2&&!F.jcOn&&!(F.dock)&&!(F.settle>0||F.windup>0))}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd)}
   CAPE.uTm.value=S.t;CAPE.uD.value=lerp(CAPE.uD.value,Math.min(.24,H.spd/520*.14+H.boost*.1)*(window.F&&(F.landed||F.dock||F.swim)?.15:1),clamp(dt*4,0,1));CAPE.uA.value=lerp(CAPE.uA.value,.012+Math.min(.03,H.spd/900*.03)+H.boost*.012,clamp(dt*3,0,1));
   applyPose(dt);if(!MS.ok)surfPose(dt);if(!MS.ok&&!window.F?.archer)bowPose(dt);if(!window.F?.archer)bowContact();
