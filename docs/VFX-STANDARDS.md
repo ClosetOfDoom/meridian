@@ -20,6 +20,7 @@ Kod wspólny: `motion/vfx/` (core, particles, trail, impacts). Spina go `motion/
 - `vfxManager` ma presety jakości `low` / `medium` / `high` (`mul`, `maxFx`, `far`, `light`). Liczby cząstek zawsze przez `vfx.count(n,p,min)` (skala jakości i odległości).
 - Błyski i pierścienie pochodzą z puli (POOL_MAX 24). `admit(prio)` wyrzuca najniższy priorytet. Priorytety: 1 tło, 2 akcja gracza, 3 kluczowe zdarzenie (release, trafienie planety).
 - Cząstki: dwie warstwy GPU (add 6144, dust 3072), ring buffer, jedna instancja na warstwę, ruch liczony w vertex shaderze. Nie twórz nowych geometrii na efekt.
+- Efekty otoczenia stałe w strefie (mgiełka wodospadu, dym z kominów NEMEI, `motion/nemea-atmo.js`) mają własną małą warstwę `particleLayer` (ten sam shader co NovaDust = ten sam program) podpiętą pod root strefy, żeby nie zjadać bufora walki; emisja tylko w zasięgu (600 j.), siatki ukryte poza nim.
 - Jedno współdzielone światło `NovaLight`: `pulse()` dla zdarzeń, `hold()` dla stanów ciągłych (ładowanie). Kto ustawia `hold`, ten zdejmuje je `hold(null)`.
 - Programy shaderów rozgrzewa `vfx.prewarm()` przy starcie, bez przycięcia przy pierwszym ciosie.
 - `dispose()` zwalnia tylko zasoby, które moduł sam utworzył. Tekstury współdzielone (sprite pyłu) zostają na całą grę.

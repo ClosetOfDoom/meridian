@@ -1,5 +1,5 @@
 'use strict';
-// Ujęcia pokazowe osady NEMEA 1 (GAIA): node tools/qa/nemea-show.cjs <url> <katalog> [godziny=7,12,18,21] [ujęcia=a,b,c,d,e]
+// Ujęcia pokazowe osady NEMEA 1 (GAIA): node tools/qa/nemea-show.cjs <url> <katalog> [godziny=7,12,18,21] [ujęcia=a,b,c,d,e,f,g]
 // Render z kamery ustawionej w układzie osady (zone.frame), 1280×720, prawdziwa pętla gry (?test=1&dev=1, scenariusz 14-wildlife jako start).
 const {chromium}=require('playwright'),path=require('node:path'),fs=require('node:fs');
 const url=new URL(process.argv[2]),OUT=path.resolve(process.argv[3]||'show');
@@ -12,6 +12,8 @@ const SHOTS=[
  ['c-rzeka',[-24,46],[-22,7,62],[-50,14,-118]],
  ['d-panorama',[4,180],[4,105,300],[-6,0,0]],
  ['e-trakt',[12,120],[16,5,150],[0,4,96]],
+ ['f-wodospad',[-30,-40],[-39,12,-29],[-49,9,-104]], // GAIA2: mgiełka u podnóża, tęczowy refleks w południe
+ ['g-dym',[22,-4],[24,9,-2],[72,22,-50]], // GAIA2: dym z kominów chat
 ];
 (async()=>{
  url.searchParams.set('test','1');url.searchParams.set('dev','1');

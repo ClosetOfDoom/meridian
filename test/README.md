@@ -37,3 +37,6 @@ Uruchamianie jak wyżej, z jednym wyjątkiem: testy zapisują zrzuty do podfolde
 - `style.cjs`: system walki (Solar Step, Perfect Parry, Eclipse Counter, Solar Ascension, Aerial Execution, Helios Descent, Solar Resonance) na prawdziwych celach (myśliwiec) w locie i na ziemi (PIASKOWA), 30/60/120 Hz (`HZ=30,60,120`). Klawisze w grze: X, F, Z, G.
 - `film.cjs`: nagranie rzeczywistego gameplayu (klatki z `G.composer`, 1× i 0,25×) strumieniem do FFmpeg. Wynik do `_archiwum/sunblade-film/` (poza gitem).
 - `test/bench/run.cjs`: jedno polecenie, `node test/bench/run.cjs` (GPU) albo `--mode=swiftshader`. Mierzy średni FPS, 1% low, p95 i p99 czasu klatki, draw calls, trójkąty i pamięć JS. Wyniki GPU i SwiftShader trafiają do osobnych plików (`test/bench/results/gpu-*.json` i `swiftshader-*.json`), oznaczonych rzeczywistym rendererem GL.
+
+## NEMEA – atmosfera (test/nemea)
+`node test/nemea/atmo.cjs http://127.0.0.1:4173/` (GPU, d3d11): emitery mgiełki wodospadu, poświaty i dymu z kominów (`motion/nemea-atmo.js`) przy osadzie, +draw calle ≤ 4, koszt CPU update ≤ 0,3 ms, 60 s bez wzrostu obiektów/geometrii/tekstur/programów, wyłączenie > 600 j. i poza planetą, pora dnia (tęcza w południe, gęstszy dym rano), brak błędów strony.

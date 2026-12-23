@@ -140,3 +140,31 @@ Benchmark scene 4 (osada), `tools/bench/run.cjs --scenes=osada --runs=2`, 1920×
 - QA sheets after: `docs/visual-qa/22-atmo-entry-game.jpg`, `14-wildlife-game.jpg`, `13b-npc-village-game.jpg`, `17-defense-game.jpg`, `23-structural-game.jpg`.
 - Showcase shots (`node tools/qa/nemea-show.cjs <url> <dir> 7,12,18,21`): `docs/visual-qa/nemea-po-{a-podejscie,b-plac,c-rzeka,d-panorama,e-trakt}.jpg` (2×2: 7, 12, 18, 21 h); before: `nemea-przed-a-podejscie.jpg`, `nemea-przed-b-plac.jpg`.
 - Known leftover (not from this change, also in the "before" shots): a dithered vertical band in the sky in the `e-trakt` shot – a faded (clearView) palm between the free camera and the hero.
+
+### Atmospheric life (GAIA2, `sprint-gaia2`, `motion/nemea-atmo.js`)
+All eco-1 settlement sites (NEMEA) get, without new lights, textures or shader compiles during play:
+
+| Effect | How | Time of day |
+|---|---|---|
+| Spray / mist at the waterfall foot (-49, -104) | soft noisy puffs (18/s, life 3–5 s) pushed out of the plunge pool, rising 1–3 u/s, drifting with a gusting wind | always; colour × zone light, so bluish and dim at night |
+| Mist plume over the pool | slow large puffs (3/s, life 11–14 s) rising above the pool toward the canopy – landmark from the plaza, the road and the panorama | always |
+| Glow + rainbow glint | one cylindrical billboard (58×44) in front of the fall: faint gaussian haze + a thin spectral arc, premultiplied blending, soft clamp, fades near the camera | haze stronger by day; arc only with high sun (`n·sun` 0.62→0.86, i.e. around noon) |
+| Chimney smoke | thin streams from every house (10/10): type-1 houses use one of their existing tall roof pillars; types 0/2 get a stone chimney (`chimney` model, baked into `dirt`, roof height by a one-off raycast on the house + roof model at rebuild). Rate 2.2/s/house × density 0.55–1.8 | densest with a low sun (morning/evening), thinner at noon and at night |
+
+Particles use the shared `particleLayer` from `motion/vfx/particles.js` (same shader as `NovaDust` → same program, no compile), as a private ring buffer (512) parented to the zone root (settlement frame, y up). The colour is fixed at emission, so a jump in zone light (hour change, N time-lapse) refills the layer; entering range pre-simulates 12 s (48 steps) so smoke and mist are already standing.
+
+Budget and cut-off: 2 draw calls (particle layer + halo), main pass only (transparent, not tagged for the daylight shadow pass). No emission and both meshes hidden when the hero is not landed on the zone planet, not in a settlement zone, or > 600 u from every emitter (`RANGE`); leaving the planet disposes the zone with its meshes. `?atmo=0` disables the module (A/B benchmarks).
+
+Measured (`test/nemea/atmo.cjs`, RTX 5060 shared with other agents): +2 draw calls (341 vs 339 in the same frame with/without); `update` CPU 0.006–0.008 ms per frame average (max 0.2–0.4 ms single frames, GC/timer noise); 60 s at the settlement: scene objects 3588→3588, geometries/textures 158/85 stable, programs 265→265.
+Benchmark scene 4 (osada), `tools/bench/run.cjs --scenes=osada --runs=2 --headless`, 1920×1080, alternating off/on/off/on (`?atmo=0` vs default), other agents' browsers running (CPU load 21–48%):
+
+| | draw calls med | CPU med ms | sim med ms | GPU med ms | FPS med | programs |
+|---|---|---|---|---|---|---|
+| off (`?atmo=0`) | 348 (max 359) | 6.70 / 7.60 | 2.70 / 3.00 | 6.41 / 7.62 | 83.8 / 103.3 | 284–286 |
+| on | 350 (max 361) | 8.20 / 7.10 | 3.30 / 2.90 | 7.70 / 6.21 | 86.1 / 102.6 | 288–289 (0 new in the measurement window) |
+
+Frame-time differences are within run-to-run noise; the module's own CPU cost is measured directly in the test.
+
+Hook points: `motion/habitat.js:15` import, `:26` create (eco 1 with bake parts, `?atmo=0`), `:106` `homes[].k` (house type), `:131-133` `furnish` returns chimney tops → `atmo.place`, `:333` `atmo.update(dt,t,heroLocal,day,light,active,n·sun)`, `:382` `atmo` exported on the zone; `motion/nemea.js:84` chimney model, `:161-183` chimney placement + `roofAt`.
+Shots: `node tools/qa/nemea-show.cjs <url> <dir> 7,12,18,21 f,g` (new shots `f-wodospad`, `g-dym`). Sheets: `docs/visual-qa/nemea-atmo-po-{c-rzeka,d-panorama,e-trakt,f-wodospad,g-dym}.jpg`, before: `nemea-atmo-przed-{c-rzeka,f-wodospad,g-dym}.jpg` (c-rzeka from the base commit; f/g with `?atmo=0`, chimney models already present).
+Leftover: from the jungle gate (`a-podejscie`) the waterfall stays hidden behind the big trees – the plume does not clear the canopy there; it reads from the road (`e-trakt`), the plaza, the river and the panorama.
