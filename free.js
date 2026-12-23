@@ -29,6 +29,7 @@ import {orbits} from './motion/orbits.js';
 import {sunArc,disposeArc} from './motion/sunsteel.js';
 import {novaBlade,surfaceMaterial,PROP_MATERIAL} from './motion/nova-blade.js';
 import {solar,entry} from './motion/helios.js';
+import {warmup} from './motion/warmup.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeAstralArcher} from './motion/astral-action.js';
@@ -206,6 +207,8 @@ function sunUpdate(dt,on){const S2=SUN;S2.k=lerp(S2.k,on?1:0,clamp(dt*(on?4:3),0
     if(b.t>2.6){scene.remove(b.s);b.s.material.dispose();SPR.bolts.splice(i,1)}}}
 F.SPR=SPR;const SPR_I=14;
 const lanternLight=new THREE.PointLight(0xc89aff,0,1800,1.2);scene.add(lanternLight);
+// PERF: światło Otchłani (motion/abyss.js) dodane raz przy starcie z intensywnością 0 - stała liczba świateł = brak rekompilacji shaderów przy walce z Lewiatanem
+if(new URLSearchParams(location.search).get('perf')!=='0'){G.abyssLight=new THREE.PointLight(0xb27aff,0,2500,1.3);scene.add(G.abyssLight)}
 function makeBeast(bh,L,hp){const tpl=beastTpl;const g=tpl.skinned?skClone(tpl.g):tpl.g.clone(true);g.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.material=o.material.clone();if(!tpl.skinned)bendify(o.material,0,0,bendU)}});
     let mx=null,acts={};if(tpl.skinned&&tpl.anims.length){mx=new THREE.AnimationMixer(g);for(const c of tpl.anims){const a=mx.clipAction(c);a.setLoop(THREE.LoopRepeat);acts[c.name]=a}acts.Idle&&acts.Idle.play()}
     g.scale.setScalar(L);g.visible=false;scene.add(g);
@@ -561,9 +564,11 @@ const DISK_V='varying vec2 vP;void main(){vP=position.xy;gl_Position=projectionM
 const DISK_F='uniform float uT,uA;varying vec2 vP;void main(){float r=length(vP);float a=atan(vP.y,vP.x);float h=clamp((r-1.3)/2.9,0.,1.);float heat=pow(1.-h,1.6);'+
  'float st=.5+.5*sin(a*9.+uT*7./(r*r*.4+.3))*sin(a*23.-uT*11./(r+.3)+r*6.);st=.35+.9*st;'+
  'vec3 col=mix(vec3(1.,.28,.04),vec3(1.,.93,.7),pow(heat,2.2))*st*heat*2.2;float al=heat*smoothstep(1.3,1.5,r)*uA;gl_FragColor=vec4(col*al,al);}';
+const spkDiskMat=()=>new THREE.ShaderMaterial({uniforms:{uT:{value:0},uA:{value:1}},vertexShader:DISK_V,fragmentShader:DISK_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+F.warmDisk=()=>new THREE.Mesh(new THREE.RingGeometry(1.2,4.2,8,1),spkDiskMat()); // PERF: próbka dysku czarnej dziury do prekompilacji (motion/warmup.js)
 function mkSpk(r){texInit();const g=new THREE.Group();const core=new THREE.Mesh(new THREE.SphereGeometry(1,28,18),new THREE.MeshBasicMaterial({color:0x000000}));
   const r1=new THREE.Sprite(sprMat(TX.ring,{opacity:.8}));const r2=new THREE.Sprite(sprMat(TX.glow,{opacity:.4}));
-  const dm=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uA:{value:1}},vertexShader:DISK_V,fragmentShader:DISK_F,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
+  const dm=spkDiskMat();
   const disk=new THREE.Mesh(new THREE.RingGeometry(1.2,4.2,128,1),dm);disk.rotation.x=-1.18;disk.rotation.y=rnd(-.25,.25);
   g.add(r2,r1,disk,core);scene.add(g);const o={g,core,r1,r2,disk};setBH(o,r);return o}
 // Czarna dziura znika: wlasne geometrie i materialy zwalniane (tekstury TX i geometria sprite sa wspolne)
@@ -894,6 +899,17 @@ F.cleave=function(b,n,axis,off=0){if(unfinished(b)||b.cutT>0||F.landed===b)retur
     e.capG?.dispose();window.__diag?.fail('cleave',e,{planet:b.n,made:!!b.made,kids:b.grp.children.map(o=>o.type)});return}
   b.cutN=cut.n;b.cutU2=cut.U2;b.mesh2=cut.m2;b.wm2=cut.w2;b.cl2=cut.c2;b.grp2=cut.g2;b.capA=cut.capA;b.capB=cut.capB;b.cutBasis=cut.basis;b.shards=cut.shards;
   propGroups.push(cut.g2);if(b.atmM)b.atmM.visible=false;b.cutT=.001};
+// czapka przekroju planety (cleaveBuild); osobna funkcja, żeby prekompilacja (motion/warmup.js) użyła tego samego shadera
+function capMat(b){return new THREE.ShaderMaterial({uniforms:{core:{value:new THREE.Color(b.core||0xffcf83)},inner:{value:b.inner||.21},mantle:{value:b.crust||.38},uT:{value:0},capR:{value:1},capO:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:`uniform float uT,inner,mantle,capR,capO;uniform vec3 core;varying vec2 vU;${NOISE_GLSL}
+void main(){
+ float r=sqrt(pow(length(vU)*1.015*capR,2.)+capO*capO),n=vn(vec3(vU*12.,uT*.18))-.5;
+ float t=r+.023*n;
+ vec3 c=mix(core*1.7,vec3(1.22,.45,.065),smoothstep(inner-.02,inner,t));
+ c=mix(c,vec3(.71,.118,.028)*(1.+n*.5),smoothstep(inner+mantle-.015,inner+mantle,t));
+ c=mix(c,vec3(.26,.061,.019),smoothstep(.72,.975,t));
+ c=mix(c,vec3(.055,.027,.02),smoothstep(.968,.99,t));
+ gl_FragColor=vec4(c,1.);}`})}
 function cleaveBuild(b,n,axis){
   const U2={value:new THREE.Vector4(0,0,0,1)},cutN=n.clone().normalize();
   const m2=new THREE.Mesh(b.mesh.geometry,dupeMat(b.mesh.material,U2));m2.position.copy(b.mesh.position);
@@ -903,16 +919,7 @@ function cleaveBuild(b,n,axis){
   scene.add(m2);
   const g2=new THREE.Group();const mm=new Map();for(const o of b.grp.children)g2.add(cutClone(o,U2,mm));
   g2.userData.b=b;scene.add(g2);
-  const cm=()=>new THREE.ShaderMaterial({uniforms:{core:{value:new THREE.Color(b.core||0xffcf83)},inner:{value:b.inner||.21},mantle:{value:b.crust||.38},uT:{value:0},capR:{value:1},capO:{value:0}},vertexShader:'varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-   fragmentShader:`uniform float uT,inner,mantle,capR,capO;uniform vec3 core;varying vec2 vU;${NOISE_GLSL}
-void main(){
- float r=sqrt(pow(length(vU)*1.015*capR,2.)+capO*capO),n=vn(vec3(vU*12.,uT*.18))-.5;
- float t=r+.023*n;
- vec3 c=mix(core*1.7,vec3(1.22,.45,.065),smoothstep(inner-.02,inner,t));
- c=mix(c,vec3(.71,.118,.028)*(1.+n*.5),smoothstep(inner+mantle-.015,inner+mantle,t));
- c=mix(c,vec3(.26,.061,.019),smoothstep(.72,.975,t));
- c=mix(c,vec3(.055,.027,.02),smoothstep(.968,.99,t));
- gl_FragColor=vec4(c,1.);}`});
+  const cm=()=>capMat(b);
   const capG=new THREE.CircleGeometry(b.R*1.015,128),capA=new THREE.Mesh(capG,cm()),capB=new THREE.Mesh(capG,cm());scene.add(capA,capB);
   capA.quaternion.setFromUnitVectors(V(0,0,1),V().copy(cutN).negate());capB.quaternion.setFromUnitVectors(V(0,0,1),cutN);
   const basis=(()=>{const u=V().crossVectors(cutN,Math.abs(cutN.y)<.9?V(0,1,0):V(1,0,0)).normalize();return [u,V().crossVectors(cutN,u).normalize()]})();
@@ -920,6 +927,9 @@ void main(){
   const keep=[b.cutN,b.cutBasis,b.capA,b.capB];b.cutN=cutN;b.cutBasis=basis;b.capA=capA;b.capB=capB;
   let shards;try{shards=rift(scene,b,axis,NOISE_GLSL,k=>SFX.boom?.(k))}catch(e){[b.cutN,b.cutBasis,b.capA,b.capB]=keep;e.capG=capG;throw e}
   return {n:cutN,U2,m2,w2,c2,g2,capA,capB,capG,basis,shards}}
+// PERF: próbka rozłamu do prekompilacji programów (motion/warmup.js): te same materiały co cleaveBuild + rift, nigdy nierysowana
+F.warmCut=()=>{const b={R:1,ctr:V(),seed:1,cutOff:0,core:0xffcf83,cutN:V(0,0,1),cutBasis:[V(1,0,0),V(0,1,0)]},g=new THREE.CircleGeometry(1,8);
+  b.capA=new THREE.Mesh(g,capMat(b));b.capB=new THREE.Mesh(g,capMat(b));const sc=new THREE.Group();rift(sc,b,null,NOISE_GLSL,()=>{});sc.add(b.capA,b.capB);return sc};
 function healCut(b,quiet){b.cutOff=0;b.shards?.dispose();b.shards=null;b.capA.geometry.dispose();b.capA.material.dispose();b.capB.material.dispose();b.cutT=0;b.cutU.value.set(0,0,0,1);b.mesh.position.copy(b.ctr);b.grp.position.set(0,0,0);
     scene.remove(b.mesh2,b.capA,b.capB,b.grp2);cutDispose(b.grp2);const ix=propGroups.indexOf(b.grp2);if(ix>=0)propGroups.splice(ix,1);
     b.mesh2.traverse(o=>{if(o.material&&o!==b.mesh)o.material.dispose&&o.material.dispose()});b.mesh2=null;b.wm2=b.cl2=null;b.grp2=null;b.capA=b.capB=null;if(b.atmM)b.atmM.visible=true;
@@ -1763,6 +1773,7 @@ F.story=storyAct1({query:{
 F.storyNpc={};
 const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);SFX.boom&&SFX.boom(.8)};
 F.solids=solids(G,F,tgtsShips,shipBlast);
+F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{
  if(!['Digit8','KeyL'].includes(e.code)||e.repeat||!S.running||S.mode!=='free'||S.over||F.dock||F.talk||paused||F.life.trip||W.ch||W.swing>0||W.lz)return; 
