@@ -4,6 +4,7 @@
 // do wody z lotu, kilwater przy niskim przelocie i krople z grawitacja.
 import * as T from 'three';
 const SIZE=1600,SEG=200,DEP=64,RECENTER=140,REANCHOR=9000;
+const PERF=new URLSearchParams(location.search).get('perf')!=='0',seaPt=new T.Vector3();
 const PALETTE={NEMEA:[0x0b5f6e,0x37c9c0],SARGA:[0x0d5a80,0x4fd8d0],VELIN:[0x123d5c,0x7fb8d6]};
 // kierunek, dlugosc fali, amplituda, stromosc, predkosc
 const WAVES=[[[1,.2],140,1.6,.55,9],[[-.4,1],83,.95,.6,7],[[.7,-.7],47,.5,.7,5.2],[[-.9,-.3],23,.22,.8,3.6]];
@@ -82,7 +83,11 @@ export function sea(G,F,{emit,burst,SFX}){
   const alt=H.pos.distanceTo(b.ctr)-seaR(b);
   if(alt>1800){mesh.visible=false;prevH=null;return}
   if(anchor.b!==b||H.pos.distanceTo(anchor.p)>REANCHOR){setAnchor(b);mesh.userData.b=null}
-  if(mesh.userData.b!==b||H.pos.distanceTo(mesh.userData.at)>RECENTER+Math.max(0,alt)*.5)recenter(b);
+  // PERF: odległość w poziomie (rzut bohatera na sferę morza). Wcześniej liczona od bohatera w 3D, więc powyżej ok. 280 j. nad morzem
+  // (np. osada NEMEA na wzgórzu) plat przeliczał się w każdej klatce: 64×64 próbek terenu (szum fbm) = główny koszt szumu w osadzie.
+  // Próg poziomy jak dotąd przy samym morzu (RECENTER); ?perf=0 = stara ścieżka.
+  const drift=()=>PERF?seaPt.copy(H.pos).sub(b.ctr).setLength(seaR(b)).add(b.ctr).distanceTo(mesh.userData.at):H.pos.distanceTo(mesh.userData.at);
+  if(mesh.userData.b!==b||drift()>(PERF?RECENTER:RECENTER+Math.max(0,alt)*.5))recenter(b);
   mesh.visible=true;mesh.updateMatrixWorld();
   const inv=new T.Matrix4().copy(mesh.matrixWorld).invert();
   U.uCam.value.copy(camera.position).applyMatrix4(inv);
