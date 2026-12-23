@@ -86,3 +86,57 @@ Note on `camBuildings` (free.js, sprint-aaa): the camera stops only on colliders
 ## 7. Tests
 
 `node test/forge/run.cjs` (validation of all FORGE assets), `node test/forge/ingame.cjs <url> [outdir] [--planet PIASKOWA] [--hide regex]` (assets in game, LODs, grazers, screenshots ground/low/high/canopy/trunk/orion), `node test/forge/trunk.cjs <url>`, `test/vista/sight.cjs`, `test/glade/pixels.cjs`. QA scenarios: `node tools/qa/run.cjs <url> --only 01-forward,11-jungle,12-occlusion,22-atmo-entry`.
+
+## 8. NEMEA – hero region (GAIA, `sprint-gaia`)
+
+Goal: the NEMEA 1 settlement (Przystań Korzeni, eco 1) and its approach read as a finished stylized low-poly region: the road leads the eye from the jungle gate to the plaza and on to the tower and waterfall; foreground / midground / background layers; lived-in details along the path; consistent teal-gold-earth palette at every hour. All geometry is procedural (`model()` from `motion/grove.js`); no new external assets, no paid generation.
+
+### What was added (`motion/nemea.js`, all eco-1 settlement sites)
+| Element | Where (settlement-local) | Notes |
+|---|---|---|
+| Trodden earth under the pavers | road z −14…142 (2 strips/row), plaza ring r≈39.5, trail z 146…236 | irregular 3-disc patches, two earth tones, `polygonOffset` against the terrain |
+| Curb / bank stones | road edges x=±12.7, both ring edges, trail edges, river banks, ford | 3-part mossy rock |
+| Trail into the jungle | z 146…236, narrowing, sparse pavers (existing `paver`) | palms of the J layer are pushed off the trail up to z 240 (was 160) |
+| Gate | z=186 (behind the J landing point z≈106 and its camera z≈152), posts x=±11.1 | teal gable roof, gold trim, seed sign, 2 lanterns; post colliders r 1.4 |
+| Studnia Korzeni (plaza well + totem) | origin | stone basin with water, carved pole, small pagoda cap, turquoise seed (quest motif), 2 lanterns; collider r 4.7 |
+| Market stalls | x=±23.6, z 46 / 70, front to the road (behind the traders' spot x≈±14 from the NPC "trade" activity) | striped awning, fruit baskets, lantern, crates; 2 colliders r 2.2 each |
+| Vegetable garden | right of the road x 27…41, z 92…128, opening toward the road | fence segments with an inner crop bed; colliders r 2.6 per segment |
+| Yards | every house: 2 flowering bushes beside the door, crates/barrel/woodpile on one side, 2 flower patches | uses `homes[].a/sc` (door faces the plaza) |
+| Roadside flowers | x=±(15.8…22.8), z 48…144 | yellow / violet / white / pink to complement the existing orange |
+| River | bank stones and reeds every ~4 units on both banks, stepping-stone ford at z≈35 | matches the existing "Bród · prąd wody" mechanic |
+
+The Dominion outpost road (x=0, z≈99–140) stays clear: nothing is placed on the paved strip |x|<12.5.
+
+### Draw-call budget: baking
+Each zone `InstancedMesh` is drawn about 3× per frame (view + daylight passes). One mesh per prop kind cost +43 draw calls (14 kinds), so static props are merged at settlement rebuild (`bake()` in `nemea.js`) into two meshes:
+- `dirt` – earth, all stones, fences with crop beds, crates/woodpiles;
+- `roof9` – gate, well, stalls. The name matches the camera's building filter in `free.js` (`BLD=/^(house|villa\d|roof\d|tower)$/`), so the gameplay camera avoids the gate beam like a roof (before the rename the camera parked inside the gate roof after the J descent). Kept low-poly on purpose: the camera raycasts it twice per frame (with fences and clutter in it, sim CPU rose to 8 ms).
+Separate kinds only where the shader differs: `lantern` (glow group – brighter at night), `bloom` and `reed` (wind sway, `SWAY` in `nemea.js`).
+
+Benchmark scene 4 (osada), `tools/bench/run.cjs --scenes=osada --runs=2`, 1920×1080, Chrome window, GPU shared with other agents (CPU load 23–43%):
+| | draw calls med | triangles med | FPS med | p95 ms | sim CPU ms | GPU med ms |
+|---|---|---|---|---|---|---|
+| before (ff1867f) | 320 (324 / 320) | 4.38 M | 79.4–84.9 | 20.8 | 4.2–5.2 | 7.25–8.94 |
+| after | 346 (+8.1%) | 4.60 M (+5.0%) | 83.5–91.8 | 14.1–20.8 | 4.5–4.9 | 7.24–7.27 |
+
+### Lighting
+`motion/frontier.js` terrain shader: soft luminance shoulder `col*=1/(1+.55*max(0,lum-.62))` – at noon the ground no longer turns pale lime (L reaches ~1.4 there); morning, dusk and night are unchanged (luminance below the knee). This applies to all eco planets' ground.
+
+### Hook points
+| File:line | Change |
+|---|---|
+| `motion/habitat.js:14` | import `dress, furnish, CAP, SWAY` |
+| `motion/habitat.js:21` | `const parts=b.eco?dress(bank,visual):null` (models; returns bake parts for eco 1) |
+| `motion/habitat.js:33` | `lantern` in the glow group |
+| `motion/habitat.js:58` | `polygonOffset` for `dirt` |
+| `motion/habitat.js:62` | capacity `CAP[k]`, wind `SWAY[k]` |
+| `motion/habitat.js:103` | `homes` carry `a, sc` (door orientation) |
+| `motion/habitat.js:128` | `furnish(...)` after the waterfall at rebuild |
+| `motion/habitat.js:202` | J palms kept off the trail up to z 240 |
+| `motion/habitat.js:379` | dispose of the bake parts |
+| `motion/frontier.js:77` | noon highlight shoulder |
+
+### Verification
+- QA sheets after: `docs/visual-qa/22-atmo-entry-game.jpg`, `14-wildlife-game.jpg`, `13b-npc-village-game.jpg`, `17-defense-game.jpg`, `23-structural-game.jpg`.
+- Showcase shots (`node tools/qa/nemea-show.cjs <url> <dir> 7,12,18,21`): `docs/visual-qa/nemea-po-{a-podejscie,b-plac,c-rzeka,d-panorama,e-trakt}.jpg` (2×2: 7, 12, 18, 21 h); before: `nemea-przed-a-podejscie.jpg`, `nemea-przed-b-plac.jpg`.
+- Known leftover (not from this change, also in the "before" shots): a dithered vertical band in the sky in the `e-trakt` shot – a faded (clearView) palm between the free camera and the hero.

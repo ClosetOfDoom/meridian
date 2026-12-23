@@ -44,3 +44,8 @@ Render na prawdziwym GPU (ANGLE d3d11), 1280×720, prawdziwa pętla gry, sterowa
 3. Kolizje pni, LOD drzew z góry – FORGE2.
 4. Kadrowanie bohatera w walce (stworzenia zasłaniają) – główna sesja (CINEMA).
 5. Scenariusze 19 i 24 (woda) do przestawienia; opcja QA „spokój" (bez wrogich stworzeń) dla ujęć pozy.
+
+## GAIA – region bohaterski NEMEA 1 (sprint-gaia)
+Arkusze 22/14/13b/17/23 i ujęcia pokazowe `nemea-po-*.jpg` (7, 12, 18, 21 h) po dopracowaniu osady: wydeptany trakt z krawężnikami
+i przedłużeniem w dżunglę, brama na granicy dżungli (z=186), Studnia Korzeni na środku placu, stragany, ogród w płocie, obejścia chat,
+kamienie i trzciny nad rzeką, bród. Opis i budżet: [TECHNICAL-ART.md §8](TECHNICAL-ART.md). Przed: `nemea-przed-*.jpg`.

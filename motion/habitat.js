@@ -11,13 +11,14 @@ import {aerie} from './aerie.js';
 import {channel,grow} from './green.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
+import {dress,furnish,CAP,SWAY} from './nemea.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 export function habitat(b,G,F,ground){
  const visual=b.eco?b:{...b,eco:({ZIELONA:1,PIASKOWA:2,LODOWA:3})[b.n]||1};
  const tide=b.sea===undefined?-Infinity:b.R*(1+b.sea);
  const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
  const {scene,S,H}=G,root=new T.Group(),bank=catalog(visual),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
- const ambience=soundscape(G,b);court(bank,visual);fauna(bank,visual);horizon(bank,visual);scene.add(root);grow(bank,visual);const walker={value:V()};
+ const ambience=soundscape(G,b);court(bank,visual);fauna(bank,visual);horizon(bank,visual);scene.add(root);grow(bank,visual);const parts=b.eco?dress(bank,visual):null;const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
  if(J)canopy(bank,b.seed);woodland(bank,visual);
  const grove=silhouette(visual.eco),climate=weather(root,b,visual.eco);
@@ -29,7 +30,7 @@ export function habitat(b,G,F,ground){
  bank.shade=bank.shadow.clone();
  const sky=aerie(G,F,visual,root,frame);
  function batch(name,count,anim=0){
-  const glow=['flame','lights','gem','beacon'].includes(name);
+  const glow=['flame','lights','gem','beacon','lantern'].includes(name);
   const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade',depthWrite:name!=='shadow'&&name!=='shade',opacity:name==='shade'?.25:.34});
   if(/^(grass|leaves|fern)/.test(name))mat.side=T.DoubleSide;
   if(name==='skyline'||name.startsWith('treeFar')){
@@ -54,10 +55,11 @@ export function habitat(b,G,F,ground){
    `)
   };mat.customProgramCacheKey=()=>name;
   if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
+  if(name==='dirt'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2}
   mats.push(mat);
   const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';root.add(o)
  }
- for(const k in bank)batch(k,k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160,k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0);
+ for(const k in bank)batch(k,CAP[k]??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(o.count>=o.instanceMatrix.count)return;
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
@@ -98,7 +100,7 @@ export function habitat(b,G,F,ground){
     const a=1.02+j*.462+rand()*.07,r=(j%2&&D?92:68)+rand()*25;
     const z=Math.cos(a)*r,px=Math.sin(a)*r;
     const x=!D&&px<-24?(-88-(j%2)*18):px,y=height(x,z),sc=.75+rand()*.52;
-    homes.push({x,z});if(b.eco)add('roof'+((j+site.id)%3),x,y-.35,z,sc,a+Math.PI);add(b.eco&&((j+site.id)%3)?'villa'+((j+site.id)%3):'house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
+    homes.push({x,z,a,sc});if(b.eco)add('roof'+((j+site.id)%3),x,y-.35,z,sc,a+Math.PI);add(b.eco&&((j+site.id)%3)?'villa'+((j+site.id)%3):'house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
     add('shadow',x,y+.05,z,15*sc);solid(x,y,z,11.86*sc,27*sc)
    }
    const h=height(0,-121);
@@ -122,7 +124,8 @@ export function habitat(b,G,F,ground){
    }
    chief=people[0];
    for(const [x,z] of [[-117,48],[76,133],[39,-136]])tokens.push(V(x,height(x,z)+3,z));
-   if(!D)fall=waterfall(add,solid,height,b)
+   if(!D)fall=waterfall(add,solid,height,b);
+   if(parts)furnish({add,solid,height,fall,homes,seed:s.seed,parts,mesh:k=>groups[k]})
   }
   for(let i=0;i<16;i++){
    const a=tau*i/16,d=s?125+rand()*92:42+rand()*124;
@@ -196,7 +199,7 @@ export function habitat(b,G,F,ground){
   if(site&&J){
    const rnd=random(site.seed+839);
    for(let j=0;j<120;j++){
-    const side=j%2?1:-1,z=110+rnd()*245,rx=-59+side*(23+rnd()*72),x=(Math.abs(rx)<17&&z<160)?(rx<0?-19:19):rx,y=height(x,z);
+    const side=j%2?1:-1,z=110+rnd()*245,rx=-59+side*(23+rnd()*72),x=(Math.abs(rx)<17&&z<240)?(rx<0?-19:19):rx,y=height(x,z);
     if(Math.hypot(x-origin.x,z-origin.z)>265)continue;
     add('fern'+(j%4),x,y-.25,z,.87+rnd()*1.1,rnd()*tau);
     if(j%3===0){
@@ -373,7 +376,7 @@ export function habitat(b,G,F,ground){
  }
  return {update,hit,sky,stream,defend,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  grove.tex.dispose();ambience.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.()}
+  grove.tex.dispose();ambience.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.()}
   // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
   setTimeout(()=>{for(const m of old)m.dispose()},0)
  }}

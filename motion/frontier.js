@@ -74,6 +74,8 @@ export function globe(b,G){
  vec3 col=c*(.49+.58*a+.31*s+blades*.19)*L;
  if(distance(w,cameraPosition)<900.)col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),(1.-smoothstep(530.,900.,distance(w,cameraPosition)))*day);
  col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
+ // GAIA: miękkie ramię jasności gruntu w południe (trawa nie przechodzi w bladą limonkę; rano/wieczorem bez zmian)
+ col*=1./(1.+.55*max(0.,dot(col,vec3(.3,.59,.11))-.62));
  // mgła przyziemna: przy wysokiej kamerze (zejście J) gaśnie, żeby ziemia pod bohaterem nie tonęła w bieli
  float fog=smoothstep(340.,1400.,length(cameraPosition-w))*(1.-smoothstep(4800.,15600.,length(cameraPosition-w)))*(1.-smoothstep(900.,3200.,ca));
  gl_FragColor=vec4(mix(col,vec3(.24,.38,.45)*L,fog*.86),1.);`);
