@@ -8,6 +8,7 @@ import {CON} from './sectors.js';
 import {starflight} from './motion/starflight.js';
 import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
+import {radii,accel as bhAccel,debris,LENS_FRAG} from './motion/pantheon-holes.js';
 import {duel,bladeCharge} from './motion/duel.js';
 import {style} from './motion/style.js';
 import {solids} from './motion/solid.js';
@@ -127,15 +128,17 @@ F.planets=defs;F.orbits=F.orbits||orbits(G,defs);F.cosmos=F.cosmos||cosmos(G,F);
 
 /* --- czarne dziury --- */
 const diskMat=(inner,outer,bright)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uI:{value:inner/outer},uB:{value:bright}},
-  vertexShader:'varying vec2 vP;uniform float uI;void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform float uT,uI,uB;varying vec2 vP;
+  // Dopplerowska asymetria jasności: strona dysku poruszająca się ku kamerze jaśniejsza i chłodniejsza w barwie
+  vertexShader:'varying vec2 vP;varying vec3 vTg,vVw;uniform float uI;void main(){vP=position.xy;vec4 w=modelMatrix*vec4(position,1.);vTg=normalize((modelMatrix*vec4(-position.y,position.x,0.,0.)).xyz);vVw=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}',
+  fragmentShader:`uniform float uT,uI,uB;varying vec2 vP;varying vec3 vTg,vVw;
   void main(){float Ro=${outer.toFixed(1)};float r=length(vP)/Ro;float a=atan(vP.y,vP.x);
    float sw=a+2.2/(r+.05)-uT*(1.6/(r+.1));
    float b=.5+.5*sin(sw*4.)*.6+.5*sin(sw*9.+r*20.)*.25;
    float d=smoothstep(uI,uI+.05,r)*(1.-smoothstep(.62,1.,r));
    vec3 hot=mix(vec3(1.,.97,.85),vec3(1.,.5,.12),smoothstep(uI,.5,r));hot=mix(hot,vec3(.55,.18,.7),smoothstep(.45,1.,r));
-   float dop=.65+.55*cos(a-.6);
-   gl_FragColor=vec4(hot*d*(.45+b)*dop*uB,d*.9);}`});
+   float beta=dot(normalize(vTg),normalize(vVw))*.3/sqrt(r+.25);float dop=pow(max(.05,1.+beta),2.2);
+   hot=mix(hot,hot*vec3(.8,.95,1.25),clamp(beta*2.,0.,1.));hot=mix(hot,hot*vec3(1.2,.7,.5),clamp(-beta*2.,0.,1.));
+   gl_FragColor=vec4(hot*d*(.45+b)*dop*.62*uB,d*.9);}`});
 function mkBH(b){
   const g=new THREE.Group();g.position.set(...b.c);g.rotation.set(b.tilt,0,b.tilt*.6);scene.add(g);b.g=g;b.ctr=V(...b.c);
   g.add(new THREE.Mesh(new THREE.SphereGeometry(b.Rs,48,32),new THREE.MeshBasicMaterial({color:0x000000})));
@@ -143,16 +146,15 @@ function mkBH(b){
   const pr=new THREE.Mesh(new THREE.TorusGeometry(b.Rs*1.08,b.Rs*.018,12,128),new THREE.MeshBasicMaterial({color:0xffe9c0,blending:THREE.AdditiveBlending,transparent:true,opacity:.9}));
   g.add(pr);b.pr=pr;
   const halo=new THREE.Mesh(new THREE.RingGeometry(b.Rs*1.06,b.Rs*1.9,96,1),diskMat(b.Rs*1.06,b.Rs*1.9,.7));scene.add(halo);b.halo=halo;halo.position.copy(b.ctr);
-  b.u=V(1,0,0).applyEuler(g.rotation);b.v=V(0,0,1).applyEuler(g.rotation);b.ax=V(0,1,0).applyEuler(g.rotation);return b}
+  b.u=V(1,0,0).applyEuler(g.rotation);b.v=V(0,0,1).applyEuler(g.rotation);b.ax=V(0,1,0).applyEuler(g.rotation);radii(b,BHK);b.swarm=debris(THREE,scene,b);return b}
+const BHK=2080;
 const bhs=[{n:'WRATA',Rs:150,c:[2800,300,4200],tilt:.28},{n:'PASZCZA',Rs:220,c:[-3600,900,5600],tilt:-.34}].map(mkBH);
-F.bhs=bhs;const BHK=2080;
+F.bhs=bhs;
 
 /* --- soczewkowanie grawitacyjne (post) --- */
-const lens=new ShaderPass({uniforms:{tDiffuse:{value:null},uC:{value:[new THREE.Vector2(),new THREE.Vector2()]},uR:{value:[0,0]},uAsp:{value:1}},
+const lens=new ShaderPass({uniforms:{tDiffuse:{value:null},uC:{value:[new THREE.Vector2(),new THREE.Vector2(),new THREE.Vector2()]},uR:{value:[0,0,0]},uS:{value:[0,0,0]},uAsp:{value:1}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uC[2];uniform float uR[2];uniform float uAsp;varying vec2 vUv;
-  void main(){vec2 uv=vUv;for(int i=0;i<2;i++){float R=uR[i];if(R>0.){vec2 d=(uv-uC[i])*vec2(uAsp,1.);float r=length(d);float m=min(R*R/(r+R*.35),r*1.6);uv-=d/max(r,1e-4)*m/vec2(uAsp,1.);}}
-   gl_FragColor=texture2D(tDiffuse,uv);}`});
+  fragmentShader:LENS_FRAG});
 composer.insertPass(lens,2);
 
 /* --- bestie --- */
@@ -912,7 +914,8 @@ function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
   F.sl=clamp(F.sl+(want?(S.buffs&&S.buffs.light?0:-5):11)*dt,0,100);
   sunUpdate(dt,want);
   if(!beasts.some(b=>b.state==='tamed'))lanternLight.intensity=lerp(lanternLight.intensity,0,dt*3)}
-F.post=function(dt){chronFrame(dt);F.dominion.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
+const _ga=[0,0,0];
+F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow);F.dominion.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
   let nearBH=null,dBH=1e9;
   for(const b of bhs){const d=H.pos.distanceTo(b.ctr);if(d<dBH){dBH=d;nearBH=b}}
@@ -936,7 +939,7 @@ F.post=function(dt){chronFrame(dt);F.dominion.update(dt);F.life.update(dt);F.arm
   // A settled solar ring holds position against planetary gravity.
   // Leave jumps, descent, existing momentum and black-hole forces intact.
   if(S.hover&&H.spd<1&&H.gv.lengthSq()<1&&F.megaT<=0&&!F.depart&&!F.lift&&nd>350)acc.setScalar(0);
-  for(const b of bhs){T1.copy(b.ctr).sub(H.pos);const d=T1.length();if(d<b.Rs*9){acc.addScaledVector(T1.normalize(),BHK*Math.pow(b.Rs/d,2))}}
+  for(const b of bhs){if(bhAccel(b,H.pos.x,H.pos.y,H.pos.z,_ga))acc.x+=_ga[0],acc.y+=_ga[1],acc.z+=_ga[2]}
   const slow=nearBH?lerp(.16,1,sm(nearBH.Rs*1.1,nearBH.Rs*4.5,dBH)):1;S.slow=slow;
   // The solar disc supplies lift on a powered ascent. Dive or hover cuts assistance.
   if(F.depart){
@@ -978,7 +981,7 @@ F.post=function(dt){chronFrame(dt);F.dominion.update(dt);F.life.update(dt);F.arm
    if(alt<=1.5){H.pos.copy(b.ctr).addScaledVector(n,surface+1.1);land(b,n);return}
   }
   // horyzont zdarzeń
-  if(nearBH&&dBH<nearBH.Rs*1.04&&!S.over){H.inv=0;burst(H.pos,40,200,.8,6,0xffe0a0);hurt(999)}
+  if(nearBH&&dBH<nearBH.Rcap&&!S.over){H.inv=0;burst(H.pos,40,200,.8,6,0xffe0a0);hurt(999)}
   // spaghettyfikacja
   const k=nearBH?lerp(.3,1,sm(nearBH.Rs*1.0,nearBH.Rs*2.6,dBH)):1;heroRoot.scale.setScalar(G.hscale*k);
   for(const be of beasts)beastUpdate(be,dt)
@@ -1031,9 +1034,12 @@ F.hud=function(dt){
   for(const b of bhs){b.disk.material.uniforms.uT.value=S.t;b.halo.material.uniforms.uT.value=S.t;b.halo.lookAt(camera.position);b.pr.rotation.set(Math.PI/2,0,0)}
   // soczewka
   const asp=innerWidth/innerHeight,th=Math.tan(camera.fov*Math.PI/360);let i=0;
-  for(const b of bhs){_p.copy(b.ctr).project(camera);const d=camera.position.distanceTo(b.ctr);let R=0;
-    if(_p.z<1&&d>b.Rs*1.2&&d<b.Rs*16){R=Math.min(.42,(b.Rs*1.9)/(2*th*d)*clamp(1.4-d/(b.Rs*16),0,1)*.9);lens.uniforms.uC.value[i].set(_p.x*.5+.5,_p.y*.5+.5)}
+  lens.uniforms.uS.value.fill(0);
+  for(const b of bhs){if(i>1)break;_p.copy(b.ctr).project(camera);const d=camera.position.distanceTo(b.ctr);let R=0;
+    // promień Einsteina 1.15 Rs: wnętrze pierścienia próbkuje czarną kulę (cień), dysk owija się wokół cienia
+    if(_p.z<1&&d>b.Rs*1.2&&d<b.Rs*40&&b.g.visible){R=Math.min(.3,(b.Rs*1.15)/(2*th*d)*clamp(1.6-d/(b.Rs*40),0,1));lens.uniforms.uC.value[i].set(_p.x*.5+.5,_p.y*.5+.5)}
     lens.uniforms.uR.value[i]=R;i++}
+  {const r=F.rift;let R=0;if(r){_p.copy(r.pos).project(camera);const d=camera.position.distanceTo(r.pos);if(_p.z<1&&d>r.r*.3){R=Math.min(.3,r.r*.5/(2*th*d))*r.k;lens.uniforms.uC.value[2].set(_p.x*.5+.5,_p.y*.5+.5);lens.uniforms.uS.value[2]=r.swirl}}lens.uniforms.uR.value[2]=R}
   lens.uniforms.uAsp.value=asp;
   // markery
   const camP=camera.position;

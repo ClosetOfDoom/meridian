@@ -61,6 +61,9 @@ try{
  const {H,S}=G;
  function check(c,k){if(!c)throw Error(k+' '+hz+' '+JSON.stringify(info()))}
  function until(fn,seconds=15){for(let i=0;i<seconds*hz;i++){if(fn())return;tick(1,hz)}check(false,'Timeout '+fn)}
+ // Każdy przebieg (30/60/120 Hz) startuje z pełnym zdrowiem: pasywny gracz z poprzedniego przebiegu
+ // nie może zginąć od trafień, które ten test sam wymusza (PANTHEON: szarże fazy III trafiają stojący cel).
+ S.hp=100;
  const n=F.bhs.length,src=F.bhs[0];
  shot(hz,hz===60?2.45:.13);
  check(F.sparks.some(x=>x.big===(hz===60)),'shot');
@@ -100,7 +103,8 @@ try{
  until(()=>b.state==='circle');
  for(let i=0;i<24;i++)shoot();
  until(()=>b.encounter.phase===3);
- until(()=>b.state==='lunge');until(()=>b.state==='tele');until(()=>b.state==='lunge');
+ const hp3=S.hp;
+ until(()=>b.state==='lunge');until(()=>b.state==='tele');check(S.hp<hp3,'phase 3 lunge hits a static target');until(()=>b.state==='lunge');
  for(let i=0;i<40;i++)shoot();
  check(b.state==='fall','fall');
  const res=F.res;until(()=>!F.boss);
