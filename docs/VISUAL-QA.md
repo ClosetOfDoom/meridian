@@ -28,7 +28,7 @@ Render na prawdziwym GPU (ANGLE d3d11), 1280×720, prawdziwa pętla gry, sterowa
 | 24-water | POPRAWIONE | scenariusz biegł w osadę (rzeka w osadzie jest dekoracją bez pływania); teraz szuka najbliższego morza (VELIN: 8,0 km od osady), ląduje 8 j. nad poziomem morza, bieg → pływanie → zawrót → wyjście na brzeg; H.inv, żeby latacze nie zbijały HP. Uwaga: bohater w wodzie mały w kadrze (kamera 52 j.) |
 | 15-leviathan-spawn | częściowo | sekwencja działa; kl. 2 czarna plama na ~60% kadru (ZAPAŚĆ) – PANTHEON |
 | 16-leviathan-fight | OK | kamera bossa: głowa w kadrze 95% klatek (było 41%), bohater 100% (test/kamera/boss.cjs) |
-| 23 | oczekuje | P5 (zniszczenie strukturalne) |
+| 23-structural | OK | STRUCT (motion/structure.js): posterunek Dominium na trakcie zajętej osady NEMEA 1; dwa cięcia w lewą przednią nogę (nic nie odpada – płyta trzymana przez sąsiadów), dwa w prawą: przednia połowa (10 elementów) traci podparcie i wali się w kl. 6–7 z pyłem, tylna stoi; odłamki gasną do kl. 11. Bez białych/kwadratowych artefaktów (pył: własne cząstki z mieszaniem alfa, bez białego rdzenia), odłamki nie wchodzą w kamerę. Uwagi: lampa osady w dolnym kadrze, kamera skręca za bohaterem przy zwrocie do drugiej nogi. Test: test/struct/collapse.cjs |
 | 18, 20, 25 | pokryte testami | zapis, soak, akt I |
 
 ## Naprawione w tej iteracji

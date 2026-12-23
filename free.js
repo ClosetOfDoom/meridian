@@ -12,6 +12,7 @@ import {radii,accel as bhAccel,debris,LENS_FRAG} from './motion/pantheon-holes.j
 import {duel,bladeCharge} from './motion/duel.js';
 import {style} from './motion/style.js';
 import {solids} from './motion/solid.js';
+import {structures} from './motion/structure.js';
 import {eruption} from './motion/coronal.js';
 import {lowGuard} from './motion/guard.js';
 import {rift} from './motion/rift.js';
@@ -1763,6 +1764,7 @@ F.story=storyAct1({query:{
 F.storyNpc={};
 const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);SFX.boom&&SFX.boom(.8)};
 F.solids=solids(G,F,tgtsShips,shipBlast);
+F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{
  if(!['Digit8','KeyL'].includes(e.code)||e.repeat||!S.running||S.mode!=='free'||S.over||F.dock||F.talk||paused||F.life.trip||W.ch||W.swing>0||W.lz)return; 

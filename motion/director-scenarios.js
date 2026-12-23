@@ -75,7 +75,17 @@ def('19-consequence','Konsekwencja: konwój uchodźców',{dur:5,views:['game'],s
 /* ——— wymagające prac agentów ——— */
 def('15-leviathan-spawn','Pojawienie się Lewiatana: zapaść dziury, rozdarcie, wynurzenie',{dur:10,views:['game'],setup(c){c.H.inv=1e9;c.S.hp=100;if(!c.F.leviathan.qaSpawn())throw Error('qaSpawn: boss istnieje albo szablon nie wczytany')},tick(c){c.H.inv=1e9}});
 def('16-leviathan-fight','Walka z Lewiatanem: faza II (salwa, wir, pancerz)',{dur:12,views:['game'],setup(c){c.H.inv=1e9;c.S.hp=100;if(!c.F.leviathan.qaFight(2))throw Error('qaFight: brak spotkania')},tick(c){c.H.inv=1e9}});
-def('23-structural','Zniszczenie strukturalne',{dur:8,pending:'brak systemu grafu konstrukcji (P5)'});
+// posterunek Dominium przy zajętej osadzie NEMEA 1 (motion/structure.js): dwa cięcia w lewą przednią nogę, zwrot, dwa w prawą –
+// przednia połowa traci podparcie i zawala się, tylna (nogi, ściana) stoi; odłamki gasną do ~10 s
+const swing=(c,t,at)=>{const on=at.some(a=>t>a&&t<a+.1);if(on&&!c._sw)c.S.lmbDown=true;if(!on&&c._sw)c.S.lmbUp=true;c.S.lmb=on;c._sw=on};
+const face=(c,p)=>{const n=c.H.pos.clone().sub(c.F.landed.ctr).normalize(),d=p.clone().sub(c.H.pos);d.addScaledVector(n,-d.dot(n));c.F.hd.copy(d.normalize())};
+const legAt=(c,id)=>{const s=c.F.structure.outpost,e=s.els.find(e=>e.id===id);return e.c.clone().applyQuaternion(s.q).add(s.origin)};
+def('23-structural','Zniszczenie strukturalne: posterunek Dominium (cięcia w nogi, zawalenie przodu)',{dur:10,views:['game'],setup(c){
+  const w=c.F.life.worlds.find(w=>w.n==='NEMEA');w.sites[0].occupied=true;c.frontier('NEMEA',0);for(let i=0;i<220;i++)window.__M.update(1/30);c.api.hour(10);
+  const s=c.F.structure.outpost;if(!s)throw Error('brak posterunku Dominium przy zajętej osadzie');c.H.inv=1e9;c.S.hp=100;
+  const b=c.F.landed,fw=c.V(0,0,1).applyQuaternion(s.q),rt=c.V(1,0,0).applyQuaternion(s.q),L=legAt(c,'legFL');
+  c.land(b,s.origin.clone().addScaledVector(fw,34).sub(b.ctr).normalize());c.F.W.wpn=2;c.F.W.mode=0;face(c,L);for(let i=0;i<40;i++)window.__M.update(1/60)},
+ tick(c,t){c.H.inv=1e9;const s=c.F.structure.outpost;if(t<2.4&&s)face(c,legAt(c,'legFL'));else if(t<4.4&&s)face(c,legAt(c,'legFR'));swing(c,t,[.5,1.25,2.9,3.65])}});
 def('18-save','Zapis i wczytanie (patrz test/flota/zapis.cjs, test/chronicle/akt1.cjs)',{dur:1,pending:'pokryte testami zapisu – bez nagrania'});
 def('20-long','Długa sesja (patrz test/audit/soak)',{dur:1,pending:'pokryte test/audit/soak i benchmarkiem BENCH'});
 def('25-chapter','Akt I (patrz test/chronicle/akt1.cjs)',{dur:1,pending:'pokryte testem przeglądarkowym akt1; nagranie ciągłe w raporcie końcowym'});
