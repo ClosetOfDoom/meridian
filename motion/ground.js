@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {upperBody} from './motion.js';
 // Warstwa ruchu po powierzchni i w wodzie. Nie przesuwa zegara miksera. Wywołuj update PRZED mixer.update(dt).
 // Run/Sprint: fazy sterowane ręcznie (wspólna faza => brak skoku przy zmianie klipu), Coil/Rise/Land: czas ręczny.
 const list=['Stand','Walk','Run','Sprint','Coil','Rise','Fall','Land','Tread','Swim'];
@@ -15,7 +16,9 @@ export function groundLayer(mixer,clips,cal){
   const {clamp,smoothstep:s,damp}=T.MathUtils;
   let playing=false,phase=0,landT=-1,wasAir=false,total=0,stride=C.Run.stride,stance=.25,right=.5,gait=0;
   const loop=new Set(['Stand','Tread','Swim']);
-  function reset(){for(const k of list)A[k]?.stop();playing=false;phase=0;landT=-1;wasAir=false;total=0;for(const k of list)w[k]=g[k]=0}
+  // uzbrojony w ruchu: górna część ciała w dużej mierze z pozy Stand (ramiona nie wymachują jak w biegu; broń dokłada swoje warstwy)
+  const up=clips.Stand?mixer.clipAction(upperBody(clips.Stand)):null;let upW=0;
+  function reset(){for(const k of list)A[k]?.stop();up?.stop();upW=0;playing=false;phase=0;landT=-1;wasAir=false;total=0;for(const k of list)w[k]=g[k]=0}
   // st: {speed(j./s styczna), back, air, rising, coil(0..1|-1), swim(0|1|2), scale, armed}
   function update(dt,st,weight=1){
     weight=clamp(weight,0,1);
@@ -38,18 +41,13 @@ export function groundLayer(mixer,clips,cal){
       if(st.rising)g.Rise=1;else g.Fall=1;
     }else if(st.coil>=0){
       g.Coil=1;
-    }else if(st.armed){
-      // uzbrojony: tylko Stand, kroki stawia footwork (jedna warstwa nog)
-      g.Stand=1;
-      if(landT>=0){const lk=Math.sin(Math.min(1,landT/DUR.Land)*Math.PI);const f=.15+.85*lk;g.Stand*=1-f;g.Land=f}
     }else{
       g.Stand=1-mv;g.Walk=gw.Walk;g.Run=gw.Run;g.Sprint=gw.Sprint;
       if(landT>=0){const lk=Math.sin(Math.min(1,landT/DUR.Land)*Math.PI);const f=.15+.85*lk;for(const k of ['Stand','Walk','Run','Sprint'])g[k]*=1-f;g.Land=f}
     }
     // wspólna faza = postawienie lewej stopy; długość cyklu z kalibracji (ważona udziałami chodu) => stopy nie ślizgają się
     const dir=st.back?-1:1;
-    if(st.armed)stride=7.36/4.6;
-    else{const sum=gw.Walk+gw.Run+gw.Sprint;if(sum>1e-4){let L=0,S=0,R=0;for(const k of ['Walk','Run','Sprint']){const f=gw[k]/sum;L+=f*C[k].stride;S+=f*C[k].stance;R+=f*C[k].right}stride=L;stance=S;right=R}}
+    {const sum=gw.Walk+gw.Run+gw.Sprint;if(sum>1e-4){let L=0,S=0,R=0;for(const k of ['Walk','Run','Sprint']){const f=gw[k]/sum;L+=f*C[k].stride;S+=f*C[k].stance;R+=f*C[k].right}stride=L;stance=S;right=R}}
     gait=mv;
     if(sp>1.5)phase=(phase+dir*Math.min(.25,sp*dt/(stride*scale)))%1;if(phase<0)phase+=1;
     for(const k of ['Walk','Run','Sprint'])if(A[k])A[k].time=((phase+C[k].offset)%1)*DUR[k];
@@ -62,6 +60,7 @@ export function groundLayer(mixer,clips,cal){
     for(const k of list){if(!A[k])continue;w[k]=!total?g[k]:damp(w[k],g[k],k==='Land'||k==='Rise'||k==='Coil'?30:14,dt);sum+=w[k]}
     total=sum||1;
     for(const k of list)if(A[k])A[k].setEffectiveWeight(weight*w[k]/total);
+    if(up){upW=damp(upW,st.armed&&!st.swim&&!st.air?1:0,10,dt);if(upW>.005&&!up.isRunning())up.reset().setLoop(T.LoopRepeat,Infinity).play();up.setEffectiveWeight(weight*upW*3);if(upW<=.005&&up.isRunning())up.stop()}
   }
   // podparcie stóp wg fazy (0..1 dla lewej/prawej), tylko dla chodu z kalibracji; ramp na brzegach fazy podparcia
   function support(side){

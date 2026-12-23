@@ -31,7 +31,7 @@ exports.open=async function(address,opt={}){
    const b=K.planet(name);if(!b)throw Error('brak planety '+name);d=V(...d).normalize();
    if(b.sea!==undefined){for(let i=0;i<4000&&F.tH(b,d,true)<b.sea+.004;i++)d.set(Math.sin(i*1.7)*Math.cos(i*.31),Math.cos(i*1.3),Math.sin(i*.77)).normalize()}
    K.clearKeys();
-   F.landed=b;F.gy=undefined;F.lb=1;F.dock=null;S.hover=false;G.ring.visible=false;F.depart=null;
+   H.inv=1e6;F.landed=b;F.gy=undefined;F.lb=1;F.dock=null;S.hover=false;G.ring.visible=false;F.depart=null;
    H.pos.copy(b.ctr).addScaledVector(d,b.R*(1+F.tH(b,d,true))+1.1);H.gv?.setScalar(0);H.spd=0;H.boost=0;F.ja=F.jv=0;F.jcOn=false;F.swim=0;
    F.hd=(hd?V(...hd):V(0,1,0)).projectOnPlane(d);if(F.hd.lengthSq()<1e-6)F.hd=V(1,0,0).projectOnPlane(d);F.hd.normalize();
    K.step(30,60);return b};

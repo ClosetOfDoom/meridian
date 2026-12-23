@@ -4,13 +4,13 @@ import * as T from 'three';
 //   (punkt kolizji H.pos leży 1,1 j. + wygładzenie F.gy nad gruntem); game.js wpisuje je w heroModel.position.y.
 // update(): PO mixer.update, przed rękami/bronią. Dla każdej nogi cel kostki = pozycja z animacji przesunięta radialnie
 //   o różnicę terenu pod stopą i pod korzeniem. W fazie podparcia (gait.support z warstwy chodu) punkt postawienia stopy
-//   jest zamrażany względem środka planety (stopa nie jedzie po ziemi przy skręcie, hamowaniu, zmianie prędkości),
+//   jest zamrażany względem środka planety (kontakt wykrywany z animowanej kostki: wysokość + prędkość względem planety) (stopa nie jedzie po ziemi przy skręcie, hamowaniu, zmianie prędkości),
 //   miednica schodzi do najniżej stojącej stopy, dwuczłonowe IK (udo-łydka) bez rozciągania kości,
 //   podeszwa układana wg normalnej terenu (ważona podparciem). Wysokość terenu: F.heightAt(b,dir) (siatka renderowana).
 export function footIK(G,F){
  const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
  let bones=null,wgt=0,shift=0,drop=0;
- const st=[0,1].map(()=>({lock:null,lw:0,was:0}));
+ const st=[0,1].map(()=>({lock:null,lw:0,on:false,prev:null}));
  const tmp={a:V(),b:V(),c:V(),n:V()};
  function find(){
   const bn=n=>G.heroModel.getObjectByName('mixamorig'+n)||G.heroModel.getObjectByName('mixamorig:'+n);
@@ -23,7 +23,7 @@ export function footIK(G,F){
   const q=Q().setFromUnitVectors(cur,tmp.c.copy(dir).normalize().applyQuaternion(inv));
   b.quaternion.premultiply(q);b.updateWorldMatrix(true,true)}
  const scaleOf=()=>Math.max(.5,(G.hscale||4.6)*(G.S.grow||1));
- function release(){for(const s of st){s.lock=null;s.lw=0;s.was=0}}
+ function release(){for(const s of st){s.lock=null;s.lw=0;s.on=false;s.prev=null}}
  return {get weight(){return wgt},get shift(){return shift},get drop(){return drop},get locks(){return st.map(s=>s.lw)},release,
  rootDrop(dt,active){
   const b=F.landed;
@@ -33,7 +33,7 @@ export function footIK(G,F){
   const want=-T.MathUtils.clamp(alt,0,3)/scaleOf();
   drop=Math.abs(want-drop)>.3?want:T.MathUtils.damp(drop,want,25,dt);
   return drop},
- update(dt,active,gait){
+ update(dt,active){
   bones??=find();if(!bones||!F.heightAt)return;
   wgt=T.MathUtils.damp(wgt,active?1:0,active?16:10,dt);
   if(wgt<.01){release();shift=0;return}
@@ -44,22 +44,27 @@ export function footIK(G,F){
   const info=bones.L.map(([u,k,f],i)=>{
    const P=f.getWorldPosition(V()),dir=P.clone().sub(ctr).normalize();
    const dg=F.heightAt(b,dir)-G0,hA=P.clone().sub(base).dot(nrm);
-   const free=P.clone().addScaledVector(nrm,dg);
-   const s=st[i],sup=active&&gait?gait.support(i):0;
-   if(sup>.5&&s.was<=.5)s.lock=free.clone().sub(ctr);
-   if(sup<.03)s.lock=null;
+   const free=P.clone().addScaledVector(nrm,dg),rel=free.clone().sub(ctr);
+   const s=st[i];
+   // kontakt z animacji (niezależnie od klipu, kierunku i mieszanki): kostka nisko nad gruntem modelu
+   // i stopa prawie nieruchoma względem planety (zsynchronizowany krok) -> blokada; zwolnienie: uniesienie lub rozjazd
+   const v=s.prev&&dt>0?s.prev.distanceTo(rel)/dt:0;s.prev=(s.prev||V()).copy(rel);
+   const body=(F.stepInfo?.v)||0;
+   if(active&&!s.on&&hA<.18*hs&&v<Math.max(.6*hs,.2*body)){s.on=true;s.lock=(s.lock||V()).copy(rel)}
+   if(s.on&&(!active||hA>.22*hs))s.on=false;
    let tgt=free;
    if(s.lock){
     const L=s.lock.clone().add(ctr);
-    if(L.distanceTo(free)>hs*.32)s.lock=null;
+    if(s.on&&L.distanceTo(free)>hs*.3)s.on=false;
+    s.lw=s.on?1:T.MathUtils.damp(s.lw,0,32,dt);
+    if(s.lw<.01&&!s.on)s.lock=null;
     else{
      const ld=L.clone().sub(ctr).normalize(),dgL=F.heightAt(b,ld)-G0;
      L.addScaledVector(nrm,-L.clone().sub(base).dot(nrm)+dgL+hA);
-     tgt=free.clone().lerp(L,Math.min(1,sup*1.25));
+     tgt=free.clone().lerp(L,s.lw);
     }
-   }
-   s.was=sup;s.lw=s.lock?sup:0;
-   return {dir,dg,tgt,sup}});
+   }else s.lw=0;
+   return {dir,dg,tgt,sup:s.lw}});
   // miednica: w dół do najniżej stojącej stopy (z limitem zasięgu)
   let want=Math.min(0,...info.map(x=>x.dg));want=Math.max(want,-hs*.45);
   shift=T.MathUtils.damp(shift,want,14,dt);

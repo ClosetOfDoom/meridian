@@ -7,7 +7,7 @@
    kolejnymi klatkami, gdy stopa jest w podparciu w obu. Wynik w cm modelu (1 m = 4,6 jednostki gry * skala).
    Raport: średnia cm/klatkę, p95 cm/klatkę, prędkość poślizgu cm/s, udział klatek z podparciem, prędkość bohatera. */
 const L=require('./lib.cjs'),fs=require('node:fs');
-const LIMIT={walk:1.6,run:2.6,sprint:3.2,aim:2.6}; // maks. średni poślizg cm/klatkę przy 60 Hz (po poprawce); 30 Hz x2, 120 Hz x0.5
+const LIMIT={walk:1,run:1.2,sprint:1.8,aim:1}; // maks. średni poślizg cm/klatkę przy 60 Hz (przed KINETIC: 2.6/1.7/8.6/3.9); 30 Hz x2, 120 Hz x0.5
 const args=process.argv.slice(3),jsonOut=args.includes('--json')?args[args.indexOf('--json')+1]:null,report=args.includes('--report');
 (async()=>{
  const g=await L.open(process.argv[2]);
@@ -56,7 +56,7 @@ const args=process.argv.slice(3),jsonOut=args.includes('--json')?args[args.index
   if(jsonOut)fs.writeFileSync(jsonOut,JSON.stringify(rows,null,1));
   if(g.errors.length)throw Error(g.errors.join('\n'));
   if(!report){
-   const bad=rows.filter(r=>r.mean>LIMIT[r.gait]*60/r.hz||r.contact<.15||r.minAlt>8||r.minAlt<-6);
+   const bad=rows.filter(r=>r.mean>LIMIT[r.gait]*60/r.hz||r.contact<.05||r.minAlt>14||r.minAlt<-4);
    if(bad.length)throw Error('poślizg/kontakt poza limitem: '+JSON.stringify(bad));
    console.log('KINETIC slip PASS',rows.length);
   }

@@ -2,7 +2,6 @@ import {atlas} from './atlas.js';
 import {turnArc} from './motion/coronal.js';
 import {perform} from './motion/actors.js';
 import {bracers,plates,rime} from './motion/regalia.js';
-import {footwork} from './motion/footwork.js';
 import {diag} from './motion/diag.js';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -18,6 +17,7 @@ import {makeSolarWake} from './motion/solar-wake.js';
 import {groundLayer,narrowLegs} from './motion/ground.js';
 import {footIK} from './motion/foot-ik.js';
 import {buildGait,calibrate} from './motion/kinetic-gait.js';
+import {strafe} from './motion/kinetic.js';
 import {upperBody} from './motion/motion.js';
 import {makeBowContact,drawProgress} from './motion/bow-contact.js';
 
@@ -648,11 +648,11 @@ function update(dt){transitLine.start.copy(H.pos);
       let vT=0;if(gMS&&dt>0){T1.copy(H.pos).sub(MS.pp);T1.addScaledVector(up,-T1.dot(up));const dd=T1.length();if(dd<60*dt*8+2||MS.gl>0){vT=dd/dt;MS.back=T1.dot(fwd)<-.35*dd&&dd>1e-4}else{vT=0}if(vT<2)vT=0;MS.vT=lerp(MS.vT,vT,clamp(dt*14,0,1));if(vT<1)MS.vT*=.6}
       MS.pp.copy(H.pos);MS.gl=gMS?1:0;
       const swm=gMS?(F.swim||0):0,air=gMS&&!swm&&F.ja>.25;
-      if(window.F)window.F.stridePhase=MS.ground.phase;MS.ground.update(dt,{speed:(gMS&&F.dock?0:MS.vT),back:false,armed:gMS&&!!F.stepInfo?.armed,air,rising:gMS&&F.jv>0,coil:(gMS&&F.jcOn&&F.jc>.2)?clamp((F.jc-.2)/1.3,0,1):(gMS&&F.windup>0)?clamp((.28-F.windup)/.28,0,1):-1,swim:swm,fresh:gMS&&F.lb<.6,scale:hscale*(S.grow||1)},MS.gw<.01?0:MS.gw)}
+      MS.strafe??=strafe(window.G);const kArm=gMS&&!F.swim&&!F.dock&&!!F.stepInfo?.armed,kS=MS.strafe.pre(dt,kArm,F.stepInfo);if(window.F)window.F.stridePhase=MS.ground.phase;MS.ground.update(dt,{speed:(gMS&&F.dock?0:MS.vT),back:kS.back,armed:kArm,air,rising:gMS&&F.jv>0,coil:(gMS&&F.jcOn&&F.jc>.2)?clamp((F.jc-.2)/1.3,0,1):(gMS&&F.windup>0)?clamp((.28-F.windup)/.28,0,1):-1,swim:swm,fresh:gMS&&F.lb<.6,scale:hscale*(S.grow||1)},MS.gw<.01?0:MS.gw)}
     if(MS.ok&&MS.up){const fr=S.mode==='free'&&!!window.F&&!!F.W;MS.up.update(dt,{W:fr?F.W:{},free:fr&&!S.over&&!S.clip,t:S.t,pulseAt:fr?(F.evPulse||0):0,createAt:fr?(F.evCreate||0):0})}
     // KINETIC: transformacja modelu PRZED mikserem i IK (IK liczy cele w świecie; obrót/obniżenie po IK przesuwałoby stopy)
     {const gnd=window.F&&S.mode==='free'&&(F.landed||F.dock);if(MS.ok&&window.F)MS.ik??=footIK(window.G,window.F);const kd=MS.ik?MS.ik.rootDrop(dt,!!(gMS&&F.landed&&!F.swim)):0;heroModel.position.y=kd+(H.spd<8&&!gnd?Math.sin(S.t*2.2)*.12:0)+(gnd?(MS.ok?(F.swim?-.55:0):(F.swimDy||0)):0);heroModel.rotation.y=gnd&&!F.swim?(F.myaw||0):0;heroModel.rotation.x=lerp(heroModel.rotation.x,gnd?(MS.ok?0:(F.swimRx||0)):(MS.ok?0:H.boost*.32)-(window.F&&F.slOn?.14:0),clamp(dt*6,0,1));heroModel.rotation.z=lerp(heroModel.rotation.z,gnd&&F.swim===2?Math.sin(S.t*3.2)*.16:0,clamp(dt*8,0,1));}
-    mixer.update(dt);if(MS.ok&&MS.ground){MS.narrow??=narrowLegs(window.G);MS.narrow(gMS?(MS.ground.weights.Walk||0):0)}if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,gMS&&MS.gw>.5&&!F.swim&&F.ja<.2&&!F.jcOn&&!(F.dock)&&!F.stepInfo?.armed,MS.ground)}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd)}
+    mixer.update(dt);if(MS.ok&&MS.ground){MS.narrow??=narrowLegs(window.G);MS.narrow(gMS?(MS.ground.weights.Walk||0):0)}if(MS.ok&&MS.strafe&&gMS)MS.strafe.apply();if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,gMS&&MS.gw>.5&&!F.swim&&F.ja<.2&&!F.jcOn&&!(F.dock)&&!(F.settle>0||F.windup>0))}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd)}
   CAPE.uTm.value=S.t;CAPE.uD.value=lerp(CAPE.uD.value,Math.min(.24,H.spd/520*.14+H.boost*.1)*(window.F&&(F.landed||F.dock||F.swim)?.15:1),clamp(dt*4,0,1));CAPE.uA.value=lerp(CAPE.uA.value,.012+Math.min(.03,H.spd/900*.03)+H.boost*.012,clamp(dt*3,0,1));
   applyPose(dt);if(!MS.ok)surfPose(dt);if(!MS.ok&&!window.F?.archer)bowPose(dt);if(!window.F?.archer)bowContact();
 
@@ -694,10 +694,6 @@ function update(dt){transitLine.start.copy(H.pos);
     if(MS.ok&&((MS.fw>.02&&!gnd)||MS.gw>.02)&&!S.clip&&H.punch<=0)mixer.timeScale=1;
     if(!MS.ok&&gnd&&!S.clip&&H.punch<=0&&F.act==='Walking'&&Math.abs(F.ts)<.1&&acts.Walking){const a=acts.Walking,d=a.getClip().duration,ph=((a.time%d)+d)%d,df=(.732-ph+d)%d;if(df<.07||df>d-.07){a.time=.732;mixer.timeScale=0}else mixer.timeScale=1.5}}
   if(!MS.ok&&dt>0&&H.boost>.3&&!(window.F&&S.mode==='free'&&(F.landed||F.dock))){for(let k=0;k<3;k++){T1.set(rnd(-1,1),rnd(-1,1),rnd(-.3,.3)).normalize().multiplyScalar(rnd(14,34));const bx=T2.copy(right).multiplyScalar(T1.x).addScaledVector(up,T1.y).addScaledVector(fwd,-rnd(4,26));emit(H.pos.x+bx.x,H.pos.y+bx.y,H.pos.z+bx.z,-fwd.x*H.spd*.6,-fwd.y*H.spd*.6,-fwd.z*H.spd*.6,rnd(.25,.5),rnd(1.6,3),Math.random()<.5?0x9fe8ff:0xffffff,.3)}}
-  {const gnd=window.F&&S.mode==='free'&&(F.landed||F.dock);
-    // kroki uzbrojonego (Ensemble): po miksie i ustawieniu modelu; foot-ik jest wtedy wylaczony
-    if(MS.ok&&MS.ground&&gnd&&heroLoaded){if(!MS.steps){const bones=[];heroModel.traverse(o=>{if(o.isBone)bones.push({b:o})});MS.saved=[];MS.steps=footwork(window.G,{Stand:bones},MS.saved)}
-      const a=F.stepInfo;MS.saved.length=0;if(a&&!F.swim&&F.ja<.2&&!(F.settle>0||F.windup>0)&&!S.clip&&H.punch<=0){heroModel.position.y-=a.armed?.072:.055*(a.pivot||0);MS.steps(a,MS.ground.phase,dt)}}}
   window.F?.finishArcher?.(dt);
   if(S.mode==='free'){F.solar?.update(dt);F.finishCast?.(dt);F.finishGuard?.(dt);F.sampleBlade?.(dt)}else window.F?.sampleBlade?.(.12);
   // HUD
