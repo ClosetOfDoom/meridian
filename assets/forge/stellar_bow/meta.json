@@ -1,0 +1,305 @@
+{
+ "nazwa": "stellar_bow",
+ "zrodlo": {
+  "plik": "assets/forge/stellar_bow/stellar_bow.glb",
+  "KB": 81.9,
+  "trojkaty": 4716,
+  "wierzcholki": 2964,
+  "materialy": 4,
+  "tekstury": [],
+  "kosci": 8,
+  "klipy": [
+   "Rest",
+   "Draw",
+   "Release"
+  ]
+ },
+ "zrodloBlend": {
+  "plik": "stellar_bow.blend",
+  "KB": 182.4,
+  "kompresja": true
+ },
+ "zmiany": [
+  "nowy model (brak oryginalu Meshy; w grze luk to proceduralny mkBow() z free.js) - pole zrodlo opisuje sam wynik",
+  "ramiona recurve z przekrojem superelipsy, wklad obsydianowy i turkusowa zyla energii na brzuscu, zlote okucia koncow",
+  "majdan: obsydianowy oplot uchwytu, zlote obraczki, polka strzaly; skrzydla-ornamenty (polksiezyce) przy majdanie",
+  "5 punktow energii (krysztaly emisyjne): srodek majdanu, konce dwoch skrzydel, konce dwoch ramion",
+  "materialy rozdzielone: gold_aged (patyna w kolorach wierzcholkow), obsidian, energy_turquoise (emisja), string (emisja)",
+  "szkielet 8 kosci: root, limb_up_1..3, limb_dn_1..3, nock; klipy Rest, Draw (0.8 s do pelnego naciagu), Release (0.25 s z drganiem); morph 'drawn' = pelny naciag dla uzycia bez skinningu"
+ ],
+ "skrypt": "tools/assets/forge_bow.py (Blender 5.2 -b, model w calosci proceduralny), potem asset-optimize (meshopt z kwantyzacja, LOD1 50%); budowa: tools/assets/bow-build.sh",
+ "poziomyLOD": [
+  {
+   "plik": "stellar_bow.glb",
+   "KB": 81.9,
+   "trojkaty": 4716,
+   "wierzcholki": 2964,
+   "tekstury": [],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "KHR_materials_emissive_strength",
+    "KHR_mesh_quantization"
+   ],
+   "bbox": [
+    3408,
+    65534,
+    12137
+   ]
+  },
+  {
+   "plik": "stellar_bow_lod1.glb",
+   "KB": 60.4,
+   "trojkaty": 2455,
+   "wierzcholki": 1755,
+   "tekstury": [],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "KHR_materials_emissive_strength",
+    "KHR_mesh_quantization"
+   ],
+   "bbox": [
+    3408,
+    65534,
+    12137
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   3408,
+   65534,
+   12137
+  ],
+  "obwiedniaNowa": [
+   3408,
+   65534,
+   12137
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "+Y w gore, konce ramion y=+-10, cieciwa w spoczynku z=-0.5, strzal w +Z, uchwyt w (0,0,0) - jak mkBow() w free.js",
+ "kosci": {
+  "oryginal": [
+   "root",
+   "limb_dn_1",
+   "limb_dn_2",
+   "limb_dn_3",
+   "limb_up_1",
+   "limb_up_2",
+   "limb_up_3",
+   "nock"
+  ],
+  "nowe": [
+   "root",
+   "limb_dn_1",
+   "limb_dn_2",
+   "limb_dn_3",
+   "limb_up_1",
+   "limb_up_2",
+   "limb_up_3",
+   "nock"
+  ],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [
+   {
+    "nazwa": "Rest",
+    "s": 0.033
+   },
+   {
+    "nazwa": "Draw",
+    "s": 0.8
+   },
+   {
+    "nazwa": "Release",
+    "s": 0.267
+   }
+  ],
+  "nowe": [
+   {
+    "nazwa": "Rest",
+    "s": 0.033
+   },
+   {
+    "nazwa": "Draw",
+    "s": 0.8
+   },
+   {
+    "nazwa": "Release",
+    "s": 0.267
+   }
+  ],
+  "uwaga": "Draw konczy sie pelnym naciagiem (nock przesuniety o 5.2 j. w -Z); Release wraca do spoczynku. Klip ALBO morf 'drawn', nie oba naraz."
+ },
+ "material": [
+  {
+   "nazwa": "gold_aged",
+   "kolor": [
+    0.6200000047683716,
+    0.41999998688697815,
+    0.14000000059604645,
+    1
+   ],
+   "metal": 1,
+   "szorstkosc": 0.3799999952316284,
+   "mapy": [],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  },
+  {
+   "nazwa": "obsidian",
+   "kolor": [
+    0.03500000014901161,
+    0.02500000037252903,
+    0.05000000074505806,
+    1
+   ],
+   "metal": 0,
+   "szorstkosc": 0.11999999731779099,
+   "mapy": [],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  },
+  {
+   "nazwa": "energy_turquoise",
+   "kolor": [
+    0.10000000149011612,
+    0.8500000238418579,
+    0.7799999713897705,
+    1
+   ],
+   "metal": 0,
+   "szorstkosc": 0.20000000298023224,
+   "mapy": [],
+   "emisja": [
+    0.15000000596046448,
+    1,
+    0.8799999952316284
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": [
+    "KHR_materials_emissive_strength"
+   ]
+  },
+  {
+   "nazwa": "string",
+   "kolor": [
+    0.75,
+    1,
+    0.9700000286102295,
+    1
+   ],
+   "metal": 0,
+   "szorstkosc": 0.30000001192092896,
+   "mapy": [],
+   "emisja": [
+    0.550000011920929,
+    1,
+    0.949999988079071
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": [
+    "KHR_materials_emissive_strength"
+   ]
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 81.9,
+  "nowyKB": 81.9,
+  "zmianaProc": 0,
+  "wszystkieGlbKB": 142.3
+ },
+ "optymalizacja": {
+  "zrodlo": "stellar_bow_raw.glb",
+  "zrodloKB": 269.4,
+  "meshopt": true,
+  "kwantyzacja": true,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "stellar_bow.glb",
+    "KB": 81.9,
+    "trojkaty": 4716,
+    "wierzcholki": 2964
+   },
+   {
+    "lod": 1,
+    "wspolczynnik": 0.5,
+    "bladMaks": 0.01,
+    "plik": "stellar_bow_lod1.glb",
+    "KB": 60.4,
+    "trojkaty": 2455,
+    "wierzcholki": 1755
+   }
+  ],
+  "zrodloTrojkaty": 4716,
+  "zrodloWierzcholki": 2964
+ },
+ "walidacja": [
+  {
+   "plik": "stellar_bow.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 4716,
+   "msWczytania": 26.2,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok wagi skory stellar_bow_1",
+    "ok wagi skory stellar_bow_2",
+    "ok wagi skory stellar_bow_3",
+    "ok wagi skory stellar_bow_4",
+    "ok obwiednia",
+    "ok klip Rest obecny",
+    "ok klip Draw obecny",
+    "ok klip Release obecny",
+    "ok klip Rest poprawny",
+    "ok odtwarzanie Rest",
+    "ok klip Draw poprawny",
+    "ok odtwarzanie Draw",
+    "ok klip Release poprawny",
+    "ok odtwarzanie Release",
+    "ok render",
+    "ok bledy GL"
+   ]
+  },
+  {
+   "plik": "stellar_bow_lod1.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 2455,
+   "msWczytania": 37.5,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok wagi skory stellar_bow_1",
+    "ok wagi skory stellar_bow_2",
+    "ok wagi skory stellar_bow_3",
+    "ok wagi skory stellar_bow_4",
+    "ok obwiednia",
+    "ok klip Rest obecny",
+    "ok klip Draw obecny",
+    "ok klip Release obecny",
+    "ok klip Rest poprawny",
+    "ok odtwarzanie Rest",
+    "ok klip Draw poprawny",
+    "ok odtwarzanie Draw",
+    "ok klip Release poprawny",
+    "ok odtwarzanie Release",
+    "ok render",
+    "ok bledy GL"
+   ]
+  }
+ ],
+ "integracja": "patrz docs/TECHNICAL-ART.md, sekcja Luk Gwiezdny (podpiecie w walce nalezy do NOVA)"
+}

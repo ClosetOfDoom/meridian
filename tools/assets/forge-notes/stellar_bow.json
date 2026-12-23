@@ -1,0 +1,14 @@
+{
+ "skrypt": "tools/assets/forge_bow.py (Blender 5.2 -b, model w calosci proceduralny), potem asset-optimize (meshopt z kwantyzacja, LOD1 50%); budowa: tools/assets/bow-build.sh",
+ "zmiany": [
+  "nowy model (brak oryginalu Meshy; w grze luk to proceduralny mkBow() z free.js) - pole zrodlo opisuje sam wynik",
+  "ramiona recurve z przekrojem superelipsy, wklad obsydianowy i turkusowa zyla energii na brzuscu, zlote okucia koncow",
+  "majdan: obsydianowy oplot uchwytu, zlote obraczki, polka strzaly; skrzydla-ornamenty (polksiezyce) przy majdanie",
+  "5 punktow energii (krysztaly emisyjne): srodek majdanu, konce dwoch skrzydel, konce dwoch ramion",
+  "materialy rozdzielone: gold_aged (patyna w kolorach wierzcholkow), obsidian, energy_turquoise (emisja), string (emisja)",
+  "szkielet 8 kosci: root, limb_up_1..3, limb_dn_1..3, nock; klipy Rest, Draw (0.8 s do pelnego naciagu), Release (0.25 s z drganiem); morph 'drawn' = pelny naciag dla uzycia bez skinningu"
+ ],
+ "orientacja": "+Y w gore, konce ramion y=+-10, cieciwa w spoczynku z=-0.5, strzal w +Z, uchwyt w (0,0,0) - jak mkBow() w free.js",
+ "uwagaKlipy": "Draw konczy sie pelnym naciagiem (nock przesuniety o 5.2 j. w -Z); Release wraca do spoczynku. Klip ALBO morf 'drawn', nie oba naraz.",
+ "integracja": "patrz docs/TECHNICAL-ART.md, sekcja Luk Gwiezdny (podpiecie w walce nalezy do NOVA)"
+}

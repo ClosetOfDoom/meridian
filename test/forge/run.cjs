@@ -7,13 +7,17 @@ const cases=[
  {n:'animal_grazer',ref:'assets/meshy/animal_grazer.glb',args:['--game','cast','--clips','walk,run,idle']},
  {n:'tree_broad',ref:'assets/meshy/tree_broad.glb',args:['--game','tree']},
  {n:'b_orion',ref:'assets/living/b_orion.glb',args:['--game','being','--clips','Rest,Greet,Speak']},
+ // FORGE2: nowe drzewa proceduralne i luk - bez --ref (nowe modele; proporcje celowo inne niz drzewa Meshy)
+ {n:'tree_ancient',args:['--game','tree']},
+ {n:'tree_canopy',args:['--game','tree']},
+ {n:'stellar_bow',args:['--clips','Rest,Draw,Release']},
 ];
 let fail=0;
 for(const c of cases){
  const dir=path.join(root,'assets','forge',c.n),meta=JSON.parse(fs.readFileSync(path.join(dir,'meta.json'),'utf8'));
  const files=meta.poziomyLOD.map(l=>path.join(dir,l.plik));
  if(!files.length||files.some(f=>!fs.existsSync(f))){console.log('FAIL '+c.n+': brak plikow z meta.json');fail++;continue}
- const r=spawnSync(process.execPath,[path.join(root,'tools','assets','asset-validate.cjs'),...files,'--ref',path.join(root,c.ref),...c.args,'--json'],{encoding:'utf8',maxBuffer:64<<20});
+ const r=spawnSync(process.execPath,[path.join(root,'tools','assets','asset-validate.cjs'),...files,...(c.ref?['--ref',path.join(root,c.ref)]:[]),...c.args,'--json'],{encoding:'utf8',maxBuffer:64<<20});
  let res;try{res=JSON.parse(r.stdout)}catch{console.log('FAIL '+c.n+': '+(r.stderr||r.stdout).slice(0,400));fail++;continue}
  for(const v of res){
   const bad=v.checks.filter(x=>!x.ok);
