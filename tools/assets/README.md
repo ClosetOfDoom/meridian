@@ -1,0 +1,22 @@
+# tools/assets – pipeline assetów MERIDIANA (FORGE)
+
+Wszystko lokalnie i bezpłatnie: Blender 5.2 (bpy, tryb `-b`), glTF Transform 4.5.1 (SDK z globalnej instalacji CLI), three r160 w Chromium (Playwright).
+
+| narzędzie | uruchomienie | co robi |
+|---|---|---|
+| asset-inspect | `node tools/assets/asset-inspect.mjs plik.glb [...] [--json\|--md]` | trójkąty, wierzchołki, materiały (PBR), tekstury (format, wymiary, KB), kości, klipy, bbox, rozszerzenia; bez zależności |
+| asset-optimize | `node tools/assets/asset-optimize.mjs we.glb wy.glb [--lod 0.5:0.004,0.22:0.012] [--tex 1024] [--webp 88] [--quantize] [--report r.json]` | dedup, prune, weld, resample, tekstury (resize/webp przez sharp), reorder, EXT_meshopt_compression, LOD-y przez simplify |
+| asset-validate | `node tools/assets/asset-validate.cjs plik.glb [--ref oryginał.glb] [--clips walk,run] [--game tree\|cast]` | import w three r160 z `MeshoptDecoder`, wagi skóry, klipy, odtwarzanie, render, błędy GL; z `--ref` zgodność kości, pozy spoczynkowej, klipów i póz w czasie; z `--game` emulacja ścieżki ładowania z gry |
+| asset-preview | `blender -b --factory-startup --python tools/assets/asset_preview.py -- --in a.glb [b.glb] --out arkusz.jpg [--labels przed po] [--views przod bok tyl34 przod34 gra] [--wire] [--clip X --t 0.3]` | render kontrolny EEVEE z kilku kątów + kamera gameplayowa (FOV 70, zza postaci), kafelek z siatką (Workbench, matcap) |
+| animation-preview | `blender -b --factory-startup --python tools/assets/animation_preview.py -- --in m.glb --clip walk --out arkusz.jpg [--frames 8] [--views bok przod]` | arkusz klatek klipu, stała kamera (widać poślizg stóp i ruch korzenia) |
+| lod-preview | `blender -b --factory-startup --python tools/assets/lod_preview.py -- --in lod0.glb lod1.glb lod2.glb --out arkusz.jpg` | LOD-y obok siebie z liczbą trójkątów i rozmiarem |
+
+Blender: `C:\dev\tools\blender-x64\blender.exe`. Kafelki pośrednie podglądów idą do `FORGE_TMP` (domyślnie `%TEMP%\forge-preview`), nie do repo.
+asset-validate: `NODE_PATH` musi wskazywać `node_modules` z `playwright`; three r160 z `test/compat/node_modules` (`cd test/compat && npm ci --legacy-peer-deps`); przeglądarka `MERIDIAN_CHROME` (GPU) albo Chromium Playwright; port `FORGE_PORT` (domyślnie 4181). Pliki spoza repo są serwowane pod `/__abs/…` (tylko `.glb`).
+
+## Ważne ustalenia
+
+- **Kwantyzacja meshopt psuje drzewa i propy w grze.** `motion/cast.js` i `free.js` (`loadProp`) robią `geometry.clone().applyMatrix4(matrixWorld)`, `translate`, `scale` na geometrii. Przy `KHR_mesh_quantization` pozycje są znormalizowanym Int16, więc wartości poza [-1, 1] są obcinane (asset-validate `--game tree`: znormalizowana wysokość -0.53..0.53 zamiast 0..1). Dla takich modeli `asset-optimize` bez `--quantize` (meshopt na danych float). Postacie skinned ładowane przez `AnimationMixer` bez przeróbek geometrii mogą mieć `--quantize`.
+- Dekoder meshopt w three r160 przyjmuje tylko strumienie v0; glTF Transform 4.5.1 (meshoptimizer 1.2.0 w CLI) koduje v0 – potwierdzone przez asset-validate na RTX 5060.
+- Import/eksport przez Blendera z `bone_heuristic='BLENDER'` zachowuje pozę spoczynkową węzłów kości (sprawdzone na `b_orion.glb`: TRS identyczne, pozy klipów różnią się < 0.05°); `TEMPERANCE` i `FORTUNE` zmieniają osie kości i psują dodatkowe obroty z `motion/actors.js`.
+- Importer glTF w Blenderze 5.x dodaje poza sceną siatkę kształtu kości (Icosphere, 80 trójkątów) – skrypty liczą tylko obiekty w scenie.
