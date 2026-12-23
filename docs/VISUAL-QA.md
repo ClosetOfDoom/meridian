@@ -8,11 +8,11 @@ Render na prawdziwym GPU (ANGLE d3d11), 1280×720, prawdziwa pętla gry, sterowa
 
 | Id | Wynik | Uwagi |
 |---|---|---|
-| 01-forward | OK | bohater przechodzi przez pnie drzew (ZIELONA) – FORGE2: kolizje pni |
+| 01-forward | POPRAWIONE | pnie drzew mają kolizję (FORGE2, 58cffb3); arkusz po scaleniu: bohater obchodzi pnie |
 | 02/03 | OK | |
 | 04-weapon-align | częściowo | wrogie stworzenia zasłaniają bohatera |
 | 05-flight-steer | OK | przechył i ślady czytelne |
-| 06-ultra | błąd | ultra: kamera tuż przy bohaterze, pierścień zajmuje pół kadru, postawa wyprostowana – KINETIC |
+| 06-ultra | POPRAWIONE | KINETIC (8a1e28e): kamera boost odsunięta, poza lotu pochylona; arkusz po scaleniu: pierścień i postać czytelne, hamowanie w kl. 10–12 |
 | 07-charged | częściowo | stworzenia w kadrze |
 | 08-planet-cut | błąd | prawie biały ekran w klatkach 6, 9, 10 (glow/flash) – NOVA |
 | 09-bow | błąd czytelności | bohater mały, łuk i strzała nieczytelne, minotaur wchodzi w kadr |
@@ -24,7 +24,7 @@ Render na prawdziwym GPU (ANGLE d3d11), 1280×720, prawdziwa pętla gry, sterowa
 | 17-defense | OK | kamera w osadzie ~48 j. – bohater ~90 px wysokości |
 | 19-consequence | błąd scenariusza | konwój uchodźców poza kadrem |
 | 21-creation | OK | bryła przelatuje przez kamerę (kl. 3); cząsteczki jako twarde kwadraty – NOVA |
-| 22-atmo-entry | POPRAWIONE | biel przy zejściu: mgła przyziemna liczona od odległości zakrywała ziemię pod kamerą – teraz gaśnie z wysokością kamery (900–3200 j.), chmury rzedną w promieniu 300–2500 j. od kamery; na 2900–4300 j. jasność 177→151, widać teren. Zostaje: pokład chmur NEMEI z wysoka (gęste zachmurzenie planety); drzewa z góry jako krzyżyki (LOD) – FORGE2 |
+| 22-atmo-entry | POPRAWIONE | biel przy zejściu: mgła przyziemna liczona od odległości zakrywała ziemię pod kamerą – teraz gaśnie z wysokością kamery (900–3200 j.), chmury rzedną w promieniu 300–2500 j. od kamery; na 2900–4300 j. jasność 177→151, widać teren. Zostaje: pokład chmur NEMEI z wysoka (gęste zachmurzenie planety); drzewa z góry: po FORGE2 (LOD koron) widać korony, nie krzyżyki |
 | 24-water | NAPRAWIONE kamera | kamera wchodziła w dachy chat; naprawione (bea8976). Scenariusz nie dochodzi do wody |
 | 15-leviathan-spawn | częściowo | sekwencja działa; kl. 2 czarna plama na ~60% kadru (ZAPAŚĆ) – PANTHEON |
 | 16-leviathan-fight | OK | kamera bossa: głowa w kadrze 95% klatek (było 41%), bohater 100% (test/kamera/boss.cjs) |
