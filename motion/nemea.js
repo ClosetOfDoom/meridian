@@ -80,6 +80,8 @@ export function dress(bank,b){
    p('0,1,1,3',0x3f8a3c,x,h*.45,z,.12,h,.1,.2-r()*.4,i);p('bud',cols[i%6],x,h,z,.24,.17,.24);
    if(i%3===0)p('0,1,1,3',0x4f9b3a,x+.2,.3,z,.3,.65,.08,.6,i)}
  });
+ // komin z kamienia z ciemną czapą (GAIA2: dym z chat); podstawa w 0, wylot na wysokości 5.1, scalany do 'dirt'
+ bank.chimney=model(p=>{p('box',0x7a7466,0,2.4,0,.8,2.4,.8);p('box',0x8f8c7a,0,3.9,0,.88,.14,.88);p('box',0x4a3a30,0,4.95,0,1,.18,1)});
  bank.reed=model(p=>{for(let i=0;i<9;i++){const a=i*2.4,d=.2+i*.09,h=2.4+r()*2.2;p('0,1,1,3',i%3?0x5f8a3a:0x7aa24a,Math.cos(a)*d,h*.45,Math.sin(a)*d,.13,h,.09,(r()-.5)*.3,i,(r()-.5)*.3);if(i%3===0)p('1,1,1,5',0x6b4a2e,Math.cos(a)*d,h*.82,Math.sin(a)*d,.13,.6,.13)}});
  const parts=bank;bank=bank0;
  for(const k of ['lantern','bloom','reed']){bank[k]=parts[k];delete parts[k]}
@@ -156,5 +158,27 @@ export function furnish({add:addI,solid,height,fall,homes,seed,parts,mesh}){
   // pomost i skrzynie przy rzece po stronie placu
   add('clutter',-28,H(-28,76),76,1,.7);solid(-28,H(-28,76),76,2.2,2);add('clutter',-26,H(-26,84),84,1,2.2);solid(-26,H(-26,84),84,2.2,2);
  }
- bake(mesh('dirt'),flat);bake(mesh('roof9'),solidL)
+ // 10. kominy (GAIA2): wylot dymu dla każdej chaty. Typ 1 (roof1) ma już dwa wysokie słupy jak kominy – dym z jednego z nich;
+ //     pozostałe dostają kamienny komin na połaci dachu (wysokość dachu z promienia w geometrii modelu, raz przy przebudowie).
+ const tops=[];
+ for(const [j,h] of homes.entries()){
+  const k=h.k??0,geos=[mesh(k?'villa'+k:'house')?.geometry,mesh('roof'+k)?.geometry].filter(Boolean),y0=H(h.x,h.z)-.35;
+  let lx,lz,top;
+  if(k===1){lx=j%2?6:-6;lz=0;top=roofAt(geos,lx,lz)}
+  else{lx=j%2?4.6:-4.6;lz=-4.4;const ry=roofAt(geos,lx,lz);if(!(ry>0))continue;
+   M.compose(P.set(0,0,0),Q.setFromEuler(E.set(0,h.a+Math.PI,0,'YXZ')),S.setScalar(h.sc));
+   const o=P.set(lx,0,lz).applyMatrix4(M);flat.push([parts.chimney,h.x+o.x,y0+(ry-2.3)*h.sc,h.z+o.z,h.sc,h.a+Math.PI]);top=ry-2.3+5.1}
+  if(!(top>0))continue;
+  M.compose(P.set(h.x,y0,h.z),Q.setFromEuler(E.set(0,h.a+Math.PI,0,'YXZ')),S.setScalar(h.sc));
+  const w=P.set(lx,top,lz).applyMatrix4(M);tops.push([w.x,w.y,w.z])
+ }
+ bake(mesh('dirt'),flat);bake(mesh('roof9'),solidL);
+ return tops
+}
+// wysokość dachu modelu (układ modelu) w punkcie (x,z): promień w dół na geometrii chaty i jej ozdoby dachu
+const RC=new T.Raycaster(),DOWN=new T.Vector3(0,-1,0),probe=new T.Mesh(undefined,new T.MeshBasicMaterial({side:T.DoubleSide}));
+function roofAt(geos,x,z){
+ let top=-Infinity;RC.set(new T.Vector3(x,300,z),DOWN);
+ for(const g of geos){probe.geometry=g;const hit=RC.intersectObject(probe,false)[0];if(hit&&hit.point.y>top)top=hit.point.y}
+ return top
 }
