@@ -100,9 +100,9 @@ export function vfxManager(G,{quality='high'}={}){
   const objs=[add.mesh,dust.mesh,...pools.flash,...pools.ring,...extra],keep=objs.map(o=>[o.parent,o.visible]),warm=new T.Scene();
   for(const o of objs){warm.add(o);o.visible=true}
   // PERF: klucz programu zależy od świateł sceny i celu rysowania (bufor composera: liniowo, bez tone mappingu) - inaczej program
- // skompilowany tutaj nie pasuje do rysowania i gra i tak kompiluje go w klatce pierwszego ciosu
- const rt=renderer.getRenderTarget();
- try{renderer.setRenderTarget(G.composer?.readBuffer||null);renderer.compile(warm,camera,scene)}finally{renderer.setRenderTarget(rt);objs.forEach((o,i)=>{const [p,v]=keep[i];if(p)p.add(o);else o.removeFromParent();o.visible=v})}
+  // skompilowany tutaj nie pasuje do rysowania i gra i tak kompiluje go w klatce pierwszego ciosu
+  const rt=renderer.getRenderTarget();
+  try{renderer.setRenderTarget(G.composer?.readBuffer||null);renderer.compile(warm,camera,scene)}finally{renderer.setRenderTarget(rt);objs.forEach((o,i)=>{const [p,v]=keep[i];if(p)p.add(o);else o.removeFromParent();o.visible=v})}
  }
  function stats(){return {active:active.length,pooled:pools.flash.length+pools.ring.length,created,quality:qName,sparks:add.emitted,dust:dust.emitted,light:+light.intensity.toFixed(2)}}
  return {add,dust,flash,ring,pulse,hold,count,lod,update,clear,dispose,stats,prewarm,setQuality,get quality(){return qName},get Q(){return Q},light,get time(){return time}}
