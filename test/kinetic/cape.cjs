@@ -6,7 +6,9 @@
    - bieg: peleryna odlatuje do tyłu względem postoju; hamowanie: w ciągu 0,6 s dół wychyla się do przodu o > 15 cm względem biegu
    - skręt ustalony (łuk 2 rad/s, średnia z 1,6 s po 0,4 s wejścia; peleryna kołysze się na boki w rytmie biegu): dół peleryny wynoszony na zewnątrz łuku: w lewo na prawo (-x), w prawo na lewo (+x)
    - skok: przy wybiciu dół zostaje w tyle (y spada względem stania), w opadaniu unosi się
-   - lot z boostem: peleryna mocno do tyłu (z < -0,3 m) i bez NaN; woda: tłumiona (prędkość węzła mała)
+   - lot z boostem: peleryna w świecie leży wzdłuż smugi, za bohaterem (kierunek zawieszenie->dół środkowego łańcucha
+     tworzy z kierunkiem przeciwnym do lotu kąt < 35°; w przestrzeni wiązania zależy to od pozy Zenith, więc mierzymy w świecie), bez NaN;
+     woda: tłumiona (prędkość węzła mała)
    - niezależność od Hz: przesunięcie w biegu ustalonym różni się < 6 cm (ok. 3°) między 30/60/120 Hz */
 const L=require('./lib.cjs'),assert=require('node:assert/strict');
 (async()=>{
@@ -45,7 +47,7 @@ const L=require('./lib.cjs'),assert=require('node:assert/strict');
     o.pen={back:r3(K.pen.back),leg:r3(K.pen.leg)};
     // lot z boostem
     K.clearKeys();F.landed=null;F.dock=null;S.hover=false;H.pos.set(-18000,26000,-63000);H.q.identity();H.spd=130;H.boost=0;H.yawV=H.pitchV=0;F.stellar?.reset();
-    keys.ShiftLeft=true;K.step(hz*2,hz);o.boostSpd=+H.spd.toFixed(0);o.boost=R(K.run(hz*.5,hz));keys.ShiftLeft=false;
+    keys.ShiftLeft=true;K.step(hz*2,hz);o.boostSpd=+H.spd.toFixed(0);o.boost=R(K.run(hz*.5,hz));{const n=__CAPE.nodes[1],d=n[5].clone().sub(n[0]).normalize(),back=new T.Vector3(0,0,-1).applyQuaternion(H.q);o.boostBack=+(Math.acos(Math.min(1,d.dot(back)))*180/Math.PI).toFixed(1)}keys.ShiftLeft=false;
     o.nan=[o.boost.x,o.boost.y,o.boost.z].some(v=>!Number.isFinite(v));
     K.clearKeys();return o},hz);
    // woda: osobny pomiar tłumienia (ten sam impuls bohatera, water true/false)
@@ -66,7 +68,7 @@ const L=require('./lib.cjs'),assert=require('node:assert/strict');
    assert(o.brakeMax>o.run.z+.15,'hamowanie: dół nie idzie do przodu '+s);
    assert(o.turnL.x<o.run.x-.05&&o.turnR.x>o.run.x+.05,'skręt: dół peleryny nie idzie na zewnątrz łuku '+s);
    assert(o.jumpAir>0&&o.jumpDown>o.jumpUp+.02,'skok: brak reakcji pionowej '+s);
-   assert(!o.nan&&o.boostSpd>400&&o.boost.z<-.3,'lot: peleryna nie odlatuje do tyłu '+s);
+   assert(!o.nan&&o.boostSpd>400&&o.boostBack<35,'lot: peleryna nie odlatuje do tyłu '+s);
    assert(o.water.water<o.water.air*.6,'woda: brak tłumienia '+s);
   }
   const zs=out.map(o=>o.run.z);assert(Math.max(...zs)-Math.min(...zs)<.06,'zależność od Hz (bieg) '+zs); // 6 cm na 1,17 m peleryny = ok. 3°

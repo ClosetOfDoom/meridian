@@ -23,7 +23,7 @@ export function footIK(G,F){
   const q=Q().setFromUnitVectors(cur,tmp.c.copy(dir).normalize().applyQuaternion(inv));
   b.quaternion.premultiply(q);b.updateWorldMatrix(true,true)}
  const scaleOf=()=>Math.max(.5,(G.hscale||4.6)*(G.S.grow||1));
- function release(){for(const s of st){s.lock=null;s.lw=0;s.on=false;s.prev=null;s.qL=null;s.twist=0;s.step=null}}
+ function release(){for(const s of st){s.lock=null;s.lw=0;s.on=false;s.prev=null;s.qL=null;s.twist=0;s.step=null;s.disp=null}}
  return {get weight(){return wgt},get shift(){return shift},get drop(){return drop},get locks(){return st.map(s=>s.lw)},release,
  rootDrop(dt,active){
   const b=F.landed;
@@ -62,8 +62,8 @@ export function footIK(G,F){
    }
    s.pivot=pv&&i===pf&&!st[i].step;
    if(active&&!s.on&&(s.pivot||hA<.18*hs&&v<Math.max(.6*hs,.2*body))){s.on=true;
-    // ponowna blokada w trakcie wygaszania poprzedniej: od miejsca, gdzie stopa jest teraz rysowana (bez przeskoku)
-    s.lock=(s.lock||V()).copy(s.lw>0&&s.disp?s.disp:rel);if(!(s.lw>0))s.qL=null}
+    // blokada od miejsca, gdzie stopa była rysowana w poprzedniej klatce (bez przeskoku; ważne przy zawrocie, gdy oś łapie stopę w ruchu)
+    s.lock=(s.lock||V()).copy(s.disp?s.disp:rel);if(!(s.lw>0))s.qL=null}
    if(s.on&&!s.pivot&&(!active||hA>.22*hs))s.on=false;
    let tgt=free;
    if(s.lock){

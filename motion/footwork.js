@@ -6,7 +6,7 @@ const tau=2*Math.PI,wrap=x=>Math.atan2(Math.sin(x),Math.cos(x)),sat=T.MathUtils.
 // ~75° od kamery bohater obraca się w miejscu (stopy przestawia foot-ik).
 const YAW_RATE=15,TURN_IDLE=1.3,TURN_RATE=7,ACC_T=.18,DEC_T=.15;
 export function steering(){
- let last=null,yaw=0,plant=0,lean=0,vel=0,turning=false;
+ let last=null,yaw=0,plant=0,lean=0,vel=0,turning=false,push=0;
  const prev=new T.Vector3(),side=new T.Vector3(),prevHd=new T.Vector3(),dir=new T.Vector3(),cr=new T.Vector3();
  return function(F,G,b,normal,mv,speed,dt,swim,charge,moving){
   const {S,H}=G,W=F.W;
@@ -31,7 +31,8 @@ export function steering(){
    const delta=sat(err,-dt*YAW_RATE,dt*YAW_RATE);
    yaw=wrap(yaw+delta);
    // A reversal pivots over the supporting foot before pushing off.
-   plant=Math.abs(err)>1.95?1:Math.max(0,plant-dt*12);
+   // zawrót: stopa podporowa wbija się w grunt, pęd gaszony od razu (kontrakt test/ensemble/check: v<1 w pierwszej klatce)
+   if(Math.abs(err)>1.95){plant=1;vel=0;push=.45}else plant=Math.max(0,plant-dt*12);
    amount=1-T.MathUtils.smoothstep(Math.abs(err-delta),.12,1.35);
    mv.copy(F.hd).multiplyScalar(Math.cos(yaw)).addScaledVector(side,Math.sin(yaw));
    a.turn=dt>0?delta/dt:0;
@@ -44,8 +45,10 @@ export function steering(){
   }
   // prędkość faktyczna dąży do pożądanej z ograniczonym przyspieszeniem
   const want=moving&&!fixed?speed*amount:0,ref=Math.max(want,vel,1);
+  // po zawrocie odbicie z wbitej stopy: krótszy rozpęd (.1 s zamiast ACC_T)
+  push=Math.max(0,push-dt);
   if(fixed)vel=0;
-  else if(want>vel)vel=Math.min(want,vel+ref/ACC_T*dt);
+  else if(want>vel)vel=Math.min(want,vel+ref/(push>0?.1:ACC_T)*dt);
   else vel=Math.max(want,vel-Math.max(ref,32)/DEC_T*dt);
   if(moving&&mv.lengthSq()>1e-8)dir.copy(mv).projectOnPlane(normal).normalize();
   else if(vel>.5&&F.ja<.2&&dir.lengthSq()>.5){dir.projectOnPlane(normal).normalize();F.glide=dir.clone().multiplyScalar(vel)}
