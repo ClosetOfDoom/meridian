@@ -1608,8 +1608,19 @@ function talkCam(cam,dt){
  _tmx.lookAt(_tpos,look,_th);_tq.setFromRotationMatrix(_tmx);
  cam.position.lerp(_tpos,k);cam.quaternion.slerp(_tq,k)}
 F.talkCamK=()=>talkK;
+// kamera walki z bossem: łagodny obrót w stronę głowy Lewiatana, z wagą dobraną tak, by bohater został w kadrze (|NDC|<=.75)
+let bossK=0;const _kbl=V(),_kbq=new THREE.Quaternion(),_kbq0=new THREE.Quaternion(),_kbmx=new THREE.Matrix4(),_kbu=V(),_kbh=V();
+function bossCam(cam,dt){
+ const be=F.boss,on=!window.__NOBOSSCAM&&!!be&&!!be.pos&&be.g?.visible!==false&&!F.landed&&!S.aim&&!F.talk&&be.pos.distanceTo(H.pos)<9000;
+ bossK+=((on?1:0)-bossK)*(1-Math.exp(-2.2*Math.min(.1,dt||0)));if(!on&&bossK<.003)bossK=0;if(bossK<.003||!be?.pos)return;
+ _kbu.set(0,1,0).applyQuaternion(cam.quaternion);_kbq0.copy(cam.quaternion);
+ const aim=w=>{_kbl.copy(H.pos).lerp(be.pos,w);_kbmx.lookAt(cam.position,_kbl,_kbu);_kbq.setFromRotationMatrix(_kbmx)};
+ const fits=w=>{aim(w);cam.quaternion.copy(_kbq);cam.updateMatrixWorld();_kbh.copy(H.pos).project(cam);cam.quaternion.copy(_kbq0);return _kbh.z<1&&Math.abs(_kbh.x)<=.75&&Math.abs(_kbh.y)<=.75};
+ if(!fits(0)){cam.updateMatrixWorld();return}let lo=0,hi=.5;for(let i=0;i<7;i++){const m=(lo+hi)/2;if(fits(m))lo=m;else hi=m}
+ aim(lo);const k=bossK*bossK*(3-2*bossK);cam.quaternion.copy(_kbq0).slerp(_kbq,k);cam.updateMatrixWorld()}
+F.bossCamK=()=>bossK;
 F.clipCamera=(cam,dt)=>{
- talkCam(cam,dt);
+ talkCam(cam,dt);bossCam(cam,dt);
  const b=F.landed||F.near;if(!b||unfinished(b)||b.cutT>0)return;
  const n=V().subVectors(cam.position,b.ctr),d=n.length();if(d>b.R*1.16)return;
  n.normalize();const low=heightAt(b,n)+3;

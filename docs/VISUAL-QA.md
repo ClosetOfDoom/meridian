@@ -26,7 +26,9 @@ Render na prawdziwym GPU (ANGLE d3d11), 1280×720, prawdziwa pętla gry, sterowa
 | 21-creation | OK | bryła przelatuje przez kamerę (kl. 3); cząsteczki jako twarde kwadraty – NOVA |
 | 22-atmo-entry | POPRAWIONE | biel przy zejściu: mgła przyziemna liczona od odległości zakrywała ziemię pod kamerą – teraz gaśnie z wysokością kamery (900–3200 j.), chmury rzedną w promieniu 300–2500 j. od kamery; na 2900–4300 j. jasność 177→151, widać teren. Zostaje: pokład chmur NEMEI z wysoka (gęste zachmurzenie planety); drzewa z góry jako krzyżyki (LOD) – FORGE2 |
 | 24-water | NAPRAWIONE kamera | kamera wchodziła w dachy chat; naprawione (bea8976). Scenariusz nie dochodzi do wody |
-| 15, 16, 23 | oczekuje | PANTHEON (Lewiatan), P5 (zniszczenie strukturalne) |
+| 15-leviathan-spawn | częściowo | sekwencja działa; kl. 2 czarna plama na ~60% kadru (ZAPAŚĆ) – PANTHEON |
+| 16-leviathan-fight | OK | kamera bossa: głowa w kadrze 95% klatek (było 41%), bohater 100% (test/kamera/boss.cjs) |
+| 23 | oczekuje | P5 (zniszczenie strukturalne) |
 | 18, 20, 25 | pokryte testami | zapis, soak, akt I |
 
 ## Naprawione w tej iteracji
