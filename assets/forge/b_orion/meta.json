@@ -1,0 +1,317 @@
+{
+ "nazwa": "b_orion",
+ "zrodlo": {
+  "plik": "assets/living/b_orion.glb",
+  "KB": 1988.4,
+  "trojkaty": 30000,
+  "wierzcholki": 26562,
+  "materialy": 1,
+  "tekstury": [
+   "webp 1024x1024 249.8 KB"
+  ],
+  "kosci": 7,
+  "klipy": [
+   "Rest",
+   "Greet",
+   "Speak"
+  ]
+ },
+ "zrodloBlend": {
+  "plik": "b_orion.blend",
+  "KB": 2475.8,
+  "kompresja": true
+ },
+ "zmiany": [
+  "material: mapa metal/szorstkosc 512x512 wyprowadzona z albedo (zloto: metal 0.85 / szorstkosc 0.38, srebrne plyty: 0.75 / 0.42, tkanina plaszcza: 0 / 0.80, reszta 0 / 0.62; przejscia rozmyte) zamiast jednego metal 0 / szorstkosc 0.8 na calym modelu",
+  "normalne: zszycie szwow UV (26562 -> 14974 unikalnych pozycji), normalne wazone polem scian, ostre krawedzie > 55 st. (krawedzie zbroi, rogi helmu)",
+  "szkielet (Anchor, Chest, Helm, Sword, Grip, Guard, Cloak), wagi i klipy (Rest, Greet, Speak) bez zmian; asset-validate --ref: poza spoczynkowa identyczna, pozy klipow w 6 chwilach roznia sie < 0.1 st.",
+  "rozmiar: 1988 KB -> ~790 KB (meshopt z kwantyzacja + webp), LOD1 15000 tri, LOD2 7600 tri"
+ ],
+ "skrypt": "tools/assets/forge_orion.py (Blender 5.2 -b, import bone_heuristic=BLENDER), potem asset-optimize (meshopt z kwantyzacja, webp 88, LOD1 50%, LOD2 20%, tekstury LOD 512)",
+ "poziomyLOD": [
+  {
+   "plik": "b_orion.glb",
+   "KB": 786.7,
+   "trojkaty": 30000,
+   "wierzcholki": 29293,
+   "tekstury": [
+    "webp 1024x1024 249.8 KB",
+    "webp 512x512 43.8 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+   ],
+   "bbox": [
+    47996,
+    65534,
+    31282
+   ]
+  },
+  {
+   "plik": "b_orion_lod1.glb",
+   "KB": 477.7,
+   "trojkaty": 15000,
+   "wierzcholki": 18167,
+   "tekstury": [
+    "webp 512x512 112.3 KB",
+    "webp 512x512 41.3 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+   ],
+   "bbox": [
+    48020,
+    65534,
+    31298
+   ]
+  },
+  {
+   "plik": "b_orion_lod2.glb",
+   "KB": 372.8,
+   "trojkaty": 7600,
+   "wierzcholki": 11479,
+   "tekstury": [
+    "webp 512x512 112.3 KB",
+    "webp 512x512 41.3 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+   ],
+   "bbox": [
+    47892,
+    65534,
+    31146
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.3911,
+   1.8995,
+   0.9067
+  ],
+  "obwiedniaNowa": [
+   47996,
+   65534,
+   31282
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "+Y w gore, przod +Z (jak oryginal; free.js centruje model z obwiedni)",
+ "kosci": {
+  "oryginal": [
+   "Anchor",
+   "Chest",
+   "Helm",
+   "Sword",
+   "Grip",
+   "Guard",
+   "Cloak"
+  ],
+  "nowe": [
+   "Anchor",
+   "Chest",
+   "Cloak",
+   "Guard",
+   "Helm",
+   "Sword",
+   "Grip"
+  ],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [
+   {
+    "nazwa": "Rest",
+    "s": 4.8
+   },
+   {
+    "nazwa": "Greet",
+    "s": 2.45
+   },
+   {
+    "nazwa": "Speak",
+    "s": 3.25
+   }
+  ],
+  "nowe": [
+   {
+    "nazwa": "Greet",
+    "s": 2.45
+   },
+   {
+    "nazwa": "Rest",
+    "s": 4.8
+   },
+   {
+    "nazwa": "Speak",
+    "s": 3.25
+   }
+  ],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "Material_0",
+   "metal": 1,
+   "szorstkosc": 1,
+   "mapy": [
+    "base",
+    "mr"
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 1988.4,
+  "nowyKB": 786.7,
+  "zmianaProc": -60.4,
+  "wszystkieGlbKB": 1637.2
+ },
+ "optymalizacja": {
+  "zrodlo": "b_orion_raw.glb",
+  "zrodloKB": 2005.1,
+  "meshopt": true,
+  "kwantyzacja": true,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "b_orion.glb",
+    "KB": 786.7,
+    "trojkaty": 30000,
+    "wierzcholki": 29293
+   },
+   {
+    "lod": 1,
+    "wspolczynnik": 0.5,
+    "bladMaks": 0.005,
+    "plik": "b_orion_lod1.glb",
+    "KB": 477.7,
+    "trojkaty": 15000,
+    "wierzcholki": 18167
+   },
+   {
+    "lod": 2,
+    "wspolczynnik": 0.2,
+    "bladMaks": 0.02,
+    "plik": "b_orion_lod2.glb",
+    "KB": 372.8,
+    "trojkaty": 7600,
+    "wierzcholki": 11479
+   }
+  ],
+  "zrodloTrojkaty": 30000,
+  "zrodloWierzcholki": 29293
+ },
+ "walidacja": [
+  {
+   "plik": "b_orion.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 30000,
+   "msWczytania": 75.7,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok wagi skory Surface",
+    "ok obwiednia",
+    "ok klip Rest obecny",
+    "ok klip Greet obecny",
+    "ok klip Speak obecny",
+    "ok klip Greet poprawny",
+    "ok odtwarzanie Greet",
+    "ok klip Rest poprawny",
+    "ok odtwarzanie Rest",
+    "ok klip Speak poprawny",
+    "ok odtwarzanie Speak",
+    "ok render",
+    "ok bledy GL",
+    "ok kosci zgodne z oryginalem",
+    "ok poza spoczynkowa zgodna",
+    "ok skala i orientacja (obwiednia)",
+    "ok klipy zgodne z oryginalem",
+    "ok poza klipu Rest zgodna",
+    "ok poza klipu Greet zgodna",
+    "ok poza klipu Speak zgodna"
+   ]
+  },
+  {
+   "plik": "b_orion_lod1.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 15000,
+   "msWczytania": 43,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok wagi skory Surface",
+    "ok obwiednia",
+    "ok klip Rest obecny",
+    "ok klip Greet obecny",
+    "ok klip Speak obecny",
+    "ok klip Greet poprawny",
+    "ok odtwarzanie Greet",
+    "ok klip Rest poprawny",
+    "ok odtwarzanie Rest",
+    "ok klip Speak poprawny",
+    "ok odtwarzanie Speak",
+    "ok render",
+    "ok bledy GL",
+    "ok kosci zgodne z oryginalem",
+    "ok poza spoczynkowa zgodna",
+    "ok skala i orientacja (obwiednia)",
+    "ok klipy zgodne z oryginalem",
+    "ok poza klipu Rest zgodna",
+    "ok poza klipu Greet zgodna",
+    "ok poza klipu Speak zgodna"
+   ]
+  },
+  {
+   "plik": "b_orion_lod2.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 7600,
+   "msWczytania": 34.1,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok wagi skory Surface",
+    "ok obwiednia",
+    "ok klip Rest obecny",
+    "ok klip Greet obecny",
+    "ok klip Speak obecny",
+    "ok klip Greet poprawny",
+    "ok odtwarzanie Greet",
+    "ok klip Rest poprawny",
+    "ok odtwarzanie Rest",
+    "ok klip Speak poprawny",
+    "ok odtwarzanie Speak",
+    "ok render",
+    "ok bledy GL",
+    "ok kosci zgodne z oryginalem",
+    "ok poza spoczynkowa zgodna",
+    "ok skala i orientacja (obwiednia)",
+    "ok klipy zgodne z oryginalem",
+    "ok poza klipu Rest zgodna",
+    "ok poza klipu Greet zgodna",
+    "ok poza klipu Speak zgodna"
+   ]
+  }
+ ],
+ "integracja": "patrz docs/FORGE-INTEGRATION.md"
+}
