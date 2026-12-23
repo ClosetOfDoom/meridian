@@ -1,0 +1,219 @@
+{
+ "nazwa": "tree_canopy",
+ "zrodlo": {
+  "plik": "assets/meshy/tree_broad.glb",
+  "KB": 630.5,
+  "trojkaty": 5856,
+  "wierzcholki": 8345,
+  "materialy": 1,
+  "tekstury": [
+   "jpeg 1024x1024 299.9 KB"
+  ],
+  "kosci": 0,
+  "klipy": []
+ },
+ "zrodloBlend": {
+  "plik": "tree_canopy.blend",
+  "KB": 1546.1,
+  "kompresja": true
+ },
+ "zmiany": [
+  "nowy gatunek zamiast tree_broad (kopula Meshy): srednie drzewo dzungli z rozwidlonym pniem (3 przewodniki), ok. 24 m w modelu, w grze skala 27 j.",
+  "kora czerwonobrazowa z bruzdami w atlasie, rozszerzona podstawa, 7 korzeni powierzchniowych",
+  "ok. 600 kepek drobnych owalnych lisci na kartach z alfa, nieregularna korona, 4 liany, 5 epifitow",
+  "kolor wierzcholkow (AO, mech, odcien kepki) i atrybut _WIND jak tree_ancient",
+  "LOD0/LOD1/LOD2 z jednego szkieletu"
+ ],
+ "skrypt": "tools/assets/flora-build.sh canopy: flora_tex.py (atlas numpy 1024 px) -> forge_flora.py (Blender 5.2 -b, geometria proceduralna) -> asset-optimize (meshopt BEZ kwantyzacji, webp, --alpha-mask 0.5) x3 LOD",
+ "poziomyLOD": [
+  {
+   "plik": "tree_canopy.glb",
+   "KB": 498.7,
+   "trojkaty": 10565,
+   "wierzcholki": 10712,
+   "tekstury": [
+    "webp 1024x1024 157.5 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    30.1995,
+    27.2419,
+    26.0432
+   ]
+  },
+  {
+   "plik": "tree_canopy_lod1.glb",
+   "KB": 138.9,
+   "trojkaty": 3399,
+   "wierzcholki": 3123,
+   "tekstury": [
+    "webp 256x256 32.1 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    31.4678,
+    28.9504,
+    28.4571
+   ]
+  },
+  {
+   "plik": "tree_canopy_lod2.glb",
+   "KB": 93.9,
+   "trojkaty": 2079,
+   "wierzcholki": 1673,
+   "tekstury": [
+    "webp 256x256 32.1 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    37.2404,
+    31.7698,
+    31.0587
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.2314,
+   1.8855,
+   1.3355
+  ],
+  "obwiedniaNowa": [
+   30.1995,
+   27.2419,
+   26.0432
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "+Y w gore, pien w (0,0); gra normalizuje wysokosc do 1",
+ "kosci": {
+  "oryginal": [],
+  "nowe": [],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [],
+  "nowe": [],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "flora_canopy",
+   "metal": 0,
+   "szorstkosc": 0.8500000238418579,
+   "mapy": [
+    "base"
+   ],
+   "alfa": "MASK",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 630.5,
+  "nowyKB": 498.7,
+  "zmianaProc": -20.9,
+  "wszystkieGlbKB": 731.5
+ },
+ "optymalizacja": {
+  "zrodlo": "tree_canopy_lod0_raw.glb",
+  "zrodloKB": 1398.3,
+  "meshopt": true,
+  "kwantyzacja": false,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "tree_canopy.glb",
+    "KB": 498.7,
+    "trojkaty": 10565,
+    "wierzcholki": 10712,
+    "zrodlo": "tree_canopy_lod0_raw.glb",
+    "zrodloTrojkaty": 10565
+   },
+   {
+    "lod": 1,
+    "plik": "tree_canopy_lod1.glb",
+    "KB": 138.9,
+    "trojkaty": 3399,
+    "wierzcholki": 3123,
+    "zrodlo": "tree_canopy_lod1_raw.glb",
+    "zrodloTrojkaty": 3399
+   },
+   {
+    "lod": 2,
+    "plik": "tree_canopy_lod2.glb",
+    "KB": 93.9,
+    "trojkaty": 2079,
+    "wierzcholki": 1673,
+    "zrodlo": "tree_canopy_lod2_raw.glb",
+    "zrodloTrojkaty": 2079
+   }
+  ],
+  "zrodloTrojkaty": 10565,
+  "zrodloWierzcholki": 10712
+ },
+ "walidacja": [
+  {
+   "plik": "tree_canopy.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 10565,
+   "msWczytania": 114.7,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)"
+   ]
+  },
+  {
+   "plik": "tree_canopy_lod1.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 3399,
+   "msWczytania": 69.2,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)"
+   ]
+  },
+  {
+   "plik": "tree_canopy_lod2.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 2079,
+   "msWczytania": 61.1,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)"
+   ]
+  }
+ ],
+ "integracja": "motion/cast.js FLORA.tree_broad, motion/sight.js detailedTree"
+}
