@@ -1,0 +1,179 @@
+{
+ "nazwa": "tree_broad",
+ "zrodlo": {
+  "plik": "assets/meshy/tree_broad.glb",
+  "KB": 630.5,
+  "trojkaty": 5856,
+  "wierzcholki": 8345,
+  "materialy": 1,
+  "tekstury": [
+   "jpeg 1024x1024 299.9 KB"
+  ],
+  "kosci": 0,
+  "klipy": []
+ },
+ "zrodloBlend": {
+  "plik": "tree_broad.blend",
+  "KB": 2375,
+  "kompresja": true
+ },
+ "zmiany": [
+  "normalne korony: mieszanka wygladzonej normalnej guzow kepki (45%) i gradientu elipsoidy korony (55%) zamiast plaskich normalnych trojkatow; pien: normalne wazone polem, ostre krawedzie > 60 st.",
+  "okluzja otoczenia (AO) policzona na wierzcholkach (48 promieni w BVH, zasieg 22% wysokosci) i wypalona w teksturze albedo (sila 0.65, srednie przyciemnienie 30% na pokrytych tekselach) - gra nadpisuje kolory wierzcholkow w motion/sight.js, wiec AO musi byc w teksturze",
+  "zszycie szwow UV (8345 -> 2878 unikalnych pozycji) dla ciaglych normalnych; geometria i UV bez zmian, nadal jedna siatka i jeden material (wymog cast.js i loadProp)",
+  "pozycje Float32 (bez KHR_mesh_quantization): kod gry robi applyMatrix4/translate/scale na geometrii, kwantyzacja obcinala wysokosc (sprawdzone asset-validate --game tree)",
+  "LOD1: 75% wierzcholkow przy bledzie 1% promienia; mocniejsze uproszczenie splaszczalo kepki lisci w karty (odrzucone po obejrzeniu lod-preview)"
+ ],
+ "skrypt": "tools/assets/forge_tree.py (Blender 5.2 -b), potem asset-optimize (meshopt BEZ kwantyzacji, webp 88, LOD1 75% z tekstura 512)",
+ "poziomyLOD": [
+  {
+   "plik": "tree_broad.glb",
+   "KB": 555.1,
+   "trojkaty": 5856,
+   "wierzcholki": 8842,
+   "tekstury": [
+    "webp 1024x1024 311.8 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    1.2314,
+    1.8855,
+    1.3355
+   ]
+  },
+  {
+   "plik": "tree_broad_lod1.glb",
+   "KB": 322.9,
+   "trojkaty": 4800,
+   "wierzcholki": 8004,
+   "tekstury": [
+    "webp 512x512 101.7 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    1.2314,
+    1.8766,
+    1.3355
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.2314,
+   1.8855,
+   1.3355
+  ],
+  "obwiedniaNowa": [
+   1.2314,
+   1.8855,
+   1.3355
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "+Y w gore, podstawa pnia na dole obwiedni (gra normalizuje: translate do min.y, scale 1/h)",
+ "kosci": {
+  "oryginal": [],
+  "nowe": [],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [],
+  "nowe": [],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "Material_0",
+   "metal": 0,
+   "szorstkosc": 0.800000011920929,
+   "mapy": [
+    "base"
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 630.5,
+  "nowyKB": 555.1,
+  "zmianaProc": -12,
+  "wszystkieGlbKB": 878
+ },
+ "optymalizacja": {
+  "zrodlo": "tree_broad_raw.glb",
+  "zrodloKB": 556.9,
+  "meshopt": true,
+  "kwantyzacja": false,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "tree_broad.glb",
+    "KB": 555.1,
+    "trojkaty": 5856,
+    "wierzcholki": 8842
+   },
+   {
+    "lod": 1,
+    "wspolczynnik": 0.75,
+    "bladMaks": 0.01,
+    "plik": "tree_broad_lod1.glb",
+    "KB": 322.9,
+    "trojkaty": 4800,
+    "wierzcholki": 8004
+   }
+  ],
+  "zrodloTrojkaty": 5856,
+  "zrodloWierzcholki": 8842
+ },
+ "walidacja": [
+  {
+   "plik": "tree_broad.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 5856,
+   "msWczytania": 54,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)",
+    "ok skala i orientacja (obwiednia)",
+    "ok sciezka gry: proporcje jak oryginal",
+    "ok klipy zgodne z oryginalem"
+   ]
+  },
+  {
+   "plik": "tree_broad_lod1.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 4800,
+   "msWczytania": 32,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: drzewo/prop (cast.js, loadProp)",
+    "ok skala i orientacja (obwiednia)",
+    "ok sciezka gry: proporcje jak oryginal",
+    "ok klipy zgodne z oryginalem"
+   ]
+  }
+ ],
+ "integracja": "patrz docs/FORGE-INTEGRATION.md"
+}

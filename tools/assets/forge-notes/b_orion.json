@@ -1,0 +1,11 @@
+{
+ "skrypt": "tools/assets/forge_orion.py (Blender 5.2 -b, import bone_heuristic=BLENDER), potem asset-optimize (meshopt z kwantyzacja, webp 88, LOD1 50%, LOD2 20%, tekstury LOD 512)",
+ "zmiany": [
+  "material: mapa metal/szorstkosc 512x512 wyprowadzona z albedo (zloto: metal 0.85 / szorstkosc 0.38, srebrne plyty: 0.75 / 0.42, tkanina plaszcza: 0 / 0.80, reszta 0 / 0.62; przejscia rozmyte) zamiast jednego metal 0 / szorstkosc 0.8 na calym modelu",
+  "normalne: zszycie szwow UV (26562 -> 14974 unikalnych pozycji), normalne wazone polem scian, ostre krawedzie > 55 st. (krawedzie zbroi, rogi helmu)",
+  "szkielet (Anchor, Chest, Helm, Sword, Grip, Guard, Cloak), wagi i klipy (Rest, Greet, Speak) bez zmian; asset-validate --ref: poza spoczynkowa identyczna, pozy klipow w 6 chwilach roznia sie < 0.1 st.",
+  "rozmiar: 1988 KB -> ~790 KB (meshopt z kwantyzacja + webp), LOD1 15000 tri, LOD2 7600 tri"
+ ],
+ "orientacja": "+Y w gore, przod +Z (jak oryginal; free.js centruje model z obwiedni)",
+ "integracja": "patrz docs/FORGE-INTEGRATION.md"
+}
