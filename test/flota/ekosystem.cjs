@@ -24,7 +24,9 @@ const out=[],ok=(n,c,x)=>{out.push([n,!!c,x]);console.log((c?'PASS ':'FAIL ')+n+
  const R=await ev(()=>{
    /* świeży stan: wszystkie grupy w trybie oczekiwania */
    for(const r of F.eco.raids){if(r.state!=='wait'){for(const u of r.units){if(!(u.dead>0))F.fleet.vanish(u),u.dead=1e9}r.target&&(r.target.hunted=null);r.state='wait';r.timer=1e9;r.resolved=true}}
-   const cv=F.eco.convoys[0];cv.dwell=0;const rd=F.eco.raids[0];F.eco.forceRaid(0,0);G.H.pos.copy(cv.pos).add(new T.Vector3(2500,400,0));
+   const cv=F.eco.convoys[0];cv.dwell=0;const rd=F.eco.raids[0];
+   /* konwój mógł zginąć w walkach z części 1 (piraci dobijają uszkodzone frachtowce): cały konwój żywy przed ratunkiem */
+   for(const u of cv.units){if(u.dead>0||u.dying>0||u.gone){F.fleet.respawn(u)}u.dying=0;u.dead=0}cv.lostT=0;F.eco.forceRaid(0,0);G.H.pos.copy(cv.pos).add(new T.Vector3(2500,400,0));
    const res0=F.res,k0=F.kills,res=F.eco.stats.rescued;let t=0;
    while(rd.state!=='attack'&&t<120){st(1);t++;G.H.pos.copy(cv.pos).add(new T.Vector3(2500,400,0))}
    const tAttack=t;
