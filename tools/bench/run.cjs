@@ -130,6 +130,9 @@ async function runScene(sc,run,browserInfo){
   page.on('pageerror',e=>errors.push(String(e.message).slice(0,300)));
   page.on('console',m=>{if(m.type()==='error'&&!/404|favicon/.test(m.text()))errors.push(m.text().slice(0,300))});
   if(process.env.MERIDIAN_THREE)await page.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',r=>{const f=r.request().url().split('@0.160.0/')[1].split('?')[0];return r.fulfill({path:path.join(process.env.MERIDIAN_THREE,f),headers:{'Access-Control-Allow-Origin':'*','content-type':'text/javascript'}})});
+  // odswiezanie ekranu w tej chwili (laptop moze przelaczac 144/60 Hz): mediana 90 odstepow rAF na pustej stronie
+  await page.goto('about:blank');
+  const hz=await page.evaluate(()=>new Promise(res=>{const a=[];let p=0;const f=t=>{if(p)a.push(t-p);p=t;if(a.length<90)requestAnimationFrame(f);else{a.sort((x,y)=>x-y);res(Math.round(1000/a[45]))}};requestAnimationFrame(f)}));
   const wd=await watchdog(page,{stallMs:2000,hangMs:8000});
   await page.goto(base.href,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
@@ -155,7 +158,7 @@ async function runScene(sc,run,browserInfo){
   const rep=await wd.stop();
   for(const k of ['KeyW','ShiftLeft'])await page.keyboard.up(k).catch(()=>{});
   if(raw){fs.mkdirSync(raw,{recursive:true});fs.writeFileSync(path.join(raw,`${label}-${sc.key}-r${run}.json`),JSON.stringify(d))}
-  return {ok:true,secs:Math.round((Date.now()-t0)/1000),stats:stats(d),check:{...chk,...note},load:{...ld,obcePrzegladarki:obce,cpuBusyPct:cpuBusy},profile:profTop,
+  return {ok:true,secs:Math.round((Date.now()-t0)/1000),stats:stats(d),check:{...chk,...note},refreshHz:hz,load:{...ld,obcePrzegladarki:obce,cpuBusyPct:cpuBusy},profile:profTop,
    watchdog:{freeze:rep.freeze,events:rep.events.map(e=>({type:e.type,ms:e.ms,sinceMs:e.sinceMs,stack:e.stack?.slice(0,6)})),longCount:rep.page?.longCount??null,longTop:rep.page?.longTop??[],longSumMs:rep.page?.longSumMs??null},errors:errors.slice(0,8)};
  }catch(e){return {ok:false,error:String(e.message).slice(0,500),errors:errors.slice(0,8),check:note}}
  finally{await browser.close().catch(()=>{})}
@@ -170,15 +173,15 @@ function aggregate(rs){
   cpuMed:g(s=>s.cpu.med),cpuP95:g(s=>s.cpu.p95),simMed:g(s=>s.sim.med),simP95:g(s=>s.sim.p95),renderMed:g(s=>s.render.med),renderP95:g(s=>s.render.p95),extraMed:g(s=>s.extraRender.med),
   gpuMed:g(s=>s.gpu.med??null),gpuP95:g(s=>s.gpu.p95??null),calls:g(s=>s.calls.med),callsMax:g(s=>s.calls.max),tris:g(s=>s.tris.med),trisMax:g(s=>s.tris.max),
   objects:g(s=>s.objects.med),particlesMax:g(s=>s.particles.max),heapDelta:g(s=>s.heapMB.delta),geometries:g(s=>s.geometries),textures:g(s=>s.textures),programs:g(s=>s.programs),
-  freezes:rs.filter(r=>r.ok&&r.watchdog.freeze).length,longTasks:rs.filter(r=>r.ok).reduce((a,r)=>a+(r.stats.longTasks.n||0),0),failed:rs.filter(r=>!r.ok).length};
+  hz:[...new Set(rs.filter(r=>r.ok).map(r=>r.refreshHz))],freezes:rs.filter(r=>r.ok&&r.watchdog.freeze).length,longTasks:rs.filter(r=>r.ok).reduce((a,r)=>a+(r.stats.longTasks.n||0),0),failed:rs.filter(r=>!r.ok).length};
 }
 const f=(x,d=1)=>x==null?'n/a':(+x).toFixed(d);
 const fr=(o,d=1)=>o.med==null?'n/a':o.min===o.max?f(o.med,d):`${f(o.med,d)} (${f(o.min,d)}–${f(o.max,d)})`;
 const k=x=>x==null?'n/a':x>=1e6?(x/1e6).toFixed(2)+' M':x>=1e3?(x/1e3).toFixed(0)+' k':String(x);
 function table(res){
- const L=['| # | Scena | FPS | klatka med ms | p95 ms | p99 ms | max ms | >16,7 ms % | CPU med/p95 ms | sym med | render med | GPU med/p95 ms | draw calls med (max) | trojkaty med (max) | obiekty | czastki max | sterta Δ MB | dl. zadania | zamrozenia |','|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
+ const L=['| # | Scena | FPS | klatka med ms | p95 ms | p99 ms | max ms | >16,7 ms % | CPU med/p95 ms | sym med | render med | GPU med/p95 ms | draw calls med (max) | trojkaty med (max) | obiekty | czastki max | sterta Δ MB | dl. zadania | zamrozenia | Hz ekranu |','|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|'];
  for(const s of res){const a=s.agg;if(!a){L.push(`| ${s.id} | ${s.name} | BLAD: ${s.runs.map(r=>r.error).join('; ')} |`);continue}
-  L.push(`| ${s.id} | ${s.name} | ${fr(a.fps)} | ${fr(a.frameMed,2)} | ${fr(a.frameP95)} | ${fr(a.frameP99)} | ${fr(a.frameMax)} | ${fr(a.over16)} | ${f(a.cpuMed.med,2)} / ${f(a.cpuP95.med,2)} | ${f(a.simMed.med,2)} | ${f(a.renderMed.med,2)} | ${f(a.gpuMed.med,2)} / ${f(a.gpuP95.med,2)} | ${k(a.calls.med)} (${k(a.callsMax.max)}) | ${k(a.tris.med)} (${k(a.trisMax.max)}) | ${k(a.objects.med)} | ${k(a.particlesMax.max)} | ${fr(a.heapDelta)} | ${a.longTasks} | ${a.freezes}/${a.runs}${a.failed?' (+'+a.failed+' blad)':''} |`)}
+  L.push(`| ${s.id} | ${s.name} | ${fr(a.fps)} | ${fr(a.frameMed,2)} | ${fr(a.frameP95)} | ${fr(a.frameP99)} | ${fr(a.frameMax)} | ${fr(a.over16)} | ${f(a.cpuMed.med,2)} / ${f(a.cpuP95.med,2)} | ${f(a.simMed.med,2)} | ${f(a.renderMed.med,2)} | ${f(a.gpuMed.med,2)} / ${f(a.gpuP95.med,2)} | ${k(a.calls.med)} (${k(a.callsMax.max)}) | ${k(a.tris.med)} (${k(a.trisMax.max)}) | ${k(a.objects.med)} | ${k(a.particlesMax.max)} | ${fr(a.heapDelta)} | ${a.longTasks} | ${a.freezes}/${a.runs}${a.failed?' (+'+a.failed+' blad)':''} | ${a.hz.join('/')} |`)}
  return L.join('\n');
 }
 
@@ -189,7 +192,7 @@ function table(res){
  console.log(`MERIDIAN bench: ${label}, ${W}x${Hh}, ${runs}x przebieg, rozgrzewka ${warm} s, pomiar ${seconds} s, sceny: ${scenes.map(s=>s.key).join(',')}`);
  for(let r=1;r<=runs;r++)for(const [i,sc] of scenes.entries()){
   const x=await runScene(sc,r,browserInfo);res[i].runs.push(x);
-  const s=x.stats;console.log(`[${r}/${runs}] ${sc.id} ${sc.key}: `+(x.ok?`fps ${s.fps} med ${s.frame.med} p95 ${s.frame.p95} p99 ${s.frame.p99} max ${s.frame.max} | cpu ${s.cpu.med}/${s.cpu.p95} sim ${s.sim.med} render ${s.render.med} | gpu ${s.gpu.med??'n/a'}/${s.gpu.p95??'n/a'} | calls ${s.calls.med} tris ${s.tris.med} | wd ${x.watchdog.freeze?'ZAMROZENIE':'ok'} long ${s.longTasks.n} | ${JSON.stringify(x.check)} | load ${JSON.stringify(x.load)} | err ${x.errors.length}`:`BLAD ${x.error}`));
+  const s=x.stats;console.log(`[${r}/${runs}] ${sc.id} ${sc.key}: `+(x.ok?`hz ${x.refreshHz} fps ${s.fps} med ${s.frame.med} p95 ${s.frame.p95} p99 ${s.frame.p99} max ${s.frame.max} | cpu ${s.cpu.med}/${s.cpu.p95} sim ${s.sim.med} render ${s.render.med} | gpu ${s.gpu.med??'n/a'}/${s.gpu.p95??'n/a'} | calls ${s.calls.med} tris ${s.tris.med} | wd ${x.watchdog.freeze?'ZAMROZENIE':'ok'} long ${s.longTasks.n} | ${JSON.stringify(x.check)} | load ${JSON.stringify(x.load)} | err ${x.errors.length}`:`BLAD ${x.error}`));
  }
  for(const s of res)s.agg=aggregate(s.runs);
  const doc={label,when:new Date().toISOString(),commit,host,browser:browserInfo,viewport:[W,Hh],headless,runs,warmS:warm,measureS:seconds,
