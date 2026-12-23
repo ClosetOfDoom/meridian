@@ -9,7 +9,9 @@ const H = { Authorization: 'Bearer ' + T };
 if (!fs.existsSync('.siteid')) { console.error('Brak .siteid'); process.exit(1); }
 const S = fs.readFileSync('.siteid', 'utf8').trim();
 const list = ['index.html','mus.js','game.js','free.js','atlas.js','sectors.js','intro.js','dialogues.js','touch.js','motion','assets/music','assets/intro','assets/voice','assets/cosmos','assets/living','assets/meshy','assets/skyjunk.glb','assets/leviathan.glb','assets/p_crystal.glb','assets/p_orb.glb','assets/p_mushroom.glb','assets/p_pillar.glb','assets/p_tree.glb','assets/p_boulder.glb','assets/meridian.glb','assets/apep_head.glb','assets/fenrir_head.glb','assets/meridian_atk.glb',
-  ...fs.readdirSync('assets').filter(n => /^b_.*\.glb$/.test(n)).map(n => 'assets/' + n)].filter(p => fs.existsSync(p));
+  ...fs.readdirSync('assets').filter(n => /^b_.*\.glb$/.test(n)).map(n => 'assets/' + n),
+  // FORGE/FORGE2: tylko modele .glb (bez .blend, podglądów i meta)
+  ...(fs.existsSync('assets/forge') ? fs.readdirSync('assets/forge').filter(d => fs.statSync('assets/forge/' + d).isDirectory()).flatMap(d => fs.readdirSync('assets/forge/' + d).filter(f => f.endsWith('.glb')).map(f => 'assets/forge/' + d + '/' + f)) : [])].filter(p => fs.existsSync(p));
 const zip = path.join(os.tmpdir(), 'mer-deploy.zip'); if (fs.existsSync(zip)) fs.unlinkSync(zip);
 execFileSync('tar', ['-a', '-c', '--exclude', '*.rej', '--exclude', '*.orig', '--exclude', '*.tmp', '-f', zip, ...list], { stdio: 'inherit' });
 console.log('zip:', (fs.statSync(zip).size / 1048576).toFixed(1), 'MB,', list.length, 'pozycji');
