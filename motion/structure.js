@@ -40,6 +40,7 @@ export function structures(G,F,opt={}){
  const {scene,camera,H,S}=G,list=[],debris=[],dust=[];
  const height=(b,n)=>F.heightAt?F.heightAt(b,n):b.R;
  const grav=b=>clamp((b.g||60)*.85,25,160);
+ const times=[];
  const st={hits:0,destroyed:0,fell:0,ms:0,msMax:0,msActive:0,framesActive:0,shattered:0,evicted:0};
  let res=null;
  /* ——— zasoby: jedna geometria pudła, materiał toon z teksturą płyt, pula odłamków, pył ——— */
@@ -124,7 +125,7 @@ export function structures(G,F,opt={}){
   debris.push(d);m.count=debris.length;return d}
  const _u=V(),_a=V(),_b=V(),_r=V(),_t=V(),_x=V(),_y=V(),_z=V();
  // zniszczony element: kilka mniejszych brył, pył i iskry
- function shatter(s_b,center,q,h,col,from,n){
+ function shatter(s_b,center,q,h,col,from,n,noDust){
   const ax=[_x.set(1,0,0).applyQuaternion(q).clone(),_y.set(0,1,0).applyQuaternion(q).clone(),_z.set(0,0,1).applyQuaternion(q).clone()];
   const up=_u.copy(center).sub(s_b.ctr).normalize().clone(),vol=h.x*h.y*h.z;
   for(let i=0;i<n;i++){
@@ -135,9 +136,9 @@ export function structures(G,F,opt={}){
    const w=V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(1.5,5));
    const qq=q.clone().multiply(new T.Quaternion().setFromEuler(new T.Euler(rnd(-.6,.6),rnd(-3,3),rnd(-.6,.6))));
    spawnBody(s_b,off.add(center),qq,hh,_c.copy(col).multiplyScalar(rnd(.75,1)),v,w,rnd(3.2,4.6),false)}
-  puff(s_b,center,Math.min(22,6+Math.round(Math.cbrt(vol)*2)),Math.cbrt(vol)*1.1+2,0x9a8f86);sparks(center,from,6)}
+  if(!noDust)puff(s_b,center,Math.min(22,6+Math.round(Math.cbrt(vol)*2)),Math.cbrt(vol)*1.1+2,0x9a8f86);sparks(center,from,noDust?2:6)}
  function puff(b,p,n,spread,color){const D=dustPts();const up=_u.copy(p).sub(b.ctr).normalize();
-  for(let i=0;i<n;i++){if(dust.length>=MAX_DUST)dust.shift();
+  n=Math.min(n,MAX_DUST-dust.length);for(let i=0;i<n;i++){
    const d=V(rnd(-1,1),rnd(-.2,1),rnd(-1,1)).normalize();
    dust.push({p:p.clone().addScaledVector(d,rnd(0,spread*.6)),v:d.multiplyScalar(rnd(3,9)).addScaledVector(up,rnd(1,4)),up:up.clone(),age:0,life:rnd(1.2,2.2),s0:rnd(.7,1.1)*Math.max(2.5,Math.min(9,spread*.7)),c:_c.set(color).multiplyScalar(rnd(.8,1.1)).clone()})}
   D.geometry.setDrawRange(0,dust.length)}
@@ -157,22 +158,23 @@ export function structures(G,F,opt={}){
  function boxDist(lp,e){const dx=Math.max(0,Math.abs(lp.x-e.c.x)-e.h.x),dy=Math.max(0,Math.abs(lp.y-e.c.y)-e.h.y),dz=Math.max(0,Math.abs(lp.z-e.c.z)-e.h.z);return Math.hypot(dx,dy,dz)}
  // point: punkt świata, radius: zasięg, power: obrażenia elementu w rdzeniu, o.core: promień rdzenia (pełne obrażenia),
  // o.nearest: najbliższy element w zasięgu dostaje pełne obrażenia, nawet gdy leży poza rdzeniem (cięcie miecza)
- function hit(point,radius,power=1,o={}){let n=0;st.hits++;
+ function hit(point,radius,power=1,o={}){const h0=performance.now();try{return hitIn(point,radius,power,o)}finally{const ms=performance.now()-h0;if(ms>(st.hitMsMax||0)){st.hitMsMax=ms;st.hitMaxAt={radius,power,ray:!!o.ray,first:st.hits===1}}}}
+ function hitIn(point,radius,power,o){let n=0;st.hits++;
   for(const s of list.slice()){if(s.removed||!s.alive)continue;if(point.distanceTo(s.center)>s.radius+radius)continue;
    _l.copy(point).sub(s.origin).applyQuaternion(s.inv);
    const core=o.core??radius*.4;const dmg=[];let from=point.clone();
    if(o.ray){// cięcie: pierwszy element na drodze ostrza (trzy równoległe tory: biodro, pierś, ponad głową), pełne obrażenia w punkcie styku
     const {dir,len,thick=2.5}=o.ray,ld=_d.copy(dir).applyQuaternion(s.inv);let hitT=Infinity,he=null,hp=null;
     for(const dy of [-2.5,1.5,6]){const a=V().copy(o.ray.from).sub(s.origin).applyQuaternion(s.inv);a.y+=dy;
-     for(let t=0;t<=len&&t<hitT;t+=1.5){const q=a.clone().addScaledVector(ld,t);for(const e of s.els){if(!e.alive)continue;if(boxDist(q,e)<=thick&&t<hitT){hitT=t;he=e;hp=q}}}}
+     const q=V();for(let t=0;t<=len&&t<hitT;t+=1.5){q.copy(a).addScaledVector(ld,t);for(const e of s.els){if(!e.alive)continue;if(boxDist(q,e)<=thick&&t<hitT){hitT=t;he=e;hp=q.clone()}}}}
     if(he){dmg.push([he,power]);for(const e of s.els)if(e.alive&&e!==he&&boxDist(hp,e)<=thick*.6)dmg.push([e,power*.5]);from=hp.applyQuaternion(s.q).add(s.origin)}}
    else{let best=null,bd=Infinity;
     for(const e of s.els){if(!e.alive)continue;const d=boxDist(_l,e);if(d<bd){bd=d;best=e}if(d<=core)dmg.push([e,power*(1-.5*d/Math.max(core,1e-3))])}
     if(o.nearest&&best&&bd<=radius&&!dmg.some(x=>x[0]===best))dmg.push([best,power])}
    if(!dmg.length)continue;
-   let killed=0;
+   let killed=0;const many=dmg.filter(([e,a])=>e.hp-a<=0).length>6; // wiele elementów naraz (wybuch): mniej odłamków na element, pył wspólny
    for(const [e,a] of dmg){e.hp-=a;
-    if(e.hp<=0){e.alive=false;s.alive--;killed++;s.mesh.setMatrixAt(e.i,ZERO);const p=wpos(s,e,V());shatter(s.b,p,s.q,e.h,e.col,from,clamp(Math.round(Math.cbrt(e.h.x*e.h.y*e.h.z)*1.6),3,6))}
+    if(e.hp<=0){e.alive=false;s.alive--;killed++;s.mesh.setMatrixAt(e.i,ZERO);const p=wpos(s,e,V());shatter(s.b,p,s.q,e.h,e.col,from,many?2+(killed%2):clamp(Math.round(Math.cbrt(e.h.x*e.h.y*e.h.z)*1.6),3,6),many&&killed%3!==1)}
     else{s.mesh.setColorAt(e.i,_c.copy(e.col).multiplyScalar(.55+.45*e.hp/e.max));const p=wpos(s,e,V());puff(s.b,p.lerp(from,.4),3,2.5,0x9a8f86);sparks(p,from,3)}}
    s.mesh.instanceColor.needsUpdate=true;
    if(killed){n+=killed;st.destroyed+=killed;const ok=supported(s);for(const e of s.els)if(e.alive&&!ok[e.i])detach(s,e,from);
@@ -245,10 +247,11 @@ export function structures(G,F,opt={}){
  function update(dt){const t0=performance.now();dt=Math.min(dt,1/20);
   for(const s of list.slice())if(s.b.cutT>0||s.b.absT>0||(s.b.made&&!F.planets.includes(s.b)))remove(s);
   for(const s of list)s.mesh.visible=camera.position.distanceTo(s.b.ctr)<s.b.R*2.6;
-  if(opt.outposts!==false)outposts();
-  updDebris(dt);updDust(dt);heroPush();if(!debris.length&&!dust.length)freeIdle();
-  const ms=performance.now()-t0;st.ms=ms;if(debris.length||dust.length){st.framesActive++;st.msActive+=ms;st.msMax=Math.max(st.msMax,ms)}}
- function stats(){return {structures:list.length,standing:list.reduce((a,s)=>a+s.alive,0),debris:debris.length,dust:dust.length,pool:!!res?.pool,dustOn:!!res?.dust,res:!!res,
+  if(opt.outposts!==false)outposts();const t1=performance.now();
+  updDebris(dt);const t2=performance.now();updDust(dt);const t3=performance.now();heroPush();if(!debris.length&&!dust.length)freeIdle();
+  const ms=performance.now()-t0;st.ms=ms;if(debris.length||dust.length){st.framesActive++;st.msActive+=ms;if(times.length<4096)times.push(ms);if(ms>st.msMax){st.msMax=ms;st.maxAt={debris:debris.length,dust:dust.length,outposts:+(t1-t0).toFixed(2),debrisMs:+(t2-t1).toFixed(2),dustMs:+(t3-t2).toFixed(2)}}}}
+ function pct(q){if(!times.length)return 0;const a=times.slice().sort((x,y)=>x-y);return a[Math.min(a.length-1,Math.floor(q*a.length))]}
+ function stats(){return {p50:pct(.5),p99:pct(.99),over:times.filter(t=>t>1.5).length,top:times.slice().sort((x,y)=>y-x).slice(0,5).map(x=>+x.toFixed(2)),structures:list.length,standing:list.reduce((a,s)=>a+s.alive,0),debris:debris.length,dust:dust.length,pool:!!res?.pool,dustOn:!!res?.dust,res:!!res,
   ...st,msAvg:st.framesActive?st.msActive/st.framesActive:0,post:post?{key:post.key,alive:post.s.alive}:null,razed:[...razed]}}
 
  /* ——— podpięcie do istniejących trafień gry (bez zmiany ich działania) ——— */
