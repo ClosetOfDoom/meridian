@@ -39,6 +39,8 @@ const fbm=(x,y,z,o=4)=>{let a=1,f=1,s=0,n=0;for(let i=0;i<o;i++){s+=N1(x*f,y*f,z
 /* ---------- renderer / scena ---------- */
 const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance'});
+// BENCH: synchroniczne getProgramInfoLog przy kompilacji = przycięcia 200-550 ms w walce; sprawdzanie shaderów tylko w ?test=1 / ?dev=1 (albo ?shadercheck=1)
+{const q=new URLSearchParams(location.search);const sc=q.get('shadercheck');renderer.debug.checkShaderErrors=sc!==null?sc!=='0':(q.has('test')||q.has('dev'))}
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x05040f);
