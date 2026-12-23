@@ -80,7 +80,8 @@ export function globe(b,G){
  b.wm=layer(new T.SphereGeometry(R*(1+sea),288,192),`
  float rip=vn(v*.06+uT*.42)+.47*vn(v*.23-uT*.52);
  vec3 E=normalize(cameraPosition-w);
- float surf=pow(1.-abs(dot(E,D)),3.);
+ // max(0.): |dot| potrafi wyjść 1+ε (kamera w osi planety), a pow(<0,3.) na D3D daje NaN, który bloom rozlewa w czarną plamę
+ float surf=pow(max(0.,1.-abs(dot(E,D))),3.);
  float glint=pow(max(0.,dot(reflect(-E,normalize(D+vec3(rip-.7,.0,rip-.69)*.15)),uSun)),90.);
  gl_FragColor=vec4(mix(deep,tint,clamp(.27+.5*rip+surf*.4,0.,1.))*L+day*glint*.81,.91);`,true);
  b.wm.renderOrder=2;m.add(b.wm);
@@ -95,7 +96,7 @@ export function globe(b,G){
   cl.renderOrder=19+j;m.add(cl);b.bands.push(cl)
  }
  b.atmM=layer(new T.SphereGeometry(R*1.155,80,48),`
- float rim=pow(1.-abs(dot(normalize(cameraPosition-w),D)),3.3);
+ float rim=pow(max(0.,1.-abs(dot(normalize(cameraPosition-w),D))),3.3);
  gl_FragColor=vec4(vec3(.31,.62,.94)*L,rim*.62);`,true);
  b.atmM.material.side=T.FrontSide;m.add(b.atmM);m.position.copy(b.ctr);G.scene.add(m);
  return b
