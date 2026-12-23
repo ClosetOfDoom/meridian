@@ -6,7 +6,8 @@
 // 4. statek naprawiony po dryfie (także po czarnej dziurze) wraca do zwykłego AI, bez chybotania, z silnikami,
 // 5. skręt rajdu w pościgu nie zależy od częstotliwości klatek (30/60/120 Hz),
 // 6. myśliwce z okrętu-matki, który ginie lub zostaje unieruchomiony, lecą dalej z miejsca, w którym są (bez skoku do punktu startu);
-//    myśliwiec, który wrócił i stoi w kadłubie, znika razem z matką (wcześniej wyrzucało go z kadłuba).
+//    myśliwiec, który wrócił i stoi w kadłubie, znika razem z matką (wcześniej wyrzucało go z kadłuba),
+// 7. uszkodzony frachtowiec, który odpłynął od konwoju, zostaje dobity przez piratów (wcześniej był poza zasięgiem i rajd wisiał do limitu 150 s).
 const {chromium}=require('playwright');
 (async()=>{
  const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');url.searchParams.set('test','1');
@@ -89,6 +90,19 @@ const {chromium}=require('playwright');
    // 1500 j/s to limit prędkości (ov); przy 30 Hz to 50 j na klatkę, z zapasem na rozpychanie i zderzenia
    ok('okręt-matka '+(how==='cripple'?'unieruchomiony':'ginie')+': myśliwce bez skoku, zwolnione',M&&M.kids>0&&M.matkaPrzesunieta>300&&M.maxSkok<150&&M.wolne===Math.ceil(M.kids/2)&&M.zadokowaneUsuniete===Math.floor(M.kids/2),M);
   }
+  // 7. rajd dobija uszkodzony frachtowiec, który odpłynął od konwoju
+  const W=await ev(()=>{const E=F.eco,FS=F.fleet,T=G.THREE;G.H.pos.set(500000,0,0);
+   for(const r of E.raids){for(const u of r.units)if(!(u.dead>0)){FS.vanish(u);u.dead=1e9}r.state='wait';r.resolved=true;r.timer=1e9;r.target=null}
+   for(const c of E.convoys)c.hunted=null;
+   const cv=E.convoys[0],r=E.raids[0];for(const u of cv.units){FS.respawn(u);u.dead=0}
+   cv.hunted=r;E.forceRaid(0,0);r.pos.copy(cv.pos).add(new T.Vector3(1500,0,0));st(.5);
+   const c=cv.units.find(u=>u.type!=='fighter'&&!(u.dead>0));if(!c)return null;
+   FS.ensure(c);c.hp=FS.maxHp(c)*.08;FS.cripple(c);c.vl.set(0,0,0);c.w.set(0,0,0);
+   const away=new T.Vector3(8000,0,0);c.fp.add(away);c.pp.add(away);c.m.position.add(away);
+   const s0=r.state;let tDead=null;
+   for(let i=0;i<60*10;i++){__M.update(1/10);if(tDead===null&&(c.dead>0||c.dying>0||c.gone))tDead=+(i/10).toFixed(1)}
+   return {stan0:s0,frachtowiecZniszczony:tDead,stanRajdu:r.state,czasAtaku:Math.round(r.attackT||0)}});
+  ok('rajd dobija uszkodzony frachtowiec poza konwojem',W&&W.stan0==='attack'&&W.frachtowiecZniszczony!==null&&W.frachtowiecZniszczony<60,W);
   if(errors.length)ok('brak błędów strony',false,errors.slice(0,3));
  }finally{await browser.close()}
  console.log(fail?`FAIL (${fail})`:'PASS');process.exitCode=fail?1:0;
