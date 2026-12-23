@@ -15,7 +15,7 @@ function ctx(G,api){
  const dry=(b,d)=>{const sea=b.sea!==undefined?b.sea:-1e9,R=b.R;const ok=x=>F.tH(b,x,true)>sea+40/R;d=d.clone().normalize();if(ok(d))return d;
   const u=Math.abs(d.y)<.9?V(0,1,0):V(1,0,0),a=V().crossVectors(d,u).normalize(),bb=V().crossVectors(d,a);
   for(let i=1;i<400;i++){const r=i*.004,th=i*2.39996,x=d.clone().addScaledVector(a,r*Math.cos(th)).addScaledVector(bb,r*Math.sin(th)).normalize();if(ok(x))return x}return d};
- const land=(b,d)=>{d=dry(b,d);F.restorePos({pl:b.n,rel:d.clone().multiplyScalar(1.02).toArray(),landed:true,h:1});
+ const land=(b,d,wet=false)=>{d=wet?d.clone().normalize():dry(b,d);F.restorePos({pl:b.n,rel:d.clone().multiplyScalar(1.02).toArray(),landed:true,h:1});
   // kilka jednostek nad gruntem: grawitacja wywołuje prawdziwe lądowanie gry (land(), kierunek F.hd)
   H.pos.copy(b.ctr).addScaledVector(d,b.R*(1+F.tH(b,d,true))+4);H.gv.setScalar(0);H.spd=0;S.hover=false;
   for(let i=0;i<120&&F.landed!==b;i++)window.__M.update(1/60);for(let i=0;i<30;i++)window.__M.update(1/60)};
@@ -61,8 +61,8 @@ def('14-wildlife','Zwierzęta na NEMEI',{dur:8,views:['game'],setup(c){c.frontie
  tick(c,t){c.keys.KeyW=t>2&&t<5}});
 def('21-creation','Tworzenie planety (Stwórca)',{dur:7,views:['game'],setup(c){const far=c.F.planets.reduce((a,b)=>a.ctr.length()>b.ctr.length()?a:b);c.space(far.ctr.clone().add(c.V(0,far.R+60000,0)),c.V(1,0,0));c.F.res=99999;c.F.W.wpn=3;c.F.W.cd=0},
  tick(c,t){if(t>.3&&!c._made){c._made=1;c.S.lmbDown=true}}});
-def('24-water','Woda: wejście, pływanie, wyjście (VELIN)',{dur:8,views:['game'],setup(c){c.frontier('VELIN',0);for(let i=0;i<220;i++)window.__M.update(1/30);c.api.hour(12)},
- tick(c,t){c.keys.KeyW=true}});
+def('24-water','Woda: wejście, pływanie, wyjście (VELIN, wybrzeże)',{dur:10,views:['game'],setup(c){c.frontier('VELIN',0);for(let i=0;i<220;i++)window.__M.update(1/30);c.api.hour(12);const b=c.F.landed,R=b.R,n=c.H.pos.clone().sub(b.ctr).normalize(),dep=d=>(b.sea-c.F.tH(b,d,true))*R,u=Math.abs(n.y)<.9?c.V(0,1,0):c.V(1,0,0),a=c.V().crossVectors(n,u).normalize(),q=c.V().crossVectors(n,a);let w=null;for(let r=8;r<R*.6&&!w;r+=Math.max(4,r*.02))for(let k=0;k<48;k++){const th=k/48*Math.PI*2,t=a.clone().multiplyScalar(Math.cos(th)).addScaledVector(q,Math.sin(th));if(dep(n.clone().addScaledVector(t,r/R).normalize())>6){w={r,t};break}}if(!w)throw Error('brak morza na VELIN');let lo=0,hi=w.r;for(let k=0;k<30;k++){const m=(lo+hi)/2;if(dep(n.clone().addScaledVector(w.t,m/R).normalize())>0)hi=m;else lo=m}let s=hi;while(s>0&&dep(n.clone().addScaledVector(w.t,s/R).normalize())>-8)s-=1;c.land(b,n.clone().addScaledVector(w.t,s/R).normalize(),true);const nn=c.H.pos.clone().sub(b.ctr).normalize(),tg=b.ctr.clone().addScaledVector(n.clone().addScaledVector(w.t,(hi+40)/R).normalize(),R).sub(c.H.pos);tg.addScaledVector(nn,-tg.dot(nn)).normalize();c.F.hd.copy(tg)},
+ tick(c,t){c.H.inv=1e9;c.keys.KeyW=t>.3;c.keys.ShiftLeft=t>.3;if(t>6&&!c._back){c._back=1;c.F.hd.negate()}}});
 /* ——— NPC, fabuła, osady ——— */
 def('13-npc','Rozmowa z Orionem',{dur:4,views:['game','front'],setup(c){const o=c.F.beings.find(b=>b.d.id==='orion'),{T}=c;o.g.updateMatrixWorld(true);const op=o.g.getWorldPosition(new T.Vector3()),p=op.clone().add(new T.Vector3(0,o.d.h*.35,o.d.h*1.5).applyQuaternion(o.g.quaternion));c.space(p,op.clone().add(new T.Vector3(0,o.d.h*.35,0)).sub(p),true)},
  tick(c,t){if(t>.5&&!c._t){c._t=1;c.F.nearB=c.F.beings.find(b=>b.d.id==='orion');dispatchEvent(new KeyboardEvent('keydown',{code:'KeyT'}))}}});
@@ -70,7 +70,7 @@ def('13b-npc-village','Rozmowa fabularna przy wodzu NEMEI (kamera dialogowa)',{d
  tick(c,t){if(t>.6&&!c._t){c._t=1;c.F.storyDialog({who:'qa_kamera',name:'Wódz',title:'Osada NEMEA',node:'start',tree:{start:{t:'Kamera dialogowa – próba.',o:[['Dobrze','']]}}})}if(t>4.2&&c._t===1){c._t=2;dispatchEvent(new KeyboardEvent('keydown',{code:'Escape'}))}}});
 def('17-defense','Obrona osady (Dominium)',{dur:8,views:['game'],setup(c){c.frontier('NEMEA',0);for(let i=0;i<210;i++)window.__M.update(1/30);const z=c.F.life.zone,b=c.F.landed||c.planet('NEMEA'),w=z.people[0].world,d=w.clone().sub(b.ctr).normalize(),t=c.V().crossVectors(d,c.V(0,1,0)).normalize();c.land(b,d.clone().multiplyScalar(b.R).addScaledVector(t,9).normalize())},
  tick(c,t){if(t>.3&&!c._d){c._d=1;dispatchEvent(new KeyboardEvent('keydown',{code:'Digit7'}))}c.keys.KeyW=t>2&&t<4}});
-def('19-consequence','Konsekwencja: konwój uchodźców',{dur:5,views:['game'],setup(c){c.F.memory.record('planet_destroyed',{planet:'NEMEA',inhabited:true,x:{how:'qa'}});for(let i=0;i<25;i++)c.F.memory.tick(1);for(let i=0;i<20;i++)window.__M.update(1/30);const rf=c.F.refugee;if(rf){c.space(rf.cv.pos.clone().add(c.V(0,700,1800)),rf.cv.fw.clone().negate())}},
+def('19-consequence','Konsekwencja: konwój uchodźców',{dur:5,views:['game'],setup(c){c.F.memory.record('planet_destroyed',{planet:'NEMEA',inhabited:true,x:{how:'qa'}});for(let i=0;i<25;i++)c.F.memory.tick(1);for(let i=0;i<20;i++)window.__M.update(1/30);const rf=c.F.refugee;if(rf){const fw=rf.cv.fw.clone().normalize(),p=rf.cv.pos.clone().addScaledVector(fw,2600).add(c.V(0,350,0));const sd=c.V().crossVectors(fw,c.V(0,1,0)).normalize();c.space(p,rf.cv.pos.clone().addScaledVector(sd,-900).sub(p),true)}},
  tick(){}});
 /* ——— wymagające prac agentów ——— */
 def('15-leviathan-spawn','Pojawienie się Lewiatana: zapaść dziury, rozdarcie, wynurzenie',{dur:10,views:['game'],setup(c){c.H.inv=1e9;c.S.hp=100;if(!c.F.leviathan.qaSpawn())throw Error('qaSpawn: boss istnieje albo szablon nie wczytany')},tick(c){c.H.inv=1e9}});
