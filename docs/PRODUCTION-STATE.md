@@ -29,20 +29,39 @@ Testy: test/chronicle/akt1.cjs 13/13 (dwa przebiegi), test/flota/zapis.cjs 11/11
 ## Modele (FORGE)
 - bc1ce9f: scalenie sprint-forge: tools/assets (inspect/optimize/validate/podglądy Blendera), docs/ASSET-AUDIT.md, assets/forge: animal_grazer (szkielet, walk/run/idle), tree_broad (normalne korony, AO), b_orion (metal/szorstkość, 1988→787 KB); asset-validate 7/7.
 
-## Etap 2 – diagnostyka, benchmark, visual QA (w toku)
-- następne: benchmark 10 scen na RTX 5060 1080p (tools/bench), tryb reżyserski (dev), scenariusze visual QA.
+## Etap 2 – narzędzia, reżyser, visual QA (zrobione)
+| Commit | Co |
+|---|---|
+| fea466d | tryb reżyserski (?dev=1), tools/qa/run.cjs: scenariusze w prawdziwej pętli gry, arkusze 4×3, wideo, --trace |
+| d3d8fa8 | dostępność: suwaki wstrząsów kamery i błysków (test focus/dostepnosc 5/5) |
+| 9d33865, 105080f, 6dad26e | docs/VISUAL-QA.md – stan scenariuszy, arkusze docs/visual-qa/ |
+
+## Etap 3 – kamera, świat, bossowie, ruch (zrobione)
+| Commit | Co |
+|---|---|
+| bea8976 | kamera omija budynki osad (raycast po siatkach budynków w obie strony + cylindry r≥6, uniesienie wysięgnika); test/kamera/budynki.cjs (produkcja 96d48a7: FAIL, sprint: PASS) |
+| 5098566 | Orion był 4268 j. pod powierzchnią ZIELONEJ – istoty wydobywane promieniowo nad planety; kamera dialogowa (dwuujęcie / przez ramię); test/kamera/dialog.cjs, orion-dostepny.cjs |
+| 77b6863 | zejście J na NEMEĘ: mgła przyziemna gaśnie z wysokością kamery, chmury rzedną przy kamerze (biel 177→151) |
+| 758a8c6 | PANTHEON: Lewiatan (rig wężowy, wynurzenie, 3 fazy, qaSpawn/qaFight), czarne dziury z orbitami. Uwaga balans: nowe ataki (wir 20 + gruz 8, rozbłysk 18), pancerz fazy II (płyty 4 HP, rdzenie ×2), szarża fazy III tylko po chybieniu; HP 84 i progi bez zmian |
+| 9563d20 | kamera walki z Lewiatanem: bohater 100% w kadrze, głowa bossa w kadrze +20 pp (test/kamera/boss.cjs) |
+| 58cffb3 | FORGE2: drzewa z LOD (tree_ancient/canopy/desert), kolizja pni, zanikanie per instancja, Łuk Gwiezdny, model Oriona |
+| 8a1e28e | KINETIC: stopy na ziemi, bezwładność, celowanie w ruchu, peleryna Verleta, pochylenie lotu, kamera boost |
+| 6dad26e | QA 19 (konwój w kadrze), 24 (wybrzeże VELIN: wejście, pływanie, wyjście) |
 
 ## Agenci
-- CHRONICLE – zakończony: motion/memory.js, motion/story-act1.js, motion/consequences.js, docs/NARRATIVE-BIBLE.md, docs/INTEGRATION-CHRONICLE.md, testy node 18/18. Commity w sprint-chronicle: 1f91827, 01e5bc2, e890802, 572e463. NIE podpięte do gry – integracja w sesji głównej.
-- FORGE – zakończony, scalony (bc1ce9f). Podpięcie modeli w grze: sesja główna.
-- BENCH – w toku (C:\dev\ws-meridian-bench, sprint-bench).
+- CHRONICLE, FORGE, FORGE2, KINETIC, PANTHEON (etap 1) – zakończeni, scaleni.
+- NOVA (walka, VFX: biel przy cięciu planety, kwadratowe cząstki, gruz przez kamerę, zapowiedź promienia) – w toku.
+- BENCH (C:\dev\ws-meridian-bench, sprint-bench, RTX 5060) – w toku.
+- PANTHEON (czarna plama w 15-leviathan-spawn kl. 2, Orion/NPC `perform`) – w toku.
 
 ## Wyniki testów
-- nova/loop, live, charged, mixed, rollback, testmode; blink/blink; focus/hud – PASS po c60f9b0.
+- regresja 72 testów (runall30) PASS; po każdym scaleniu zestaw dotkniętych obszarów PASS (szczegóły w opisach commitów i VISUAL-QA.md).
 
 ## Problemy / ryzyka
 - Chromium z Playwright w testach używa prawdziwego GPU (RTX 5060), nie SwiftShadera.
-- Chrome DevTools MCP i Blender MCP są skonfigurowane, ale ich narzędzia pojawią się w Claude Code dopiero po restarcie sesji; w tej sesji używane przez własnego klienta MCP (scratchpad/mcpc).
+- tools/qa/run.cjs zapisuje arkusze względem cwd – przy uruchomieniu spoza repo podawać --sheet C:/dev/meridian/docs/visual-qa.
+- Scena ZIELONEJ ~6,4 mln trójkątów (FORGE2) – do oceny w benchmarku.
+- C:\dev\meridian\camA\ – tymczasowe klatki testu kamery; rm-logged odmawia (chroniony katalog repo) – czeka na decyzję właściciela.
 
-## Niewykonane (z planu sprintu)
-- benchmark, tryb reżyserski, lokomocja, walka, VFX, destrukcja, Lewiatan, środowiska, raport końcowy.
+## Niewykonane
+- destrukcja strukturalna (P5, scenariusz 23), docs/PERFORMANCE-BUDGET.md (po BENCH), region bohaterski środowiska, HUD, nagranie 90–180 s, raport końcowy AAA.
