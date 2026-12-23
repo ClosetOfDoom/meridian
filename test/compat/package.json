@@ -1,0 +1,13 @@
+{
+  "name": "meridian-compat",
+  "private": true,
+  "description": "Izolowane testy kompatybilnosci bibliotek z three r160 (MERIDIAN). Nie jest czescia gry.",
+  "dependencies": {
+    "three": "0.160.0",
+    "three.quarks": "0.12.1",
+    "three.quarks-latest": "npm:three.quarks@0.18.0",
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "three-mesh-bvh": "0.10.1",
+    "meshoptimizer": "1.3.0"
+  }
+}

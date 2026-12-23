@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><title>MERIDIAN – testy kompatybilności bibliotek (three r160)</title>
+<style>body{margin:0;background:#111;color:#ddd;font:13px monospace}canvas{display:block}</style>
+<!-- Ta strona jest izolowana od gry: three 0.160.0 i biblioteki z test/compat/node_modules (npm, wersje przypięte w package.json). -->
+<script type="importmap">{"imports":{
+ "three":"./node_modules/three/build/three.module.js",
+ "three/addons/":"./node_modules/three/examples/jsm/",
+ "quarks.core":"./node_modules/quarks.core/dist/quarks.core.esm.js",
+ "three.quarks":"./node_modules/three.quarks/dist/three.quarks.esm.js",
+ "three.quarks-latest":"./node_modules/three.quarks-latest/dist/three.quarks.esm.js",
+ "@dimforge/rapier3d-compat":"./node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs",
+ "three-mesh-bvh":"./node_modules/three-mesh-bvh/src/index.js",
+ "meshoptimizer":"./node_modules/meshoptimizer/index.js"
+}}</script>
+</head><body><canvas id="c" width="256" height="256"></canvas>
+<script type="module" src="./compat.js"></script>
+</body></html>
