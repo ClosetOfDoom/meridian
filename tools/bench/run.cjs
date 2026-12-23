@@ -36,6 +36,8 @@ const label=headless?'chrome-headless':'chrome-okno';
 const out=path.resolve(arg('out',path.join(__dirname,'results',`${label}-${stamp}.json`)));
 const md=arg('md',out.replace(/\.json$/,'.md'));
 const raw=arg('raw',null);
+const quiet=+arg('wait-quiet',0); // --wait-quiet=MIN: przed kazda scena czekaj (maks. MIN minut), az nie bedzie obcych przegladarek automatycznych
+const profDir=arg('profile',null); // --profile=katalog: profil CPU okna pomiaru (narzut profilera zawyza czasy; tylko do wskazania funkcji)
 
 // ---------- instrumentacja w stronie (instalowana po starcie gry; nie zmienia kodu gry) ----------
 function install(){
@@ -97,10 +99,28 @@ function load(){
  const c=n=>tl.split('\n').filter(l=>l.toLowerCase().startsWith('"'+n)).length;
  return {chrome:c('chrome.exe'),blender:c('blender.exe'),node:c('node.exe')};
 }
+// profil CPU (CDP Profiler, probkowanie 250 us): czas wlasny i calkowity funkcji jako plik:linia (linie od 1)
+function topFns(p,n=20){
+ const by=new Map(p.nodes.map(x=>[x.id,x])),par=new Map();for(const x of p.nodes)for(const c of x.children||[])par.set(c,x.id);
+ const key=x=>{const c=x.callFrame;return `${c.functionName||'(anonimowa)'} ${c.url?c.url.split('/').pop().split('?')[0]:'('+c.functionName+')'}:${c.lineNumber+1}`};
+ const self=new Map(),incl=new Map();let total=0;
+ p.samples.forEach((id,i)=>{const dt=(p.timeDeltas[i]||0)/1000;total+=dt;const x=by.get(id);if(!x)return;const k=key(x);self.set(k,(self.get(k)||0)+dt);
+  const seen=new Set();let cur=id;while(cur!=null){const y=by.get(cur);const ky=key(y);if(!seen.has(ky)){seen.add(ky);incl.set(ky,(incl.get(ky)||0)+dt)}cur=par.get(cur)}});
+ const top=m=>[...m].filter(([k])=>!/^\((idle|program|garbage collector|root)\)/.test(k)).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>[k,Math.round(v),r2(100*v/total)]);
+ return {msRazem:Math.round(total),idleMs:Math.round([...self].filter(([k])=>k.startsWith('(idle)')).reduce((a,x)=>a+x[1],0)),gcMs:Math.round([...self].filter(([k])=>k.startsWith('(garbage collector)')).reduce((a,x)=>a+x[1],0)),wlasny:top(self),calkowity:top(incl)};
+}
+// obce przegladarki sterowane automatycznie (Playwright/CDP: proces glowny chrome z --remote-debugging-pipe/port, nie dziecko tego procesu node)
+function foreign(){
+ try{const ps="Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | ForEach-Object { [string]$_.ProcessId + ' ' + [string]$_.ParentProcessId + ' ' + $_.CommandLine }";
+  const o=cp.execSync('powershell -NoProfile -EncodedCommand '+Buffer.from(ps,'utf16le').toString('base64'),{encoding:'utf8',stdio:['ignore','pipe','ignore'],maxBuffer:64<<20});
+  return o.split(/\r?\n/).filter(l=>l&&!/--type=/.test(l)&&/remote-debugging-(pipe|port)/.test(l)).filter(l=>+l.split(' ')[1]!==process.pid).length}catch(_){return null}
+}
+async function waitQuiet(maxMin){const t0=Date.now();let n=foreign();while(n>0&&Date.now()-t0<maxMin*60000){console.log('  czekam na ciche GPU: obce przegladarki automatyczne',n);await new Promise(r=>setTimeout(r,30000));n=foreign()}return n}
 const cpuT=()=>os.cpus().map(c=>c.times);
 const busy=(a,b)=>{let idle=0,tot=0;b.forEach((t,i)=>{const p=a[i];const d=k=>t[k]-p[k];idle+=d('idle');tot+=d('user')+d('nice')+d('sys')+d('idle')+d('irq')});return r2(100*(1-idle/tot))};
 
 async function runScene(sc,run,browserInfo){
+ const obce=quiet?await waitQuiet(quiet):foreign();
  const opts={channel:arg('chromium')?undefined:'chrome',executablePath:arg('chromium')||undefined,headless,
   args:['--enable-precise-memory-info','--autoplay-policy=no-user-gesture-required','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-features=CalculateNativeWinOcclusion',...(headless?['--use-angle=d3d11']:[]),`--window-size=${W},${Hh+140}`,'--window-position=0,0']};
  const browser=await chromium.launch(opts);
@@ -124,15 +144,18 @@ async function runScene(sc,run,browserInfo){
   await sc.setup(page,h);
   await page.waitForTimeout(warm*1000);
   const ld=load(),c0=cpuT();
+  let prof=null,profTop=null;
+  if(profDir){prof=await page.context().newCDPSession(page);await prof.send('Profiler.enable');await prof.send('Profiler.setSamplingInterval',{interval:250});await prof.send('Profiler.start')}
   await page.evaluate(()=>__bench.begin());
   if(sc.act)await sc.act(page,h,seconds*1000);else await page.waitForTimeout(seconds*1000);
   const d=await page.evaluate(()=>__bench.end());
+  if(prof){const {profile}=await prof.send('Profiler.stop');fs.mkdirSync(profDir,{recursive:true});fs.writeFileSync(path.join(profDir,`${label}-${sc.key}-r${run}.cpuprofile`),JSON.stringify(profile));profTop=topFns(profile)}
   const cpuBusy=busy(c0,cpuT());
   const chk=await sc.check(page).catch(e=>({blad:e.message}));
   const rep=await wd.stop();
   for(const k of ['KeyW','ShiftLeft'])await page.keyboard.up(k).catch(()=>{});
   if(raw){fs.mkdirSync(raw,{recursive:true});fs.writeFileSync(path.join(raw,`${label}-${sc.key}-r${run}.json`),JSON.stringify(d))}
-  return {ok:true,secs:Math.round((Date.now()-t0)/1000),stats:stats(d),check:{...chk,...note},load:{...ld,cpuBusyPct:cpuBusy},
+  return {ok:true,secs:Math.round((Date.now()-t0)/1000),stats:stats(d),check:{...chk,...note},load:{...ld,obcePrzegladarki:obce,cpuBusyPct:cpuBusy},profile:profTop,
    watchdog:{freeze:rep.freeze,events:rep.events.map(e=>({type:e.type,ms:e.ms,sinceMs:e.sinceMs,stack:e.stack?.slice(0,6)})),longCount:rep.page?.longCount??null,longTop:rep.page?.longTop??[],longSumMs:rep.page?.longSumMs??null},errors:errors.slice(0,8)};
  }catch(e){return {ok:false,error:String(e.message).slice(0,500),errors:errors.slice(0,8),check:note}}
  finally{await browser.close().catch(()=>{})}
@@ -173,7 +196,9 @@ function table(res){
   vsyncNote:'rAF zsynchronizowany z ekranem (144 Hz na tym laptopie, takze w trybie headless); czas klatki ponizej 6,9 ms jest niemozliwy',scenes:res};
  fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,JSON.stringify(doc));
  const t=table(res);
- const det=res.map(s=>`### ${s.id}. ${s.name}\n`+s.runs.map((r,i)=>r.ok?`- przebieg ${i+1}: 5 najdluzszych klatek ${r.stats.frame.top5.map(x=>x.ms+' ms @'+x.s+' s').join(', ')}; dlugie zadania ${r.stats.longTasks.n} (suma ${r.stats.longTasks.sumMs} ms; ${r.stats.longTasks.top.map(x=>x[0]+' ms @'+x[1]+' s').join(', ')||'-'}); GPU n=${r.stats.gpu.n} disjoint=${r.stats.gpu.disjoint}; geometrie ${r.stats.geometries}, tekstury ${r.stats.textures}, programy ${r.stats.programs}; sterta ${r.stats.heapMB.start}->${r.stats.heapMB.end} MB (max ${r.stats.heapMB.max}); dowod ${JSON.stringify(r.check)}; obciazenie ${JSON.stringify(r.load)}; watchdog ${r.watchdog.freeze?'ZAMROZENIE '+JSON.stringify(r.watchdog.events):'ok'}; bledy ${r.errors.length?JSON.stringify(r.errors):'brak'}`:`- przebieg ${i+1}: BLAD ${r.error}`).join('\n')).join('\n\n');
+ const det=res.map(s=>`### ${s.id}. ${s.name}\n`+s.runs.map((r,i)=>r.ok?`- przebieg ${i+1}: 5 najdluzszych klatek ${r.stats.frame.top5.map(x=>x.ms+' ms @'+x.s+' s').join(', ')}; dlugie zadania ${r.stats.longTasks.n} (suma ${r.stats.longTasks.sumMs} ms; ${r.stats.longTasks.top.map(x=>x[0]+' ms @'+x[1]+' s').join(', ')||'-'}); GPU n=${r.stats.gpu.n} disjoint=${r.stats.gpu.disjoint}; geometrie ${r.stats.geometries}, tekstury ${r.stats.textures}, programy ${r.stats.programs}; sterta ${r.stats.heapMB.start}->${r.stats.heapMB.end} MB (max ${r.stats.heapMB.max}); dowod ${JSON.stringify(r.check)}; obciazenie ${JSON.stringify(r.load)}; watchdog ${r.watchdog.freeze?'ZAMROZENIE '+JSON.stringify(r.watchdog.events):'ok'}; bledy ${r.errors.length?JSON.stringify(r.errors):'brak'}`+(r.profile?`
+  - profil CPU (${r.profile.msRazem} ms, idle ${r.profile.idleMs}, GC ${r.profile.gcMs}) czas wlasny: ${r.profile.wlasny.map(x=>x[0]+' '+x[1]+' ms').join('; ')}
+  - czas calkowity: ${r.profile.calkowity.map(x=>x[0]+' '+x[1]+' ms').join('; ')}`:''):`- przebieg ${i+1}: BLAD ${r.error}`).join('\n')).join('\n\n');
  fs.writeFileSync(md,`# MERIDIAN bench ${label} ${doc.when}\n\nCommit ${commit}, ${browserInfo.gl?.renderer}, Chrome ${browserInfo.version}, ${W}x${Hh}, ${runs} przebiegi, rozgrzewka ${warm} s, pomiar ${seconds} s. Wartosc = mediana przebiegow (min–max).\n\n${t}\n\n## Szczegoly przebiegow\n\n${det}\n`);
  console.log('\n'+t+'\n\nZapisano',out,'i',md);
 })().catch(e=>{console.error(e);process.exitCode=1});
