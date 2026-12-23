@@ -14,21 +14,61 @@ import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
 import {atmosphere} from './nemea-atmo.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
-export function habitat(b,G,F,ground){
- const visual=b.eco?b:{...b,eco:({ZIELONA:1,PIASKOWA:2,LODOWA:3})[b.n]||1};
- const tide=b.sea===undefined?-Infinity:b.R*(1+b.sea);
- const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
- const {scene,S,H}=G,root=new T.Group(),bank=catalog(visual),mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
- const ambience=soundscape(G,b);court(bank,visual);fauna(bank,visual);horizon(bank,visual);scene.add(root);grow(bank,visual);const parts=b.eco?dress(bank,visual):null;const walker={value:V()};
- const J=visual.eco===1,D=visual.eco===2;
- if(J)canopy(bank,b.seed);woodland(bank,visual);
- // GAIA2: mgiełka wodospadu, poświata, dym z kominów (motion/nemea-atmo.js); ?atmo=0 wyłącza (porównania wydajności)
- const atmo=J&&parts&&new URLSearchParams(location.search).get('atmo')!=='0'?atmosphere(G,root):null;
- const grove=silhouette(visual.eco),climate=weather(root,b,visual.eco);
+const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(location.search)); // ?perf2=0 (albo ?perf=0): poprzednia ścieżka do porównań
+// PERF2: geometria strefy (bank modeli osad, drzew, zwierząt, sylwetka lasu) zależy tylko od klimatu i ziarna planety,
+// więc jest przygotowywana w tle (krótkie zadania setTimeout), zanim bohater wejdzie w strefę; habitat() bierze gotowy bank.
+// Bez przygotowania (albo ?perf2=0) te same kroki idą synchronicznie w klatce wejścia, jak dotąd (40-60 ms przy zimnym JIT).
+const visualOf=b=>b.eco?b:{...b,eco:({ZIELONA:1,PIASKOWA:2,LODOWA:3})[b.n]||1};
+function* bankSteps(b,out){
+ const visual=visualOf(b),bank=out.bank=catalog(visual);yield;
+ court(bank,visual);fauna(bank,visual);horizon(bank,visual);grow(bank,visual);out.parts=b.eco?dress(bank,visual):null;yield;
+ if(visual.eco===1)canopy(bank,b.seed);yield;
+ woodland(bank,visual);yield;
+ const grove=out.grove=silhouette(visual.eco);
  for(const k of ['skyline','treeFar0','treeFar1','treeFar2','treeFar3']){
   bank[k].dispose();bank[k]=grove.geo.clone()
  }
- grove.geo.dispose();
+ grove.geo.dispose()
+}
+const prepared=new Map(),PREP_SLICE=4;
+export const zonePrep={get size(){return prepared.size},built:0,taken:0,partial:0,maxSlice:0,
+ has:b=>prepared.has(b),
+ // kroki w kolejnych zadaniach (po ok. PREP_SLICE ms pracy); pojedynczy krok przy zimnym JIT 5-20 ms
+ start(b){
+  if(!PERF2||prepared.has(b))return false;
+  const e={out:{},it:null,done:false};e.it=bankSteps(b,e.out);prepared.set(b,e);
+  (function step(){
+   if(e.done||prepared.get(b)!==e)return;
+   const t0=performance.now();let r;
+   do r=e.it.next();while(!r.done&&performance.now()-t0<PREP_SLICE);
+   const dt=performance.now()-t0;if(dt>zonePrep.maxSlice)zonePrep.maxSlice=+dt.toFixed(1);
+   if(r.done){e.done=true;zonePrep.built++}else setTimeout(step,0)
+  })();
+  return true
+ },
+ // planeta rozcięta / pochłonięta: przygotowany bank niepotrzebny (geometrie nie trafiły jeszcze na GPU)
+ drop(b){
+  const e=prepared.get(b);if(!e)return;prepared.delete(b);e.done=true;
+  for(const g of Object.values(e.out.bank||{}))g?.dispose?.();for(const g of Object.values(e.out.parts||{}))g?.dispose?.();e.out.grove?.tex?.dispose()
+ },
+ // gotowy bank (niedokończony kończony od razu); null = brak przygotowania
+ take(b){
+  const e=prepared.get(b);if(!e)return null;prepared.delete(b);
+  if(!e.done){zonePrep.partial++;for(let r=e.it.next();!r.done;r=e.it.next());e.done=true}
+  zonePrep.taken++;return e.out
+ }
+};
+export function habitat(b,G,F,ground){
+ const visual=visualOf(b);
+ const tide=b.sea===undefined?-Infinity:b.R*(1+b.sea);
+ const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
+ const pre=zonePrep.take(b)||(()=>{const out={};for(const _ of bankSteps(b,out));return out})();
+ const {scene,S,H}=G,root=new T.Group(),bank=pre.bank,mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
+ const ambience=soundscape(G,b);scene.add(root);const parts=pre.parts;const walker={value:V()};
+ const J=visual.eco===1,D=visual.eco===2;
+ // GAIA2: mgiełka wodospadu, poświata, dym z kominów (motion/nemea-atmo.js); ?atmo=0 wyłącza (porównania wydajności)
+ const atmo=J&&parts&&new URLSearchParams(location.search).get('atmo')!=='0'?atmosphere(G,root):null;
+ const grove=pre.grove,climate=weather(root,b,visual.eco);
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
  bank.shade=bank.shadow.clone();
  const sky=aerie(G,F,visual,root,frame);
@@ -56,11 +96,17 @@ export function habitat(b,G,F,ground){
    transformed.x+=${anim.toFixed(3)}*max(0.,position.y)*gust*(sin(flow)+.44*sin(flow*1.77));
    transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
    `)
-  };mat.customProgramCacheKey=()=>name;
+  };
+  // PERF2: klucz programu = wariant kodu wstrzykniętego wyżej (trawa/paproć z odpychaniem + amplituda wiatru), nie nazwa partii:
+  // te same shadery dzieliły dotąd ok. 70 programów na strefę (x2 z przebiegiem cieni) kompilowanych w klatce wejścia w strefę.
+  // Parametry materiału (mapa, alphaTest, strona, przezroczystość, instancing) three.js i tak dokłada do klucza sam.
+  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3);mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name;
   if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
   if(name==='dirt'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2}
   mats.push(mat);
-  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';root.add(o)
+  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';
+  if(PERF2)o.matrixAutoUpdate=false; // PERF2: partia instancji stoi w początku układu strefy (ruch: root), macierz lokalna = jednostkowa
+  root.add(o)
  }
  for(const k in bank)batch(k,CAP[k]??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
@@ -246,15 +292,17 @@ export function habitat(b,G,F,ground){
   const toward=(s?.axis||n).clone().sub(n);
   const bearing=Math.atan2(-toward.dot(G.right),toward.dot(G.fwd));
   const hint=!s?'Dzika kraina': 'Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
-  if(!root.visible){b.col=baseCols;refresh=0;return hint}
-  if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
-  flags?.(site,S.t,F.dominion);
-  if(!groups.treeMeshy){
+  // PERF2: grupy drzew Meshy tworzone już przy budowie strefy (wysoko nad planetą), a nie w klatce, w której strefa staje się
+  // widoczna: ich programy kompiluje prekompilacja strefy (frontier.js warm) z kilkusekundowym wyprzedzeniem
+  if(!groups.treeMeshy&&(PERF2||root.visible)){
    // drzewa z Meshy wedlug klimatu (dzungla: dwa gatunki na przemian); bez nich stare drzewo vista na dzungli
    const tr=F.cast?.trees,names=J?['tree_jungle','tree_broad']:D?['tree_desert']:visual.eco===3?['tree_ice']:['tree_broad'],got=names.map(n=>tr?.[n]);
    if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm);root.add(groups[nm])});refresh=0}
    else if(J&&F.vistaTree?.map&&(!F.cast||F.cast.ready)){groups.treeMeshy=detailedTree(F.vistaTree,H);root.add(groups.treeMeshy);refresh=0}
   }
+  if(!root.visible){b.col=baseCols;refresh=0;return hint}
+  if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
+  flags?.(site,S.t,F.dominion);
   if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0))scatter(n);
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
   for(const o of Object.values(groups)){
@@ -381,7 +429,8 @@ export function habitat(b,G,F,ground){
  }
  return {update,hit,sky,stream,defend,atmo,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  grove.tex.dispose();ambience.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.()}
+  grove.tex.dispose();ambience.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
+  // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały
   // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
   setTimeout(()=>{for(const m of old)m.dispose()},0)
  }}

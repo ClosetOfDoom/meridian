@@ -2,7 +2,7 @@ import {setText} from './dom.js';
 import {mineral,surface} from './mineral.js';
 import {daylight} from './daylight.js';
 import * as T from 'three';
-import {habitat} from './habitat.js';
+import {habitat,zonePrep} from './habitat.js';
 const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 export function frontier(){
  return [
@@ -124,7 +124,59 @@ export function frontierLife(G,F,ground,land,box){
  // gra rysuje do bufora composera (liniowo, bez tone mappingu), więc ten sam cel na czas kompilacji.
  // Na planetach eko pass cieni dnia (daylight) rysuje strefę kamerą warstwy 27, bez świateł: drugi wariant programów.
  const shadowCam=new T.PerspectiveCamera();shadowCam.layers.set(27);
- function warm(root,eco){const r=G.renderer,rt=r.getRenderTarget();try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(root,G.camera,G.scene);if(eco)r.compile(root,shadowCam,G.scene)}catch(e){console.warn("[strefa] prekompilacja",e)}finally{r.setRenderTarget(rt)}}
+ // PERF2: razem ze strefą postacie i zwierzęta z Meshy (F.cast: wspólne materiały toon klonów z puli), które strefa wstawia
+ // dopiero, gdy staje się widoczna (wysokość < 1880) – wcześniej ich programy (i wariant cieni dnia) kompilowały się w tamtej
+ // klatce (120–160 ms czekania na link programu). Tekstury strefy i obsady wysyłane na GPU po jednej w kolejnych zadaniach.
+ const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(location.search));
+ let texQ=[];
+ function upload(){
+  const t=texQ.shift();if(!t)return;
+  try{G.renderer.initTexture(t)}catch(e){console.warn('[strefa] tekstura',e)}
+  if(texQ.length)setTimeout(upload,0)
+ }
+ function compileAll(list){
+  const r=G.renderer,rt=r.getRenderTarget();
+  try{r.setRenderTarget(G.composer?.readBuffer||null);for(const [o,cam] of list)r.compile(o,cam,G.scene)}
+  catch(e){console.warn("[strefa] prekompilacja",e)}finally{r.setRenderTarget(rt)}
+ }
+ // PERF2: rysowanie próbne (cel 4x4 w formacie bufora composera, poza ekranem) każdego dziecka strefy i modelu obsady:
+ // ANGLE/D3D11 tworzy wykonywalne shadery i wysyła bufory (macierze instancji) dopiero przy pierwszym rysowaniu – bez tego
+ // klatka, w której strefa staje się widoczna, czekała na proces GPU 70–110 ms. Te same światła sceny co w grze (te same
+ // klucze programów); wariant cieni dnia: warstwa 27, bez świateł, jak w motion/daylight.js. Po jednym obiekcie na zadanie.
+ const tiny=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType}),shadowOrtho=new T.OrthographicCamera(-1,1,1,-1,.1,10),draws=[];
+ shadowOrtho.layers.set(27);
+ function drawNext(root){
+  if(zone?.root!==root){draws.length=0;return}
+  const e=draws.shift();if(!e)return;
+  const [o,shadow]=e,r=G.renderer,sc=G.scene,kids=sc.children,auto=sc.matrixWorldAutoUpdate,rt=r.getRenderTarget(),counts=[],tagged=[];
+  try{
+   o.traverse(x=>{
+    if(x.isInstancedMesh){counts.push([x,x.count]);x.count=Math.max(1,x.count)}
+    if(shadow&&x.isMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);tagged.push(x)}
+   });
+   sc.children=shadow?[o]:[...kids.filter(x=>x.isLight),o];sc.matrixWorldAutoUpdate=false;
+   r.setRenderTarget(tiny);r.render(sc,shadow?shadowOrtho:G.camera)
+  }catch(err){console.warn('[strefa] rysowanie próbne',err)}
+  finally{sc.children=kids;sc.matrixWorldAutoUpdate=auto;for(const [x,c] of counts)x.count=c;for(const x of tagged)x.layers.disable(27);r.setRenderTarget(rt)}
+  if(draws.length)setTimeout(()=>drawNext(root),0)
+ }
+ function warm(root,eco){
+  if(!PERF2){compileAll(eco?[[root,G.camera],[root,shadowCam]]:[[root,G.camera]]);return}
+  // PERF2: kompilacja w kawałkach (dziecko strefy / model obsady) po ok. 5 ms w kolejnych zadaniach zamiast całej strefy
+  // w jednej klatce (34 programy = 30–50 ms CPU); przerwana, gdy strefa zniknie przed końcem (bez programów dla zwolnionych materiałów)
+  const extra=Object.values(F.cast?.lib||{}).filter(L=>L?.scene).map(L=>L.scene),objs=[...root.children,...extra];
+  const work=objs.flatMap(o=>eco?[[o,G.camera],[o,shadowCam]]:[[o,G.camera]]);
+  (function slice(){
+   if(zone?.root!==root)return;
+   const t0=performance.now(),part=[];
+   while(work.length&&performance.now()-t0<5){part.length=0;part.push(work.shift());compileAll(part)}
+   if(work.length)return setTimeout(slice,0);
+   draws.push(...objs.flatMap(o=>eco?[[o,false],[o,true]]:[[o,false]]));if(draws.length)setTimeout(()=>drawNext(root),0);
+   const seen=new Set(texQ);
+   for(const o of [root,...extra])o.traverse(x=>{for(const m of [x.material].flat())if(m)for(const k of ['map','emissiveMap','gradientMap','alphaMap'])if(m[k]?.isTexture&&!seen.has(m[k])){seen.add(m[k]);texQ.push(m[k])}});
+   if(texQ.length)setTimeout(upload,0)
+  })()
+ }
  function travel(i,j=0,river=false){
   const b=worlds[i];
   if(!b||!b.sites[j]||trip||b.absT||b.cutT||S.over||F.dock||F.talk||window.__PAUSE||F.W.ch||F.W.swing>0||F.W.lz)return false;
@@ -181,10 +233,17 @@ export function frontierLife(G,F,ground,land,box){
    const d=H.pos.distanceTo(q.ctr)-q.R;
    if(d<q.R*.24&&d<dist){near=q;dist=d}
   }
+  // PERF2: geometria strefy przygotowywana w tle przy zbliżaniu (eko: 0,9 R nad powierzchnią, wejście w strefę przy 0,32 R;
+  // pozostałe planety: 0,6 R, wejście przy 0,24 R), żeby klatka wejścia nie liczyła jej synchronicznie
+  for(const q of F.planets){
+   if(q.cutT||q.absT){if(zonePrep.has(q))zonePrep.drop(q);continue}
+   if(q===active||(q.made&&q.birth<1)||zonePrep.has(q))continue;
+   if(H.pos.distanceTo(q.ctr)-q.R<q.R*(q.eco?.9:.6))zonePrep.start(q)
+  }
   let b=near&&dist<near.R*.32?near:null;
   // histereza: strefa zostaje do wyjścia o 25% dalej niż próg wejścia (lot przy progu nie przebudowuje jej co chwilę)
   if(b!==active&&active&&!trip&&F.planets.includes(active)&&!active.cutT&&!active.absT&&H.pos.distanceTo(active.ctr)-active.R<active.R*(active.eco?.40:.30))b=active;
-  if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;pending=zone?.root||null}
+  if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);texQ.length=0;draws.length=0;zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;pending=zone?.root||null}
   if(!b?.eco)lighting(null);
   if(!b){fill.intensity=0;setPanel('L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—'));mist.style.opacity=0;interact=false;return}
   if(!b.eco){
@@ -209,5 +268,12 @@ export function frontierLife(G,F,ground,land,box){
   interact=false;
   setPanel(b.n+'   /   '+label+'  '+clock+(F.landed===b?'  ·  N ↠':'')+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':'')))
  }
- return {hour,worlds,travel,update,descend,get trip(){return trip},get zone(){return zone},hit(...args){return zone?.hit(...args)}}
+ // PERF2: eko-światy (cel skoku J: zejście zaczyna się od razu w strefie) przygotowane w tle po starcie i po prekompilacji
+ // (motion/warmup.js), potem co 2 s uzupełniane, gdy bank świata został zużyty przez strefę, a bohater już tam nie jest
+ (function idle(){
+  setTimeout(idle,2000);
+  if(!S.running||S.mode!=='free'||(F.warm?.on&&F.warm.ready==null))return;
+  const q=worlds.find(w=>w!==active&&!w.cutT&&!w.absT&&!zonePrep.has(w));if(q)zonePrep.start(q)
+ })();
+ return {hour,worlds,travel,update,descend,prep:zonePrep,get trip(){return trip},get zone(){return zone},hit(...args){return zone?.hit(...args)}}
 }
