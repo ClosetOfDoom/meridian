@@ -46,10 +46,11 @@ export function cast(G){
    const b=geo.boundingBox,c=b.getCenter(new T.Vector3()),h=b.max.y-b.min.y;
    const fit=q=>{q.translate(-c.x,-b.min.y,-c.z);q.scale(1/h,1/h,1/h);return q};fit(geo);
    const map=mesh.material.map;if(map)map.colorSpace=T.SRGBColorSpace;
-   const t=trees[n]={geo,map,alpha:mesh.material.alphaTest>0,lods:[],scale:FLORA[n]?[FLORA[n].scale,FLORA[n].scale,FLORA[n].scale]:null};
-   if(!FLORA[n]){pending--;return}
-   // LOD1, LOD2 (bez nich drzewo dziala na samym LOD0)
-   let left=2;const done=()=>{if(--left===0)pending--};
+   const t={geo,map,alpha:mesh.material.alphaTest>0,lods:[],scale:FLORA[n]?[FLORA[n].scale,FLORA[n].scale,FLORA[n].scale]:null};
+   if(!FLORA[n]){trees[n]=t;pending--;return}
+   // LOD1, LOD2 (bez nich drzewo dziala na samym LOD0); gatunek widoczny dla habitat dopiero z kompletem LOD-ow,
+   // inaczej detailedTree powstaje bez dzieci LOD i caly las rysuje LOD0
+   let left=2;const done=()=>{if(--left===0){trees[n]=t;pending--}};
    for(const l of [1,2])loader.load(flora(n,l),q=>{const m=firstMesh(q);if(m){const g2=m.geometry.clone();g2.applyMatrix4(m.matrixWorld);t.lods[l-1]=fit(g2)}done()},undefined,done);
   },undefined,()=>{pending--;trees[n]=null});
  }
