@@ -1404,7 +1404,7 @@ function victory(){F.finale=2;S.won=true;F.save();const d=document.createElement
   burst(H.pos,200,900,2,24,0xffd070);flash(.8,'#fff6dc')}
 
 /* --- zapis, pauza, ustawienia --- */
-const SKEY='mer_save_v1';F.vol={m:.8,v:.9,s:.8};F.loaded=false;let saveWarned=false;
+const SKEY='mer_save_v1';F.vol={m:.8,v:.9,s:.8,k:1,f:1};F.loaded=false;let saveWarned=false;
 /* WERSJONOWANIE ZAPISU
    v1: postęp, sojusznicy, zadanie, głośność (bez pozycji gracza)
    v2: + layout (układ planet: 1 = przed x3,5, 2 = obecny), + pos (pozycja gracza względem planety, w jednostkach promienia)
@@ -1468,7 +1468,7 @@ let paused=false;
 const setEl=document.createElement('div');setEl.style.cssText='position:fixed;inset:0;z-index:160;display:none;align-items:center;justify-content:center;background:rgba(5,5,20,.72);font:600 15px Inter,system-ui,sans-serif;color:#fff6dc';
 setEl.innerHTML='<div style="background:#1a1440;border:3px solid #000;border-radius:14px;box-shadow:0 0 0 3px #ffcf5a;padding:18px 22px;width:min(380px,92vw);max-height:92vh;overflow:auto"><div style="font:900 26px Playfair Display,Georgia,serif;margin-bottom:14px;color:#ffcf5a">PAUZA</div><div id="sv"></div><div style="margin-top:16px;display:flex;gap:10px"><div id="sr" style="text-shadow:none;font-weight:900;letter-spacing:.06em;flex:1;text-align:center;cursor:pointer;background:#ffcf5a;color:#000;border:2px solid #000;border-radius:8px;padding:8px">WZNÓW [P]</div><div id="sn" style="cursor:pointer;border:2px solid #ff6a6a;color:#ff9a9a;border-radius:8px;padding:8px 12px">NOWA GRA</div></div><div style="margin-top:10px;font-size:11px;opacity:.7">P pauza · O ustawienia · T rozmowa · postęp zapisuje się sam</div></div>';document.body.appendChild(setEl);
 const svEl=setEl.querySelector('#sv');
-for(const [k,l] of [['m','Muzyka'],['v','Głosy'],['s','Efekty']]){const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:10px;margin:6px 0';r.innerHTML='<span style="width:110px">'+l+'</span><input type="range" min="0" max="1" step=".05" style="flex:1;accent-color:#ffc928">';const i=r.querySelector('input');i.oninput=()=>{F.vol[k]=+i.value;applyVol();F.save()};r._i=i;r.dataset.k=k;svEl.appendChild(r)}
+for(const [k,l] of [['m','Muzyka'],['v','Głosy'],['s','Efekty'],['k','Wstrząsy kamery'],['f','Błyski']]){const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:10px;margin:6px 0';r.innerHTML='<span style="width:110px">'+l+'</span><input type="range" min="0" max="1" step=".05" style="flex:1;accent-color:#ffc928">';const i=r.querySelector('input');i.oninput=()=>{F.vol[k]=+i.value;applyVol();F.save()};r._i=i;r.dataset.k=k;svEl.appendChild(r)}
 const mute=document.createElement('button');
 mute.style.cssText='background:#11132a;color:#ffda8b;border:1px solid #ffda8b;padding:9px;width:100%;cursor:pointer';
 mute.onclick=G.AU.toggle;svEl.after(mute);G.AU.refresh=applyVol;applyVol();

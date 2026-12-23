@@ -406,7 +406,7 @@ function updShatter(dt){if(shards.on){shards.t+=dt;const k=clamp(1-(shards.t-6)/
 /* ---------- UI helpers ---------- */
 let msgT=0;function msg(a,b){const e=$('msg');if(!a){e.classList.remove('on');return}e.innerHTML=a+(b?'<small>'+b+'</small>':'');e.classList.add('on');clearTimeout(msgT);msgT=setTimeout(()=>e.classList.remove('on'),4200)}
 function boss(on,name){$('boss').style.display=on?'block':'none';if(name)$('bn').textContent=name}
-function flash(a,col='#fff'){const f=$('flash');f.style.background=col;f.style.transition='none';f.style.opacity=a;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity '+(.35+a*.9)+'s';f.style.opacity=0}))}
+function flash(a,col='#fff'){a*=window.F?.vol?.f??1;const f=$('flash');f.style.background=col;f.style.transition='none';f.style.opacity=a;requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity '+(.35+a*.9)+'s';f.style.opacity=0}))}
 function objective(){const o=$('oa'),b=$('ob');if(S.phase==='fly'){o.textContent='CEL';b.textContent='Zerwij Pieczęcie '+S.seals+'/'+S.sealsTotal}
   else if(S.phase==='boss'){o.textContent='CEL';b.textContent=LV[LVI].boss==='fenrir'?(S.seals<S.sealsTotal?'Zerwij łańcuchy '+S.seals+'/'+S.sealsTotal:'Pokonaj Fenrira'):'Pokonaj Apepa'}else if(S.phase==='after'){o.textContent='';b.textContent=''}}
 
@@ -682,7 +682,7 @@ function update(dt){transitLine.start.copy(H.pos);
   msBoomOn=msAir;
   camera.position.copy(camPos);camera.quaternion.copy(camQ);
   if(S.mode==='free')F.clipCamera?.(camera);if(window.__CAM)window.__CAM(camera,H);
-  if(S.shake>0){camera.position.x+=rnd(-1,1)*S.shake*4;camera.position.y+=rnd(-1,1)*S.shake*4;S.shake=Math.max(0,S.shake-dt*2.2)}
+  if(S.shake>0){const ks=window.F?.vol?.k??1;camera.position.x+=rnd(-1,1)*S.shake*4*ks;camera.position.y+=rnd(-1,1)*S.shake*4*ks;S.shake=Math.max(0,S.shake-dt*2.2)}
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
   const msLens=MS.ok?66+4*pushIn*(1-S.aimK):66+H.boost*48+Math.max(0,(H.spd-130)/60);
   camera.fov=lerp(camera.fov,msLens,MS.ok?1-Math.exp(-8*dt):clamp(dt*3.5,0,1));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
