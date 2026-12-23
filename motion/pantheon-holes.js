@@ -79,4 +79,6 @@ export const LENS_FRAG=`uniform sampler2D tDiffuse;uniform vec2 uC[3];uniform fl
    float sw=uS[i]*exp(-r/(E*2.5));float c=cos(sw),s=sin(sw);
    vec2 q=d/r*(r-defl);q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);
    off+=(q-d)/vec2(uAsp,1.);}}
-  gl_FragColor=texture2D(tDiffuse,vUv+off);}`;
+  // próbka poza ekranem: odbicie lustrzane zamiast rozciągania skrajnego wiersza (pionowe smugi przy dolnej krawędzi)
+  vec2 s=vUv+off;s=1.-abs(1.-abs(s));
+  gl_FragColor=texture2D(tDiffuse,s);}`;
