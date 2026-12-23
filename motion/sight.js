@@ -53,5 +53,14 @@ export function detailedTree(asset,H,cap=180,name='treeMeshy'){
  g.setAttribute('color',new T.BufferAttribute(c,3));
  const mat=clearView(new T.MeshBasicMaterial({map:asset.map,vertexColors:true}),H,26);
  const o=new T.InstancedMesh(g,mat,cap);o.name=name;o.frustumCulled=false;o.count=0;
+ o.userData.trunk=trunkRadius(g);
  return o
+}
+// Promien kolizji pnia przy skali 1 (jednostki gry): 80. percentyl odleglosci od osi wierzcholkow
+// na wysokosci kolan (0.8-2.4 j.), bez dalekich elementow (liany, galezie) powyzej 7 j. od osi.
+export function trunkRadius(g){
+ const p=g.attributes.position,r=[];
+ for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<.8||y>2.4)continue;const d=Math.hypot(p.getX(i),p.getZ(i));if(d<7)r.push(d)}
+ if(r.length<8)return 1.43;
+ r.sort((a,b)=>a-b);return Math.max(1.43,r[Math.floor(r.length*.8)])
 }

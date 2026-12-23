@@ -177,7 +177,7 @@ export function habitat(b,G,F,ground){
     }
     if(grass&&!D&&site&&Math.abs(X0+49)<31&&rand()<.081)add('fern'+k,X0,pos.y,Z0,.49+rand()*.59,rand()*tau);
     if(tree&&dist<179)add('shade',X0+scale*1.6,pos.y+.093,Z0,scale*(D?5:9),rand()*tau);
-    if(tree&&dist<204){const q=pos.applyMatrix4(frame);cols.push(q.x,q.y,q.z,treeScale*1.43,treeScale*18)}
+    if(tree&&dist<204){const q=pos.applyMatrix4(frame);cols.push(q.x,q.y,q.z,treeScale*(detailed&&tg.userData.trunk||1.43),treeScale*18)}
    }
   }
   if(site&&fall){
