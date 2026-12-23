@@ -44,21 +44,24 @@ export function rift(scene,b,axis,noise,boom){
    magma+=vec3(1.,.21,.012)*(.28+.26*sin(56.*r-4.*t));
    magma=mix(magma,vec3(.055,.014,.006),smoothstep(inner+mantle,.99,r));
    magma+=vec3(1.8,.58,.06)*exp(-65.*abs(d-.975));
-   magma+=mix(core,vec3(1.,.63,.19),.6)*3.*(1.-smoothstep(inner*.6,inner+.14,r+loss));
-   gl_FragColor=vec4(magma,1.);
+   magma+=mix(core,vec3(1.,.63,.19),.6)*1.5*(1.-smoothstep(inner*.6,inner+.14,r+loss));
+   // QA 08-planet-cut: jądro przekroju bez wybielenia (miękki limit), warstwy płaszcza dalej czytelne
+   gl_FragColor=vec4(magma/(1.+.35*max(magma.r,max(magma.g,magma.b))),1.);
   }`;m.needsUpdate=true
  }
  const flare=sh(new T.PlaneGeometry(5,5),`
  void main(){
  float r=length(p.xy),a=atan(p.y,p.x);
  float shock=exp(-4.*abs(t-3.74)),first=exp(-6.*abs(t-.46));
- float hot=(.26+.28*smoothstep(1.,3.6,t)+first*.83+shock*2.6)*(1.-smoothstep(3.83,5.7,t));
+ float hot=(.26+.28*smoothstep(1.,3.6,t)+first*.83+shock*1.5)*(1.-smoothstep(3.83,5.7,t))*p.z;
  float ray=pow(max(0.,sin(19.*a+.5*t)*cos(32.*a-t)),4.);
  float glow=exp(-r*4.)*2.+exp(-r*1.9)*.39+ray*exp(-r*2.)*shock;
  float spike=exp(-abs(p.y)*93.-abs(p.x)*1.85);
  vec3 c=vec3(1.,.30,.044)*glow+vec3(1.,.78,.42)*(exp(-10.*r)*3.+spike);
- gl_FragColor=vec4(hot*c*(1.-smoothstep(1.8,2.45,r)),1.);
- }`,'vec4 q=modelViewMatrix*vec4(0.,0.,0.,1.);q.xy+=position.xy*length(modelMatrix[0].xyz);gl_Position=projectionMatrix*q;');
+ vec3 o=hot*c*(1.-smoothstep(1.8,2.45,r));
+ // QA 08-planet-cut: miękki limit jasności, żeby flara nie wybielała ekranu (cięcie ma zostać czytelne)
+ gl_FragColor=vec4(o/(1.+.55*max(o.r,max(o.g,o.b))),1.);
+ }`,'float R=length(modelMatrix[0].xyz);vec4 q=modelViewMatrix*vec4(0.,0.,0.,1.);q.xy+=position.xy*R;gl_Position=projectionMatrix*q;p.z=clamp(-q.z/(R*5.),.3,1.);');
  flare.frustumCulled=false;flare.position.z=off;
  const waves=[0,1].map(i=>sh(new T.RingGeometry(.42,1.12,160),`
  void main(){float age=t-${i?'3.71':'.4'};
@@ -84,7 +87,8 @@ export function rift(scene,b,axis,noise,boom){
   }
   return {m,data,kind}
  });
- const o=new T.Object3D(),up=new T.Vector3(0,0,1);
+ const o=new T.Object3D(),up=new T.Vector3(0,0,1),camL=new T.Vector3();let camOK=false;
+ for(const {m} of batches)m.onBeforeRender=(r,sc,cam)=>{camL.setFromMatrixPosition(cam.matrixWorld);root.worldToLocal(camL);camOK=true};
  let last=0;
  function update(t,off,k){
   time.value=t;loss.value=k;gap.value=off/b.R;
@@ -101,8 +105,10 @@ export function rift(scene,b,axis,noise,boom){
     if(l===0){m.instanceMatrix.array.fill(0,16*i,16*i+16);continue}
     o.position.copy(dir).multiplyScalar((early?1:.94)+speed*a);
     o.position.z+=Math.sign(z)*(early?.11*a:.36+.17*a)+(early?off:0);
-    if(kind){o.quaternion.setFromUnitVectors(up,dir);o.scale.set(l,l,l*(2+speed*5))}
-    else{o.rotation.set(i+a*spin,spin+a,i*3-a*spin);o.scale.set(l*1.7,l*.59,l)}
+    // QA: odłamek przy kamerze kurczy się zamiast zasłaniać kadr (pozycja kamery z poprzedniej klatki, w układzie root)
+    const f=camOK?smooth(l*1.5,l*6+.01,o.position.distanceTo(camL)):1;
+    if(kind){o.quaternion.setFromUnitVectors(up,dir);o.scale.set(l*f,l*f,l*f*(2+speed*5))}
+    else{o.rotation.set(i+a*spin,spin+a,i*3-a*spin);o.scale.set(l*1.7*f,l*.59*f,l*f)}
     o.updateMatrix();m.setMatrixAt(i,o.matrix)
    }m.instanceMatrix.needsUpdate=true
   }

@@ -14,14 +14,15 @@ export function sunArc(power=false,sign=1){
  const uniforms={uA:{value:1},uT:{value:0},age:{value:0},power:{value:+power},signX:{value:sign}};
  const mat=new T.ShaderMaterial({...common,uniforms,
  vertexShader:path+`
- varying vec2 st;
+ varying vec2 st;varying float vD;
  void main(){
   st=uv*2.-1.;float x=st.x;float w=.19+.81*(1.-x*x);
   vec3 p=arc(x)+vec3(0.,1.,.53)*st.y*w*(37.+power*9.);
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  vec4 mv=modelViewMatrix*vec4(p,1.);vD=-mv.z/length(modelMatrix[0].xyz);
+  gl_Position=projectionMatrix*mv;
  }`,
  fragmentShader:path+`
- varying vec2 st;uniform float uA;
+ varying vec2 st;varying float vD;uniform float uA;
  float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
  void main(){
@@ -43,6 +44,9 @@ export function sunArc(power=false,sign=1){
    float wisp=exp(-abs(z+.35+.25*sin(x*7.+t*9.))*7.)*n;
    c=c*(.45+.8*tongue)+vec3(1.,.3,.04)*trail*1.5*n+vec3(1.,.55,.15)*wisp*1.2;
    al*=mix(.25,1.,tongue)+trail*.6+wisp*.5;
+   // QA 08-planet-cut: fala przechodząca przez kamerę nie wybiela ekranu (zanik blisko kamery + miękki limit)
+   al*=.15+.85*smoothstep(20.,120.,vD);
+   c/=1.+.45*max(c.r,max(c.g,c.b));
   }
   gl_FragColor=vec4(c,al);
  }`});
@@ -62,7 +66,8 @@ export function sunArc(power=false,sign=1){
   vec3 d=normalize(vec3(x*.65+signX*.36,s,-.57));
   p+=d*v.x*(1.5+seed.w*6.)+vec3(-d.y,d.x,0.)*v.y*(.52+seed.w*.76);
   alpha=gate(x)*sin(3.14159*a);heat=seed.w;
-  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+  vec4 mv=modelViewMatrix*vec4(p,1.);alpha*=smoothstep(8.,40.,-mv.z/length(modelMatrix[0].xyz)); // iskra przy kamerze znika zamiast wielkiego prostokąta
+  gl_Position=projectionMatrix*mv;
  }`,fragmentShader:`
  uniform float uA;varying vec2 v;varying float alpha,heat;
  void main(){gl_FragColor=vec4(mix(vec3(1.,.2,.01),vec3(1.7,1.3,.55),heat),uA*alpha*max(0.,1.-dot(v,v)));}

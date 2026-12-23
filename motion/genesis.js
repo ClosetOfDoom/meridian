@@ -21,6 +21,11 @@ void main(){
  gl_FragColor=vec4(col,opacity);}`;
 // Fixed-step trajectories, played on an accelerated clock. The disk represents
 // a local feeding zone. Gravity uses macro-particles and dissipative mergers.
+// Miękki okrągły sprite dla pyłu i iskier (zamiast kwadratów PointsMaterial). Jedna tekstura na całą grę.
+let soft=null;
+function softDot(){if(soft)return soft;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+ g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.6)');g.addColorStop(.6,'rgba(255,255,255,.14)');g.addColorStop(1,'rgba(255,255,255,0)');
+ x.fillStyle=g;x.fillRect(0,0,64,64);soft=new T.CanvasTexture(c);return soft}
 export function startGrowth(b,G){
  const sim=swarm(b.seed),R=b.R,root=new T.Group();
  root.position.copy(b.ctr);root.rotation.set(.37,.2,-.18);root.scale.setScalar(R);G.scene.add(root);
@@ -37,6 +42,9 @@ export function startGrowth(b,G){
    v=position;n=normalMatrix*mat3(instanceMatrix)*normal;heat=body.y;
    float f=sin(v.x*8.+v.z*4.)*cos(v.y*7.)+.44*sin(16.*v.z-10.*v.y);
    vec3 p=v*(1.+body.x*f);
+   // Bryła przy kamerze kurczy się do zera (QA 21-creation: odłamek przelatywał przez kamerę).
+   vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);float rs=length((modelViewMatrix*instanceMatrix*vec4(1.,0.,0.,0.)).xyz);
+   p*=smoothstep(rs*1.6,rs*4.5+40.,-c.z);
    gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(p,1.);
   }`});
  const body=new T.InstancedBufferAttribute(new Float32Array(count*2),2);
@@ -44,7 +52,7 @@ export function startGrowth(b,G){
  const rocks=new T.InstancedMesh(geo,mat,count);rocks.frustumCulled=false;root.add(rocks);
  const N=count*30,cloud=new T.BufferGeometry(),pts=new T.BufferAttribute(new Float32Array(N*3),3),rgb=new T.BufferAttribute(new Float32Array(N*3),3);
  cloud.setAttribute('position',pts);cloud.setAttribute('color',rgb);
- const dust=new T.Points(cloud,new T.PointsMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,size:R*.037,depthWrite:false}));
+ const dust=new T.Points(cloud,new T.PointsMaterial({map:softDot(),vertexColors:true,transparent:true,blending:T.AdditiveBlending,size:R*.059,depthWrite:false}));
  dust.frustumCulled=false;root.add(dust);
  const seeds=new Float32Array(N*4);let r=b.seed;
  const rnd=()=>((r=(Math.imul(1664525,r)+1013904223)>>>0)/4294967296);
@@ -52,7 +60,7 @@ export function startGrowth(b,G){
  // Ejecta are visual tracers, not additional gravitating mass.
  const plumes=new T.BufferGeometry(),pl=new T.BufferAttribute(new Float32Array(480*3),3),lit=new T.BufferAttribute(new Float32Array(480*3),3);
  plumes.setAttribute('position',pl);plumes.setAttribute('color',lit);
- const sparks=new T.Points(plumes,new T.PointsMaterial({size:R*.041,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+ const sparks=new T.Points(plumes,new T.PointsMaterial({map:softDot(),size:R*.066,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
  sparks.frustumCulled=false;root.add(sparks);
  const eject=Array.from({length:480},()=>({t:-5}));let cursor=0;
  let age=0,steps=0,energy=0;
