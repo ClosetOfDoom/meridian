@@ -44,10 +44,10 @@ const TARGETS=Object.keys(RANGE),WEAPONS=['miecz','blysk','luk'];
     if(K.dead(k,o)&&hits===0)hits=1;
     S.lmb=S.lmbDown=false;S.lmbUp=true;const dead=K.dead(k,o),nm=K.dead(k,o);for(let i=0;i<hz*.5;i++)__M.update(1/hz);S.aim=false;S.lmbUp=false;
     return {hits,shots,t:+t.toFixed(2),dead,max:+max0.toFixed(2),left:+K.dur(o).toFixed(2)}};
-   K.space=()=>{F.landed=null;H.pos.set(-30000,26000,-60000);H.gv.setScalar(0);H.spd=0;K.cam=null;for(let i=0;i<30;i++)__M.update(1/60)};
-   K.ship=ty=>{const all=F.fleet.all().filter(e=>e.type===ty&&e.m&&!(e.dead>0)&&!(e.dying>0)&&!e.free&&!e.suck&&!K.used.has(e));// jednostki, których tor liczy się od położenia bohatera (przeloty w kadrze), uciekałyby od przestawianego co klatkę bohatera: pomijamy je
-    const free=e=>{const q=e.m.position.clone(),h=H.pos.clone();H.pos.x+=900;__M.update(1/60);H.pos.copy(h);const d=e.m.position.distanceTo(q);__M.update(1/60);return d<60};
-    let e=all.find(e=>e.m.visible&&free(e))||all.find(e=>!e.m.visible)||all[0];if(!e)return null;
+   K.space=()=>{F.landed=null;F.swim=0; /* przestawienie z powierzchni wody */ H.pos.set(-30000,26000,-60000);H.gv.setScalar(0);H.spd=0;K.cam=null;for(let i=0;i<30;i++)__M.update(1/60)};
+   K.ship=ty=>{const all=F.fleet.all().filter(e=>e.type===ty&&e.m&&!(e.dead>0)&&!(e.dying>0)&&!e.free&&!e.suck&&!K.used.has(e));// myśliwce stacji (cosmos: fight) krążą wokół bohatera, gdy jest blisko, więc uciekałyby od przestawianego co klatkę bohatera: bierzemy eskortę konwojów
+    const free=e=>e.cos?.kind!=='fight';
+    let e=all.find(e=>e.m.visible&&free(e))||all.find(free)||all[0];if(!e)return null;
     if(!e.m.visible){H.pos.copy(e.m.position).add(V(0,0,900));for(let i=0;i<20;i++)__M.update(1/60)}K.used.add(e);F.fleet.ensure(e);e.hp=undefined;e.stg=0;F.damage?.reset?.(e);return e};
    K.used=new Set();
    K.land=i=>{K.cam=null;F.landed=null;F.life.travel(i);step(300,30);F.life.hour(12);step(10,60);return !!F.landed};
@@ -57,14 +57,14 @@ const TARGETS=Object.keys(RANGE),WEAPONS=['miecz','blysk','luk'];
     const r=await p.evaluate(([id,w])=>{const Z=()=>F.life.zone;
      try{
      if(['zwierze','drapieznik','raid','plaszczka'].includes(id)){
-      if(!F.landed||K.world!==id){if(!K.land(id==='plaszczka'?0:0))return {err:'lądowanie'};K.world=id}
+      if(!F.landed||K.world!==id){if(!K.land(0))return {err:'lądowanie'};K.world=id}
       let k='mob',t=null;const L=o=>o.world&&o.hp>0&&!K.used.has(o);
       if(id==='plaszczka'){k='manta';t=Z().sky.actors.find(o=>o.hostile&&L(o))}
       else if(id==='raid'){t=Z().people.find(o=>o.raid&&L(o));if(!t){for(let j=0;j<4&&!t;j++){const c=Z().people[0];if(!Z().site||!c?.world){K.land(0)}
          Z().site.safe=false;G.H.pos.copy(Z().people[0].world);G.H.pos.addScaledVector(G.H.pos.clone().sub(F.landed.ctr).normalize(),.1);step(3,60);Z().defend();step(6,60);t=Z().people.find(o=>o.raid&&L(o))}}}
       else t=Z().people.find(o=>!o.person&&!o.raid&&!!o.hostile===(id==='drapieznik')&&L(o));
       if(!t){K.land(id==='drapieznik'?1:2);t=k==='manta'?Z().sky.actors.find(o=>o.hostile&&L(o)):Z().people.find(o=>!o.person&&!o.raid&&!!o.hostile===(id==='drapieznik')&&L(o))}
-      if(!t)return {err:'brak celu'};K.used.add(t);t.hp=t.raid||k==='manta'?4:3;return K.run(k,t,w)}
+      for(let j=0;j<3&&!t;j++){K.land(j);t=k==='manta'?Z().sky.actors.find(o=>o.hostile&&L(o)):null}if(!t)return {err:'brak celu'};K.used.add(t);t.hp=t.raid||k==='manta'?4:3;return K.run(k,t,w)}
      K.space();
      if(id==='bestia'){const be=F.beasts.find(b=>!b.encounter&&!b.boss);if(!be)return {err:'brak bestii'};be.hp=be.max;F.damage?.reset?.(be);be.dead=0;be.state='circle';be.t=0;be.sc=1;be.rest=99;be.trust=0;be.angry=true;be.g.visible=true;G.H.pos.copy(be.bh.ctr).add(new G.THREE.Vector3(0,0,be.bh.Rs*5));step(20,60);be.hp=be.max;return K.run('beast',be,w)}
      if(id==='stacja'){const s=F.solids.objects.filter(o=>!o.dead&&o.m.visible&&o.max>=8).sort((a,b)=>b.max-a.max)[0];if(!s)return {err:'brak'};s.hp=s.max;return K.run('solid',s,w)}

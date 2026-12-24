@@ -9,8 +9,8 @@
      dps+dt obrażenia ciągłe podane wprost (amount = dps*dt), bez efektu trafienia przy każdej klatce
      hp     amount jest już w HP celu
    Tarcza (okręt-matka) wraca po REGEN s bez trafień, pancerz (frachtowiec) nie. Słaby punkt: rufa statku i głowa bestii dla pocisków. */
-export const TOUGH={fighter:9,cutter:9,wreck:9,transport:18,miner:18,freighter:20,mother:34,beast:18,manta:6,raid:9,hostile:6,passive:3,solid:30};
-export const ARMOR={freighter:10},SHIELD={mother:14};
+export const TOUGH={fighter:9,cutter:9,wreck:9,transport:18,miner:18,freighter:20,mother:33.8,beast:18,manta:6,raid:9,hostile:6,passive:3,solid:29.8};
+export const ARMOR={freighter:9.8},SHIELD={mother:14};
 export const POWER={blade:2,heavy:3,bolt:1.2,arrow:2,arrowK:8,spirit:3,boss:24};
 const REGEN=8,WEAK=1.5,IDS=8,DISTANT={bolt:1,arrow:1};
 const VIA={blade:'blade',style:'blade',wave:'blade',bolt:'beam',beam:'beam',arrow:'arrow',spirit:'arrow',blast:'blast'};

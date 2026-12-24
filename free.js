@@ -736,14 +736,14 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
       if(!hit&&!s.boss){for(const g of sparks){if(g.big&&g.ph===0&&!g.boss&&g!==s&&g.t>1.2&&p.distanceTo(g.g.position)<(g.rc||g.r)*1.05){g.boss=true;g.life=0;summonBoss(g.g.position,g.rc||g.r);hit=true;break}}
         }
       if(!hit)for(const b of defs){if(unfinished(b)||b.cutT>0)continue;T1.copy(p).sub(b.ctr);const L=T1.length();if(L<b.R*1.06&&L<heightAt(b,T1.normalize())+4){hit=true;break}}
-      if(!hit)for(const be of beasts)if(beastOK(be)&&p.distanceTo(be.pos)<be.L*.3+10+r){hit=true;break}
-      if(!hit){
+            if(!hit){
         const d=p.clone().sub(prev),L=d.length();d.normalize();
         let best=L+1,consume=null,source=null;
         const strike=(o,q)=>{p.copy(prev).addScaledVector(d,best);F.damage.apply(o,{amount:F.damage.POWER.arrow+s.k*F.damage.POWER.arrowK,type:'arrow',point:p.clone(),dir:d})}; // GODLIKE/COMBAT: strzała rani przez F.damage, już nie kasuje celu
         const offer=(c,R,fn)=>{const t=entry(prev,d,c,R+Math.min(32,r));if(t<=L&&t<best){consume=fn;source=c;best=t}};
         F.solids.each((o,c,R)=>offer(c,R,()=>strike(o,c)));
         for(const e of tgtsShips())if(e.m.visible&&e!==F.dock&&!(e.dying>0)&&!(e.suck>0))offer(e.m.position,FS.rad(e)*1.1,()=>strike(e));
+        for(const be of beasts)if(!be.encounter&&beastOK(be))offer(be.pos,be.L*.3,()=>strike(be)); // rana w chwili trafienia: dawny wybuch po 0,8 s chybiał bestię, która zdążyła odlecieć
         {const sky=F.life.zone?.sky;if(F.life.zone?.root.visible)for(const o of sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>strike(o));if(F.life.zone?.root.visible)for(const o of F.life.zone.people)if(!o.person&&o.hp>0&&o.world)offer(o.world,4.5*(o.sc||1),()=>strike(o));const w=F.aim.cast(prev,d,L+.01,0,null,false);if(w&&w.t<best&&w.kind!=='solid')offer(w.point.clone(),.01,()=>{})}
         if(G.A)for(let k2=0;k2<G.AN;k2++){const a=G.A[k2];if(a.alive)offer(a.p,a.s,()=>{a.alive=false})}
         if(consume){p.copy(prev).addScaledVector(d,best);for(let j=0;j<20;j++){
