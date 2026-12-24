@@ -32,6 +32,7 @@ export function channel(){
  const pos=[],tex=[],idx=[],min=-107,len=240;
  function cross(f){return [-49+9*Math.sin(f*11),6+3*Math.sin(f*9)**2+7*Math.exp(-f*22)+10*Math.exp(-((f-1)**2)*180)]}
  function mesh(height,y,clock,light,walker,sun){
+  pos.length=tex.length=idx.length=0; // każde wywołanie to osobna siatka
   for(let j=0;j<=128;j++){
    const f=j/128,z=min+f*len,[x,width]=cross(f);
    for(let l=0;l<=10;l++){
@@ -63,6 +64,7 @@ export function channel(){
      vec3 col=mix(vec3(.006,.126,.19),vec3(.039,.6,.54),.22+.55*edge+.08*a);
      col=mix(col,vec3(.28,.65,.76)+a*.055,drop);
      col=mix(col,vec3(.79,.93,.91),clamp(foam+.39*glint+.16*drop*rip,0.,1.));
+     col*=1.-.36*drop;
      if(drop<.5){
       vec3 eye=normalize(viewL);
       vec2 wr=texture2D(grit,p.xz*vec2(.056,.116)-vec2(.018,.21)*t).rg+
@@ -82,7 +84,9 @@ export function channel(){
       col=mix(water,sky,fresnel*.86)+flash*vec3(2.,1.54,.9)+.23*glint;
       col=mix(col,vec3(.78,.97,.94),clamp(foam*(.54+.33*rip)+exp(-s*2.6)*smoothstep(-.4,.85,a+.54*rip+sin(s*16.-t*5.))*.83+.16*glint+wave*.37,0.,1.));
      }
-     gl_FragColor=vec4(col*light,1.);}`});
+     // ZIELONA2: spadek nie przepala się w bloom (w południe był białą plamą bez struktury)
+     vec3 lit=col*light;if(drop>.5){lit*=.74+.26*smoothstep(-.6,.9,a);lit/=1.+.62*max(lit.r,max(lit.g,lit.b));}
+     gl_FragColor=vec4(lit,1.);}`});
   return new T.Mesh(g,mat)
  }
  function flow(p){

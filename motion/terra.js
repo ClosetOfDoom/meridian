@@ -55,7 +55,7 @@ export function skyLayer(G,F){
   sky.visible=false;F.air=null;
   if(!planet||best>.32)return;
   const b=planet,n=u.axis.value.subVectors(cam.position,b.ctr).normalize();
-  u.eco.value=b.eco||0;u.sun.value=b.sun||G.sunDir;const day=sm(-.21,.23,n.dot(u.sun.value)),a=1-sm(.055,.32,best);
+  u.eco.value=b.eco||+(b.n==='ZIELONA');u.sun.value=b.sun||G.sunDir;const day=sm(-.21,.23,n.dot(u.sun.value)),a=1-sm(.055,.32,best);
   const thick=b.n!=='PIASKOWA';
   u.opacity.value=a*(b.eco?.68+.32*day:thick?(.78+.22*day):.19+.23*day);
   u.day.value=day;u.time.value=G.S.t;u.low.value=(1-sm(.045,.12,best))*(thick?1:.27);

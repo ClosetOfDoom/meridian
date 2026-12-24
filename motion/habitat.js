@@ -2,7 +2,8 @@ import {weather,silhouette} from './wilderness.js';
 import {standards} from './dominion.js';
 import {horizon,distanceBand} from './horizon.js';
 import {gfx} from './gfx.js';
-const THIN=/^(grass|fern|tuft)/; // drobna roślinność bez kolizji: gęstość z ustawień grafiki (wybór stały dla kępy)
+const THIN=/^(fern|tuft)/; // drobna roślinność bez kolizji: gęstość z ustawień grafiki (wybór stały dla kępy); trawa i poszycie: q0 w scatter
+import {faces,owns,thinned} from './grid.js';
 import {fauna,stride,limbs} from './wild.js';
 import {clearView,detailedTree} from './sight.js';
 import {court,pose,joints} from './court.js';
@@ -15,6 +16,9 @@ import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
 import {atmosphere} from './nemea-atmo.js';
+import {stage,village,SCAP,CALM,RUINED,ABANDONED} from './settlement.js';
+import {herds} from './herd.js';
+import {undergrowth,clearing,patch,landmarks,glen,EXTRA,VCAP,VSWAY,hashKey} from './verdure.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(location.search)); // ?perf2=0 (albo ?perf=0): poprzednia ścieżka do porównań
 // PERF2: geometria strefy (bank modeli osad, drzew, zwierząt, sylwetka lasu) zależy tylko od klimatu i ziarna planety,
@@ -23,7 +27,8 @@ const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(l
 const visualOf=b=>b.eco?b:{...b,eco:({ZIELONA:1,PIASKOWA:2,LODOWA:3})[b.n]||1};
 function* bankSteps(b,out){
  const visual=visualOf(b),bank=out.bank=catalog(visual);yield;
- court(bank,visual);fauna(bank,visual);horizon(bank,visual);grow(bank,visual);out.parts=b.eco?dress(bank,visual):null;yield;
+ court(bank,visual);fauna(bank,visual);horizon(bank,visual);grow(bank,visual);undergrowth(bank,visual);out.parts=b.eco?dress(bank,visual):null;yield;
+ if(b.eco){stage(bank,visual);yield}
  if(visual.eco===1)canopy(bank,b.seed);yield;
  woodland(bank,visual);yield;
  const grove=out.grove=silhouette(visual.eco);
@@ -66,8 +71,12 @@ export function habitat(b,G,F,ground){
  const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
  const pre=zonePrep.take(b)||(()=>{const out={};for(const _ of bankSteps(b,out));return out})();
  const {scene,S,H}=G,root=new T.Group(),bank=pre.bank,mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
- const ambience=soundscape(G,b);scene.add(root);const parts=pre.parts;const walker={value:V()};
+ const ambience=soundscape(G,visual);scene.add(root);const parts=pre.parts;const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
+ // ZIELONA2: dzika dżungla (bez osad) – polany/gęstwina, poszycie, punkty orientacyjne (motion/verdure.js)
+ const Zw=J&&!b.eco,lm=Zw?landmarks(b,ground):null,LODR={value:new T.Vector4(-2,-1,186,216)},FAR=J?[398,441]:D?[706,749]:[508,551]; // FAR: drzewa z siatki gasną przed krawędzią zasięgu rozstawiania (dalej skyline)
+ // zasięgi (j. od bohatera) płynnego wygaszania roślin w shaderze: nic nie pojawia się skokiem przy rozstawianiu co 42 j.
+ const GRASS_LIM=46,fadeOf=n=>/^(grass|bluet)/.test(n)?[96,127]:/^(bush|shroom|log)/.test(n)?[112,146]:n.startsWith('fern')&&!D?[138,176]:n==='shade'?[104,135]:n==='tuft'?[-122,-92]:/^stone/.test(n)?[400,441]:null;
  // GAIA2: mgiełka wodospadu, poświata, dym z kominów (motion/nemea-atmo.js); ?atmo=0 wyłącza (porównania wydajności)
  const atmo=J&&parts&&new URLSearchParams(location.search).get('atmo')!=='0'?atmosphere(G,root):null;
  const grove=pre.grove,climate=weather(root,b,visual.eco);
@@ -75,14 +84,18 @@ export function habitat(b,G,F,ground){
  bank.shade=bank.shadow.clone();
  const sky=aerie(G,F,visual,root,frame);
  function batch(name,count,anim=0){
-  const glow=['flame','lights','gem','beacon','lantern'].includes(name);
-  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade',depthWrite:name!=='shadow'&&name!=='shade',opacity:name==='shade'?.25:.34});
-  if(/^(grass|leaves|fern)/.test(name))mat.side=T.DoubleSide;
+  const glow=['flame','lights','gem','beacon','lantern','rune','blaze'].includes(name);
+  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade'||name==='smoke',depthWrite:name!=='shadow'&&name!=='shade'&&name!=='smoke',opacity:name==='shade'?.25:name==='smoke'?.62:.34});
+  if(/^(grass|leaves|fern|bush|bluet)/.test(name))mat.side=T.DoubleSide;
   if(name==='skyline'||name.startsWith('treeFar')){
    mat.map=grove.tex;mat.alphaTest=.29;mat.vertexColors=false;mat.side=T.DoubleSide
   }
   if(!mat.transparent)mat.opacity=1;
+  const fd=fadeOf(name),lod=/^(tree\d|leaves)/.test(name)?1:name.startsWith('treeFar')?2:0;
   mat.onBeforeCompile=sh=>{
+   if(lod){sh.uniforms.lodR=LODR;sh.vertexShader='uniform vec4 lodR;varying vec2 vLod;\n'+sh.vertexShader;
+    sh.fragmentShader='varying vec2 vLod;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+    {float lg=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(lg<1.-vLod.x||lg>=1.-vLod.y)discard;}`)}
    sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.vertexShader='uniform float clock;uniform vec3 walker;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 base=instanceMatrix[3].xyz;
@@ -97,22 +110,25 @@ export function habitat(b,G,F,ground){
    transformed.y*=1.-weight*.49;`:""}
    transformed.x+=${anim.toFixed(3)}*max(0.,position.y)*gust*(sin(flow)+.44*sin(flow*1.77));
    transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
+   ${fd?`transformed*=${fd[0]<0?`smoothstep(${-fd[1]}.,${-fd[0]}.,distance(base,walker))`:`1.-smoothstep(${fd[0]}.,${fd[1]}.,distance(base,walker))`};`:''}
+   ${lod?`{float ld=distance(base,walker);vLod=vec2(${lod===1?'smoothstep(lodR.x,lodR.y,ld)':'smoothstep(lodR.z,lodR.w,ld)'},${lod===1?'smoothstep(lodR.z,lodR.w,ld)':`smoothstep(${FAR[0]}.,${FAR[1]}.,ld)`});if(vLod.x<=0.||vLod.y>=1.)transformed*=0.;}`:''}
    `)
   };
   // PERF2: klucz programu = wariant kodu wstrzykniętego wyżej (trawa/paproć z odpychaniem + amplituda wiatru), nie nazwa partii:
   // te same shadery dzieliły dotąd ok. 70 programów na strefę (x2 z przebiegiem cieni) kompilowanych w klatce wejścia w strefę.
   // Parametry materiału (mapa, alphaTest, strona, przezroczystość, instancing) three.js i tak dokłada do klucza sam.
-  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3);mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name;
-  if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft|stone|lamp|flame)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:/^(lamp|flame)/.test(name)?11:0,/^(lamp|flame|stone)/.test(name)?18:0);
+  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
+  if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft|bush|bluet|stone|lamp|flame)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:/^(fern|bush)/.test(name)?7:/^(lamp|flame)/.test(name)?11:0,/^(lamp|flame|stone)/.test(name)?18:0);
   if(name==='dirt'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2}
   mats.push(mat);
-  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';
+  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=/^(grass|bluet)/.test(name);o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';
   if(PERF2)o.matrixAutoUpdate=false; // PERF2: partia instancji stoi w początku układu strefy (ruch: root), macierz lokalna = jednostkowa
   root.add(o)
  }
- for(const k in bank)batch(k,CAP[k]??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
+ for(const k in bank)batch(k,CAP[k]??VCAP[k]??(b.eco?SCAP[k]:undefined)??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??VSWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
+ const vale=lm?glen(G,root,b,bank,clock,light):null;
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
-  const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg)return;if(o.count>=o.instanceMatrix.count)return;
+  const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg)return;if(o.count>=o.instanceMatrix.count){o.userData.over=(o.userData.over||0)+1;return}
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
  }
  function flush(){for(const o of Object.values(groups))o.instanceMatrix.needsUpdate=true}
@@ -125,6 +141,8 @@ export function habitat(b,G,F,ground){
  }
  const flags=b.eco?standards(root,height):null;
  let raid=null;
+ // ZIELONA2: mieszkańcy i stan osady (motion/settlement.js), stada i drapieżniki (motion/herd.js)
+ const vill=b.eco?village({G,F,b,add,groups,height,frame,toLocal:p=>p.clone().applyMatrix4(inv)}):null,herd=herds();let frameNo=0,watchT=0;
  function defend(){
   if(!b.eco||F.landed!==b||raid||!site||site.safe||F.life.trip||!chief?.world||chief.world.distanceTo(H.pos)>19)return;
   F.dominion.begin(site);raid={time:45,breach:0,total:site.occupied?4:3};
@@ -143,7 +161,7 @@ export function habitat(b,G,F,ground){
   const south=e.clone().cross(axis),r=ground(b,axis);
   frame.makeBasis(e,axis,south).setPosition(axis.clone().multiplyScalar(r).add(b.ctr));inv.copy(frame).invert();
   root.position.setFromMatrixPosition(frame);root.quaternion.setFromRotationMatrix(frame);
-  for(const o of Object.values(groups))o.count=0;
+  for(const o of Object.values(groups))o.count=0;vale?.place();
   const rand=random(s?s.seed:b.seed);
   const homes=[];
   if(s){
@@ -151,7 +169,7 @@ export function habitat(b,G,F,ground){
     const a=1.02+j*.462+rand()*.07,r=(j%2&&D?92:68)+rand()*25;
     const z=Math.cos(a)*r,px=Math.sin(a)*r;
     const x=!D&&px<-24?(-88-(j%2)*18):px,y=height(x,z),sc=.75+rand()*.52;
-    homes.push({x,z,a,sc,k:(j+site.id)%3});if(b.eco)add('roof'+((j+site.id)%3),x,y-.35,z,sc,a+Math.PI);add(b.eco&&((j+site.id)%3)?'villa'+((j+site.id)%3):'house',x,y-.35,z,sc,a+Math.PI);add('lights',x,y-.35,z,sc,a+Math.PI);
+    homes.push({x,z,a,sc,k:(j+site.id)%3}); // chata, dach i okna: village.lay (stan osady)
     add('shadow',x,y+.05,z,15*sc);solid(x,y,z,11.86*sc,27*sc)
    }
    const h=height(0,-121);
@@ -171,20 +189,21 @@ export function habitat(b,G,F,ground){
    }
    for(let j=0;j<11;j++){
     const h=homes[j%10];
-    people.push({id:j,x:j?h.x*.59:0,z:j?h.z*.59:21,home:h,person:true,phase:j*1.86,yaw:0,walk:0,sc:.94+rand()*.19})
+    people.push({id:j,x:j?h.x*.59:0,z:j?h.z*.59:21,home:h,person:true,phase:j*1.86,yaw:0,walk:0,sc:.94+rand()*.19,guard:j===1||j===8})
    }
    chief=people[0];
    for(const [x,z] of [[-117,48],[76,133],[39,-136]])tokens.push(V(x,height(x,z)+3,z));
    if(!D)fall=waterfall(add,solid,height,b);
    const chimneys=parts?furnish({add,solid,height,fall,homes,seed:s.seed,parts,mesh:k=>groups[k]}):null;
-   atmo?.place({fall,height,chimneys})
-  }else atmo?.place(null);
+   atmo?.place({fall,height,chimneys});vill?.settle(s,homes,chimneys)
+  }else{atmo?.place(null);vill?.settle(null,[],null)}
   for(let i=0;i<16;i++){
    const a=tau*i/16,d=s?125+rand()*92:42+rand()*124;
    const x=d*Math.sin(a),z=d*Math.cos(a),hostile=i>0&&i<=(D?5:J?2:3);
    if((s||wild).defeated.has(i)||(!s&&ground(b,V(x,b.R,z).transformDirection(frame))<=tide+.65))continue;
    people.push({x,z,id:i,home:{x,z},hostile,phase:a,yaw:a,sc:hostile?1.4:1,walk:0,hp:3,cool:0,warn:0})
   }
+  herd.init(people,s);
   b.col=colliders;refresh=0;flush()
  }
  // Cache only sampled elevations. Site masks and transforms are always evaluated afresh.
@@ -195,38 +214,56 @@ export function habitat(b,G,F,ground){
   if(heights.has(key))return heights.get(key);
   const h=ground(b,dir);heights.set(key,h);return h
  }
+ const nearH=new Map(),dv=V();
+ // teren pod stałym punktem siatki (ten sam przy każdym rozstawianiu)
+ function cellGround(grass,sg,ax,x,y,d){const key=(((ax*2+(sg>0))*2+Number(grass))*65536+x+32768)*65536+y+32768;let h=nearH.get(key);if(h===undefined)nearH.set(key,h=ground(b,d));return h}
+ const farAt=V();
  function scatter(n){
   const rev=b.pits?.length||0;
-  if(rev!==pitVersion||heights.size>40000){heights.clear();pitVersion=rev}
-  for(const [key,o] of Object.entries(groups))if(/^(grass|leaves|fern|stone|tree|palm|shade)/.test(key))o.count=0;
-  /* polana (motion/saga.js: osada na stworzonym świecie): bez drzew i głazów, z kolizjami domów */
+  if(rev!==pitVersion||heights.size>60000){heights.clear();pitVersion=rev;nearH.clear();farAt.setScalar(9)}
+  if(nearH.size>60000)nearH.clear();
+  for(const [key,o] of Object.entries(groups))if(/^(grass|leaves|fern|stone|tree|palm|shade|bush|bluet|log|shroom|ruin|rune)/.test(key))o.count=0;
+  // b.meadow: polana (motion/saga.js, osada na stworzonym świecie): bez drzew i głazów, z kolizjami domów
   const cols=colliders.slice().concat(b.meadow?.col||[]),origin=H.pos.clone().applyMatrix4(inv);
-  // Stable global directions on a cube grid around the current view.
-  const major=Math.abs(n.x)>Math.abs(n.y)?0:1,ax=Math.abs(n.getComponent(major))>Math.abs(n.z)?major:2;
-  const i=(ax+1)%3,j=(ax+2)%3,a=Math.abs(n.getComponent(ax)),sign=Math.sign(n.getComponent(ax));
-  for(const name of ['skyline','scree','tuft'])groups[name].count=0;
-  distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,heightAtCell});
+  // Stałe kierunki na siatce sześcianu (motion/grid.js): okrągły zasięg, wszystkie ściany w zasięgu.
+  // pas daleki (sylwetki do 4500 j., od 305 j.) co 130 j., kępki trawy przy każdym rozstawianiu
+  groups.tuft.count=0;distanceBand({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'tuft'});
+  if(farAt.distanceTo(n)*b.R>130||root.userData.farRev!==rev+':'+gfx.ver){farAt.copy(n);root.userData.farRev=rev+':'+gfx.ver;for(const name of ['skyline','scree'])groups[name].count=0;distanceBand({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'far'})}
+  const spots=lm?lm.near(n,1050):[],q0=gfx.veg,open=[];
+  if(vale){vale.select(spots,n,lm);vale.cols(cols)}
   const d=V(),pos=V();
   for(const grass of [false,true]){
-   const step=grass?3.7:D?36:J?22:27,N=b.R/step,X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N);
-   const lim=grass?38:22;
-   for(let x=X-lim;x<=X+lim;x++)for(let y=Y-lim;y<=Y+lim;y++){
+   const step=grass?3.7:D?36:J?22:27,N=b.R/step,lim=grass?GRASS_LIM:22;
+   for(const f of faces(n,step*lim+2,b.R,N))for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){
+    if(thinned(x,y,N,b.seed))continue;const {ax,i,j,sign}=f;
     const rand=random(Math.imul(x,73856093)^Math.imul(y,19349663)^b.seed);
     if(rand()<(grass?(D?.78:.19):.21))continue;
+    if(grass&&q0<1&&(Math.imul(x*7+y*131,2654435761)>>>0)/4294967296>q0)continue; // gfx.veg: tylko gęstość trawy (obraz)
     d.setComponent(ax,sign).setComponent(i,(x+rand())/N).setComponent(j,(y+rand())/N).normalize();
-    const r=ground(b,d);if(r<tide+.6||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&d.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
+    if(d.distanceTo(n)*b.R>step*lim+2||!owns(f,d))continue;
+    const r=cellGround(grass,sign,ax,x,y,d);if(r<tide+.6||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&d.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
     pos.copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv);
     const X0=pos.x,Z0=pos.z,dist=Math.hypot(X0-origin.x,Z0-origin.z);
     if(dist>step*lim)continue;
     if(site&&((Math.abs(Math.hypot(X0,Z0)-39)<6)||(Math.abs(X0)<(grass?13:43)&&Z0>0&&Z0<214)||Math.hypot(X0,Z0)<(grass?21:110)||(!D&&Math.abs(X0+49)<(grass?15:23)&&Z0<274&&Z0> -156)||(J&&Math.abs(X0+66)<(grass?3:12)&&Z0>110&&Z0<305)))continue;
-    const k=rand()*4|0,tree=!grass&&rand()<(J?.9:D?.23:.68),scale=(.74+rand()*.82)*(tree&&J?1.43:1);
+    const air=Zw?clearing(b,d):0,pt=Zw&&grass?patch(b,d):0;
+    if(Zw&&lm.blocked(spots,d,grass))continue;
+    if(Zw&&grass&&rand()<.52*(1-air))continue; // dno gęstwiny: mniej trawy, więcej paproci i krzewów
+    let k=rand()*4|0;if(J&&grass&&k===3&&(Zw?air<.35&&pt<.62:rand()<.45))k=x&1;
+    const tree=!grass&&rand()<(J?.9:D?.23:.68),scale=(.74+rand()*.82)*(tree&&J?1.43:1);
     // Thin the extra wild layer by stable grid cell, never by frame.
-    if(tree&&J&&!b.eco&&random(Math.imul(x,133681)^Math.imul(y,828553)^b.seed)()<.56)continue;
-    const tg=groups.treeMeshyB&&(k&1)?groups.treeMeshyB:groups.treeMeshy,detailed=tree&&tg&&dist<(b.eco&&tg.instanceMatrix.count<=180?112:158)&&tg.count<tg.instanceMatrix.count;
+    if(tree&&J&&!b.eco&&random(Math.imul(x,133681)^Math.imul(y,828553)^b.seed)()<.5+.5*air)continue;
+    const tg=groups.treeMeshyB&&(k&1)?groups.treeMeshyB:groups.treeMeshy,detailed=tree&&tg&&dist<LODR.value.y+43&&tg.count<tg.instanceMatrix.count-6;
     // Smaller wild groves leave room for the actor, with colliders scaled to match.
     const treeScale=tree&&J&&!b.eco?scale*.81:scale;
-    add(detailed?tg.name:(grass?'grass':tree?(dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,treeScale,rand()*tau);
-    if(tree&&!detailed&&dist<=218&&groups['tree'+k].count<320)add('leaves'+k,X0,pos.y-.85,Z0,treeScale,offset.rotation.y);
+    const spin=rand()*tau,L=LODR.value;
+    if(!tree)add(grass?(k===3&&pt>.54?'bluet':'grass'+k):'stone'+k,X0,pos.y-.06,Z0,treeScale,spin);
+    else{ // sąsiednie poziomy szczegółu stoją razem w pasie przejścia (dithering wg bieżącej odległości, bez skoku)
+     if(detailed)add(tg.name,X0,pos.y-.85,Z0,treeScale,spin);
+     if(L.z>L.y&&dist<L.w+43&&(dist>L.x-43||!detailed)){add('tree'+k,X0,pos.y-.85,Z0,treeScale,spin);add('leaves'+k,X0,pos.y-.85,Z0,treeScale,spin)}
+     if(dist>L.z-43)add('treeFar'+k,X0,pos.y-.85,Z0,treeScale,spin)
+    }
+    if(Zw&&!grass&&dist<256)open.push(f,x,y,air);
     if(!grass&&J){
      if(dist<220)add('fern'+k,X0+5,pos.y-.24,Z0+2,.65+rand()*.78,rand()*tau);
      if(tree&&!detailed&&dist<280)add('fern'+k,X0,pos.y+scale*14,Z0,scale*1.38,rand()*tau)
@@ -234,6 +271,33 @@ export function habitat(b,G,F,ground){
     if(grass&&!D&&site&&Math.abs(X0+49)<31&&rand()<.081)add('fern'+k,X0,pos.y,Z0,.49+rand()*.59,rand()*tau);
     if(tree&&dist<179)add('shade',X0+scale*1.6,pos.y+.093,Z0,scale*(D?5:9),rand()*tau);
     if(tree&&dist<204){const q=pos.applyMatrix4(frame);cols.push(q.x,q.y,q.z,treeScale*(detailed&&tg.userData.trunk||1.43),treeScale*18)}
+   }
+  }
+  if(Zw){
+   // poszycie: 2–5 sztuk na oczko siatki drzew, własny teren pod każdą
+   const N=b.R/(J?22:27),span=22/b.R,e1=V(),e2=V();
+   for(let o=0;o<open.length;o+=4){
+    const {ax,i,j,sign}=open[o],x=open[o+1],y=open[o+2],air=open[o+3],rnd=random(Math.imul(x,83492791)^Math.imul(y,297121507)^b.seed);rnd();
+    const cnt=2+(rnd()*(air>.6?1.5:4)|0);
+    for(let q=0;q<cnt;q++){
+     d.setComponent(ax,sign).setComponent(i,(x+rnd())/N).setComponent(j,(y+rnd())/N).normalize();
+     const u=rnd(),sc=rnd(),yaw=rnd()*tau,key=q*7+1,r=cellGround(false,sign,ax,x*8+key-20000,y,d);
+     if(r<tide+1.4||q0<1&&rnd()>q0+.25||pos.copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv).distanceTo(origin)>220||lm.blocked(spots,d,true))continue;
+     const kind=air>.6?(u<.55?'bush0':u<.8?'bush1':'fern1'):u<.34?'fern1':u<.62?'fern3':u<.8?'bush0':u<.87?'bush1':u<.95?'shroom':'log';
+     add(kind,pos.x,pos.y-(kind==='log'?.5:.12),pos.z,kind==='log'?.85+sc*.5:kind==='shroom'?1.1+sc*1.3:kind[0]==='f'?.62+sc*.75:.75+sc*1.05,yaw)
+    }
+   }
+   for(const c of spots){
+    pos.setFromMatrixPosition(c.frame);const w=pos.clone(),far=c.n.distanceTo(n)*b.R;pos.applyMatrix4(inv);
+    if(c.kind==='ruin'&&far<1000){
+     const yaw=yawIn(c.frame);add('ruin',pos.x,pos.y-.5,pos.z,1,yaw);add('rune',pos.x,pos.y-.5,pos.z,1,yaw);
+     if(far<330){const h=c.h??=lm.heightIn(c.frame),at=(x,z,r,hh)=>{const p=V(x,h(x,z),z).applyMatrix4(c.frame);cols.push(p.x,p.y,p.z,r,hh)};for(let k=0;k<8;k++)at(22*Math.sin(k*tau/8),22*Math.cos(k*tau/8),2.2,14);at(0,0,3.9,14)}
+    }else if(c.kind==='giant'&&far<1000){
+     const g=c.which&&groups.treeMeshyB||groups.treeMeshy;if(!g)continue;
+     add(g.name,pos.x,pos.y-2.4,pos.z,c.scale,yawIn(c.frame));if(far<330)cols.push(w.x,w.y,w.z,(g.userData.trunk||1.6)*c.scale*.92,c.scale*18);
+     const rnd=random(hashKey(c.key));
+     for(let k=0;k<14&&far<330;k++){const a=k*2.4+rnd(),r=c.scale*(3.4+rnd()*3.5),p=V(Math.sin(a)*r,0,Math.cos(a)*r),h=(c.h??=lm.heightIn(c.frame))(p.x,p.z);p.y=h;p.applyMatrix4(c.frame).applyMatrix4(inv);add(k%4===3?'shroom':k%2?'fern1':'fern3',p.x,p.y-.2,p.z,1+rnd()*.8,rnd()*tau)}
+    }
    }
   }
   if(site&&fall){
@@ -263,25 +327,34 @@ export function habitat(b,G,F,ground){
     }
    }
   }
+  // opuszczona osada zarasta: paprocie i trawa na trakcie i placu
+  if(site&&vill?.st===ABANDONED){const r=random(site.seed+51);for(let i=0;i<150;i++){const a=r()*tau,q=8+34*r(),x=i%2?(r()-.5)*24:q*Math.sin(a),z=i%2?24+r()*118:q*Math.cos(a),s=r();if(x<-33)continue;add(i%5===0&&!D?'fern'+(i%4):'grass'+(i%3),x,height(x,z)-.05,z,i%5?1.1+s*.9:.6+s*.6,s*tau)}}
   root.userData.pits=b.pits?.length||0;b.col=baseCols.concat(cols);refresh=1;last.copy(n);flush()
  }
+ const _yf=new T.Matrix4(),_yv=V();
+ function yawIn(f){_yv.set(0,0,1).transformDirection(_yf.multiplyMatrices(inv,f));return Math.atan2(_yv.x,_yv.z)}
  const used=new Set(),live=new Set();
  // model z Meshy dla postaci: mieszkancy wedlug klimatu, straznik, moby (na przemian), zwierzeta
  function castKind(o){
-  if(o.person)return o===chief?'npc_guard':F.cast.key(['npc_nemea','npc_sarga','npc_velin'][(visual.eco||1)-1]||'npc_nemea',[0,1,2,0,1][o.id%5]); // sylwetki: zwykly, tragarz, starszyzna
+  if(o.person)return o===chief||o.guard?'npc_guard':F.cast.key(['npc_nemea','npc_sarga','npc_velin'][(visual.eco||1)-1]||'npc_nemea',[0,1,2,0,1][o.id%5]); // sylwetki: zwykly, tragarz, starszyzna
   if(o.hostile)return o.raid||o.id%2?'mob_brute':'mob_raider';
   return F.cast.key('animal_grazer',o.id===0?2:o.id>5&&o.id%4===2?1:0) // stado: jeden przywodca, trzy mlode, reszta dorosla
  }
  const last=V(),actorKeys=[...limbs,...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
  // Trafienie: wrogowie i zwierzeta (nie mieszkancy). Kierunek ciosu liczony od bohatera, zeby mob tuz przy nim tez obrywal.
  // seen: zbior juz trafionych (fala ciecia trafia wiele celow, kazdy raz).
+ // Cios w jeden cel: najpierw najeźdźca, potem drapieżnik, na końcu zwierzę, a wśród równych najbliższy (dawniej pierwszy z listy:
+ // cios w bestię przed bohaterem potrafił trafić pasącą się sztukę 50 j. dalej). Obrażenia i zasięg bez zmian.
  function hit(p,r,dmg=1,dir=null,seen=null){
-  let any=false;
-  for(const o of people){
-   if(!root.visible||o.person||o.hp<=0||!o.world||seen?.has(o))continue;
-   if(o.world.distanceTo(p)>r+6)continue;
-   if(dir){const w=o.world.clone().sub(H.pos);if(w.length()>8&&w.normalize().dot(dir)<.12)continue}
-   seen?.add(o);{const h0=o.hp;o.hp-=dmg;F.combat?.mobHit(o,dmg,h0)}o.scare=4;G.burst(o.world,5,21,.23,1.3,0xff8844);
+  let any=false,one=null,rank=Infinity;
+  const reach=o=>{
+   if(!root.visible||o.person||o.hp<=0||!o.world||seen?.has(o)||o.world.distanceTo(p)>r+6)return false;
+   if(dir){const w=o.world.clone().sub(H.pos);if(w.length()>8&&w.normalize().dot(dir)<.12)return false}
+   return true};
+  if(!seen)for(const o of people)if(reach(o)){const q=(o.raid?0:o.hostile?1e4:2e4)+o.world.distanceTo(p);if(q<rank){rank=q;one=o}}
+  for(const o of seen?people:one?[one]:[]){
+   if(seen&&!reach(o))continue;
+   seen?.add(o);{const h0=o.hp;o.hp-=dmg;F.combat?.mobHit(o,dmg,h0)}o.scare=4;if(o.pack)herd.alarm(o,H.pos.clone().applyMatrix4(inv).x,H.pos.clone().applyMatrix4(inv).z,3);G.burst(o.world,5,21,.23,1.3,0xff8844);
    if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);if(o.hostile)F.res+=6}G.AU?.at?G.AU.at(o.world,()=>G.SFX.hit(),90):G.SFX.hit?.()}
    any=true;if(!seen)return true
   }
@@ -300,8 +373,8 @@ export function habitat(b,G,F,ground){
   if(!groups.treeMeshy&&(PERF2||root.visible)){
    // drzewa z Meshy wedlug klimatu (dzungla: dwa gatunki na przemian); bez nich stare drzewo vista na dzungli
    const tr=F.cast?.trees,names=J?['tree_jungle','tree_broad']:D?['tree_desert']:visual.eco===3?['tree_ice']:['tree_broad'],got=names.map(n=>tr?.[n]);
-   if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm);root.add(groups[nm])});refresh=0}
-   else if(J&&F.vistaTree?.map&&(!F.cast||F.cast.ready)){groups.treeMeshy=detailedTree(F.vistaTree,H);root.add(groups.treeMeshy);refresh=0}
+   if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm,{walker,lodR:LODR});root.add(groups[nm])});LODR.value.set(...(J?[226,256,226,256]:b.eco?[130,154,186,216]:[130,154,186,216]));refresh=0}
+   else if(J&&F.vistaTree?.map&&(!F.cast||F.cast.ready)){groups.treeMeshy=detailedTree(F.vistaTree,H,180,'treeMeshy',{walker,lodR:LODR});LODR.value.set(130,154,186,216);root.add(groups.treeMeshy);refresh=0}
   }
   if(!root.visible){b.col=baseCols;refresh=0;return hint}
   if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
@@ -309,63 +382,70 @@ export function habitat(b,G,F,ground){
   if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0)||root.userData.gfx!==gfx.ver){root.userData.gfx=gfx.ver;scatter(n)}
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
   for(const o of Object.values(groups)){
-   if(o.userData.glow)o.material.color.setScalar(1.37+1.6*(1-day));else o.material.color.copy(light.value)
+   if(o.userData.glow)o.material.color.setScalar(o.name==='lights'&&vill?vill.windows(b.hour??12,day):1.37+1.6*(1-day));else o.material.color.copy(light.value)
   }
-  for(const k of actorKeys)groups[k].count=0;groups.flame.count=site?8:0;
-  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
+  vill?.scene(S.t,dt,day,b.hour??12);
+  for(const k of actorKeys)groups[k].count=0;groups.flame.count=site&&!vill?.dark?8:0;
+  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
+  const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;refresh=0}herd.tick(dt,t,night);
+  // drapieżnik na placu: alarm całej osady (kontrola co 0,5 s)
+  if(site&&(watchT-=dt)<=0){watchT=.5;if(people.some(q=>q.hostile&&!q.raid&&q.hp>0&&Math.hypot(q.x,q.z)<62))F.osady?.threat(site,6)}
   for(const o of people){
-   if(o.hp<=0)continue;
+   if(o.hp<=0&&!(o.down>0))continue;
    const h=o.home,dx=local.x-o.x,dz=local.z-o.z,L=Math.hypot(dx,dz),close=L<83&&F.landed===b;
-   let tx=h.x*(o.person?.53:1)+Math.sin(t*.21+o.phase)*17,tz=h.z*(o.person?.53:1)+Math.cos(t*.17+o.phase)*14,speed=o.person?5:7;
-   if(o.person&&b.eco&&o!==chief){
-    const threat=people.find(q=>q.hostile&&q.hp>0&&Math.hypot(q.x-o.x,q.z-o.z)<47);
-    const rest=day<.23||site?.occupied;
-    const a=o.phase+t*.05;
-    o.activity=threat?'shelter':rest?'home':day<.75?'square':o.id%2?'work':'trade';
-    if(threat||rest){tx=h.x*.71;tz=h.z*.71;speed=threat?12:5}
-    else if(o.activity==='square'){tx=23*Math.sin(a);tz=23*Math.cos(a)}
-    else if(o.activity==='trade'){tx=14*Math.sign(h.x)+3*Math.cos(a);tz=31+4*o.id+5*Math.sin(a)}
-    else{tx=h.x*.63+8*Math.cos(a);tz=h.z*.63+9*Math.sin(a)}
+   if(o.down>0){ // upolowane zwierzę
+    const q=herd.fallen(o,dt,L);if(!q)o.hp=3;
+    else{if(q===1&&F.cast&&o.rig){used.add(o.rig);live.add(o.rig);F.cast.drive(o.rig,root,o.x,height(o.x,o.z),o.z,o.yaw,o.sc,0,dt,0,'down')}continue}
    }
-   if(!o.person&&!o.hostile&&L>=37&&Math.sin(t*.63+o.phase*2.9)>.28)speed=0;
-   if(o.person&&o!==chief&&o.activity!=='shelter'&&o.activity!=='home'&&Math.sin(t*.86+o.phase)>.36)speed=0;
+   // dalsze postacie co trzecią klatkę z zaległym krokiem (te same decyzje, tańsza symulacja)
+   o.acc=(o.acc||0)+dt;
+   if(L>105&&o.rig&&!o.raid&&o.world&&!o.inside&&!o.away&&(frameNo+o.id)%3){used.add(o.rig);live.add(o.rig);add('shadow',o.x,o.gy+.12,o.z,o.person?2.54:3.64*o.sc);if(o.person&&o.carry)vill?.props(o,o.gy,day,t);continue}
+   const sd=o.acc;o.acc=0;
+   let tx=h.x*(o.person?.53:1)+Math.sin(t*.21+o.phase)*17,tz=h.z*(o.person?.53:1)+Math.cos(t*.17+o.phase)*14,speed=o.person?5:7;
+   if(o.person&&vill&&o!==chief){
+    o.face=null;o.torch=false;const near=people.find(q=>q.hostile&&q.hp>0&&Math.hypot(q.x-o.x,q.z-o.z)<34);
+    if(near&&!(o.fear>0)&&!o.inside&&!o.guard){o.fear=1.4;o.fx=near.x;o.fz=near.z}
+    const p=vill.think(o,t,sd,people,local,L,day);tx=p[0];tz=p[1];speed=p[2]
+   }else if(!o.person&&!o.raid){const p=herd.think(o,t,sd,night);tx=p[0];tz=p[1];speed=p[2]}
    if(o.raid){tx=0;tz=21;speed=8.5}
    if(o===chief){tx=0;tz=21;o.activity=raid?'alarm':'watch'}
-   if(o.scare>0)o.scare-=dt;
+   if(o.scare>0)o.scare-=sd;
    if(!o.person&&(close||o.scare>0)&&(!o.raid||L<33)){
     if(o.hostile){
-     tx=local.x;tz=local.z;speed=23;o.cool=Math.max(0,o.cool-dt);
+     tx=local.x;tz=local.z;speed=23;o.cool=Math.max(0,o.cool-sd);
      if(L<14&&!o.cool&&!o.warn)o.warn=.74;
-     if(o.warn){speed=0;warn=true;o.warn=Math.max(0,o.warn-dt);if(!o.warn){o.cool=2.1;if(L<16&&F.ja<7&&!S.over)G.hurt(7)}}
+     if(o.warn){speed=0;warn=true;o.warn=Math.max(0,o.warn-sd);if(!o.warn){o.cool=2.1;if(L<16&&F.ja<7&&!S.over)G.hurt(7)}}
     }else if(L<37||o.scare>0){tx=o.x-dx;tz=o.z-dz;speed=29}
    }else o.warn=0;
-   const len=Math.hypot(tx-o.x,tz-o.z),yaw=Math.atan2(tx-o.x,tz-o.z),ds=Math.min(speed*dt,len);
-   const angle=o===chief&&L<48?Math.atan2(dx,dz):len>.25?yaw:o.yaw;
-   o.yaw+=Math.atan2(Math.sin(angle-o.yaw),Math.cos(angle-o.yaw))*(1-Math.exp(-7*dt));
+   const len=Math.hypot(tx-o.x,tz-o.z);let yaw=Math.atan2(tx-o.x,tz-o.z);if(o.det>0){o.det-=sd;yaw+=1.3*o.side}const ds=Math.min(speed*sd,len);
+   const angle=o===chief&&L<48?Math.atan2(dx,dz):ds<.01&&o.look?Math.atan2(dx,dz):ds<.01&&o.face!=null?o.face:len>.25&&speed>0?yaw:o.yaw;o.look=false;
+   o.yaw+=Math.atan2(Math.sin(angle-o.yaw),Math.cos(angle-o.yaw))*(1-Math.exp(-7*sd));
    const strideSpeed=Math.max(0,Math.cos(yaw-o.yaw));
    const travel=ds*strideSpeed;
    const x=o.x+Math.sin(o.yaw)*travel,z=o.z+Math.cos(o.yaw)*travel;
    const look=Math.atan2(dx,dz)-o.yaw;
-   o.gaze=T.MathUtils.damp(o.gaze||0,L<32?T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.62,.62):0,8,dt);
+   o.gaze=T.MathUtils.damp(o.gaze||0,L<32?T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.62,.62):0,8,sd);
    const probe=V(x,0,z).applyMatrix4(frame);let blocked=false;
    for(let k=0;k<colliders.length;k+=5)if((probe.x-colliders[k])**2+(probe.y-colliders[k+1])**2+(probe.z-colliders[k+2])**2<(colliders[k+3]+2)**2){blocked=true;break}
    if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6)blocked=true;
    if(!blocked){o.x=x;o.z=z;o.walk+=travel*(o.person?Math.PI/(2.42*o.sc):Math.PI/(2.48*o.sc))}
-   const y=height(o.x,o.z),sc=o.sc;
+   else if(ds>0&&!(o.det>0)){o.stuck=(o.stuck|0)+1;o.side=o.stuck&1?1:-1;o.det=.7+.5*(o.stuck%3)} // obejście przeszkody bokiem
+   if(o.person&&(o.inside||o.away)){o.world=(o.world||V()).set(o.x,height(o.x,o.z)+4,o.z).applyMatrix4(frame);continue}
+   const y=o.gy=height(o.x,o.z),sc=o.sc;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
    const put=(name,a,h,z,rx=0,rz=0,turn=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw+turn,rx,rz);
    const kind=F.cast&&castKind(o),inst=kind&&(o.rig?.key===kind?o.rig:(F.cast.give(o.rig),o.rig=F.cast.take(kind)));
    if(inst){
-    inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(dt,1e-4),gait=Math.min(1,sp/6);
+    inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(sd,1e-4),gait=Math.min(1,sp/6);
     // zwierze bez szkieletu: podskok i kolysanie w rytmie kroku
     const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=inst.act.walk?(o.warn?.18:0):.05*Math.sin(2*o.walk)*gait;
-    F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,dt,tilt)
+    F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,sd,tilt,o.warn||o.scare>0?null:o.pose);if(o.person)vill?.props(o,y,day,t)
    }
-   else if(o.person)pose(o,put,t,dt,travel>.001&&!blocked,o===chief&&L<34);
+   else if(o.person)pose(o,put,t,sd,travel>.001&&!blocked,o===chief&&L<34);
    else{
     const c=Math.cos(o.yaw),s=Math.sin(o.yaw);
     const floor=(x,z)=>(height(o.x+sc*(x*c+z*s),o.z+sc*(z*c-x*s))-y)/sc;
-    stride(o,put,t,dt,blocked?0:travel,floor)
+    stride(o,put,t,sd,blocked?0:travel,floor)
    }
    add('shadow',o.x,y+.12,o.z,o.person?2.54:3.64*sc*(o.rig?.vs||1));
    if(o.warn)add('flame',o.x,y+6,o.z,.99);
@@ -386,7 +466,7 @@ export function habitat(b,G,F,ground){
   const wet=stream(H.pos);
   if(site&&F.landed===b){
    const count=site.taken.toString(2).split('1').length-1,near=chief.world.distanceTo(H.pos)<19;
-   text=['','Przystań Korzeni','Studnie Ochry','Port Mgieł'][b.eco]+'  ·  '+(site.id+1);
+   text=['','Przystań Korzeni','Studnie Ochry','Port Mgieł'][b.eco]+'  ·  '+(site.id+1)+(vill.st!==CALM?'  ·  '+vill.state+(vill.st===5?' '+Math.round(100*(1-vill.rec.dmg))+'%':''):'');
    if(site.safe&&near&&!S.over&&S.hp>0)S.hp=Math.min(100,S.hp+dt*5);
    text+='\n'+(site.safe?'Sojusz · leczenie przy strażniku':site.occupied?'Okupacja · odbij osadę':F.dominion.target===site?'Alarm · broń osady':'Niezależna');
    if(use&&near){
@@ -425,14 +505,17 @@ export function habitat(b,G,F,ground){
   return text
  }
  function stream(pos){
+  if(vale?.now&&root.visible&&F.landed===b&&F.ja<=.55)return vale.flow(pos);
   if(!fall||!site||!root.visible||F.landed!==b||F.ja>.55)return;
   const q=pos.clone().applyMatrix4(inv),v=fall.flow(q);
   if(!v)return;
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
- return {update,hit,sky,stream,defend,atmo,get raid(){return raid},get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ // silny atak w pobliżu (fala, lądowanie, wybuch): panika ludzi i stad
+ function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
+ return {update,hit,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  grove.tex.dispose();ambience.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
+  grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały
   // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
   setTimeout(()=>{for(const m of old)m.dispose()},0)

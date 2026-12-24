@@ -1,4 +1,5 @@
 import {motes} from './motes.js';
+import {mineral} from './mineral.js';
 import * as T from 'three';
 import {gfx,SHADOW,RAYS,AO} from './gfx.js';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
@@ -8,7 +9,7 @@ varying vec2 uv0;
 uniform sampler2D depthTex,shadowTex;
 uniform mat4 invP,toWorld,toSun;
 uniform vec3 sun,axis,air;
-uniform float time,day,dusk,fade,density;
+uniform float time,day,dusk,fade,density,aoN;
 uniform vec2 pixel;
 vec3 positionAt(vec2 uv){
  vec4 p=invP*vec4(uv*2.-1.,texture2D(depthTex,uv).r*2.-1.,1.);
@@ -41,7 +42,7 @@ void main(){
 }`;
 const resolve=common+`
 uniform sampler2D sceneTex,volume;
-uniform vec3 lamps[8];uniform float lit;
+uniform vec3 lamps[8];uniform float lit,haze;uniform sampler2D grit;uniform vec4 cloudU,cloudV;
 vec3 slope(vec3 v,vec2 off){
  vec3 a=positionAt(uv0+off)-v,b=v-positionAt(uv0-off);
  return abs(a.z)<abs(b.z)?a:b;
@@ -59,12 +60,13 @@ void main(){
   float ao=0.,r=clamp(2.6/-v.z,.006,.105);
   vec2 dir=vec2(.707,.707);
   for(int i=0;i<AON;i++){
+   if(float(i)>=aoN)break;
    vec2 uv=uv0+dir*vec2(pixel.x/pixel.y,1.)*r*(.07+.078*12./float(AON)*float(i));
    vec3 d=positionAt(uv)-v;float l=length(d);
    ao+=max(0.,dot(n,d)/max(.001,l)-.08)*(1.-smoothstep(.35,6.8,l));
    dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
   }
-  occlusion=clamp(1.-ao*.18*12./float(AON),.41,1.);
+  occlusion=clamp(1.-ao*2.16/aoN,.41,1.);
 #endif
   vec3 p=(toSun*vec4(w+N*.29+sun*.21,1.)).xyz;
   float vis=0.;
@@ -74,10 +76,14 @@ void main(){
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
    vis+=shadow(p+vec3(float(i),float(j),0.)/float(SMAP))/9.;
 #endif
+  // ZIELONA2: miękkie cienie chmur płynące po gruncie (stałe w świecie: rzut na dwie osie planety)
+  vec2 cu=vec2(dot(w,cloudU.xyz)+cloudU.w,dot(w,cloudV.xyz)+cloudV.w)/1900.+time*vec2(.0021,.0008);
+  float cloud=smoothstep(.50,.60,texture2D(grit,cu,2.).b*.62+texture2D(grit,cu*2.7+.31,1.).b*.38);
+  vis*=1.-.5*cloud*(1.-dusk*.6);
   float incidence=max(dot(N,sun),0.);
   vec3 tint=mix(vec3(1.,.98,.93),vec3(1.48,.61,.27),dusk);
   vec3 irradiance=vec3(.39,.49,.64)+tint*(.16+.81*incidence)*vis;
-  result=c*mix(vec3(.79,.91,1.08),irradiance,day)*occlusion;
+  result=c*mix(vec3(.79,.91,1.08)*(haze>0.?1.75:1.),irradiance*(haze>0.?1.14:1.),day)*occlusion;
   if(lit>0.){
    for(int i=0;i<8;i++){
     vec3 d=lamps[i]-w;
@@ -86,7 +92,10 @@ void main(){
    }
   }
   float fog=(1.-exp(-density*max(0.,len-16.)*.00126))*(1.-smoothstep(530.,850.,len));
-  result=mix(result,air,fog);
+  result=mix(result,air,haze>0.?max(fog,haze*(1.-exp(-max(0.,len-60.)*.00062))):fog);
+ }else if(haze>0.&&len<9000.){
+  // perspektywa powietrzna aż po grzbiety (bez niej za 850 j. las wracał do pełnego kontrastu); statki i ciała dalej niż 9000 j. bez zmian
+  result=mix(c*mix(vec3(.79,.91,1.08),vec3(1.12,1.08,1.),day),air,haze*(1.-exp(-(len-60.)*.00062))*(1.-smoothstep(6500.,9000.,len)));
  }
  float sum=0.,wt=0.;
 #if MARCH==0
@@ -98,7 +107,7 @@ void main(){
  }
 #endif
  float phase=pow(max(0.,dot(ray,sun)),6.);
- result+=mix(vec3(1.,.89,.61),vec3(1.,.41,.12),dusk)*day*density*(.019+.56*phase+.047*dusk)*sum/wt;
+ result+=mix(vec3(1.,.89,.61),vec3(1.,.41,.12),dusk)*day*density*(.019+(haze>0.?.22:.56)*phase+.047*dusk)*sum/wt;
  gl_FragColor=vec4(mix(c,result,fade),1.);
 }`;
 function target(size,depth){
@@ -117,13 +126,13 @@ export function daylight(G,F){
  ortho.layers.set(27);
  const V=()=>new T.Vector3(),cam=V(),M=new T.Matrix4(),bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5);
  const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,sceneTex:color.texture,volume:vol.texture,
- invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0}))u[k]={value};
+ invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
  // jakość z ustawień grafiki: stałe kompilowane w shaderze; wyłączone przebiegi nie są rysowane
  const defines={},march1=()=>gfx.atmo>0&&gfx.shadows>0;
  const tune=()=>{const d={SMAP:SHADOW[gfx.shadows],RAYS:RAYS[gfx.atmo]||1,AON:AO[gfx.ao],MARCH:march1()?1:0};const diff=Object.keys(d).some(k=>d[k]!==defines[k]);Object.assign(defines,d);return diff};tune();gfx.day=()=>({...defines,map:map.width});
  function quad(fragmentShader){return new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader,defines,uniforms:u,depthWrite:false,depthTest:false}))}
  const march=quad(shafts),finish=quad(resolve);
- gfx.on(()=>{if(!tune())return;march.material.needsUpdate=finish.material.needsUpdate=true;const s=SHADOW[gfx.shadows]||4;if(map.width!==s)map.setSize(s,s)});
+ gfx.on(()=>{if(!tune())return;march.material.needsUpdate=finish.material.needsUpdate=true;const s=SHADOW[gfx.shadows]||4;if(map.width!==s)map.setSize(s,s);mapAt.setScalar(1e9)});
  // PERF2: programy obu przebiegów pełnoekranowych (promienie, resolve) i bufor mapy cieni przygotowane po starcie, a nie w klatce,
  // w której bohater pierwszy raz schodzi poniżej 1120 j. nad planetą eko (było: 2 programy + bufory w jednej klatce, 150–210 ms).
  // Klucz programu jak przy rysowaniu: siatka quada bez świateł, cel = render target (liniowo, bez tone mappingu).
@@ -147,24 +156,34 @@ export function daylight(G,F){
   comic.material.fragmentShader='uniform float planetBlend;\n'+comic.material.fragmentShader.replace('col*=1.-dots;','col*=1.-dots*(1.-planetBlend);').replace('/7.,.25);','/7.,.25*(1.-planetBlend));');
   comic.material.needsUpdate=true
  }
- let active=null;
+ let active=null,tick=0;const mapAt=V().setScalar(1e9),mapSun=V(),rel=[0,0,0],ctr=[0,0,0];
  const pass={enabled:true,needsSwap:false,setSize(){},render(renderer,write,read,dt,mask){
   if(!active||S.mode!=='free')return base.render(renderer,write,read,dt,mask);
   const w=read.width,h=read.height;
   color.setSize(w,h);vol.setSize(Math.ceil(w/2),Math.ceil(h/2));u.pixel.value.set(1/w,1/h);
   camera.updateMatrixWorld();cam.copy(camera.position);
   const sun=u.sun.value;
-  ortho.position.copy(H.pos).addScaledVector(sun,465);
-  ortho.up.copy(active.east);ortho.lookAt(H.pos);ortho.updateMatrixWorld();
+  // dzika planeta (słońce stałe): mapa cieni co drugą klatkę; stara mapa zostaje poprawna, bo toSun liczy się z jej własnej pozycji.
+  // Skok bohatera (przeniesienie) odświeża ją od razu. Osady eko: co klatkę, jak dotąd.
+  const stale=!active.wild||(tick^=1)||mapAt.distanceTo(H.pos)>12||mapSun.dot(sun)<.9999;
+  if(stale){mapAt.copy(H.pos);mapSun.copy(sun);ortho.position.copy(H.pos).addScaledVector(sun,465);
+  ortho.up.copy(active.east);ortho.lookAt(H.pos);ortho.updateMatrixWorld()}
   u.toSun.value.copy(bias).multiply(ortho.projectionMatrix).multiply(ortho.matrixWorldInverse).multiply(M.makeTranslation(cam.x,cam.y,cam.z));
-  const root=active.zone.root;
-  function tag(x){if(x.isMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);flags.add(x)}}
-  const shade=gfx.shadows>0;if(shade){root.traverseVisible(tag);G.heroRoot.traverseVisible(tag)}
+  const root=active.zone.root,extra=active.extra?.();
+  {const C=active.ctr,A=u.axis.value,k=Math.abs(A.x)>Math.abs(A.y)?(Math.abs(A.x)>Math.abs(A.z)?0:2):Math.abs(A.y)>Math.abs(A.z)?1:2; // osie rzutu cieni chmur: dwie niedominujące
+   cam.toArray(rel);C.toArray(ctr);for(const [q,ax] of [[u.cloudU.value,(k+1)%3],[u.cloudV.value,(k+2)%3]]){q.set(0,0,0,rel[ax]-ctr[ax]);q.setComponent(ax,1)}}
+  // mapa cieni obejmuje 191 j. wokół bohatera: partie stojące zawsze dalej (sylwetki, dalekie drzewa, piarg, kępy) nic do niej nie wnoszą
+  // tak samo pojedyncze siatki (stada w locie, zwierzęta) dalej niż krawędź mapy
+  const wild=active.wild,out=x=>{const e=x.matrixWorld.elements;return !x.isInstancedMesh&&(e[12]-H.pos.x)**2+(e[13]-H.pos.y)**2+(e[14]-H.pos.z)**2>(x.frustumCulled?320:460)**2||!x.isInstancedMesh&&x.frustumCulled&&(e[12]-H.pos.x)*u.axis.value.x+(e[13]-H.pos.y)*u.axis.value.y+(e[14]-H.pos.z)*u.axis.value.z>45};
+  function tag(x){if(!active.far.test(x.name)&&!(wild&&out(x))&&x.isMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);flags.add(x)}}
+  const shade=gfx.shadows>0;if(shade&&stale){root.traverseVisible(tag);extra?.traverseVisible(tag);G.heroRoot.traverseVisible(tag)}
   const lamps=root.children.find(x=>x.userData.lanterns);
   u.lit.value=0;
   if(lamps&&active.zone.site&&lamps.count>=8){
    root.updateMatrixWorld(true);
    for(let i=0;i<8;i++){lamps.getMatrixAt(i,M);u.lamps.value[i].set(0,9,0).applyMatrix4(M).applyMatrix4(root.matrixWorld).sub(cam)}
+   // ZIELONA2: ognisko na placu świeci zamiast latarni najdalszej od kamery (limit 8 świateł w shaderze bez zmian)
+   const fire=active.zone.vill?.fire;if(fire){let far=0;for(let i=1;i<8;i++)if(u.lamps.value[i].lengthSq()>u.lamps.value[far].lengthSq())far=i;u.lamps.value[far].set(fire[0],fire[1]+2.4,fire[2]).applyMatrix4(root.matrixWorld).sub(cam)}
    u.lit.value=1-u.day.value
   }
   // PERF: macierze świata całej sceny liczone raz na klatkę (wcześniej dwa razy: w przebiegu cieni i w głównym renderze),
@@ -172,10 +191,10 @@ export function daylight(G,F){
   // Lista rysowania cieni i stan renderera bez zmian: ta sama scena (mgła, otoczenie = te same programy), ta sama kamera.
   const lean=PERF&&!window.__perfOff;if(lean)scene.updateMatrixWorld();
   const kids=scene.children,auto=scene.matrixWorldAutoUpdate;
-  if(shade)try{
-   if(lean){scene.matrixWorldAutoUpdate=false;scene.children=[root,G.heroRoot].filter(x=>x?.parent===scene)}
-   renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,ortho);
-  }finally{scene.children=kids;for(const x of flags)x.layers.disable(27);flags.clear()}else if(lean)scene.matrixWorldAutoUpdate=false;
+  try{
+   if(lean)scene.matrixWorldAutoUpdate=false;
+   if(shade&&stale){if(lean)scene.children=[root,extra,G.heroRoot].filter(x=>x?.parent===scene);renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,ortho)}
+  }finally{scene.children=kids;for(const x of flags)x.layers.disable(27);flags.clear()}
   try{base.render(renderer,write,color,dt,mask)}finally{scene.matrixWorldAutoUpdate=auto}
   if(march1()){renderer.setRenderTarget(vol);march.render(renderer)}renderer.setRenderTarget(read);finish.render(renderer);
  }};
@@ -186,9 +205,9 @@ export function daylight(G,F){
    dust(null);active=null;u.fade.value=0;return
   }
   const fade=1-T.MathUtils.smoothstep(alt,510,1120),e=n.dot(b.sun),day=T.MathUtils.smoothstep(e,-.17,.23),dusk=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);
-  dust(b,zone,day);active={zone,east:b.sites[0].north};
+  dust(b,zone,day);active={zone,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,wild:!!b.wild,far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.wild?.72:0;
   u.fade.value=fade;u.axis.value.copy(n);u.sun.value.copy(b.sun);u.time.value=S.t;
-  u.day.value=day;u.dusk.value=dusk;u.density.value=[0,1.03,.82,.96][b.eco];
+  u.day.value=day;u.dusk.value=dusk;u.density.value=b.wild?.66:[0,1.03,.82,.96][b.eco];
   u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);
   lights.forEach((l,i)=>{
    const [p,c,a]=save[i];l.color.copy(c);l.position.copy(p);

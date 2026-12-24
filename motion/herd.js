@@ -1,0 +1,67 @@
+/* ZIELONA2 – ZWIERZĘTA w strefie (habitat.js): stada roślinożerców (wspólne pastwisko, wypas, wędrówka, noc na leżu, ucieczka całym
+   stadem) i drapieżniki (terytorium, podchodzenie, pościg, posiłek, odpoczynek). Zachowanie wobec bohatera (zasięg 83 j., cios, obrażenia)
+   zostaje w habitat.js bez zmian: ten moduł steruje zwierzęciem tylko wtedy, gdy nie zajmuje się nim bohater.
+   Stan w polach obiektu zwierzęcia, bez alokacji na klatkę. */
+export const HERD=5,TERRITORY=92,SIGHT=70;
+export function herds(){
+ // osada: pastwiska i obchody poza zabudową i traktem najazdu (dawniej zwierzęta krążyły ±17 j. wokół legowiska, 125–217 j. od placu)
+ let keep=0;const away=(x,z)=>{const d=Math.hypot(x,z);spot[0]=d<keep&&d>1?x*keep/d:x;spot[1]=d<keep&&d>1?z*keep/d:z;return spot},spot=[0,0];
+ const packs=[],stats={hunts:0,kills:0,panics:0};let list=[];
+ function init(people,site){keep=site?132:0;
+  list=people.filter(o=>!o.person&&!o.raid);packs.length=0;
+  // sąsiednie roślinożerce (kolejność po kącie) tworzą stada po ok. 5
+  const g=list.filter(o=>!o.hostile);
+  for(let i=0;i<g.length;i+=HERD){
+   const m=g.slice(i,i+HERD),p={x:0,z:0,hx:0,hz:0,flee:0,fx:0,fz:0,id:packs.length,m};
+   for(const o of m){p.hx+=o.home.x/m.length;p.hz+=o.home.z/m.length}p.x=p.hx;p.z=p.hz;
+   m.forEach((o,k)=>{o.pack=p;o.ox=9*Math.sin(k*2.4+p.id)*Math.sqrt(k+.4);o.oz=9*Math.cos(k*2.4+p.id)*Math.sqrt(k+.4)});packs.push(p)
+  }
+  for(const o of list)if(o.hostile){o.mode='patrol';o.mt=o.phase*7%24;o.hunts=o.id}
+ }
+ // wspólny punkt stada: co ok. 50 s przejście na następne pastwisko; nocą stado stoi
+ function tick(dt,t,night){
+  for(const p of packs){
+   if(p.flee>0)p.flee-=dt;
+   const k=Math.floor((t+p.id*17)/50)%5,a=k*2.4+p.id,r=night?0:26,[gx,gz]=away(p.hx+r*Math.sin(a),p.hz+r*Math.cos(a)),d=Math.hypot(gx-p.x,gz-p.z);
+   if(p.flee<=0&&d>.5){const s=Math.min(d,4.2*dt)/d;p.x+=(gx-p.x)*s;p.z+=(gz-p.z)*s}
+  }
+ }
+ // strach rozchodzi się na całe stado
+ function alarm(o,x,z,t=2.6){const p=o.pack;if(!p)return;if(p.flee<=0)stats.panics++;p.flee=Math.max(p.flee,t);p.fx=x;p.fz=z}
+ const out=[0,0,0],to=(x,z,v)=>{out[0]=x;out[1]=z;out[2]=v;return out};
+ function think(o,t,dt,night){
+  o.pose=null;
+  if(o.fear>0){o.fear-=dt;if(o.pack)alarm(o,o.fx,o.fz,1.2);const dx=o.x-o.fx,dz=o.z-o.fz,d=Math.max(1,Math.hypot(dx,dz));return to(o.x+dx/d*40,o.z+dz/d*40,o.hostile?22:29)}
+  if(o.hostile)return predator(o,t,dt,night);
+  const p=o.pack;if(!p)return to(o.home.x,o.home.z,5);
+  if(p.flee>0){const dx=p.x-p.fx,dz=p.z-p.fz,d=Math.max(1,Math.hypot(dx,dz)),ex=o.x-p.fx,ez=o.z-p.fz,e=Math.max(1,Math.hypot(ex,ez));
+   return to(o.x+(dx/d+ex/e)*22,o.z+(dz/d+ez/e)*22,27)}
+  const x=p.x+o.ox,z=p.z+o.oz,d=Math.hypot(x-o.x,z-o.z);
+  if(d>5||o.go&&d>1.4){o.go=true;return to(x,z,d>55?20:d>18?11:5)}
+  o.go=false;o.pose=night?'rest':Math.sin(t*.43+o.phase*2.9)>-.35?'graze':'look';return to(o.x,o.z,0)
+ }
+ function predator(o,t,dt,night){
+  o.mt-=dt;
+  const far=Math.hypot(o.x-o.home.x,o.z-o.home.z);
+  if(o.mode==='eat'){o.pose='graze';if(o.mt<=0){o.mode='rest';o.mt=24+o.id*3}return to(o.x,o.z,0)}
+  if(o.mode==='rest'){if(o.mt<=0){o.mode='patrol';o.mt=14+(o.id*7%13)}o.pose=far<8?'rest':null;return to(o.home.x,o.home.z,far<3?0:6)}
+  if(o.mode==='patrol'){
+   if(o.mt<=0){ // głodny: najbliższy roślinożerca w zasięgu wzroku i w granicach terytorium
+    let best=null,bd=SIGHT;for(const q of list)if(!q.hostile&&q.hp>0&&!(q.down>0)&&Math.hypot(q.x-o.home.x,q.z-o.home.z)<TERRITORY+20){const d=Math.hypot(q.x-o.x,q.z-o.z);if(d<bd){bd=d;best=q}}
+    if(best){o.prey=best;o.mode='stalk';o.mt=26;stats.hunts++}else o.mt=6}
+   const a=t*(night?.09:.06)+o.phase,r=TERRITORY*.42;const s=away(o.home.x+r*Math.sin(a),o.home.z+r*Math.cos(a));return to(s[0],s[1],7)}
+  const q=o.prey;if(!q||q.hp<=0||q.down>0||far>TERRITORY+45||o.mt<=0){o.prey=null;o.mode='rest';o.mt=16;return to(o.home.x,o.home.z,7)}
+  const d=Math.hypot(q.x-o.x,q.z-o.z);
+  if(o.mode==='stalk'){if(d<24){o.mode='chase';o.mt=6.5;o.hunts++;if(q.pack)alarm(q,o.x,o.z,3.4)}return to(q.x,q.z,d<40?5.5:10)}
+  // co trzecie polowanie z zaskoczenia: szybszy skok, ofiara zwykle ucieka
+  if(d<4.6){q.down=70;q.hp=0;q.dx=q.x;q.dz=q.z;stats.kills++;o.prey=null;o.mode='eat';o.mt=9;return to(o.x,o.z,0)}
+  if(q.pack)alarm(q,o.x,o.z,1.4);return to(q.x,q.z,o.hunts%3===0?34:25)
+ }
+ // upolowane zwierzę: leży, potem znika; stado uzupełnia się nowym osobnikiem z dala od bohatera
+ function fallen(o,dt,L){
+  if(!(o.down>0))return 0;
+  o.down-=dt;if(o.down<=0){if(L<95){o.down=4;return 2}o.x=o.pack.x+o.ox;o.z=o.pack.z+o.oz;o.down=0;return 0}
+  return o.down>50||L<40&&o.down>20?1:2 // 1 = leży, 2 = nie rysuj
+ }
+ return {init,tick,think,alarm,fallen,stats,packs,get list(){return list}}
+}

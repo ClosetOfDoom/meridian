@@ -29,7 +29,7 @@ try{
  for(const w of [0,1,2]){
   const R=await p.evaluate(w=>{F.life.travel(w);step(225,30);F.life.hour(11);step(30,60);const z=F.life.zone,al=z.people.filter(o=>o.hp===undefined||o.hp>0),cnt=f=>al.filter(f).reduce((m,o)=>(m[o.rig?.key]=(m[o.rig?.key]||0)+1,m),{});
    const k0=al.map(o=>o.rig?.obj.uuid).join();step(40,60);
-   return {world:F.landed.n,ludzie:cnt(o=>o.person&&o!==z.people[0]),stado:cnt(o=>!o.person&&!o.hostile),stale:k0===al.map(o=>o.rig?.obj.uuid).join(),sc:[...new Set(al.filter(o=>!o.person&&!o.hostile).map(o=>o.sc))],visual:al.filter(o=>o.rig?.key==='animal_grazer#1').map(o=>+(o.rig.obj.scale.x/o.rig.norm).toFixed(2))}},w);
+   return {world:F.landed.n,ludzie:cnt(o=>o.person&&!o.guard&&o!==z.people[0]),stado:cnt(o=>!o.person&&!o.hostile),stale:k0===al.map(o=>o.rig?.obj.uuid).join(),sc:[...new Set(al.filter(o=>!o.person&&!o.hostile).map(o=>o.sc))],visual:al.filter(o=>o.rig?.key==='animal_grazer#1').map(o=>+(o.rig.obj.scale.x/o.rig.norm).toFixed(2))}},w);
   console.log(JSON.stringify(R));
   ok(R.world+': 3 sylwetki osadnikow naraz',Object.keys(R.ludzie).length===3,R.ludzie);
   ok(R.world+': stado z przywodca (najwyzej 1), mlodymi i doroslymi',(R.stado['animal_grazer#2']||0)<=1&&R.stado['animal_grazer#1']>=1&&R.stado.animal_grazer>=1,R.stado);

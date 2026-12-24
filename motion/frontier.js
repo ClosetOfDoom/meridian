@@ -3,6 +3,7 @@ import {mineral,surface} from './mineral.js';
 import {daylight} from './daylight.js';
 import * as T from 'three';
 import {habitat,zonePrep} from './habitat.js';
+import {syncPits} from './verdure.js';
 const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 export function frontier(){
  return [
@@ -105,8 +106,10 @@ export function globe(b,G){
 }
 export function frontierLife(G,F,ground,land,box){
  const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);
- const lighting=daylight(G,F);
+ const lighting=daylight(G,F),DAYFX=new URLSearchParams(location.search).get('dayfx')!=='0';
  const offsets=new Map();
+ // ZIELONA2: fala cięcia, uderzenie z lądowania i wybuch płoszą ludzi i zwierzęta (samo działanie F.smash bez zmian)
+ const smash=F.smash;if(smash)F.smash=function(p,r,max){const n=smash.apply(this,arguments);if(arguments.length>=3&&max>=80)zone?.scare(p,Math.max(90,Math.min(260,r*2.4)),max>=200);return n};
  function hour(h){
   if(!active?.eco)return;
   const n=H.pos.clone().sub(active.ctr).normalize();
@@ -244,7 +247,12 @@ export function frontierLife(G,F,ground,land,box){
   // histereza: strefa zostaje do wyjścia o 25% dalej niż próg wejścia (lot przy progu nie przebudowuje jej co chwilę)
   if(b!==active&&active&&!trip&&F.planets.includes(active)&&!active.cutT&&!active.absT&&H.pos.distanceTo(active.ctr)-active.R<active.R*(active.eco?.40:.30))b=active;
   if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);texQ.length=0;draws.length=0;zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;pending=zone?.root||null}
-  if(!b?.eco)lighting(null);
+  // ZIELONA2: światło dnia (cienie, AO, promienie, perspektywa powietrzna, cienie chmur) także w dżungli ZIELONEJ;
+  // słońce fabularnych planet jest stałe (G.sunDir), pora dnia = miejsce na planecie. preset z atmosferą „prosta” albo ?dayfx=0 wyłącza
+  if(!b?.eco){
+   if(b?.n==='ZIELONA'&&DAYFX&&(G.gfx?.atmo??1)>0){syncPits(b);const nn=H.pos.clone().sub(b.ctr).normalize();lighting(b.dayView??={eco:1,sun:G.sunDir,sites:[{north:V(0,1,0)}],horizon:0xb8deef,ctr:b.ctr,wild:true,extra:()=>b.propLod?.group},zone,nn,H.pos.distanceTo(b.ctr)-ground(b,nn))}
+   else lighting(null)
+  }
   if(!b){fill.intensity=0;setPanel(F.hint?.start()?'J  ·  podróż na '+(worlds[nextWorld()]?.n||'—')+'\nM  ·  mapa i cele podróży':'');mist.style.opacity=0;interact=false;return}
   if(!b.eco){
    const axis=H.pos.clone().sub(b.ctr).normalize(),a=H.pos.distanceTo(b.ctr)-ground(b,axis);
@@ -260,7 +268,7 @@ export function frontierLife(G,F,ground,land,box){
   mist.style.opacity=cloud*(.12+b.cover*.79)*(.25+.75*day);
   const a=tau*S.t/b.period-.99+(offsets.get(b)||0);
   const x=n.x+.28*n.y*Math.cos(.92),z=n.z+.28*n.y*Math.sin(.92);
-  const minutes=Math.floor((1.5+(a-Math.atan2(x,z))/tau%1)%1*1440);
+  const minutes=Math.floor((1.5+(a-Math.atan2(x,z))/tau%1)%1*1440);b.hour=minutes/60;
   const clock=[Math.floor(minutes/60),minutes%60].map(k=>String(k).padStart(2,'0')).join('∶');
   const label=h>.15?'STRATOSFERA':cloud>.1?'CHMURY':h>.046?'TROPOSFERA':day>.8?'DZIEŃ':day<.15?'NOC':Math.cos(a)*x-Math.sin(a)*z>0?'ŚWIT':'ZMIERZCH';
   lighting(b,zone,n,H.pos.distanceTo(b.ctr)-ground(b,n));

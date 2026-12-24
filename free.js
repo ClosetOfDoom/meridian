@@ -1,5 +1,6 @@
 import {steering,measured} from './motion/footwork.js';
 import {dominion} from './motion/dominion.js';
+import {settlements} from './motion/settlement.js';
 import {echoes} from './motion/echoes.js';
 import {blink} from './motion/blink.js';
 import {sea} from './motion/sea.js';
@@ -26,6 +27,8 @@ import {frontier,frontierLife,elevation,globe} from './motion/frontier.js';
 import {casting,reveal,constellation} from './motion/corona.js';
 import {sunSpirit} from './motion/sun-spirit.js';
 import {startGrowth} from './motion/genesis.js';
+import {groundSkin} from './motion/verdure.js';
+import {propLod,split} from './motion/prop-lod.js';
 import {unfinished,air,gravity,skyLayer,ground,excavate} from './motion/terra.js';
 /* WOLNY LOT: planety z grawitacją i lądowaniem, czarne dziury, bestie. Ładowany leniwie z game.js (window.G). */
 import {cosmos} from './motion/cosmos.js';
@@ -118,6 +121,7 @@ float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
 {float d=length(vCameraPos0);}`.replace('{float d=length(vCameraPos0);}',`{float a=vn(vLP*.02),b2=vn(vLP*.11),c2=vn(vLP*.6),e=vn(vLP*2.6);float st=vn(vec3(vLP.x*.9,vLP.y*.9,vLP.z*.9)+vec3(c2*3.));
  float k=.5+.5*a*.6+.28*b2+.22*c2+.16*e;diffuseColor.rgb*=k;diffuseColor.rgb*=.9+.2*smoothstep(.35,.75,st);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.03,.92),smoothstep(.45,.8,b2)*.3);}`))};
+  if(b.n==='ZIELONA')groundSkin(mat,b);
   b.cutU={value:new THREE.Vector4(0,0,0,1)};cutify(mat,b.cutU);
   const mesh=new THREE.Mesh(g,mat);
   if(b.sea!==undefined){const wm=new THREE.Mesh(new THREE.SphereGeometry(R*(1+b.sea),256,160),mkWater(b));wm.renderOrder=.5;mesh.add(wm);b.wm=wm}
@@ -896,7 +900,7 @@ function chargeFx(k,melee){texInit();const p=melee?T3.copy(H.pos).addScaledVecto
   for(let i=0,N=2+Math.round(k*5);i<N;i++){const a=rnd(0,6.283),u=rnd(-1,1),r=Math.sqrt(1-u*u),R=rnd(30,56)*(1.2-k*.5);emit(p.x+Math.cos(a)*r*R,p.y+u*R,p.z+Math.sin(a)*r*R,-Math.cos(a)*r*R*2.6,-u*R*2.6,-Math.sin(a)*r*R*2.6,.45,1.2+k*1.4,i%3?0xffd070:0xffffff,.3)}
 }
 // ===== rozpołowienie planety =====
-function dupeMat(m,U){const c=m.clone();if(m.isShaderMaterial){c.uniforms.uCut=U;return c}return cutify(c,U,m.__base)}
+function dupeMat(m,U){const c=m.clone();if(m.isShaderMaterial){c.uniforms.uCut=U;return c}if(m.__key){c.__key=m.__key;c.customProgramCacheKey=()=>m.__key}return cutify(c,U,m.__base)}
 const CUT_HOLD=5.5,CUT_BACK=1.4;
 // Druga polowa grupy rekwizytow: instancje (z kolorami), zwykle siatki (budowle F.mkProp) i grupy zagniezdzone.
 // Klon zachowuje lokalne transformacje, widocznosc i kolejnosc; geometria wspolna, materialy wlasne (uCut drugiej polowy).
@@ -994,7 +998,7 @@ function flightField(x,y,z,o){
   for(const b of bhs){const g=bhAccel(b,x,y,z,_ga);if(g){o[0]+=_ga[0];o[1]+=_ga[1];o[2]+=_ga[2];if(g>top){top=g;o[4]=b.ctr.x;o[5]=b.ctr.y;o[6]=b.ctr.z;o[7]=g}}}
   o[3]=near&&!unfinished(near)?air(near,nd):0;
 }
-F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow);F.dominion.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);FS.showSeen();combat(dt);FS.hideSeen();F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
+F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow);F.dominion.update(dt);F.osady.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);FS.showSeen();combat(dt);FS.hideSeen();F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
   let nearBH=null,dBH=1e9;
   for(const b of bhs){const d=H.pos.distanceTo(b.ctr);if(d<dBH){dBH=d;nearBH=b}}
@@ -1521,6 +1525,7 @@ const SKEY='mer_save_v1';F.vol={m:.8,v:.9,s:.8,k:1,f:1};if(G.gfx.vol)Object.assi
    v2: + layout (układ planet: 1 = przed x3,5, 2 = obecny), + pos (pozycja gracza względem planety, w jednostkach promienia)
    v4: + memory, story; opcjonalne struct {v:1,razed:[klucze osad]} (zburzone posterunki Dominium, motion/structure.js) – brak pola = nic nie zburzono, bez podbicia wersji;
        opcjonalne saga {v:1,…} (skutki fabuły i spotkania poboczne, motion/saga-state.js) – brak pola = stan początkowy, bez podbicia wersji
+       opcjonalne osady {v:1,s:{klucz:[stan,czas,szkody,ludność]}} (motion/settlement.js) – brak pola = stan wyprowadzony z dominion
    Zapis nowszej wersji niż ta gra rozumie nigdy nie jest nadpisywany. Przed migracją powstaje kopia mer_save_v1_v<N>. */
 const SAVE_VERSION=4,LAYOUT=3;F.SAVE_VERSION=SAVE_VERSION;F.LAYOUT=LAYOUT;
 const OLD_LAYOUT={ZIELONA:{R:4200,c:[0,-600,-9000]},LODOWA:{R:3100,c:[11000,1500,-12000]},PIASKOWA:{R:4800,c:[-13000,-400,-5000]}};
@@ -1555,7 +1560,7 @@ F.restorePos=function(pos){
 F.save=function(){if(!F.loaded||F.saveLocked)return;try{const o={v:SAVE_VERSION,layout:LAYOUT,t:Date.now(),fin:F.finale===2?2:0,res:Math.floor(F.res),unl:F.unl,perk:!!F.perkUrsa,vol:F.vol,b:{},pos:capturePos()};
   for(const b of F.beings)o.b[b.d.id]={rep:b.rep,ally:b.ally,met:b.met,qd:b.qd||0,seen:b.seen||{}};
   const q=F.quest;if(q)o.q={id:q.b.d.id,type:q.type,need:q.need,n:q.type==='kill'?Math.min(F.kills-q.k0,q.need):q.n,got:q.got||[],done:q.done};
-  o.dominion=F.dominion.save();o.echoes=F.echoes.save();o.memory=F.memory.save();o.story=F.story.save();if(F.structure?.save)o.struct=F.structure.save();if(F.saga)o.saga=F.saga.save();localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){if(!saveWarned){saveWarned=true;msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu')}}};
+  o.dominion=F.dominion.save();o.echoes=F.echoes.save();o.memory=F.memory.save();o.story=F.story.save();if(F.structure?.save)o.struct=F.structure.save();if(F.saga)o.saga=F.saga.save();o.osady=F.osady.save();localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){if(!saveWarned){saveWarned=true;msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu')}}};
 function loadSave(){loadSave0();chronAfterLoad()}
 function loadSave0(){F.loaded=true;let raw=null;try{raw=localStorage.getItem(SKEY)}catch(e){msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu');return}
   if(!raw)return;let o,mig=0;
@@ -1563,7 +1568,7 @@ function loadSave0(){F.loaded=true;let raw=null;try{raw=localStorage.getItem(SKE
   if(o.v>SAVE_VERSION){F.saveLocked=true;msg('ZAPIS Z NOWSZEJ WERSJI','Gra nie nadpisze go. Zaczynasz od nowa w tej sesji');return}
   if(o.v<SAVE_VERSION){try{localStorage.setItem(SKEY+'_v'+o.v,raw)}catch(_){}try{o=migrateSave(o).o;mig=1}catch(e){try{localStorage.setItem(SKEY+'_bad',raw)}catch(_){}msg('ZAPIS NIE DA SIĘ PRZENIEŚĆ','Zaczynasz od nowa (kopia zachowana)');return}}
   for(const b of F.beings){const d=o.b[b.d.id];if(!d)continue;b.rep=d.rep|0;b.ally=!!d.ally;b.met=!!d.met;b.qd=d.qd|0;b.seen=d.seen||{}}
-  F.dominion.load(o.dominion);F.echoes.load(o.echoes);F.structure?.load?.(o.struct); // struct: opcjonalne (stary v4 bez pola = nic nie zburzono)
+  F.dominion.load(o.dominion);F.echoes.load(o.echoes);F.structure?.load?.(o.struct);F.osady.load(o.osady); // struct: opcjonalne (stary v4 bez pola = nic nie zburzono)
   {const mr=F.memory.load(o.memory);if(!mr.ok&&mr.reason==='future')F.saveLocked=true;else if(!mr.ok)msg('PAMIĘĆ ŚWIATA','Uszkodzona, zaczyna od nowa');F.story.load(o.story);F.saga?.load(o.saga)}
   if(typeof o.res==='number')F.res=o.res;if(Array.isArray(o.unl))F.unl=o.unl;F.perkUrsa=!!o.perk;if(o.vol)Object.assign(F.vol,o.vol);
   if(o.fin===2){F.finale=2;S.won=true}
@@ -1697,12 +1702,12 @@ F.talkCamK=()=>talkK;
 let bossK=0;const _kbl=V(),_kbq=new THREE.Quaternion(),_kbq0=new THREE.Quaternion(),_kbmx=new THREE.Matrix4(),_kbu=V(),_kbh=V();
 function bossCam(cam,dt){
  const be=F.boss,on=!window.__NOBOSSCAM&&!!be&&!!be.pos&&be.g?.visible!==false&&!F.landed&&!S.aim&&!F.talk&&be.pos.distanceTo(H.pos)<9000;
- bossK+=((on?1:0)-bossK)*(1-Math.exp(-2.2*Math.min(.1,dt||0)));if(!on&&bossK<.003)bossK=0;if(bossK<.003||!be?.pos)return;be.encounter?.clearCam?.(cam.position,Math.min(.1,dt||0));
+ bossK+=((on?1:0)-bossK)*(1-Math.exp(-2.2*Math.min(.1,dt||0)));if(!on&&bossK<.003)bossK=0;if(bossK<.003||!be?.pos)return;const push=be.encounter?.clearCam?.(cam.position,Math.min(.1,dt||0))||0;
  _kbu.set(0,1,0).applyQuaternion(cam.quaternion);_kbq0.copy(cam.quaternion);
  const aim=w=>{_kbl.copy(H.pos).lerp(be.pos,w);_kbmx.lookAt(cam.position,_kbl,_kbu);_kbq.setFromRotationMatrix(_kbmx)};
  const fits=w=>{aim(w);cam.quaternion.copy(_kbq);cam.updateMatrixWorld();_kbh.copy(H.pos).project(cam);cam.quaternion.copy(_kbq0);return _kbh.z<1&&Math.abs(_kbh.x)<=.75&&Math.abs(_kbh.y)<=.75};
  if(!fits(0)){cam.updateMatrixWorld();return}let lo=0,hi=.5;for(let i=0;i<7;i++){const m=(lo+hi)/2;if(fits(m))lo=m;else hi=m}
- aim(lo);const k=bossK*bossK*(3-2*bossK);cam.quaternion.copy(_kbq0).slerp(_kbq,k);cam.updateMatrixWorld()}
+ aim(lo);const k=Math.max(bossK*bossK*(3-2*bossK),Math.min(1,push/40));cam.quaternion.copy(_kbq0).slerp(_kbq,k);cam.updateMatrixWorld()}
 F.bossCamK=()=>bossK;
 // etykiety celów: zasłonięte przez planetę pod bohaterem i nakładające się na bliższe – ukryte
 const _mko=new THREE.Vector3(),_mkv=new THREE.Vector3();
@@ -1773,7 +1778,7 @@ for(const b of defs){
  const grp=new THREE.Group();grp.userData.b=b;scene.add(grp);propGroups.push(grp);b.col=[];b.grp=grp
 }
 (async()=>{const dummy=new THREE.Object3D(),up0=V(0,1,0);
- const loadProp=n=>new Promise(res=>gl.load('assets/p_'+n+'.glb',gt=>{let mesh=null;gt.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(!mesh)return res(null);
+ const loadProp=(n,src)=>new Promise(res=>gl.load(src||'assets/p_'+n+'.glb',gt=>{let mesh=null;gt.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(!mesh)return res(null);
    mesh.updateWorldMatrix(true,false);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);geo.computeBoundingBox();const bb=geo.boundingBox,ct=bb.getCenter(V());
    geo.translate(-ct.x,-bb.min.y,-ct.z);geo.scale(1/(bb.max.y-bb.min.y),1/(bb.max.y-bb.min.y),1/(bb.max.y-bb.min.y));
    const sm=mesh.material,map=sm.map;if(map)map.colorSpace=THREE.SRGBColorSpace;
@@ -1781,8 +1786,10 @@ for(const b of defs){
  const T={};T.tree=await loadProp('tree');
  F.vistaTree=T.tree;
  await Promise.all(['crystal','boulder','pillar','mushroom'].map(async n=>{T[n]=await loadProp(n)}));
+ // ZIELONA2: lekka geometria rekwizytów poza 430 j. (motion/prop-lod.js); ?proplod=0 = pełna wszędzie (porównania)
+ if(new URLSearchParams(location.search).get('proplod')!=='0')await Promise.all(Object.keys(T).map(async n=>{const l=await loadProp(n,'assets/forge/prop_lod/'+n+'.glb');if(l&&T[n])T[n].lod=l.geo}));
  const CF={tree:.2,mushroom:.42,boulder:.8,crystal:.55,pillar:.7};
- const mk=(n,tint,glow,b)=>{const t=T[n];if(!t)return null;const mat=cutify(new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow}),b.cutU);return {geo:t.geo,wid:t.wid,mat:(n==='tree'||n==='mushroom')?clearView(mat,H,1):mat}};
+ const mk=(n,tint,glow,b,part)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:(n==='tree'||n==='mushroom')?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]
  const kinds={
   ZIELONA:[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]],
@@ -1790,7 +1797,8 @@ for(const b of defs){
   PIASKOWA:[['pillar',0xe8b078,.25,95,45],['boulder',0xe0a070,.05,38,70],['crystal',0xffb060,.45,60,22],['mushroom',0xffa860,.4,40,10]]};
  for(const b of defs){if(b.made||b.eco)continue;let seed=b.seed*977;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
   const grp=b.grp;b.ci=[];
-  for(const [n,tint,glow,hh,cnt] of kinds[b.n]){const k=mk(n,tint,glow,b);if(!k)continue;const N=Math.round(cnt*3.6*STORY_K*STORY_K);const cells=new Map();const cc=[];for(let c=0;c<Math.max(4,N/22);c++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);cc.push(V(r*Math.cos(a),u,r*Math.sin(a)))}
+  b.propLod=propLod(b,scene);
+  for(const [n,tint,glow,hh,cnt] of kinds[b.n]){const k=mk(n,tint,glow,b,T[n]?.lod?false:undefined);if(!k)continue;const sectors=[];const N=Math.round(cnt*3.6*STORY_K*STORY_K);const cells=new Map();const cc=[];for(let c=0;c<Math.max(4,N/22);c++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);cc.push(V(r*Math.cos(a),u,r*Math.sin(a)))}
    for(let i=0;i<N;i++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);const d=V(r*Math.cos(a),u,r*Math.sin(a));
     if(i%5<3){const c=cc[Math.floor(R()*cc.length)],sp=.012+R()*.05;d.copy(c).add(V((R()-.5)*sp*2,(R()-.5)*sp*2,(R()-.5)*sp*2)).normalize()}
     if(Math.abs(u)>.985){d.set(Math.cos(a),0,Math.sin(a))}
@@ -1799,10 +1807,11 @@ for(const b of defs){
     const sc=hh*(.6+R()*.9);dummy.scale.set(sc*(.85+R()*.3),sc,sc*(.85+R()*.3));dummy.updateMatrix();
     const key=propCell(d);let L=cells.get(key);if(!L)cells.set(key,L=[]);L.push({m:dummy.matrix.clone(),d,top:h+sc,c:[dummy.position.x,dummy.position.y,dummy.position.z,k.wid*.5*CF[n]*sc,sc*.85]})}
    // sektory sfery: każdy ma własne granice (frustum culling) i kierunek (odcinanie za horyzontem w propCull)
-   for(const L of cells.values()){const im=new THREE.InstancedMesh(k.geo,k.mat,L.length);const cd=V();let top=0;
+   for(const L of cells.values()){const im=new THREE.InstancedMesh(k.lod||k.geo,k.mat,L.length);sectors.push(im);const cd=V();let top=0;
     L.forEach((e,i)=>{im.setMatrixAt(i,e.m);b.col.push(...e.c);b.ci.push(im,i,n);cd.add(e.d);top=Math.max(top,e.top)});cd.normalize();
     let ca=1;for(const e of L)ca=Math.min(ca,e.d.dot(cd));im.userData.hz={x:cd.x,y:cd.y,z:cd.z,a:Math.acos(clamp(ca,-1,1)),top};
-    im.computeBoundingSphere();if(PERF2){im.updateMatrix();im.matrixAutoUpdate=false}grp.add(im)}}
+    im.computeBoundingSphere();if(PERF2){im.updateMatrix();im.matrixAutoUpdate=false}grp.add(im)}
+   if(k.lod)b.propLod.add(k.geo,mk(n,tint,glow,b,true).mat,sectors,n)}
   b.occR=propOccluder(b);b.pcol=b.col}
 const up0b=V(0,1,0);
 // sektor kostki-sfery (6 ścian x 3x3) dla kierunku d
@@ -1819,7 +1828,7 @@ function propOccluder(b){let m=Infinity;const d=V();for(let i=0;i<4000;i++){cons
   b.grp.add(m);const c=[m.position.x,m.position.y,m.position.z,k.wid*.5*CF[n]*sc,sc*.85];b.built.push({mesh:m,c,n});b.col=[].concat(...b.built.map(z=>z.c));return m};
  F.props=propGroups})();
 // props widoczne tylko w pobliżu planety (oszczędza GPU)
-const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;F.propStat.vis=F.propStat.all=0;for(const g of propGroups){const b=g.userData.b;g.visible=!unfinished(b)&&b.absPh!==2&&camera.position.distanceTo(b.ctr)<b.R*2.6;if(g.visible)propCull(g,b)}};
+const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;F.propStat.vis=F.propStat.all=0;for(const g of propGroups){const b=g.userData.b;g.visible=!unfinished(b)&&b.absPh!==2&&camera.position.distanceTo(b.ctr)<b.R*2.6;if(g.visible)propCull(g,b);if(g===b.grp)b.propLod?.update(H.pos,g.visible&&!(b.cutT>0)&&!(b.absT>0)&&!b.absP&&H.pos.distanceTo(b.ctr)<b.R*1.3)}};
 // sektor niewidoczny, gdy cały leży za horyzontem kuli zasłaniającej (b.occR); wyłączone przy cięciu i pochłanianiu (bryła nie jest wtedy pełna)
 const _hc=V();F.propStat={vis:0,all:0};
 // PERF2: przy cięciu planety każda połowa rysowała wszystkie sektory rekwizytów całej planety (shader odrzuca fragmenty po złej
@@ -1846,7 +1855,7 @@ let wpEl=null;
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
-F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.sling=slingshot(G,F);F.echoes=echoes(G,F);F.dominion=dominion(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
+F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.sling=slingshot(G,F);F.echoes=echoes(G,F);F.dominion=dominion(G,F);F.osady=settlements(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
 F.armada=armada(G,F,ships,derel,box);F.eco=ecology(G,F,FS);
 // CHRONICLE: pamięć świata i akt I (docs/INTEGRATION-CHRONICLE.md); musi istnieć przed pierwszym loadSave()
 F.memory=worldMemory();

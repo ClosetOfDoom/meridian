@@ -1,17 +1,19 @@
 'use strict';
 // Rekwizyty planet (drzewa, kryształy, grzyby, głazy, filary) w sektorach z frustum cullingiem i odcinaniem za horyzontem.
 // Dla każdej kamery: obraz z odcinaniem == obraz z wszystkimi sektorami rysowanymi bez cullingu (piksel w piksel),
-// przy wyraźnie mniejszej liczbie trójkątów; F.smash i kolizje (b.ci/b.col) dalej trafiają w instancje.
+// przy wyraźnie mniejszej liczbie trójkątów (próg 60% liczony na pełnych siatkach, ?proplod=0, i osobno obraz bez zmian z LOD rekwizytów,
+// motion/prop-lod.js, gdzie całość musi być tańsza niż pełne siatki po odcięciu); F.smash i kolizje (b.ci/b.col) dalej trafiają w instancje.
 const {chromium}=require('playwright');
 (async()=>{
  const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');url.searchParams.set('test','1');
  const browser=await chromium.launch({executablePath:process.env.MERIDIAN_CHROME,headless:true,args:['--enable-unsafe-swiftshader']});
  let fail=0;const bad=m=>{fail++;console.log('FAIL '+m)};
  try{
+  let full=0;for(const lod of ['0','1']){
   const p=await browser.newPage({viewport:{width:640,height:360}});p.setDefaultTimeout(1800000);
   const ev=(f,a)=>p.evaluate(f,a);
   await p.addInitScript(()=>{window.__NORAF=true});
-  await p.goto(url.href);await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
+  url.searchParams.set('proplod',lod);await p.goto(url.href);await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
   await ev(()=>window.__M.startFree());await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');
   await p.waitForFunction(()=>F.props&&(!F.cast||F.cast.ready));
   const st=await ev(()=>F.planets.filter(b=>b.ci).map(b=>({n:b.n,chunks:b.grp.children.filter(o=>o.userData.hz).length,inst:b.ci.length/3,col:b.col.length/5,occ:Math.round(b.occR),R:b.R})));
@@ -20,7 +22,7 @@ const {chromium}=require('playwright');
   // kamery: powierzchnia, niski lot, wysoki lot, orbita; patrzymy w stronę horyzontu (najtrudniejszy przypadek) i w dół na planetę
   const cams=[];
   for(const s of st)for(const alt of [3,40,400,2500,.25,1.1])for(const look of ['horyzont','planeta'])for(const k of [0,1])cams.push({n:s.n,alt,look,k});
-  let sumA=0,sumB=0,worst=0;
+  console.log(lod==='0'?'— pełne siatki (?proplod=0)':'— z LOD rekwizytów');let sumA=0,sumB=0,worst=0;
   for(const c of cams){
    const r=await ev(c=>{const {THREE:T,camera,renderer,scene}=G,b=F.planets.find(x=>x.n===c.n);
     const ch=b.grp.children.filter(o=>o.userData.hz);const z=ch[(c.k*7+3)%ch.length].userData.hz;const n=new T.Vector3(z.x,z.y,z.z).normalize();
@@ -45,13 +47,15 @@ const {chromium}=require('playwright');
    if(r.diff>0)bad(lbl+': odcinanie zmienia obraz ('+r.diff+' px)');
   }
   console.log(`razem trójkąty ${Math.round(sumA/1e6)}M zamiast ${Math.round(sumB/1e6)}M (${Math.round(100*sumA/sumB)}%)`);
-  if(sumA>sumB*.6)bad('odcinanie oszczędza za mało');
+  if(lod==='0'){full=sumA;if(sumA>sumB*.6)bad('odcinanie oszczędza za mało')}else if(sumA>full)bad('z LOD rysuje się więcej trójkątów niż bez ('+Math.round(sumA/1e6)+'M > '+Math.round(full/1e6)+'M)');
   // niszczenie: F.smash trafia w instancję sektora i zeruje jej macierz oraz kolizję
   const sm=await ev(()=>{const {THREE:T}=G,b=F.planets.find(x=>x.n==='ZIELONA');const q=17;const im=b.ci[q*3],ix=b.ci[q*3+1];
    const pos=new T.Vector3(b.col[q*5],b.col[q*5+1],b.col[q*5+2]);const r0=F.res||0;const n=F.smash(pos,5,1);const m=new T.Matrix4();im.getMatrixAt(ix,m);
    return {n,zero:m.elements.slice(0,15).every(v=>v===0),col:b.col[q*5+3],dr:(F.res||0)-r0,inHz:!!im.userData.hz}});
   console.log('smash:',JSON.stringify(sm));
   if(sm.n!==1||!sm.zero||sm.col!==0||sm.dr<1||!sm.inHz)bad('F.smash nie trafia w instancję sektora');
+  await p.close();
+  }
  }finally{await browser.close()}
  console.log(fail?`FAIL (${fail})`:'PASS');process.exitCode=fail?1:0;
 })().catch(e=>{console.error(e);process.exitCode=1});

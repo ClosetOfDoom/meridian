@@ -2,7 +2,7 @@ import * as T from 'three';
 import {gfx} from './gfx.js';
 // Zanikanie roslin zaslaniajacych bohatera: PER INSTANCJA, nie dziura we wspolnym materiale calego lasu.
 // Kazda instancja (drzewo, kepka, krzak) to dwie kapsuly w ukladzie widoku: pien (0..0.5 wysokosci, waska) i korona
-// (0.45..1 wysokosci, promien 0.4 wysokosci). Jesli odcinek kamera -> bohater (na wysokosci torsu) przechodzi przez kapsule
+// (0.45..1 wysokosci, promien 0.47 wysokosci). Jesli odcinek kamera -> bohater (na wysokosci torsu) przechodzi przez kapsule
 // przed bohaterem, cala instancja rozplywa sie ditheringiem do ok. 10% pokrycia; przejscie jest plynne (smoothstep po
 // odleglosci odcinkow), wiec przy ruchu kamery drzewo zanika i wraca stopniowo. Rosliny obok linii wzroku i za bohaterem
 // zostaja nietkniete (gestosc lasu bez zmian). Fragmenty blizej niz 1.2 j. od kamery sa zawsze odrzucane (liscie na obiektywie).
@@ -25,7 +25,7 @@ export function clearView(mat,H,height=0,near=0){
   }
   float vistaCaps(vec3 A,vec3 P,vec3 D,float R){
    float s;float d=vistaSeg(A,P,D,s);
-   return (1.-smoothstep(R*.7,R*1.3,d))*(1.-smoothstep(.86,.98,s));
+   return (1.-smoothstep(R*.92,R*1.4,d))*(1.-smoothstep(.86,.98,s));
   }
   `+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
     vistaEye=mvPosition.xyz;
@@ -38,7 +38,7 @@ export function clearView(mat,H,height=0,near=0){
      vec3 base=(vistaM*vec4(0.,0.,0.,1.)).xyz,axis=(vistaM*vec4(0.,${VH},0.,0.)).xyz;
      float h=length(axis);
      vec3 aim=(viewMatrix*vec4(vistaHero,1.)).xyz+vec3(0.,2.6,0.);
-     vistaFade=aim.z<-.5?max(vistaCaps(aim,base+axis*.45,axis*.55,h*.4),vistaCaps(aim,base,axis*.5,h*.09+.5)):0.;
+     vistaFade=aim.z<-.5?max(vistaCaps(aim,base+axis*.45,axis*.55,h*.47),vistaCaps(aim,base,axis*.5,h*.09+.5)):0.;
     }
   `);
   sh.fragmentShader='varying vec3 vistaEye; varying float vistaFade;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
@@ -49,7 +49,7 @@ export function clearView(mat,H,height=0,near=0){
       if(vistaK>grain)discard;
     }`);
  };
- mat.customProgramCacheKey=()=>key+'-vista6-'+VH+(near?'n'+near:'');mat.needsUpdate=true;
+ mat.customProgramCacheKey=()=>key+'-vista7-'+VH+(near?'n'+near:'');mat.needsUpdate=true;
  return mat
 }
 // Wspolny zegar wiatru drzew FORGE2 (aktualizowany w onBeforeRender, bez zaleznosci od petli gry).
@@ -85,16 +85,30 @@ function windy(mat){
  };
  return mat
 }
+// ZIELONA2: drzewa bliskie rozpływają się ditheringiem na granicy LODR.x–y (dalej stoi sylwetka treeFar / drzewo pośrednie);
+// drzewa monumentalne (skala instancji > 2.8) widać do 1000 j.
+function edge(mat,{walker,lodR}){
+ const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+ mat.onBeforeCompile=function(sh,r){
+  prev?.call(this,sh,r);sh.uniforms.edgeW=walker;sh.uniforms.edgeR=lodR;
+  sh.vertexShader='uniform vec3 edgeW;uniform vec4 edgeR;varying float vEdge;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  {float ed=distance(instanceMatrix[3].xyz,edgeW);bool big=dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz)>7.8;
+  vEdge=1.-(big?smoothstep(860.,950.,ed):smoothstep(edgeR.x,edgeR.y,ed));if(edgeR.y<0.)vEdge=1.;}`).replace('#include <project_vertex>','if(vEdge<=0.)transformed*=0.;\n#include <project_vertex>');
+  sh.fragmentShader='varying float vEdge;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  if(fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>=vEdge)discard;`)
+ };
+ mat.customProgramCacheKey=()=>key+'-edge';return mat
+}
 // The single GLB already parsed by free.js stays owned by the prop registry.
 // Clone the geometry once per active habitat, sharing its sRGB texture.
 // FORGE2: asset.lods (LOD1, LOD2) -> instancje potomne; podzial wg odleglosci od kamery przy kazdej aktualizacji macierzy
 // (przed wyslaniem buforow), wiec habitat dalej pisze wszystkie egzemplarze do jednego InstancedMesh.
 export const LOD_NEAR=70,LOD_MID=125;
-export function detailedTree(asset,H,cap=180,name='treeMeshy'){
+export function detailedTree(asset,H,cap=180,name='treeMeshy',ring=null){
  const scale=asset.scale||[23,28,23],g=shade(asset.geo.clone(),scale);
  const alpha=!!asset.alpha,wind=!!g.getAttribute('floraWind');
  let mat=new T.MeshBasicMaterial({map:asset.map,vertexColors:true,alphaTest:alpha?.5:0,side:alpha?T.DoubleSide:T.FrontSide});
- if(wind)windy(mat);
+ if(wind)windy(mat);if(ring)edge(mat,ring);
  mat=clearView(mat,H,scale[1]*.95);
  const o=new T.InstancedMesh(g,mat,cap);o.name=name;o.frustumCulled=false;o.count=0;
  o.userData.trunk=trunkRadius(g);
@@ -114,7 +128,8 @@ export function detailedTree(asset,H,cap=180,name='treeMeshy'){
   local.copy(eye).applyMatrix4(inv.copy(o.matrixWorld).invert());
   const lim=[LOD_NEAR*gfx.far,LOD_MID*gfx.far];let key='';
   for(let i=0;i<srcN;i++){
-   const d=Math.hypot(src[i*16+12]-local.x,src[i*16+13]-local.y,src[i*16+14]-local.z);
+   const big=Math.hypot(src[i*16+4],src[i*16+5],src[i*16+6]);
+   const d=Math.hypot(src[i*16+12]-local.x,src[i*16+13]-local.y,src[i*16+14]-local.z)*(big>2.8?.5:1); // drzewa monumentalne: szczegół dwa razy dalej
    let l=d<lim[0]?0:d<lim[1]?1:2;
    // histereza 6 j.: brak migotania na granicy
    const p=lvl[i];if(p>=0&&p!==l&&Math.abs(d-lim[Math.min(p,l)])<6)l=p;

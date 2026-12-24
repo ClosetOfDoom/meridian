@@ -56,8 +56,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const snap=()=>p.evaluate(()=>{let objs=0,pool=0;G.scene.traverse(o=>{if(o.userData.vfxPool){pool++;return}objs++});const m=G.renderer.info.memory;
    return {objs,pool,geo:m.geometries,tex:m.textures,prog:G.renderer.info.programs.length,root:F.life.zone.root.children.length}});
   await p.evaluate(()=>{const a=F.life.zone.atmo,u=a.update;a.__cost={n:0,ms:0,max:0};a.update=function(...x){const t=performance.now();const r=u.apply(this,x);const d=performance.now()-t;a.__cost.n++;a.__cost.ms+=d;if(d>a.__cost.max)a.__cost.max=d;return r}});
-  const s0=await snap();
-  for(let k=0;k<6;k++)await goto(20+k*3,60-k*8,600);
+  // bez polowań: upolowane zwierzę oddaje model do puli (motion/herd.js), liczba obiektów spada o jego kości, a to nie jest wyciek
+  await p.evaluate(()=>{for(const o of F.life.zone.people)if(o.hostile&&!o.raid){o.mode='patrol';o.mt=1e9}});
+  // renderer liczy geometrię dopiero, gdy obiekt pierwszy raz wejdzie w kadr, więc to samo okrążenie idzie dwa razy: pierwsze rozgrzewa,
+  // drugie mierzy; wyciek rośnie w każdym okrążeniu, pierwsze pokazanie nie
+  const lap=async()=>{for(let k=0;k<6;k++){await p.evaluate(()=>F.life.hour(11));await goto(20+k*3,60-k*8,600)}}; // stała godzina: wieczorem mieszkańcy wchodzą do domów i oddają modele
+  await lap();
+  const s0=await snap();await lap();
   const s1=await snap();
   const cost=await p.evaluate(()=>{const c=F.life.zone.atmo.__cost;return {n:c.n,avg:c.ms/c.n,max:c.max}});
   console.log('60 s: przed',JSON.stringify(s0),'po',JSON.stringify(s1),'koszt update',JSON.stringify(cost));

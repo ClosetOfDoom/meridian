@@ -164,7 +164,7 @@ export function breach(G,F,b,source,animate,finish){
   }
   const grow=cTo.lengthSq()>cOff.lengthSq();cN.subVectors(cTo,cOff).multiplyScalar(1-Math.exp(-(grow?60:7)*dt));cOff.add(cN.clampLength(0,4600*dt)); // najwyżej 4600 j./s: przeskok między odcinkami ciała nie szarpie kadrem
   if(!deep&&cOff.lengthSq()<1){cOff.set(0,0,0);camSide.set(0,0,0);return 0}
-  p.add(cOff);return deep};
+  p.add(cOff);return cOff.length()}; // zwraca długość odsunięcia: kamera walki dokłada obrót, żeby bohater został w kadrze
  const names={sink:'ZAPAŚĆ',tele:'SZARŻA  ·  Y UNIK W BOK',lunge:'KŁY',recover:'ODSŁONIĘTY  ·  ×2',
   volley:'SALWA  ·  Y W GÓRĘ',well:'GRAWITACJA  ·  UCIEKAJ',nova:'ROZBŁYSK  ·  Y W GÓRĘ',dive:'ZANURZA SIĘ',ambush:'ZASADZKA  ·  Y UNIK W BOK',burst:'WYNURZENIE',fall:'KAMIENIEJE'};
  const circleNames=['','OBSERWACJA','KRĄŻENIE','POŚCIG'];

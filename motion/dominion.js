@@ -69,7 +69,7 @@ export function dominion(G,F){
   if(target)remaining=Number.isFinite(o.left)?Math.min(180,Math.max(0,o.left)):180;
   else if(rows.some(r=>r.s.safe||r.s.occupied))schedule(rows.find(r=>r.s.safe||r.s.occupied))
  }
- return {load,save,summary,respond,update,finish,begin(s){fighting=s},get target(){return target?.s},get fighting(){return fighting}}
+ return {load,save,summary,respond,update,finish,begin(s){fighting=s},get left(){return remaining},get target(){return target?.s},get fighting(){return fighting}}
 }
 
 // Two split-tail standards fastened to existing roadside lamps.
