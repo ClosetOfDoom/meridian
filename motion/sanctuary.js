@@ -73,7 +73,7 @@ export function sanctuaries(G,F,ui){
    for(let i=0;i<2;i++){const k=(RW+y)/d.y;x=d.x*k;z=d.z*k;y=P.floor(x,z,tread,feet)}
    return (RW+y)/d.y};
   const W={n:D.name,sanct:true,id:D.id,R:RW,ctr:C,g:D.g,atm:D.atm,col:[],be,heightAt:b=>radial(b,false),floor:b=>radial(b,true)};
-  const s={id:D.id,D,be,W,P,rock,O,Q,I,up,local,world,k:0,alt:1e9,pad:V(D.pad.x,D.pad.y,D.pad.z),foot:0,line:0};
+  const s={id:D.id,D,be,W,P,rock,O,Q,I,up,local,world,k:0,alt:1e9,pad:V(D.pad.x,D.pad.y,D.pad.z),foot:0,line:0,trail:new WeakMap()};
   be.sanct=s;s.cam=D.cam;
   // chmury planety, nad którą wisi sanktuarium: otwór, żeby powłoka nie przecinała tarasów
   const pl=be.lifted&&F.planets.find(b=>b.n===be.lifted.from),hole=pl?.cl?.material.uniforms.uHole;if(hole)hole.value.set(O.x,O.y,O.z,1500);
@@ -169,12 +169,21 @@ export function sanctuaries(G,F,ui){
  const solidAt=(s,p,r)=>{if(p.length()>s.D.bounds+s.D.top)return false;for(const o of s.P.solids)if(p.y<o.y1+r&&p.y>o.y0-r&&s.P.side(o,p.x,p.z,out)<r)return true;const f=s.P.floor(p.x,p.z);return f>OFF&&p.y<f+r&&p.y>f-26};
  // pocisk prev→p: true = zatrzymany na osłonie
  function strike(prev,p,r=0){
-  for(const s of list){if(p.distanceTo(s.O)>s.D.bounds+s.D.top+prev.distanceTo(p))continue;const a=s.local(prev,V()),b=s.local(p,V()),N=Math.min(200,Math.max(1,Math.ceil(a.distanceTo(b)/4)));
+  for(const s of list){const R=s.D.bounds+s.D.top,a=s.local(prev,V()),b=s.local(p,V()),e=b.clone().sub(a),L=e.length();
+   // odcinek przycięty do kuli wokół sanktuarium: długi promień też jest sprawdzany co 4 j.
+   if(L>1e-6){const u=e.divideScalar(L),m=-a.dot(u),h=a.lengthSq()-m*m;if(h>R*R)continue;const w=Math.sqrt(R*R-h),t0=Math.max(0,m-w),t1=Math.min(L,m+w);if(t0>=t1)continue;b.copy(a).addScaledVector(u,t1);a.addScaledVector(u,t0)}else if(a.length()>R)continue;
+   const N=Math.max(1,Math.ceil(a.distanceTo(b)/4));
    for(let i=1;i<=N;i++){cp.lerpVectors(a,b,i/N);if(solidAt(s,cp,Math.min(r,3)+.5)){ward(s,s.world(cp,V()));return true}}}
   return false}
  // fala, wybuch, promień obszarowy: osłona rozbłyska, budowla stoi
  function area(p,r){for(const s of list)if(p.distanceTo(s.O)<r+260){if(!(s.areaT>S.t)){s.areaT=S.t+.6;ward(s,p)}return true}return false}
- const blocks=(p,r)=>list.some(s=>p.distanceTo(s.O)<r+s.D.calm[0]);
+ // czarne iskry łuku i promień Cosmic Bolt (nie przechodzą przez shotHit): sprawdzane tutaj, bez zmian w kodzie broni
+ function weapons(s){
+  if(s.dist>12000)return;
+  const sp=ui.sparks?.()||[];for(const k of sp.slice()){const p=k.g?.position;if(!p||k.ph!==0)continue;const a=s.trail.get(k)||p.clone();if(strike(a,p,Math.min(12,k.r||2)))ui.fizzle(k);else s.trail.set(k,a.copy(p))}
+  const bm=ui.beam?.();if(bm&&!(s.beamT>S.t)&&strike(bm[0],bm[1],2))s.beamT=S.t+.3}
+ // nowa planeta nie może przeciąć budowli (obwiednia bounds+top); obok wolno, ciążenie i tak wygasza pole sanktuarium
+ const blocks=(p,r)=>list.some(s=>p.distanceTo(s.O)<r+s.D.bounds+s.D.top);
 
  /* ————— zapis: stanie na sanktuarium; stary zapis wewnątrz bryły trafia na taras lądowania ————— */
  function capture(pos){const s=F.landed?.sanct&&F.landed.be.sanct;if(s)pos.s={id:s.id,p:s.local(H.pos).toArray().map(x=>+x.toFixed(2))};return pos}
@@ -209,7 +218,7 @@ export function sanctuaries(G,F,ui){
    // cięcie mieczem w kolumnę, balustradę albo strażnika
    const sw=F.W?.swing>0;if(sw&&!s.sw&&s.dist<s.D.bounds+s.D.top){const p=s.local(H.pos,V()),f=t.copy(G.fwd).applyQuaternion(s.I);p.y+=3;for(const d of [6,12,18]){cp.copy(p).addScaledVector(f,d);let h=false;for(const o of s.P.solids)if(o.k!=='rail'&&cp.y<o.y1+2&&cp.y>o.y0-2&&s.P.side(o,cp.x,cp.z,out)<2){h=true;break}if(h){ward(s,s.world(cp,V()));break}}}s.sw=sw;
    if(!s.stood&&s.be.m&&s.be.actor&&s.dist<4000)stand(s);
-   s.view.update(dt)}
+   weapons(s);s.view.update(dt)}
   marked=true}
  // podeszwy strażnika na posadzce: najniższy punkt siatki po skórowaniu (ramka modelu z pozy wiązania jest niższa niż stopy)
  function stand(s){let m=1e9;const g=s.be.g;g.updateMatrixWorld(true);s.be.m.traverse(o=>{if(!o.isSkinnedMesh)return;const n=o.geometry.attributes.position.count;for(let i=0;i<n;i+=2)m=Math.min(m,s.local(o.getVertexPosition(i,t).applyMatrix4(o.matrixWorld),q).y)});

@@ -1319,7 +1319,8 @@ for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
     const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(V()),ct=bb.getCenter(V());m.position.sub(ct);m.position.y+=sz.y*.5;const w=new THREE.Group();w.add(m);w.scale.setScalar(d.h/sz.y);pv.add(w);be.m=w;aura.scale.setScalar(d.h*1.5);aura.material.opacity=.25},undefined,e=>console.error(d.id,e));
   if(be.lifted)g.quaternion.setFromUnitVectors(V(0,1,0),be.lifted.up);else g.lookAt(0,g.position.y,0)}
 // SANKTUARIUM (motion/sanctuary.js): miejsce strażnika, po którym się chodzi
-F.sanct=sanctuaries(G,F,{land,bark:(b,t)=>{if(b.bub&&!F.talk){b.bub.innerHTML='<span class="n">'+b.d.name.split(',')[0]+'</span>'+t;b.bubT=5}},
+F.sanct=sanctuaries(G,F,{land,sparks:()=>sparks,fizzle:s=>{sparkBoom(s);dropSpk(s);const i=sparks.indexOf(s);if(i>=0)sparks.splice(i,1)},
+  beam:()=>{const z=W.lz,m=F.solar?.beam;if(!z?.len||!m?.visible)return null;const d=V(1,0,0).applyQuaternion(m.quaternion).multiplyScalar(z.len/2);return [m.position.clone().sub(d),m.position.clone().add(d)]},bark:(b,t)=>{if(b.bub&&!F.talk){b.bub.innerHTML='<span class="n">'+b.d.name.split(',')[0]+'</span>'+t;b.bubT=5}},
   mark:(name,pos,s)=>{const o={R:260,consumed:false},m={o,el:mk(0,'#ffe08a'),pos,name};targets.push(m);return m}});
 
 // ===== ROZMOWY: dymki, głosy, drzewka dialogowe =====
@@ -1500,7 +1501,7 @@ function beingsUpdate(dt){let near=null;
       const pitch=Math.atan2(offset.y-b.d.h*.79,Math.max(1,Math.hypot(offset.x,offset.z)));
       b.actor.npc(dt,dd/b.d.h,F.talk===b||b.bubT>0,delta*.57,pitch)
     }
-    b.aura.material.opacity=sm(.38,1.9,camera.position.distanceTo(b.g.position)/b.d.h)*(b.m?.28:.7)*(b.snub?.2:1)*(.85+.15*Math.sin(S.t*1.3+b.d.h));
+    b.aura.material.opacity=sm(.38,1.9,camera.position.distanceTo(b.g.position)/b.d.h)*(b.m?.28:.7)*(b.snub?.2:1)*(b.sanct?.2:1)*(.85+.15*Math.sin(S.t*1.3+b.d.h));
     if(dd<(F.sanct.talkR(b)||Math.max(b.d.h*2.2,170))&&(!near||dd<near.dd))near={b,dd}}
   for(const b of F.beings){if(!b.bub){b.bub=document.createElement('div');b.bub.className='bub';bubLayer.appendChild(b.bub);b.bubT=0;b.barkT=6+Math.random()*8}
     const D=DLG[b.d.id],isNear=near&&near.b===b&&!F.talk;

@@ -14,7 +14,7 @@ function materials(dir,lmUrl){
    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <aomap_fragment>',`
 #ifdef USE_AOMAP
  vec2 lmS=texture2D(aoMap,vAoMapUv).rg;float ao=lmS.r*lmS.r*.35+lmS.r*.65,sunV=mix(.10,1.,smoothstep(.03,.95,lmS.g));
- reflectedLight.directDiffuse*=sunV*mix(.75,1.,ao);reflectedLight.directSpecular*=sunV*.5; // nisko stojące słońce: bez prześwietlonych wstawek w posadzce
+ reflectedLight.directDiffuse*=sunV*mix(.75,1.,ao)*.8;reflectedLight.directSpecular*=sunV*.5; // nisko stojące słońce: bez prześwietlonych wstawek w posadzce
  reflectedLight.indirectDiffuse*=ao*mix(vec3(.86,.9,1.12),vec3(1.12,1.04,.92),lmS.g);reflectedLight.indirectSpecular*=ao;
 #endif`)};m.customProgramCacheKey=()=>'sanct-lm1'}
   return m};
@@ -22,7 +22,7 @@ function materials(dir,lmUrl){
  const M={
   stone:std('stone',{map:tex(dir+'tex_stone.webp',true),...nm('tex_stone_n.webp',.9),roughness:.9,metalness:0,envMapIntensity:.55}),
   marble:std('marble',{map:tex(dir+'tex_marble.webp',true),...nm('tex_marble_n.webp',.7),roughness:.78,metalness:0,envMapIntensity:.55}),
-  gold:std('gold',{map:tex(dir+'tex_gold.webp',true),...nm('tex_gold_n.webp',1),roughnessMap:tex(dir+'tex_gold_mr.webp',false),metalnessMap:tex(dir+'tex_gold_mr.webp',false),roughness:1.15,metalness:.82,envMapIntensity:1.35,emissive:0x5a2c08,emissiveIntensity:.22}),
+  gold:std('gold',{map:tex(dir+'tex_gold.webp',true),...nm('tex_gold_n.webp',1),roughnessMap:tex(dir+'tex_gold_mr.webp',false),metalnessMap:tex(dir+'tex_gold_mr.webp',false),roughness:1.15,metalness:.82,envMapIntensity:1.35,emissive:0x5a2c08,emissiveIntensity:.14,color:0xe0d6c8}),
   leaf:std('leaf',{roughness:.85,metalness:0,side:T.DoubleSide,emissive:0x2a3210,emissiveIntensity:.35}),
   dark:std('dark',{color:0x1a1420,roughness:.95,metalness:0}),
   glow:new T.MeshBasicMaterial({color:new T.Color(2.1,1.15,.42),vertexColors:false}),
