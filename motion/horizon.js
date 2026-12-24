@@ -1,4 +1,5 @@
 import {model,random,V} from './grove.js';
+import {gfx} from './gfx.js';
 export function horizon(bank,b){
  const D=b.eco===2,J=b.eco===1;
  bank.skyline=model(p=>{
@@ -14,7 +15,7 @@ export function horizon(bank,b){
 export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a,s,x,y,d)=>ground(b,d)}){
  const dir=V(),pos=V();
  for(const grass of [false,true]){
-  const spacing=grass?11:D?83:J?71:78,R=grass?600:4500,N=b.R/spacing;
+  const spacing=grass?11:D?83:J?71:78,R=(grass?600:4500)*gfx.far,N=b.R/spacing;
   const X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N),lim=Math.ceil(R/spacing*1.5);
   for(let x=X-lim;x<=X+lim;x++)for(let y=Y-lim;y<=Y+lim;y++){
    const r=random(Math.imul(x,131071)^Math.imul(y,184231)^b.seed);
@@ -23,7 +24,7 @@ export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,h
    const dist=dir.distanceTo(n)*b.R,min=grass?118:D?505:J?305:386;
    if(dist>R||dist<min||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05))continue;
    // dalekie gaje przerzedzane z odlegloscia (sylwetki, Wilderness II), zasieg 4500 j. zostaje
-   if(!grass&&dist>1950&&r()<(dist-1950)*.00031)continue;
+   if(!grass&&dist>1950&&r()<Math.min(.8,(dist-1950)*.00031))continue;
    const h=heightAtCell(grass,ax,sign,x,y,dir);if(h<tide+.7)continue;
    pos.copy(dir).multiplyScalar(h).add(b.ctr).applyMatrix4(inv);
    const s=Math.min(1,(dist-min)/(grass?30:90),(R-dist)/(grass?120:900));

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {gfx} from './gfx.js';
 // Zanikanie roslin zaslaniajacych bohatera: PER INSTANCJA, nie dziura we wspolnym materiale calego lasu.
 // Kazda instancja (drzewo, kepka, krzak) to dwie kapsuly w ukladzie widoku: pien (0..0.5 wysokosci, waska) i korona
 // (0.45..1 wysokosci, promien 0.4 wysokosci). Jesli odcinek kamera -> bohater (na wysokosci torsu) przechodzi przez kapsule
@@ -109,7 +110,7 @@ export function detailedTree(asset,H,cap=180,name='treeMeshy'){
   const im=o.instanceMatrix;
   if(im.version!==seen){srcN=Math.min(cap,o.count);src.set(im.array.subarray(0,srcN*16));lvl.fill(-1);sig=''}
   local.copy(eye).applyMatrix4(inv.copy(o.matrixWorld).invert());
-  const lim=[LOD_NEAR,LOD_MID];let key='';
+  const lim=[LOD_NEAR*gfx.far,LOD_MID*gfx.far];let key='';
   for(let i=0;i<srcN;i++){
    const d=Math.hypot(src[i*16+12]-local.x,src[i*16+13]-local.y,src[i*16+14]-local.z);
    let l=d<lim[0]?0:d<lim[1]?1:2;

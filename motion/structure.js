@@ -14,6 +14,7 @@
    F.smash (promień, fale, wybuchy, uderzenie z lądowania) i F.solids.area (cięcia miecza i kombinacje). Balans gry bez zmian:
    uszkodzenia budowli nie zmieniają obrażeń, HP ani nagród. */
 import * as T from 'three';
+import {gfx} from './gfx.js';
 const V=(...a)=>new T.Vector3(...a),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export const MAX_DEBRIS=200,MAX_DUST=320;
@@ -209,7 +210,7 @@ export function structures(G,F,opt={}){
    const near=sm(d.r*.9+1.5,d.r*2.6+5,d.p.distanceTo(_cam)),k=f*near;
    if(f<1)_p.copy(d.p).sub(d.b.ctr).normalize().multiplyScalar(-(1-f)*d.r*.6).add(d.p);else _p.copy(d.p);
    _m.compose(_p,d.q,_s.copy(d.h).multiplyScalar(2*Math.max(0,k)));m.setMatrixAt(i,_m);m.setColorAt(i,d.col);i++}
-  m.count=i;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+  m.count=Math.min(i,Math.round(MAX_DEBRIS*gfx.debris));m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
  function updDust(dt){if(!dust.length)return;const D=dustPts(),g=D.geometry,P=g.attributes.position.array,C=g.attributes.color.array,Z=g.attributes.size.array,A=g.attributes.alpha.array;
   for(let k=dust.length-1;k>=0;k--){const q=dust[k];q.age+=dt;if(q.age>=q.life)dust.splice(k,1)}
   dust.forEach((q,i)=>{q.v.multiplyScalar(Math.exp(-2.2*dt)).addScaledVector(q.up,1.2*dt);q.p.addScaledVector(q.v,dt);const u=q.age/q.life;

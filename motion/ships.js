@@ -3,6 +3,7 @@
    Kontrolery ruchu (armada, cosmos, sektory, ekologia) ustawiają pozycję "nominalną". Ten moduł dodaje na końcu klatki:
    przesunięcie AI (off/ov), albo przejmuje ruch w trybie bezwładnym (e.free). */
 import * as T from 'three';
+import {gfx} from './gfx.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),rnd=(a,b)=>a+Math.random()*(b-a),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export const TYPES={
  fighter:{n:'MYŚLIWIEC',hp:4,res:8,mat:2,chunks:8,beh:'dodge'},
@@ -91,7 +92,7 @@ export function shipSystem(G,F,env){
    const g=geos[i%geos.length],m=new T.Mesh(g,lamb(cols[i%cols.length]));const s=r*rnd(.07,.2);
    m.scale.set(s*rnd(.6,1.6),s*rnd(.5,1.2),s*rnd(.6,1.6));
    const d=V(rnd(-1,1),rnd(-.8,.8),rnd(-1,1)).normalize();m.position.copy(q).addScaledVector(d,r*rnd(.1,.55));m.quaternion.setFromUnitVectors(UP,d);
-   scene.add(m);const sp=r*rnd(.15,.7)+12;
+   scene.add(m);if(i>=n*gfx.debris)m.visible=false;const sp=r*rnd(.15,.7)+12; // limit odłamków: tylko rysowanie, losowania bez zmian
    DEB.push({m,v:vin.clone().addScaledVector(d,sp),w:V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(rnd(.6,4.5)),t:0,life:rnd(5,9),r:s,hot:rnd(.6,1.4),cold:i%4===0});stats.debris++}
   /* wrak: duży, ciemny odłamek dryfuje dłużej */
   if(e.tp!==TYPES.wreck||true){const m=new T.Mesh(geos[2],lamb(0x2a2d36)),s=r*.34;m.scale.set(s*1.4,s*.7,s);m.position.copy(q);scene.add(m);

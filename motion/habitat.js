@@ -1,6 +1,8 @@
 import {weather,silhouette} from './wilderness.js';
 import {standards} from './dominion.js';
 import {horizon,distanceBand} from './horizon.js';
+import {gfx} from './gfx.js';
+const THIN=/^(grass|fern|tuft)/; // drobna roślinność bez kolizji: gęstość z ustawień grafiki (wybór stały dla kępy)
 import {fauna,stride,limbs} from './wild.js';
 import {clearView,detailedTree} from './sight.js';
 import {court,pose,joints} from './court.js';
@@ -110,7 +112,7 @@ export function habitat(b,G,F,ground){
  }
  for(const k in bank)batch(k,CAP[k]??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
-  const o=groups[k];if(o.count>=o.instanceMatrix.count)return;
+  const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg)return;if(o.count>=o.instanceMatrix.count)return;
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
  }
  function flush(){for(const o of Object.values(groups))o.instanceMatrix.needsUpdate=true}
@@ -303,7 +305,7 @@ export function habitat(b,G,F,ground){
   if(!root.visible){b.col=baseCols;refresh=0;return hint}
   if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
   flags?.(site,S.t,F.dominion);
-  if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0))scatter(n);
+  if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0)||root.userData.gfx!==gfx.ver){root.userData.gfx=gfx.ver;scatter(n)}
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
   for(const o of Object.values(groups)){
    if(o.userData.glow)o.material.color.setScalar(1.37+1.6*(1-day));else o.material.color.copy(light.value)

@@ -1,13 +1,14 @@
 import * as T from 'three';
+import {PX,gfx} from './gfx.js';
 export function motes(G){
  let seed=8123;
  function rand(){seed=seed*16807%2147483647;return seed/2147483647}
  const geo=new T.BufferGeometry(),p=[];
  for(let i=0;i<1150;i++)p.push(rand(),rand(),rand());
  geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
- const u={t:{value:0},world:{value:1},night:{value:0},eye:{value:new T.Vector3()}};
+ const u={t:{value:0},world:{value:1},night:{value:0},eye:{value:new T.Vector3()},uG:PX};
  const material=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
- vertexShader:`uniform float t,world,night;uniform vec3 eye;varying float alpha;varying vec3 tint;
+ vertexShader:`uniform float t,world,night,uG;uniform vec3 eye;varying float alpha;varying vec3 tint;
  void main(){
   float a=position.x*131.,s=position.z;
   bool snow=world>2.5,dust=world>1.5&&!snow;
@@ -20,7 +21,7 @@ export function motes(G){
   gl_Position=projectionMatrix*v;
   float glow=!snow&&!dust?night:0.;
   float r=mix(36.,114.,s)*(1.+glow);
-  gl_PointSize=clamp(r/max(1.,-v.z),1.,12.);
+  gl_PointSize=uG*clamp(r/max(1.,-v.z),1.,12.);
   alpha=fade*smoothstep(2.,11.,-v.z)*(.25+.55*s)*(.48+.52*pow(.5+.5*sin(a+t*1.6),2.));
   tint=snow?vec3(.77,.91,1.):dust?vec3(1.,.55,.18):mix(vec3(1.,.93,.44),vec3(1.7,2.1,.22),glow);
   tint*=1.-night*(snow?.58:dust?.84:0.);
@@ -32,6 +33,7 @@ export function motes(G){
  return (b,zone,day)=>{
   swarm.visible=!!b&&zone.root.visible;
   if(!swarm.visible)return;
+  geo.setDrawRange(0,Math.round(1150*gfx.particles));
   swarm.position.copy(zone.root.position);swarm.quaternion.copy(zone.root.quaternion);
   swarm.updateMatrixWorld();swarm.worldToLocal(u.eye.value.copy(G.H.pos));
   u.world.value=b.eco;u.night.value=1-day;u.t.value=G.S.t
