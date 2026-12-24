@@ -11,6 +11,7 @@ export function hints(G,F,{nearChief,nearRefugee}){
   if(nearChief())return ['strażnik osady','warden'];
   if(nearRefugee())return ['konwój ocalałych','refugee'];
   const sg=F.saga?.talk(true);if(sg)return ['rozmowa · '+sg,'saga'];
+  const sn=F.sanct?.use(true);if(sn)return [sn,'sanct'];
   if(F.canDock&&!F.landed)return ['zacumuj do statku','dock'];
   return null}
  function text(dt){
@@ -20,7 +21,7 @@ export function hints(G,F,{nearChief,nearRefugee}){
   if(t)row.push(cap('T',t[0],'#8fe6ff'));
   if(b){
    // start: trzy pierwsze lądowania, przy pomocy (H) i gdy gracz długo stoi
-   if(!F.dock&&(start()||shown<=3&&landT<7))row.push(cap('E','start z planety'));
+   if(!F.dock&&(start()||shown<=3&&landT<7))row.push(cap('E',b.sanct?'odlot z sanktuarium':'start z planety'));
   }else if(!F.dock&&F.near&&F.alt<250&&F.alt>0&&H.spd<420&&!F.depart)row.push(cap('SPACJA','zawis · opadnij, aby wylądować'));
   let out=row.join('&emsp;');
   if(!b&&!F.dock&&F.near&&F.alt<F.near.R*.8&&!F.near.eco)out='<span style="opacity:.85">'+F.near.n+' · wysokość '+Math.round(F.alt)+(F.air?' · '+F.air.layer:'')+'</span>'+(out?'<br>'+out:'');

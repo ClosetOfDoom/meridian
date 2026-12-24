@@ -93,7 +93,7 @@ function offset(c,n,R){
  return c.r*((.113+rough*1.6)*Math.exp(-((q-.88-rough)**2)/.018)-.235*(1-sm(.13,.85,q))+.032*Math.sin(7*a+q*13+2*Math.cos(a*9))*sm(.17,.61,q)*(1-sm(.75,1.22,q)))*(1-sm(1.16,1.3,q))
 }
 export function excavate(b,normal,power,G,water){
- if(!b||unfinished(b)||b.cutT>0)return;
+ if(!b||b.sanct||unfinished(b)||b.cutT>0)return;
  const r=33+power*78,base=G.H.pos.clone(),n=normal.clone();
  if(!water){
   b.reference??=b.mesh.geometry;b.pits??=[];
