@@ -1,0 +1,25 @@
+'use strict';
+/* Pełna regresja: każdy test w osobnym procesie, wynik po kodzie wyjścia, podsumowanie i JSON.
+   node tools/qa/regresja.cjs <url> [--only a/b,c/d] [--jobs 2] [--json plik] [--log katalog]
+   Test przerwany przez brak załadowania strony (Timeout przy starcie) jest powtarzany raz i oznaczany „powtórka”; błąd asercji nie jest powtarzany. */
+const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('node:path');
+const opt=(k,d)=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:d};
+const url=process.argv[2]||'http://127.0.0.1:4173/',T=path.join(__dirname,'../../test');
+const ALL=`struct/collapse struct/persist nemea/atmo kamera/posterunek kamera/budynki kamera/dialog kamera/boss kamera/orion-dostepny kamera/odczucia
+nova/testmode nova/charged nova/combo-fx nova/vfx-leaks nova/loop nova/mixed hud/etykiety sterowanie/kontekst dzwiek/dzwiek gfx/presety gfx/rownosc
+pantheon/nan pantheon/nan-boss pantheon/npc pantheon/spawn pantheon/qa pantheon/legacy pantheon/ambush pantheon/attacks otchlan/boss otchlan/fight fizyka/lot fizyka/celestial.mjs
+kinetic/slip kinetic/cape kinetic/turns kinetic/strafe kinetic/bank kinetic/transitions krok/gait glade/walk360 focus/hud focus/dostepnosc blink/blink ensemble/check ensemble/scenarios ensemble/dodge ensemble/directions
+wild/flight chronicle/akt1 chronicle/memory.mjs chronicle/story.mjs forge/trunk forge/ingame forge/forge3 vista/land audit/leaks audit/ships audit/smash sunblade/duel konstelacje
+flota/zapis flota/zniszczenie flota/ekosystem flota/uklad flota/eskorta flota/prekompilacja flota/reakcje`.split(/\s+/);
+const list=opt('only')?opt('only').split(','):ALL,queue=list.slice(),res=[],log=opt('log');if(log)fs.mkdirSync(log,{recursive:true});
+const once=t=>new Promise(done=>{const f=path.join(T,/\.\w+$/.test(t)?t:t+'.cjs'),t0=Date.now();let o='';
+  const c=spawn(process.execPath,[f,url],{env:process.env}),k=setTimeout(()=>{o+='\nFAIL limit 1500 s';c.kill()},15e5);
+  c.stdout.on('data',d=>o+=d);c.stderr.on('data',d=>o+=d);c.on('close',rc=>{clearTimeout(k);done({t,rc:rc??1,s:Math.round((Date.now()-t0)/1000),o})})});
+(async()=>{await Promise.all(Array.from({length:+opt('jobs',2)},async()=>{for(let t;t=queue.shift();){
+  let r=await once(t);if(r.rc&&/Timeout \d+ms exceeded/.test(r.o)&&!/^\s*FAIL (?!page\.)/m.test(r.o)){r={...await once(t),retry:true}}
+  if(log)fs.writeFileSync(path.join(log,t.replace(/\W/g,'_')+'.txt'),r.o);
+  const L=r.o.split('\n').map(l=>l.trim()).filter(Boolean),last=L.filter(l=>/PASS|WYNIK|OK\b/.test(l)).pop()||'(bez linii PASS)';
+  r.bad=r.rc?L.filter(l=>/FAIL|Error/.test(l)).slice(0,4).map(l=>l.slice(0,260)):[];res.push(r);
+  console.log(`${r.rc?'FAIL':'ok  '} ${t} rc=${r.rc} ${r.s}s${r.retry?' powtórka':''} :: ${r.rc?r.bad.join(' | '):last.slice(0,90)}`)}}));
+ const bad=res.filter(r=>r.rc);if(opt('json'))fs.writeFileSync(opt('json'),JSON.stringify(res.map(({o,...r})=>r),null,1));
+ console.log(`REGRESJA ${res.length-bad.length}/${res.length}`+(bad.length?' FAIL: '+bad.map(r=>r.t).join(' '):' rc=0'));process.exit(bad.length?1:0)})();
