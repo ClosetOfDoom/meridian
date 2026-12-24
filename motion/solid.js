@@ -65,6 +65,8 @@ export function solids(G,F,ships,blast){
    if(a){hit(o,d,a.c);set?.add(o)}
   }
  }
+ // RING: w rozmowie przelatujący statek nie spycha bohatera z kadru; po niej kolizja wraca dopiero, gdy się rozejdą (bez skoku)
+ function passing(e,pad){if(F.hover?.holding==='talk')return e.ghost=true;if(e.ghost&&G.H.pos.distanceTo(e.m.position)>e.m.scale.x*.95+pad)e.ghost=false;return !!e.ghost}
  function update(dt){
   const {H,S}=G;
   for(const o of objects){
@@ -97,7 +99,7 @@ export function solids(G,F,ships,blast){
      normal.normalize();p0.copy(c);R=rr
     }
     for(const o of objects)if(!o.dead&&o.m.visible)for(const a of o.parts)contact(a.c,a.radius,a.last);
-    for(const e of ships())if(e.m.visible&&!e.dead&&!e.dying&&!e.suck&&e!==F.dock)contact(e.m.position,e.m.scale.x*.95,e.previousSolid||e.m.position);
+    for(const e of ships())if(e.m.visible&&!e.dead&&!e.dying&&!e.suck&&e!==F.dock&&!passing(e,pad))contact(e.m.position,e.m.scale.x*.95,e.previousSolid||e.m.position);
     if(!R)break;
     const into=tmp.subVectors(pos,p0).dot(normal);
     pos.addScaledVector(normal,R+.08-into);

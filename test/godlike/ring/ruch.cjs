@@ -24,7 +24,10 @@ const {open}=require('../../chronicle/gracz.cjs');
   // ruchomy statek: zawis obok leci razem z nim
   zone();{const o=new T.Group();G.scene.add(o);const e=F.fleet.register(o,500,{type:'freighter',hpExplicit:true,rad:40,root:true,home:false,respawn:1e12}),pos=H.pos.clone().add(V(50+F.shipRad(e),0,0)),v=V(0,0,70);let on=true;
    const step=()=>{pos.addScaledVector(v,1/60);o.position.copy(pos)};const hold=n=>{for(let i=0;i<n;i++){step();B.step(1);o.position.copy(pos)}};
-   o.position.copy(pos);H.spd=0;B.key('Space');hold(120);const rel=H.pos.clone().sub(pos);hold(240);out.ship={slip:H.pos.clone().sub(pos).distanceTo(rel),moved:H.pos.distanceTo(V().copy(pos).sub(v.clone().multiplyScalar(6)).add(rel)),ref:!!F.hover.ref,v:F.hover.st.relV.length()}}
+   o.position.copy(pos);H.spd=0;B.key('Space');hold(120);const rel=H.pos.clone().sub(pos);hold(240);out.ship={slip:H.pos.clone().sub(pos).distanceTo(rel),moved:H.pos.distanceTo(V().copy(pos).sub(v.clone().multiplyScalar(6)).add(rel)),ref:!!F.hover.ref,v:F.hover.st.relV.length()};
+   // wolny statek przelatujący 100 j. obok oraz statek przy strażniku nie zabierają bohatera
+   F.hover.reset();S.hover=true;B.step(60);const w0=H.pos.clone(),side=V(0,0,20);pos.copy(H.pos).add(V(140+F.shipRad(e),0,-60));v.copy(side);hold(180);out.pass=H.pos.distanceTo(w0);
+   const n=F.beings.find(b=>b.d.id==='cygnus');H.pos.copy(n.g.position).add(V(0,n.d.h*.4,n.d.h*1.4).applyQuaternion(n.g.quaternion));H.gv.set(0,0,0);H.spd=0;S.hover=true;B.step(2);const n0=H.pos.clone();pos.copy(H.pos).add(V(20+F.shipRad(e),0,-30));hold(150);out.npc={near:F.nearB?.d.id,d:H.pos.distanceTo(n0),ref:!!F.hover.ref};o.visible=false;e.dead=1e9}
   // planeta: poniżej 350 j. zawis opada, wyżej trzyma
   const b=F.planets[0];const alt=a=>{zone();const d=V(.3,.8,.5).normalize();H.pos.copy(b.ctr).addScaledVector(d,b.R*(1+F.tH(b,d,true))+a);B.step(1);H.spd=0;H.gv.set(0,0,0);S.hover=true;const p=H.pos.clone();const y0=H.pos.distanceTo(b.ctr);B.step(60);return y0-H.pos.distanceTo(b.ctr)};
   out.low=alt(250);out.high=alt(900);
@@ -41,6 +44,7 @@ const {open}=require('../../chronicle/gracz.cjs');
  const s=[30,60,120].map(h=>R.hz[h].stop),w=[30,60,120].map(h=>R.hz[h].dirs.w[2]);
  ok((Math.max(...s)-Math.min(...s))/s[1]<.06&&(Math.max(...w)-Math.min(...w))/w[1]<.06,`droga hamowania ${s.map(x=>x.toFixed(1))} i krok W ${w} zgodne między 30/60/120 Hz (6%)`);
  ok(R.ship.ref&&R.ship.slip<8,`zawis przy statku 70 j./s: poślizg względem statku ${R.ship.slip.toFixed(2)} j. w 4 s ${JSON.stringify(R.ship)}`);
+ ok(R.pass<.1,`wolny statek 100 j. obok nie porywa bohatera (${R.pass.toFixed(2)} j.)`);ok(R.npc.near==='cygnus'&&!R.npc.ref&&R.npc.d<25,'statek przelatujący przy strażniku nie zabiera bohatera od rozmówcy '+JSON.stringify(R.npc));
  ok(R.low>1,`250 j. nad planetą zawis opada do lądowania (${R.low.toFixed(1)} j./s)`);ok(Math.abs(R.high)<.2,`900 j. nad planetą zawis trzyma (${R.high.toFixed(3)})`);
  ok(R.hole>1,`czarna dziura ciągnie mimo zawisu (${R.hole.toFixed(1)} j. w 0,5 s)`);
  ok(!errors.length,'bez błędów strony: '+errors.length);

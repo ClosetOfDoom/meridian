@@ -13,7 +13,7 @@
 //  F.hover.aim(owner,offset) przesuwa punkt docelowy, F.hover.release(owner) oddaje sterowanie (zostaje zawis)
 // Wszystkie całki są ścisłe (wykładnicze), więc droga hamowania i dryf nie zależą od liczby klatek na sekundę.
 import * as T from 'three';
-export const RULE={move:78,near:36,nearR:150,rateGo:5.5,rateStop:8,spd:3.1,gv:2.6,brakeSpd:3.3,brakeGv:2.6,floor:350,refR:150,refOut:340,refSlow:45,cone:.8,omega:6,tap:.2};
+export const RULE={move:78,near:36,nearPass:60,rateGo:5.5,rateStop:8,spd:3.1,gv:2.6,brakeSpd:3.3,brakeGv:2.6,floor:350,refR:150,refOut:340,refSlow:45,cone:.8,omega:6,tap:.2};
 export function hover(G,F){
  const {H,S,keys}=G,V=()=>new T.Vector3(),v=V(),tgt=V(),d=V(),ref={o:null,p:V(),k:0,stay:null,stayT:0},holds=new Map();
  const st={mode:'CRUISE',on:false,holding:null,braking:false,latch:false,sp:null,spT:0,scan:0,entry:0,orbit:0,relV:V(),near:false,shown:0,since:0};
@@ -45,6 +45,7 @@ export function hover(G,F){
   each((m,r,c)=>{const g=d.subVectors(c,H.pos).length();if(g-r<bd&&(!want||g<r*1.3||d.dot(G.fwd)/g>RULE.cone||g-r<60)){bd=g-r;best=m;br=r}});
   if(!best){ref.stay=null;if(want&&!ref.o)drop();return}
   if(want){if(ref.o!==best){ref.o=best;ref.r=br;ref.p.copy(best.position);ref.k=0}return}
+  if(bd>RULE.nearPass)return; // przelatujący obok statek nie porywa bohatera; musi być tuż przy nim
   if(ref.stay!==best){ref.stay=best;ref.stayT=0;ref.sp=(ref.sp||V()).copy(best.position);return}
   ref.stayT+=.2;const sp=ref.sp.distanceTo(best.position)/ref.stayT;
   if(ref.stayT>.5&&sp<RULE.refSlow){ref.o=best;ref.r=br;ref.p.copy(best.position);ref.k=0;ref.stay=null}
@@ -93,7 +94,7 @@ export function hover(G,F){
    pick(dt,H.spd<160);follow(dt);st.mode='BRAKE';
    if(H.spd<4&&H.gv.length()<6){S.hover=true;st.latch=true;st.since=0;st.shown++}
    return true}
-  st.entry=Math.max(0,st.entry-dt);if(st.orbit>.35){if(ref.o)drop()}else{pick(dt,st.entry>0&&!ref.o);follow(dt)}
+  st.entry=Math.max(0,st.entry-dt);if(st.orbit>.35||F.nearB){if(ref.o)drop()}else{pick(dt,st.entry>0&&!ref.o);follow(dt)}
   const back=st.latch?0:Math.min(0,thr),fz=Math.max(0,thr)+back,fy=rise-sink;
   st.near=!!ref.o||!!F.nearB;
   tgt.copy(G.fwd).multiplyScalar(fz).addScaledVector(G.right,-str).addScaledVector(G.up,fy);
