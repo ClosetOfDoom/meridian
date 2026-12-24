@@ -28,7 +28,8 @@ const {open}=require('../../chronicle/gracz.cjs');
   ok(own[0]>10&&own[1]>8&&!left.geo&&!left.tex.length,id+': każda siatka i tekstura miejsca zwolniona po odlocie',{bylo:own,zostalo:left});
   // tekstury innych obiektów (statki, planety) dochodzą, gdy pierwszy raz wejdą w kadr, dlatego tekstury miejsca liczy się wyżej po sztuce, a tu tylko geometrie
   ok(h[1].orphan<=h[0].orphan&&h[2].orphan<=h[1].orphan,id+': po trzech wizytach nie przybywa geometrii bez właściciela w scenie',{osierocone:h.map(x=>x.orphan),geometrie:h.map(x=>x.geo)});
-  ok(h[2].prog<=h[0].prog+2,id+': powrót nie mnoży programów',{po:h.map(x=>x.prog)});
+  // inny obiekt gry może raz dołożyć swój program, gdy pierwszy raz wejdzie w kadr; przyrost przy każdym powrocie to już mnożenie
+  ok(Math.min(h[1].prog-h[0].prog,h[2].prog-h[1].prog)<=0,id+': powrót nie mnoży programów',{po:h.map(x=>x.prog)});
   // odlot w trakcie wczytywania
   await p.evaluate(id=>{const s=PM.s(id);PM.put(s.world(new G.THREE.Vector3(120,90,520)));B.step(2);PM.put(PM.home);PM.frames(3)},id);await p.waitForTimeout(1500);const c=await away();
   ok(!c.loaded.length&&c.orphan<=h[2].orphan&&c.tex<=h[2].tex,id+': odlot w trakcie wczytywania niczego nie zostawia',{osierocone:[h[2].orphan,c.orphan],geo:[h[2].geo,c.geo],tex:[h[2].tex,c.tex]});}
