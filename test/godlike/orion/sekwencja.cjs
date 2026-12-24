@@ -7,7 +7,6 @@ const {run}=require('./lib.cjs');const HZ=(process.argv[3]||'30,60,120').split('
 run('orion/sekwencja',async({p,ok})=>{
  for(const hz of HZ){
   const r=await p.evaluate(hz=>{const s=SC,T=G.THREE,r={hz},{S,H}=G,o=s.be;B.hz=hz;const N=t=>Math.round(t*hz);
-   if(F.quest)F.quest=null;o.qd=0;
    F.restorePos({layout:F.LAYOUT,abs:W(260,180,1700).toArray()});S.hover=true;B.step(N(.5));r.start={near:F.near===s.W,landed:F.landed?.n||null};
    /* dolot: W + mysz na taras, zawis spacją 60 j. nad nim */
    const over=()=>W(0,42,340);B.hover(false);B.down('KeyW');let t=0;const t0=B.t;while(B.t-t0<60&&H.pos.distanceTo(over())>70){B.turn(over(),.3);B.step()}B.up('KeyW');B.hover(true);B.step(N(2.5));r.fly=+(B.t-t0).toFixed(1);r.hover={p:LA(),v:+(H.spd+H.gv.length()).toFixed(1),landed:F.landed?.n||null};
@@ -34,11 +33,13 @@ run('orion/sekwencja',async({p,ok})=>{
   ok(Math.abs(r.orion)<1.5,`${hz} Hz: Orion stoi stopami na podium`,r.orion);
   ok(r.near==='orion'&&r.talk?.who==='orion'&&r.talk.op.length>0&&r.talk.fit,`${hz} Hz: T otwiera rozmowę`,r.talk);
   ok(r.head?.[2]&&Math.abs(r.head[0])<.95&&Math.abs(r.head[1])<.95&&r.hero[2]&&Math.abs(r.hero[0])<.95&&Math.abs(r.hero[1])<.95&&r.cam.clear>1,`${hz} Hz: w kadrze głowa Oriona i bohater, obiektyw poza bryłami`,{head:r.head,hero:r.hero,cam:r.cam});
-  const q=await p.evaluate(hz=>{const r={ops:[]};let d=B.dlg();for(let i=0;i<14&&!F.quest;i++){if(!d){B.step(hz);B.key('KeyT');B.step(4);d=B.dlg();if(!d)break}r.ops.push(d.op);let k=d.op.findIndex(o=>/czym innym/.test(o));if(k<0)k=d.op.findIndex(o=>/pomoc|zadani|trzeba|zrobi|Przyjm|Pomo|Zgoda|Wchodz/i.test(o));if(k<0)k=0;B.key('Digit'+(k+1));B.step(4);d=B.dlg()}
-   r.quest=F.quest&&{who:F.quest.b.d.id,type:F.quest.type,need:F.quest.need};if(F.talk){B.key('Escape');B.step(4)}r.closed=!F.talk;
+  const q=await p.evaluate(hz=>{const r={ops:[]};let d=B.dlg();
+   /* nowa gra: Orion daje cel fabuły (sygnał); zadanie sojusznika sprawdza orion/zapis */
+   for(let i=0;i<6&&d;i++){r.ops.push(d.op);let k=d.op.findIndex(o=>/Znajdę|Lecę|Idę/.test(o));if(k<0)k=0;B.key('Digit'+(k+1));B.step(4);d=B.dlg()}
+   r.quest=F.storyObj&&{id:F.storyObj.id,text:F.storyObj.text};if(F.talk){B.key('Escape');B.step(4)}r.closed=!F.talk;
    /* odlot */
    const s=SC;B.key('KeyE');for(let i=0;i<3*hz&&F.landed;i++)B.step();r.off=!F.landed;const t0=B.t;B.down('KeyW');B.down('ShiftLeft');let re=0;const to=W(-500,900,2600);while(B.t-t0<25&&G.H.pos.distanceTo(s.O)<2700){B.turn(to,.3);B.step();if(F.landed)re++}act();r.re=re;r.away=Math.round(G.H.pos.distanceTo(s.O));r.t=+(B.t-t0).toFixed(1);B.step(hz);r.near=F.near?.n;r.dep=F.depart?.n||null;return r},hz);
-  ok(q.quest?.who==='orion'&&q.closed,`${hz} Hz: zadanie od Oriona przyjęte w rozmowie`,{q:q.quest,ops:q.quest?q.ops.length:q.ops});
+  ok(!!q.quest?.text&&q.closed,`${hz} Hz: cel od Oriona wybrany w rozmowie`,{q:q.quest,ops:q.ops});
   ok(q.off&&q.re===0&&q.away>=2700&&q.near!=='SANKTUARIUM ORIONA'&&q.dep!=='SANKTUARIUM ORIONA',`${hz} Hz: odlot bez ponownego ściągnięcia`,{off:q.off,re:q.re,away:q.away,t:q.t,near:q.near,dep:q.dep});
  }
 });
