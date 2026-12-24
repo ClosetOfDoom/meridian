@@ -89,14 +89,20 @@ export function talkStage(G,F,X){
  // pion ujęcia sanktuarium pod wolną część ekranu: czubek olbrzyma i stopy bohatera, a gdy to się nie mieści, ważniejsza jest głowa
  function sanctAim(b){tmp3.subVectors(sLook,sPos);tmp3.addScaledVector(nUp,-tmp3.dot(nUp)).normalize();const fw=aimS.copy(tmp3);span(b,sPos,fw);tmp3.subVectors(H.pos,sPos);const l=Math.max(1,tmp3.dot(fw)),y=tmp3.dot(nUp),hi=body.hi,w=Math.atan((st.bt-INSET)*Math.tan(66*Math.PI/360)*.92);let lo=Math.atan(y/l);if(hi-lo>2*w)lo=Math.atan((y+3.2)/l);st.sfit=2*w-(hi-lo);const p=st.sfit>=0?(hi+lo)/2:hi-w;return aimS.multiplyScalar(Math.cos(p)).addScaledVector(nUp,Math.sin(p))}
  const aimS=V();
+ // czy między obiektywem a sylwetką olbrzyma (środek i oba ramiona, od kolan po głowę) nie stoi żadna bryła sanktuarium
+ function sees(b){const s=b.sanct,o={x:0,z:0},c=V(),e=V(),h=b.d.h||80,lat=V().subVectors(b.g.position,sPos).cross(nUp).normalize();
+  for(const u of [-.3,0,.3])for(const y of [.25,.6,.95]){e.copy(b.g.position).addScaledVector(lat,u*h).addScaledVector(nUp,h*y);const L=e.distanceTo(sPos)-h*.45;e.sub(sPos).normalize();
+   for(let q=2;q<L;q+=2){s.local(tmp3.copy(sPos).addScaledVector(e,q),c);for(const k of s.P.solids)if(c.y<k.y1&&c.y>k.y0&&s.P.side(k,c.x,c.z,o)<.3)return false}}
+  return true}
  // niski ekran: gdy bohater z olbrzymem się nie mieszczą, obiektyw szuka najbliższego miejsca za bohaterem (dalej, wyżej nad balustradą, w razie potrzeby bardziej z boku),
- // które mieści obu, nie dotyka brył ani posadzki i ma do bohatera wolną linię; bez takiego miejsca zostaje najlepsze ze sprawdzonych
+ // które mieści obu, nie dotyka brył ani posadzki i ma wolną linię do bohatera i olbrzyma; bez takiego miejsca zostaje najlepsze ze sprawdzonych
  function backOff(b){const s=b.sanct;if(!s?.P)return;sanctAim(b);if(st.sfit>=0)return;
   const o={x:0,z:0},c=V(),p0=sPos.clone(),l0=sLook.clone(),back=V().subVectors(H.pos,b.g.position),dir=V(),eye=V().copy(H.pos).addScaledVector(nUp,4),y=tmp3.subVectors(sPos,H.pos).dot(nUp);back.addScaledVector(nUp,-back.dot(nUp)).normalize();
   const okAt=(p,m)=>{s.local(p,c);const f=s.P.floor(c.x,c.z);if(f>c.y-m&&f<c.y+24)return false;for(const k of s.P.solids)if(c.y<k.y1+m&&c.y>k.y0-m&&s.P.side(k,c.x,c.z,o)<m)return false;return true};
   const sd=Math.sign(tmp3.dot(tmp2.crossVectors(back,nUp)))||1;
   let best=st.sfit;for(let r=40;r<=112;r+=4)for(const h of [0,7,14])for(const a of [20,-20,32,-32,46,-46]){dir.copy(back).applyAxisAngle(nUp,-a*sd*Math.PI/180);sPos.copy(H.pos).addScaledVector(dir,r).addScaledVector(nUp,y+h);if(!okAt(sPos,3.2))continue;
    let free=true;for(let q=.08;q<.97&&free;q+=4/r)free=okAt(tmp3.lerpVectors(eye,sPos,q),.6);if(!free)continue;
+   if(!sees(b))continue;
    sLook.copy(b.g.position).lerp(H.pos,.35);sanctAim(b);if(st.sfit>best){best=st.sfit;p0.copy(sPos);l0.copy(sLook)}if(best>=.02)return}
   sPos.copy(p0);sLook.copy(l0)}
  const first0=()=>!st.side||!(st.bt>0);
