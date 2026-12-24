@@ -45,7 +45,9 @@ const TARGETS=Object.keys(RANGE),WEAPONS=['miecz','blysk','luk'];
     S.lmb=S.lmbDown=false;S.lmbUp=true;const dead=K.dead(k,o),nm=K.dead(k,o);for(let i=0;i<hz*.5;i++)__M.update(1/hz);S.aim=false;S.lmbUp=false;
     return {hits,shots,t:+t.toFixed(2),dead,max:+max0.toFixed(2),left:+K.dur(o).toFixed(2)}};
    K.space=()=>{F.landed=null;H.pos.set(-30000,26000,-60000);H.gv.setScalar(0);H.spd=0;K.cam=null;for(let i=0;i<30;i++)__M.update(1/60)};
-   K.ship=ty=>{const all=F.fleet.all().filter(e=>e.type===ty&&e.m&&!(e.dead>0)&&!(e.dying>0)&&!e.free&&!e.suck&&!K.used.has(e));let e=all.find(e=>e.m.visible)||all[0];if(!e)return null;
+   K.ship=ty=>{const all=F.fleet.all().filter(e=>e.type===ty&&e.m&&!(e.dead>0)&&!(e.dying>0)&&!e.free&&!e.suck&&!K.used.has(e));// jednostki, których tor liczy się od położenia bohatera (przeloty w kadrze), uciekałyby od przestawianego co klatkę bohatera: pomijamy je
+    const free=e=>{const q=e.m.position.clone(),h=H.pos.clone();H.pos.x+=900;__M.update(1/60);H.pos.copy(h);const d=e.m.position.distanceTo(q);__M.update(1/60);return d<60};
+    let e=all.find(e=>e.m.visible&&free(e))||all.find(e=>!e.m.visible)||all[0];if(!e)return null;
     if(!e.m.visible){H.pos.copy(e.m.position).add(V(0,0,900));for(let i=0;i<20;i++)__M.update(1/60)}K.used.add(e);F.fleet.ensure(e);e.hp=undefined;e.stg=0;F.damage?.reset?.(e);return e};
    K.used=new Set();
    K.land=i=>{K.cam=null;F.landed=null;F.life.travel(i);step(300,30);F.life.hour(12);step(10,60);return !!F.landed};
