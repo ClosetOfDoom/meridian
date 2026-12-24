@@ -9,7 +9,7 @@ exports.run=async(name,body,opt={})=>{
  /* osobna gra z podanym zapisem: scene(zapis, funkcja) */
  const scene=async(seed,fn,o={})=>{const g=await open(process.argv[2],{...o,seed});await prep(g.p);try{return await fn(g.p)}finally{errors.push(...g.errors);await g.close()}};
  const prep=async p=>{
-  await p.waitForFunction(id=>window.F?.sanct?.list.find(s=>s.id===id)?.view.ready,M.id,{timeout:120000});
+  await p.waitForFunction(id=>{const v=window.F?.sanct?.list.find(s=>s.id===id)?.view;v?.load();return v?.ready},M.id,{timeout:120000});
   await p.evaluate(MD=>{window.MD=MD;const T=G.THREE,s=F.sanct.list.find(s=>s.id===MD.id),{H,S}=G;window.SC=s;
    window.L=()=>s.local(H.pos,new T.Vector3());window.LA=()=>L().toArray().map(v=>+v.toFixed(2));window.W=(x,y,z)=>s.world(new T.Vector3(x,y,z),new T.Vector3());
    window.act=()=>{for(const k in G.keys)if(G.keys[k])B.up(k)};

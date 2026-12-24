@@ -2,6 +2,7 @@ import * as T from 'three';
 import orion from './sanctuaries/orion.js';
 import polaris from './sanctuaries/polaris.js';
 import {sanctView} from './sanctuary-view.js';
+import {titleClear} from './title-clear.js';
 /* SANKTUARIA strażników konstelacji: miejsce, na którym można stanąć (lądowanie, chód, kolizje, rozmowa, sekret, zapis).
 
    Dlaczego płaska platforma, a nie mini-planeta: chód, skok, IK stóp i lądowanie w free.js opierają się na heightAt(b, kierunek) wokół
@@ -210,7 +211,7 @@ export function sanctuaries(G,F,ui){
    if(own&&f>OFF){a.y=f+1.1;if(stuck())a.set(s.pad.x,s.pad.y+1.1,s.pad.z)}
    else{const A=s.D.armillary,ringHit=A&&Math.hypot(Math.hypot(a.x-A.x,a.y-A.y)-A.R,a.z-A.z)<12;
     if(!own&&!(push(s,a,HERO)>0||ringHit||f>OFF&&a.y<f+2))return null;a.set(s.pad.x,s.pad.y+1.1,s.pad.z)}
-   s.world(a,p);return s.W}
+   s.view.load();s.world(a,p);return s.W}
   return null}
 
  /* ————— sekret: przyrząd na uboczu, T przy nim. Pole secret układu: key, x, z, r, teksty; aim = azymut punktu, na który trzeba patrzeć (stopnie tolerancji deg) ————— */
@@ -239,8 +240,9 @@ export function sanctuaries(G,F,ui){
  // statek zepchnięty unikiem, trafieniem albo awarią silnika nie wchodzi w obrys budowli; true = przesunięty, n = kierunek na zewnątrz
  function expel(p,rad,n){for(const s of list){const R=s.D.bounds+s.D.top+rad;n.copy(p).sub(s.O);const l=n.length();if(l<R&&l>1){n.multiplyScalar(1/l);p.copy(s.O).addScaledVector(n,R);return true}}return false}
 
- let marked=false;
+ let marked=false;const clearTitle=titleClear();
  function update(dt){
+  clearTitle();
   for(const s of list){
    if(F.landed===s.W&&F.ja<.05)clear(s);
    if(F.landed||F.dock){s.dist=H.pos.distanceTo(s.O);s.k=calm(s,s.dist)}

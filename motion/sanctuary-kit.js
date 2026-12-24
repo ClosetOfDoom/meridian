@@ -4,6 +4,8 @@ import * as T from 'three';
 export const V=(...a)=>new T.Vector3(...a);
 const loader=new T.TextureLoader(),texs=new Map();
 export const tex=(url,srgb,rep=true)=>{if(texs.has(url))return texs.get(url);const t=loader.load(url);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.flipY=false;t.anisotropy=8;texs.set(url,t);return t};
+// zwolnienie tekstur z katalogu sanktuarium po odlocie
+export const untex=dir=>{for(const [u,t] of texs)if(u.startsWith(dir)){t.dispose();texs.delete(u)}};
 export const NOISE='float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}';
 
 /* materiały kamienia, metalu, lodu: mapa światła lm (R = okluzja, G = widoczność słońca) na drugim kanale UV; lm=null dla mechanizmów.
