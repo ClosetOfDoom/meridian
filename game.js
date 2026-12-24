@@ -388,7 +388,8 @@ function updApep(dt){if(!apep.active)return;const P=apep.pos,hd=P[0];apep.t+=dt;
   if(apep.state==='dive'&&H.inv<=0&&hd.distanceTo(H.pos)<70){hurt(18);const k=T1.copy(H.pos).sub(hd).normalize();H.pos.addScaledVector(k,60);H.spd=60;apep.state='back';apep.tele=2.5;burst(H.pos,40,200,.7,6,0xff5a2e)}}
 const spits=[];const spitGeo=new THREE.IcosahedronGeometry(7,1),spitMat=new THREE.MeshBasicMaterial({color:0xff3a3a});
 function apepSpit(){apep.fired=true;SFX.spit();const m=new THREE.Mesh(spitGeo,spitMat);m.position.copy(apep.pos[0]);scene.add(m);spits.push({m,v:T1.copy(H.pos).sub(apep.pos[0]).normalize().multiplyScalar(150).clone(),life:7})}
-function hurt(n,src){if(S.over)return;if(window.F?.style?.onHurt(n))return;if(H.inv>0)return;SFX.hurt();S.hp-=n*S.dmgMul;window.F?.combat?.onHurt(n*S.dmgMul,src);H.inv=.8;S.shake=Math.max(S.shake,.5);flash(.35,'#ff3a1a');if(S.hp<=0){S.hp=0;die()}}
+// info (opcjonalne): {kind:'bite'|'body'|'tail'|'projectile'|'gravity'|'aoe'|'rock',dir,point,blockable,reflectable,id,reflect}; dir = kierunek lotu ciosu
+function hurt(n,src,info){if(S.over)return;const F=window.F;if(info?.blockable!==false&&F?.style?.onHurt(n))return;const sh=F?.aureola?.onHurt(n,src,info);if(sh===true)return;if(typeof sh==='number')n=sh;if(H.inv>0)return;F?.stage?.onHurt();SFX.hurt();S.hp-=n*S.dmgMul;window.F?.combat?.onHurt(n*S.dmgMul,src);H.inv=.8;S.shake=Math.max(S.shake,.5);flash(.35,'#ff3a1a');if(S.hp<=0){S.hp=0;die()}}
 S.dmgMul=1;
 function die(){SFX.die();S.over=true;msg('Padłeś','Pierścień Zenitu cię wskrzesza…');setTimeout(()=>{S.hp=100;S.over=false;if(S.mode==='free')F.respawn();else{H.pos.set(0,120,1900);H.q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI)}H.spd=110;H.inv=3;msg(null)},2600)}
 
@@ -524,7 +525,7 @@ addEventListener('mouseup',e=>{if(e.button===0){mouseDown=false;S.lmb=false;S.lm
 addEventListener('blur',()=>{S.aim=false;if(S.lmb){S.lmb=false;S.lmbUp=true}mouseDown=false});
 addEventListener('mousemove',e=>{if(document.pointerLockElement){S.dx+=e.movementX;S.dy+=e.movementY}S.mx=(e.clientX/innerWidth-.5)*2;S.my=(e.clientY/innerHeight-.5)*2;S.mouseSeen=true});
 document.addEventListener('pointerlockchange',()=>{if(!window.__atlasOpen&&!document.pointerLockElement&&S.running&&!S.over)msg('Mysz uwolniona','Kliknij w grę, aby znów sterować kamerą')});
-addEventListener('keydown',e=>{if(e.code==='Space'&&S.running&&!e.repeat)S.hover=!S.hover});
+addEventListener('keydown',e=>{if(e.code==='Space'&&S.running&&!e.repeat){if(S.mode==='free'&&window.F?.hover)F.hover.space();else S.hover=!S.hover}});
 async function startGame(mode){if(!heroLoaded||S.starting)return;S.starting=true;
   if(mode==='free'){S.mode='free';try{const m=await import('./free.js');window.F=m.init(window.G)}catch(e){console.error('free',e);S.mode='camp';S.starting=false;return}}
   $('start').style.display='none';document.body.classList.add('playing');$('hud').classList.add('on');S.running=true;S.mx=S.my=0;grab();auInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
@@ -565,7 +566,7 @@ function placeRet(){const el=$('ret');
 const msBoom=new THREE.Vector3(),msBoomTarget=new THREE.Vector3(),msCamInv=new THREE.Quaternion();let msBoomOn=false;const transitLine=new THREE.Line3(),nearestTransit=new THREE.Vector3();
 const camPos=new THREE.Vector3(),camQ=new THREE.Quaternion(),tmpQ=new THREE.Quaternion(),tmpM=new THREE.Matrix4();let camInit=false;
 function update(dt){transitLine.start.copy(H.pos);
-  window.F?.restoreGuard?.();window.F?.restoreCast?.();window.F?.solar?.reset();window.F?.archer?.restore();
+  window.F?.restoreGuard?.();window.F?.restoreCast?.();window.F?.solar?.reset();window.F?.archer?.restore();window.F?.rig?.restore();if(S.mode==='free'){window.F?.stage?.pre(dt);window.F?.aureola?.pre(dt)}
   S.t+=dt;H.inv=Math.max(0,H.inv-dt);H.cd=Math.max(0,H.cd-dt);H.punch=Math.max(0,H.punch-dt);
   // sterowanie: mysz = wirtualny drążek (offset od środka), płynnie
   const dz=v=>{const a=Math.abs(v);return a<.03?0:Math.sign(v)*Math.pow((a-.03)/.97,1.15)};
@@ -594,17 +595,17 @@ function update(dt){transitLine.start.copy(H.pos);
   fwd.set(0,0,1).applyQuaternion(H.q);up.set(0,1,0).applyQuaternion(H.q);right.set(1,0,0).applyQuaternion(H.q);
   // prędkość: zawis (spacja), przelot, zenit
   const gndNow=S.mode==='free'&&(F.landed||F.dock);
-  const boosting=!gndNow&&(keys.ShiftLeft||keys.ShiftRight)&&!S.over;
+  const boosting=!gndNow&&(keys.ShiftLeft||keys.ShiftRight)&&!S.over&&!(S.mode==='free'&&window.F?.aureola?.levitating);
   const thr=lk&&!gndNow?((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)):0,str=lk&&!gndNow?((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)):0;
   // walk() i dockUpdate() same przesuwają po powierzchni — nie całkować lotu przed nimi
   if(gndNow){F.stellar?.reset();H.spd=0;H.boost=0}
-  else{
+  else if(!(S.mode==='free'&&F.hover?.drive(dt,{thr,str,boosting,lk}))){
     let tgt=S.hover&&!boosting?0:(boosting?560:130*(thr>0?1.45:thr<0?.4:1))*(S.spdMul||1);if(S.mode==='free'&&!boosting&&thr>=0&&tgt>0&&!F.landed&&F.near&&F.alt>0){const c=F.near.ctr,dx=H.pos.x-c.x,dy=H.pos.y-c.y,dz=H.pos.z-c.z,rr=Math.hypot(dx,dy,dz)||1,ss=x=>x*x*(3-2*x),u=ss(Math.min(1,Math.max(0,(F.alt/F.near.R-.012)/.05))),ra=ss(Math.min(1,Math.max(0,((fwd.x*dx+fwd.y*dy+fwd.z*dz)/rr-.25)/.5)));tgt*=1+9*u*ra}if(S.mode==='free'&&F.stellar)tgt=F.stellar.advance(dt,boosting,tgt);
     H.spd=lerp(H.spd,tgt,clamp(dt*(boosting?2.2:(tgt===0?2.6:1.4)),0,1));if(tgt===0&&H.spd<1)H.spd=0;H.boost=lerp(H.boost,boosting?1:0,clamp(dt*3,0,1));
     H.pos.addScaledVector(fwd,H.spd*dt*S.slow);if(str)H.pos.addScaledVector(right,-str*95*dt*S.slow);
   }
   H.strV=lerp(H.strV||0,str,clamp(dt*8,0,1));
-  if(S.mode==='free'){F.post(dt);F.solids?.update(dt)}
+  if(S.mode==='free'){F.post(dt);F.solids?.update(dt);F.stage?.post()}
   H.bank=lerp(H.bank,clamp(-H.yawV/Math.max(dt,.001)*.14+(H.strV||0)*.34,-.7,.7),clamp(dt*5,0,1));
   // kolizje: planeta
   const L=H.pos.length();if(S.phase!=='after'&&planet.visible&&L<R0+14){T1.copy(H.pos).normalize();H.pos.copy(T1).multiplyScalar(R0+14);
@@ -670,15 +671,16 @@ function update(dt){transitLine.start.copy(H.pos);
     if(MS.ok){const ac=(H.spd-(MS.pSpd??H.spd))/Math.max(dt,1e-3);MS.pSpd=H.spd;MS.airLean=lerp(MS.airLean||0,THREE.MathUtils.smoothstep(H.boost,.05,.85)*.46+clamp((H.spd-850)/2000,0,1)*.14-(H.boost<.05&&ac<-60&&H.spd>40?.18:0),clamp(dt*4,0,1))}
     if(MS.ok){MS.lean??=posture(window.G);MS.lean.update(dt,!!(gMS&&F.landed&&!F.swim&&F.ja<.2),MS.vT,hscale*(S.grow||1))}
     {const gnd=window.F&&S.mode==='free'&&(F.landed||F.dock);if(MS.ok&&window.F)MS.ik??=footIK(window.G,window.F);const ft=!!(MS.ok&&S.mode==='free'&&window.F?.landed&&!F.swim&&!S.over);MS.feet=ft;const kd=MS.ik?MS.ik.rootDrop(dt,ft):0;
-      const my=kd+(H.spd<8&&!gnd?Math.sin(S.t*2.2)*.12:0)+(gnd?(MS.ok?(F.swim?-.55:0):(F.swimDy||0)):0);
+      const my=kd+(S.mode==='free'&&window.F?.aureola?.lift||0)+(H.spd<8&&!gnd?Math.sin(S.t*2.2)*.12:0)+(gnd?(MS.ok?(F.swim?-.55:0):(F.swimDy||0)):0);
       MS.rx=lerp(MS.rx||0,gnd?(MS.ok?(F.swim?0:(MS.lean?.pitch||0)):(F.swimRx||0)):(MS.ok?(MS.airLean||0):H.boost*.32)-(window.F&&F.slOn?.14:0),clamp(dt*6,0,1));MS.rz=lerp(MS.rz||0,gnd&&F.swim===2?Math.sin(S.t*3.2)*.16:(gnd&&MS.ok&&!F.swim?(MS.lean?.roll||0):0),clamp(dt*8,0,1));
       const rl=!gnd&&MS.moves?MS.moves.roll(dt):0;heroModel.rotation.set(MS.rx,gnd&&!F.swim?(F.myaw||0):0,MS.rz+rl,'YXZ');if(MS.inert&&S.mode==='free')MS.inert.model(dt,my);else heroModel.position.y=my;MS.moves?.pivot(rl)}
     MS.inert?.restore();mixer.update(dt);MS.inert?.capture();if(MS.ok&&MS.strafe&&gMS)MS.strafe.apply();if(S.mode==='free'&&MS.inert){MS.inert.apply(dt);if(MS.mt){MS.moves??=moves(window.G,window.F,MS.mt);if(S.over)MS.moves.reset();else MS.moves.update(dt,MS.state.key,MS.state.was,MS.feet&&F.ja<.2)}}if(MS.ok&&MS.ground){MS.narrow??=narrowLegs(window.G);MS.narrow(gMS?(MS.ground.weights.Walk||0):0)}if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,!!MS.feet&&F.ja<.2)}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd,{up,water:!!(window.F&&S.mode==='free'&&F.swim)})}
   CAPE.uTm.value=S.t;CAPE.uD.value=lerp(CAPE.uD.value,Math.min(.24,H.spd/520*.14+H.boost*.1)*(window.F&&(F.landed||F.dock||F.swim)?.15:1),clamp(dt*4,0,1));CAPE.uA.value=lerp(CAPE.uA.value,.012+Math.min(.03,H.spd/900*.03)+H.boost*.012,clamp(dt*3,0,1));
   applyPose(dt);if(!MS.ok)surfPose(dt);if(!MS.ok&&!window.F?.archer)bowPose(dt);if(!window.F?.archer)bowContact();
+  // RING: pozy tarczy i rozmowy na gotowym szkielecie, potem obręcz (motion/aureola.js)
+  if(window.F?.rig&&S.mode==='free'){F.aureola.pose(dt,F.rig);F.stage.pose(dt,F.rig)}
 
-  if(MS.ok){if(!MS.wake)MS.wake=makeSolarWake(scene,renderer,{limit:720});MS.wake.update(dt,heroRoot,{speed:H.spd,boost:H.boost,ringScale:ring.scale.x,aim:S.aimK||0,flying:flyNow&&ring.visible})}ring.rotation.z+=dt*(2+H.boost*8);
-  ring.scale.setScalar(1+H.boost*.3);
+  if(MS.ok){if(!MS.wake)MS.wake=makeSolarWake(scene,renderer,{limit:720});MS.wake.update(dt,heroRoot,{speed:H.spd,boost:H.boost,ringScale:ring.scale.x,aim:S.aimK||0,flying:flyNow&&ring.visible})}if(window.F?.aureola&&S.mode==='free')F.aureola.draw(dt);else{ring.rotation.z+=dt*(2+H.boost*8);ring.scale.setScalar(1+H.boost*.3)}
   MS.turnArc??=turnArc(scene);MS.turnArc(dt,heroRoot,H,!!(flyNow&&ring.visible&&S.mode==='free'),ring.scale.x);
   // kamera
   S.aimK=lerp(S.aimK,S.aim&&S.mode==='free'?1:0,clamp(dt*9,0,1));
@@ -729,7 +731,7 @@ function update(dt){transitLine.start.copy(H.pos);
 }
 function sealBreak(s){if(!s.alive)return;SFX.seal();s.alive=false;s.g.visible=false;S.seals++;burst(s.wpos,90,260,1.2,9,0xff4a2a,1);burst(s.wpos,60,200,1.4,7,0xffc928,1);S.shake=Math.max(S.shake,.6);flash(.25,'#ffb060');
   const w=LV[LVI].boss==='fenrir'?'Łańcuch zerwany':'Pieczęć zerwana';msg(w,S.seals+' / '+S.sealsTotal)}
-function astBreak(i,dmg){const o=A[i];if(!o.alive)return;if(S.mode==='free')window.F?.combat?.rocks.spawn(o);SFX.boom(.3+o.s/60);o.alive=false;burst(o.p,36,160+o.s*2,1.1,6+o.s*.1,0xb89ad0,1.4);burst(o.p,10,120,.7,5,0xffc060,1.2);if(dmg)hurt(dmg);S.shake=Math.max(S.shake,.15+o.s*.004);S.kills++}
+function astBreak(i,dmg){const o=A[i];if(!o.alive)return;if(S.mode==='free')window.F?.combat?.rocks.spawn(o);SFX.boom(.3+o.s/60);o.alive=false;burst(o.p,36,160+o.s*2,1.1,6+o.s*.1,0xb89ad0,1.4);burst(o.p,10,120,.7,5,0xffc060,1.2);if(dmg)hurt(dmg,o.p,{kind:'rock'});S.shake=Math.max(S.shake,.15+o.s*.004);S.kills++}
 function planetImpact(p){const n=p.clone().normalize();for(let i=0;i<24;i++){const v=T3.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).addScaledVector(n,1.6).normalize().multiplyScalar(rnd(40,160));emit(p.x,p.y,p.z,v.x,v.y,v.z,rnd(.6,1.4),rnd(4,9),0xd98a2b,1.2)}}
 function igniteShatter(){S.phase='ignite';let t=0;const sh=setInterval(()=>{t+=.1;S.shake=.5+t*.35;planet.position.set(rnd(-1,1)*t*3,rnd(-1,1)*t*3,rnd(-1,1)*t*3);if(t>2.6){clearInterval(sh);planet.position.set(0,0,0);shatterPlanet()}},100)}
 function apepDie(){if(apep.state==='dead')return;apep.state='dead';window.F?.memory?.record('boss_defeated',{id:'apep'});boss(false);msg('Apep pokonany','Zapłon…');let i=0;const iv=setInterval(()=>{for(let k=0;k<3&&i<APN;k++,i++)apepKillSeg(i);burst(apep.pos[Math.min(i,APN-1)],20,200,.8,8,0xffc060);S.shake=.4;if(i>=APN){clearInterval(iv)}},60);

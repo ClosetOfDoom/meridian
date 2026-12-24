@@ -444,7 +444,7 @@ export function habitat(b,G,F,ground){
     if(o.hostile){
      tx=local.x;tz=local.z;speed=23;o.cool=Math.max(0,o.cool-sd);
      if(L<14&&!o.cool&&!o.warn)o.warn=.74;
-     if(o.warn){speed=0;warn=true;o.warn=Math.max(0,o.warn-sd);if(!o.warn){o.cool=2.1;if(L<16&&F.ja<7&&!S.over)G.hurt(7)}}
+     if(o.warn){speed=0;warn=true;o.warn=Math.max(0,o.warn-sd);if(!o.warn){o.cool=2.1;if(L<16&&F.ja<7&&!S.over)G.hurt(7,o.world,{kind:'body',id:o})}}
     }else if(L<37||o.scare>0){tx=o.x-dx;tz=o.z-dz;speed=29}
    }else o.warn=0;
    const len=Math.hypot(tx-o.x,tz-o.z);let yaw=Math.atan2(tx-o.x,tz-o.z);if(o.det>0){o.det-=sd;yaw+=1.3*o.side}const ds=Math.min(speed*sd,len);
@@ -469,7 +469,7 @@ export function habitat(b,G,F,ground){
     inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(sd,1e-4),gait=Math.min(1,sp/6);
     // zwierze bez szkieletu: podskok i kolysanie w rytmie kroku
     const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=inst.act.walk?(o.warn?.18:0):.05*Math.sin(2*o.walk)*gait;
-    F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,sd,tilt,o.warn||o.scare>0?null:o.pose);if(o.person)vill?.props(o,y,day,t)
+    F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,sd,tilt,o.warn||o.scare>0?null:o===chief&&L<20&&F.stage?.gesture||o.pose);if(o.person)vill?.props(o,y,day,t)
    }
    else if(o.person)pose(o,put,t,sd,travel>.001&&!blocked,o===chief&&L<34);
    else{

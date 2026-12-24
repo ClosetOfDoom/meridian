@@ -31,6 +31,8 @@ export function cameraFeel(G){
   out.dist=m*(c.surge*6.5+c.run*4+c.event*16)+(1-(S.aimK||0))*c.fight*5;
   out.hgt=m*(-c.run*1.6+c.event*3)+(1-(S.aimK||0))*(c.fight*1.6+c.lift*8)+c.dip*gfx.motion;
   out.side=m*c.side*3.2;
+  // Aureola: tarcza w przelocie bliżej i lekko z boku, żeby było widać obręcz, dłoń i membranę
+  {const k=free?(F.aureola?.cam||0)*(1-(S.aimK||0))*(F.talk?0:1):0;if(k){out.dist-=(air?17:7)*k;out.hgt-=(air?6.5:2)*k;out.side+=(air?8:4.5)*k}}
   c.fov=damp(c.fov,m*(c.run*4+Math.max(0,c.surge)*3+c.event*7),4,dt);out.fov=c.fov;
   return out
  }
