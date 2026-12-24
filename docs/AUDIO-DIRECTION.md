@@ -54,7 +54,7 @@ Największy zysk dałyby nagrania zamiast syntezy: rozcięcie planety, Lewiatan,
 ## Konektory (sprawdzone 24.12.2026, tylko odczyt)
 - **ElevenLabs:** połączony, umie mowę, efekty i muzykę. Niczego nie wygenerowano.
 - **Suno, FAL:** brak konektora w tej sesji.
-- **Lokalna biblioteka audio:** nie znaleziono nagrań poza `assets/`.
+- **Lokalne nagrania:** sprawdzone repozytorium i folder Pobrane; szkiców Afterglow i Event Horizon tam nie ma.
 
 ## Testy
 `muzyka/logika.mjs` (stany bez przeglądarki), `muzyka/muzyka.cjs` (poziomy sygnału w działającej grze), `muzyka/sciezki.cjs` (import i warstwy na sygnale testowym). Testy mierzą poziomy, nie jakość: **miks i przejścia wymagają odsłuchu.**

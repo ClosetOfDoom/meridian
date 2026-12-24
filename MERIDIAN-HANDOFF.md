@@ -64,8 +64,8 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **8aa8356**; późniejsze commity to tylko dokumentacja. Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
-- Build lokalny: `_archiwum/MERIDIAN-build-8aa8356.zip` (`node tools/build-local.mjs`; rozpakuj i uruchom `node test/serve.mjs <katalog> <port>`).
+- `sprint-aaa`, ostatni commit z kodem gry: **b8292fb**; późniejsze commity to tylko dokumentacja. Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- Build lokalny: `_archiwum/MERIDIAN-build-b8292fb.zip` (`node tools/build-local.mjs`; rozpakuj i uruchom `node test/serve.mjs <katalog> <port>`).
 
 ### 5a. Co zmienił sprint II (24.12.2026)
 | Obszar | Zmiana | Commity |
@@ -80,6 +80,8 @@ Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx
 | ZIELONA i osady | runo, strumień, ruiny, wodospad, światło dnia, LOD; 7 stanów osad, plan dnia mieszkańców, stada | 5170bb7 |
 | Integracja | świat bez czarnej dziury zatrzymywał pętlę gry; osada osiada w kraterze (bruk wisiał do 32 j. nad dnem, bohater stał pod nim); licznik kraterów działa ponad 8 | 211d754, d4e8edc |
 | Wydajność | przebieg cieni dnia rysuje z tymi samymi światłami co główny render: three nie liczy co klatkę programów wszystkich materiałów (dżungla 90 → 100 FPS, osada 78 → 84). Nowych świateł sceny nie zagnieżdżaj w grupach: przebieg bierze je z dzieci sceny | 8aa8356 |
+| Flota | górnik omija czarne dziury i po połknięciu wraca do pracy (odradzał się w dziurze i ginął bez końca) | 7f304bd |
+| Dźwięk | muzyka adaptacyjna (22 stany), szyny i limiter, manifest 20 utworów, import nagrań, panel `?audio=1`, stary odtwarzacz `?muzyka=stara`; [docs/AUDIO-DIRECTION.md](docs/AUDIO-DIRECTION.md), [docs/SOUNDTRACK-MANIFEST.md](docs/SOUNDTRACK-MANIFEST.md) | b8292fb |
 
 Zapis: nadal v4, nowe pola `saga` i `osady` są opcjonalne; stare zapisy się wczytują (test chronicle/saga).
 Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy tych samych HP i obrażeniach (zasadzka 18 obrażeń, celna salwa); trafienie przerywa atak wroga; najazd fabularny czeka na gracza do 150 s; cios mieczem wybiera najpierw najeźdźcę, potem drapieżnika.
@@ -90,8 +92,14 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 - Flota z ziarnem: `node test/flota/kampania.cjs <url>`; ziarno strony: `MERIDIAN_RNG=<n>`.
 - Bot grający prawdziwym wejściem: `test/chronicle/gracz.cjs`.
 
-### 6a. Ostatni przebieg (24.12.2026, 8aa8356)
-@@TESTY@@
+### 6a. Ostatni przebieg (24.12.2026)
+| Kod | Zestaw | Wynik |
+|---|---|---|
+| b8292fb (z muzyką) | pełna regresja | 139/140; `struct/collapse` przekroczył budżet czasu przy 3 testach naraz (2,2 ms / 1,5 ms), osobno 3/3 PASS (0,2–0,5 ms) |
+| 7f304bd (przed muzyką) | pełna regresja | 137/137 |
+| 7f304bd | kampania floty, 30 ziaren × 30/60/120 Hz | 90/90 |
+
+Kampanii floty nie powtórzono po scaleniu muzyki: muzyka tylko czyta stan gry, a testy floty działają z wyłączoną muzyką.
 
 Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na wersji sprzed sprintu), `sunblade/target` (plik `motion/test-only.glb` nigdy nie był w repo), `terra-orbity.mjs` i `dominion/sim.cjs` (osobne wywołanie, test/README.md).
 
@@ -130,4 +138,5 @@ Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni s
 - Fala naładowana blada na PIASKOWEJ; wrak ogólny; nowe postacie sagi bez głosu; namioty obozu bez kolizji; rzeka w osadzie nie reaguje na krater; modele FORGE3 bez LOD.
 - Po zmianie `leviathan.glb` uruchom ponownie `forge_leviathan.py`.
 - Deploy `sprint-aaa` na polecenie Filipa, potem przesunięcie `main` na wdrożony commit.
+- Dźwięk: miks i przejścia nieodsłuchane przez człowieka; brak 20 nowych utworów; autor i licencja 5 obecnych nagrań niepotwierdzone.
 - Dalej: CPU w dżungli i osadzie, skok klatki 83 ms w walce z Lewiatanem, głosy postaci sagi (płatne, po zgodzie), sterowanie dotykowe, efekt fali na jasnym tle.
