@@ -26,7 +26,7 @@
  "poziomyLOD": [
   {
    "plik": "npc_velin.glb",
-   "KB": 915.9,
+   "KB": 915.6,
    "trojkaty": 28860,
    "wierzcholki": 32724,
    "tekstury": [
@@ -200,9 +200,9 @@
  ],
  "rozmiar": {
   "oryginalKB": 896.4,
-  "nowyKB": 915.9,
-  "zmianaProc": 2.2,
-  "wszystkieGlbKB": 915.9
+  "nowyKB": 915.6,
+  "zmianaProc": 2.1,
+  "wszystkieGlbKB": 915.6
  },
  "optymalizacja": {
   "zrodlo": "npc_velin_raw.glb",
@@ -213,7 +213,7 @@
    {
     "lod": 0,
     "plik": "npc_velin.glb",
-    "KB": 915.9,
+    "KB": 915.6,
     "trojkaty": 28860,
     "wierzcholki": 32724
    }
@@ -228,7 +228,7 @@
    "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
    "three": "160",
    "trojkaty": 28860,
-   "msWczytania": 87.8,
+   "msWczytania": 95.7,
    "testy": [
     "ok geometria",
     "ok pozycje skonczone",

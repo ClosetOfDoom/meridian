@@ -130,6 +130,10 @@ def beard(x, y, z, L, w_):
 
 face = co[(W[:, gn.index('Head')] > .5) & (abs(co[:, 0]) < .04) & (co[:, 2] < 1.62) & (co[:, 2] > 1.52)][:, 1].min(); top = co[:, 2].max(); hx = np.abs(co[(co[:, 2] > 1.66)][:, 0]).max()
 b1 = shape((1.40, 1.32), 1.34, 1.32, 1.05, belly=.10); b2 = shape((.95, .96), .90, .92, .98); e1, e2 = Extra(), Extra(); yb = lambda b, z: side(0, z, b, False)
+if K == 'velin':                         # plaszcz schowany pod szata zwezony, zeby nie wychodzil przez nia w biegu
+    noarm = W[:, [i for i, n in enumerate(gn) if 'Arm' in n or 'Hand' in n]].sum(1) < .3; k = np.where(noarm, np.clip((.96 - b2[:, 2]) / .08, 0, 1) * np.clip((b2[:, 2] - .42) / .06, 0, 1), 0)[:, None]; b2[:, :2] = b2[:, :2] * (1 - .26 * k) + np.array([0, .03]) * .26 * k
+    for q in (-1, 1):                    # mankiet buta tez pod szate
+        m = noarm & (b2[:, 0] * q > .01) & (b2[:, 2] > .16) & (b2[:, 2] < .46); c = b2[m, :2].mean(0); h = np.clip((b2[m, 2] - .16) / .05, 0, 1)[:, None]; b2[m, :2] = c + (b2[m, :2] - c) * (1 - .34 * h)
 # --- body1: tragarz ---
 if K == 'nemea':
     e1.lathe((0, .035, top - .10), [(0, .40), (.012, .405), (.05, .29), (.10, .17), (.155, .10), (.205, .03)], STRAW, HEAD, 20, ur=3); e1.lathe((0, .035, top - .075), [(0, .165), (.03, .16)], CLB, HEAD, 16, cap=False)
