@@ -108,6 +108,8 @@ export function frontierLife(G,F,ground,land,box){
  const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);
  const lighting=daylight(G,F),DAYFX=new URLSearchParams(location.search).get('dayfx')!=='0';
  const offsets=new Map();
+ // ZIELONA2: fala cięcia, uderzenie z lądowania i wybuch płoszą ludzi i zwierzęta (samo działanie F.smash bez zmian)
+ const smash=F.smash;if(smash)F.smash=function(p,r,max){const n=smash.apply(this,arguments);if(arguments.length>=3&&max>=80)zone?.scare(p,Math.max(90,Math.min(260,r*2.4)),max>=200);return n};
  function hour(h){
   if(!active?.eco)return;
   const n=H.pos.clone().sub(active.ctr).normalize();
@@ -266,7 +268,7 @@ export function frontierLife(G,F,ground,land,box){
   mist.style.opacity=cloud*(.12+b.cover*.79)*(.25+.75*day);
   const a=tau*S.t/b.period-.99+(offsets.get(b)||0);
   const x=n.x+.28*n.y*Math.cos(.92),z=n.z+.28*n.y*Math.sin(.92);
-  const minutes=Math.floor((1.5+(a-Math.atan2(x,z))/tau%1)%1*1440);
+  const minutes=Math.floor((1.5+(a-Math.atan2(x,z))/tau%1)%1*1440);b.hour=minutes/60;
   const clock=[Math.floor(minutes/60),minutes%60].map(k=>String(k).padStart(2,'0')).join('∶');
   const label=h>.15?'STRATOSFERA':cloud>.1?'CHMURY':h>.046?'TROPOSFERA':day>.8?'DZIEŃ':day<.15?'NOC':Math.cos(a)*x-Math.sin(a)*z>0?'ŚWIT':'ZMIERZCH';
   lighting(b,zone,n,H.pos.distanceTo(b.ctr)-ground(b,n));

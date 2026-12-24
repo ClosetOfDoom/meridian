@@ -155,6 +155,8 @@ export function daylight(G,F){
   if(lamps&&active.zone.site&&lamps.count>=8){
    root.updateMatrixWorld(true);
    for(let i=0;i<8;i++){lamps.getMatrixAt(i,M);u.lamps.value[i].set(0,9,0).applyMatrix4(M).applyMatrix4(root.matrixWorld).sub(cam)}
+   // ZIELONA2: ognisko na placu świeci zamiast latarni najdalszej od kamery (limit 8 świateł w shaderze bez zmian)
+   const fire=active.zone.vill?.fire;if(fire){let far=0;for(let i=1;i<8;i++)if(u.lamps.value[i].lengthSq()>u.lamps.value[far].lengthSq())far=i;u.lamps.value[far].set(fire[0],fire[1]+2.4,fire[2]).applyMatrix4(root.matrixWorld).sub(cam)}
    u.lit.value=1-u.day.value
   }
   // PERF: macierze świata całej sceny liczone raz na klatkę (wcześniej dwa razy: w przebiegu cieni i w głównym renderze),

@@ -84,7 +84,7 @@ export function dress(bank,b){
  bank.chimney=model(p=>{p('box',0x7a7466,0,2.4,0,.8,2.4,.8);p('box',0x8f8c7a,0,3.9,0,.88,.14,.88);p('box',0x4a3a30,0,4.95,0,1,.18,1)});
  bank.reed=model(p=>{for(let i=0;i<9;i++){const a=i*2.4,d=.2+i*.09,h=2.4+r()*2.2;p('0,1,1,3',i%3?0x5f8a3a:0x7aa24a,Math.cos(a)*d,h*.45,Math.sin(a)*d,.13,h,.09,(r()-.5)*.3,i,(r()-.5)*.3);if(i%3===0)p('1,1,1,5',0x6b4a2e,Math.cos(a)*d,h*.82,Math.sin(a)*d,.13,.6,.13)}});
  const parts=bank;bank=bank0;
- for(const k of ['lantern','bloom','reed']){bank[k]=parts[k];delete parts[k]}
+ for(const k of ['lantern','bloom','reed','chimney']){bank[k]=parts[k];delete parts[k]}
  parts.gate=parts.roof9;delete parts.roof9;
  // zaślepki do utworzenia siatek w habitat.js; geometria podmieniana w furnish()
  bank.dirt=parts.dirt.clone();bank.roof9=parts.gate.clone();
@@ -167,10 +167,11 @@ export function furnish({add:addI,solid,height,fall,homes,seed,parts,mesh}){
   if(k===1){lx=j%2?6:-6;lz=0;top=roofAt(geos,lx,lz)}
   else{lx=j%2?4.6:-4.6;lz=-4.4;const ry=roofAt(geos,lx,lz);if(!(ry>0))continue;
    M.compose(P.set(0,0,0),Q.setFromEuler(E.set(0,h.a+Math.PI,0,'YXZ')),S.setScalar(h.sc));
-   const o=P.set(lx,0,lz).applyMatrix4(M);flat.push([parts.chimney,h.x+o.x,y0+(ry-2.3)*h.sc,h.z+o.z,h.sc,h.a+Math.PI]);top=ry-2.3+5.1}
+   const o=P.set(lx,0,lz).applyMatrix4(M);h.chim=[h.x+o.x,y0+(ry-2.3)*h.sc,h.z+o.z,h.sc,h.a+Math.PI]; // rysuje village.lay (zniszczona chata nie ma komina)
+   top=ry-2.3+5.1}
   if(!(top>0))continue;
   M.compose(P.set(h.x,y0,h.z),Q.setFromEuler(E.set(0,h.a+Math.PI,0,'YXZ')),S.setScalar(h.sc));
-  const w=P.set(lx,top,lz).applyMatrix4(M);tops.push([w.x,w.y,w.z])
+  const w=P.set(lx,top,lz).applyMatrix4(M);tops.push(h.top=[w.x,w.y,w.z])
  }
  bake(mesh('dirt'),flat);bake(mesh('roof9'),solidL);
  return tops
