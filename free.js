@@ -1,4 +1,5 @@
 import {steering,measured} from './motion/footwork.js';
+import {damageSystem} from './motion/damage.js';import {aiming} from './motion/aim.js';import {deaths} from './motion/deaths.js';import {vitals} from './motion/vitals.js';
 import {dominion} from './motion/dominion.js';
 import {settlements} from './motion/settlement.js';
 import {echoes} from './motion/echoes.js';
@@ -218,7 +219,7 @@ function sunUpdate(dt,on){const S2=SUN;S2.k=lerp(S2.k,on?1:0,clamp(dt*(on?4:3),0
   for(let i=SPR.bolts.length-1;i>=0;i--){const b=SPR.bolts[i];b.t+=dt;const tp=b.tg.p,live=b.tg.k==='b'?beastOK(b.tg.o):b.tg.o.m.visible;
     if(live){T3.copy(tp).sub(b.s.position);const d=T3.length();T3.multiplyScalar(1/Math.max(d,1));b.v.lerp(T3.multiplyScalar(1900),clamp(dt*6,0,1));
       const rad=b.tg.k==='b'?b.tg.o.L*.3+20:b.tg.o.m.scale.x*1.1+20;
-      if(d<rad){if(b.tg.k==='b')hitBeast(b.tg.o,b.tg.o.boss?1.1:2.4,b.s.position);else hitShip(b.tg.o,3,b.s.position,'arrow');burst(b.s.position,16,220,.5,6,0xffd070);b.t=99}}
+      if(d<rad){F.damage.apply(b.tg.o,{amount:b.tg.k==='b'&&b.tg.o.boss?1.1:F.damage.POWER.spirit,type:'spirit',point:b.s.position});burst(b.s.position,16,220,.5,6,0xffd070);b.t=99}}
     b.s.position.addScaledVector(b.v,dt);emit(b.s.position.x,b.s.position.y,b.s.position.z,rnd(-30,30),rnd(-30,30),rnd(-30,30),.25,.65*gs,0xffc450,.8);
     if(b.t>2.6){scene.remove(b.s);b.s.material.dispose();SPR.bolts.splice(i,1)}}}
 F.SPR=SPR;const SPR_I=14;
@@ -246,8 +247,8 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
     if(!be.angry){be.trust=Math.min(1,(be.trust||0)+dt/6);be.mats.forEach(m=>m.emissiveIntensity=lerp(m.emissiveIntensity,.5+be.trust,dt*3));
       if(be.state==='tele'||be.state==='lunge'){be.state='circle';be.t=0}
       if(be.trust>=1){be.state='tamed';be.t=0;SFX.win();flash(.3,'#e8d0ff');burst(be.pos,80,260,1.2,10,0xe8d0ff);return}}
-    else if(!be.boss){be.stun=Math.max(be.stun||0,.6);be.hp-=dt*.9;if(Math.random()<.7)burst(T0.copy(be.pos).add(T1.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(be.L*.3)),1,40,.7,7,0xff8a2a);
-      if(be.hp<=0){beastDie(be);return}}}
+    else if(!be.boss){be.stun=Math.max(be.stun||0,.6);F.damage.apply(be,{dps:.9,dt,hp:true,type:'light'});if(Math.random()<.7)burst(T0.copy(be.pos).add(T1.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(be.L*.3)),1,40,.7,7,0xff8a2a);
+      if(be.hp<=0)return}}
   else if(!be.angry&&be.trust>0)be.trust=Math.max(0,be.trust-dt*.12);
   if((be.stun||0)>0){be.stun-=dt;be.mats.forEach(m=>m.emissiveIntensity=.8+Math.sin(S.t*40)*.5);be.g.position.copy(be.pos);return}
   if(be.state==='dead'){be.dead-=dt;if(be.dead<=0){be.hp=be.max;be.state='hidden';be.sc=0;be.g.visible=false}return}
@@ -293,7 +294,7 @@ function tamedUpdate(be,dt){be.sc=lerp(be.sc,.62,dt*1.5);const L=be.L*.62;
   be.mats.forEach(m=>m.emissiveIntensity=lerp(m.emissiveIntensity,.55+Math.sin(S.t*2)*.15,dt*3));
   S.hp=Math.min(100,S.hp+2.2*dt);be.lamp=true;
   lanternLight.position.copy(be.pos).addScaledVector(be.fwdv,be.L*.3);lanternLight.intensity=lerp(lanternLight.intensity,3.2,dt*2)}
-function beastDie(be){if(be.boss){F.memory.record('boss_defeated',{id:be.fin?'serce_pustki':'pierwotny'});be.state='dead';be.g.visible=false;scene.remove(be.g);const i=beasts.indexOf(be);if(i>=0)beasts.splice(i,1);F.boss=null;$('boss').style.display='none';F.res+=700;if(be.fin)setTimeout(victory,1800);burst(be.pos,300,900,2,30,0xff3aa0);burst(be.pos,200,700,1.8,22,0xffd070);burst(be.pos,120,500,1.5,16,0xffffff);flash(.7,'#ffd0f0');S.shake=1.4;SFX.win&&SFX.win();return}F.res+=60;be.state='dead';be.dead=50;be.g.visible=false;burst(be.pos,160,420,1.6,16,0xff3aa0);burst(be.pos,100,300,1.4,12,0x9a4aff);flash(.4,'#ff6ad0');S.shake=.8;SFX.win();msg('Bestia pokonana','Wróci, gdy wszystko ucichnie')}
+function beastDie(be){if(be.boss){F.memory.record('boss_defeated',{id:be.fin?'serce_pustki':'pierwotny'});be.state='dead';be.stun=0;F.deaths.beast(be);const i=beasts.indexOf(be);if(i>=0)beasts.splice(i,1);F.boss=null;$('boss').style.display='none';F.res+=700;if(be.fin)setTimeout(victory,1800);burst(be.pos,300,900,2,30,0xff3aa0);burst(be.pos,200,700,1.8,22,0xffd070);burst(be.pos,120,500,1.5,16,0xffffff);flash(.7,'#ffd0f0');S.shake=1.4;SFX.win&&SFX.win();return}F.res+=60;be.state='dead';be.dead=50;be.stun=0;F.deaths.beast(be);burst(be.pos,160,420,1.6,16,0xff3aa0);burst(be.pos,100,300,1.4,12,0x9a4aff);flash(.4,'#ff6ad0');S.shake=.8;SFX.win();msg('Bestia pokonana','Wróci, gdy wszystko ucichnie')}
 
 /* --- fizyka --- */
 function respawn(){const fell=F.saga&&S.mode==='free'?H.pos.clone():null;F.echoes?.stop();F.stellar?.reset();F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1;if(fell)F.saga.respawn(fell)}
@@ -406,7 +407,7 @@ function chooseMeridianWeapon(next){
   if(bowG){bowG.g.visible=false;if(bowG.userData)bowG.userData.rel=0}
   if(bhP)bhP.g.visible=false;
 }
-addEventListener('wheel',e=>{if(S.mode!=='free'||!S.running||paused||e.ctrlKey||S.over)return;const n=performance.now();if(n-(W._wh||0)<130)return;W._wh=n;chooseMeridianWeapon((W.wpn+(e.deltaY>0?1:3))%4);SFX.swap&&SFX.swap()},{passive:true});
+addEventListener('wheel',e=>{if(S.mode!=='free'||!S.running||paused||e.ctrlKey||S.over)return;const n=performance.now();if(n-(W._wh||0)<130)return;W._wh=n;if(F.aim.wheel(e.deltaY))return;chooseMeridianWeapon((W.wpn+(e.deltaY>0?1:3))%4);SFX.swap&&SFX.swap()},{passive:true});
 addEventListener('keydown',e=>{if(S.mode!=='free'||e.repeat)return;if(e.code==='KeyB'&&W.wpn===2&&!W.ch&&!W.lz&&!F.talk&&!paused){const cap=F.kills>=8?3:F.kills>=3?2:1;W.tier=(W.tier+1)%cap;msg(['KORONA','PROTUBERANCJA','SUPERNOWA'][W.tier],cap===3?'B • przełącz moc':'Kolejny poziom po '+(cap===1?3:8)+' statkach')}
   if(e.code==='KeyH')F.helpOn=!F.helpOn;if(e.code==='KeyR')chooseMeridianWeapon((W.wpn+1)%4);if(/^Digit[1-4]$/.test(e.code))chooseMeridianWeapon(Number(e.code.slice(5))-1)});
 let hand=null;
@@ -462,39 +463,14 @@ function bladeUpdate(dt){findHand();if(!blade)return;
 }
 // pomocnicze
 function muzzle(o){if(hand){hand.getWorldPosition(o);if(o.distanceToSquared(H.pos)>2500)o.copy(H.pos)}else o.copy(H.pos).addScaledVector(fwd,8)}
-// Keep the identity of the intersected object for the ship HUD, never steer toward its centre.
-const sightRay=V(),sightDelta=V();
-F.sightline=()=>{
- camera.getWorldDirection(sightRay);
- const eye=camera.position;
- let best=4200;
- lock.p=null;lock.kind='';
- const near=Math.max(.1,sightDelta.subVectors(H.pos,eye).dot(sightRay));
- function offer(p,r,kind){
-  if(!p||kind==='peace')return;
-  const along=sightDelta.subVectors(p,eye).dot(sightRay);
-  if(along<=near)return;
-  const q=r*r-sightDelta.lengthSq()+along*along;
-  if(q<0)return;
-  const depth=along-Math.sqrt(q);
-  if(depth<=near||depth>=best)return;
-  best=depth;lock.p=p;lock.kind=kind
- }
- F.lockT(offer);
- for(const a of G.A)if(a.alive)offer(a.p,a.s,'ast');
- F.solids?.each((o,c,r)=>offer(c,r,'solid'));
- const zone=F.life?.zone;
- if(zone?.root.visible)for(const o of zone.people)if(!o.person&&o.hp>0)offer(o.world,6*(o.sc||1),'local');
- lock.depth=lock.p?best:Infinity
-};
-function aimDir(o,from,range=1400){
- camera.getWorldDirection(_cd);
- _ap.copy(camera.position).addScaledVector(_cd,Math.min(range,lock.depth??Infinity));
- return o.copy(_ap).sub(from).normalize()
-}
+// GODLIKE/COMBAT: jeden punkt celowania dla wszystkich broni (motion/aim.js)
+F.sightline=()=>F.aim.solve();
+function aimDir(o,from,range=1400){return F.aim.dir(o,from,range)}
 const beastOK=be=>be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5;
 // COMBAT2: obrażenia liczy hitBeastRaw (bez zmian), F.combat dostaje wynik i pokazuje reakcję
-function hitBeast(be,dmg,p){F.combat?.preBeast(be);const r=hitBeastRaw(be,dmg,p);F.combat?.beastHit(be,dmg,p,W.lz?'beam':W.swing>0||waves.length?'blade':'arrow');return r}
+// GODLIKE/COMBAT: hitBeast/hitShip przyjmują obrażenia w HP celu (moce specjalne) i idą przez F.damage; zwykłe bronie wołają F.damage.apply w punktach
+function hitBeast(be,dmg,p){return F.damage.apply(be,{amount:dmg,hp:true,point:p,type:W.lz?'beam':W.swing>0||waves.length?'blade':'arrow'})}
+function beastRaw(be,dmg,p,crit,f,via){F.combat?.preBeast(be);hitBeastRaw(be,dmg,p);F.combat?.beastHit(be,dmg,p,via,f,crit)}
 function hitBeastRaw(be,dmg,p){if(be.encounter)return be.encounter.hit(dmg,p);be.hp-=dmg;be.angry=true;be.trust=0;((W.swing>0||S.t-(W.lastHit||-9)<.4)?SFX.swordHit():SFX.hit());burst(p,22,200,.6,6,0xff3aa0);if(W.swing>0||S.t-(W.lastHit||-9)<.4){burst(p,18,320,.35,3,0xffffff);burst(p,10,260,.5,5,0xffd070)}S.shake=Math.max(S.shake,.2);
   if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}if(be.hp<=0)beastDie(be)}
 const sunFire=bladeCharge();
@@ -503,8 +479,10 @@ const nova=novaBlade(G,F);F.nova=nova;F.vfx=nova.vfx;
 F.sampleBlade=dt=>{sunFire(blade,W.cK,S.t);nova.sample(dt,blade)};
 const swings=[],waves=[];window.__WV=waves;
 // NOVA: te same trafienia i obrażenia; dodatkowo zbiera punkty kontaktu z materiałem (do 2 efektów na cios, jeden hitstop)
-function meleeHit(c,dir,reach,dmg){const fx=[];const ss=new Set();F.solids.area(c,reach,dmg,ss);if(ss.size)fx.push(['metal',c.clone()]);if(F.life.hit(c,reach,dmg*1.6,dir))fx.push(['flesh',c.clone()]);const rk=meleeRocks(c,dir,reach);if(rk)fx.push(['rock',rk]);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2)){if(hitShip(e,dmg*1.5,e.m.position,'blade'))fx.push([e.type==='mother'?'shield':'metal',e.m.position.clone().addScaledVector(_p1.copy(H.pos).sub(e.m.position).normalize(),FS.rad(e)*.55),F.combat?.stopFor('ship',e,reach/58)])}}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p);fx.push(['flesh',p.clone(),F.combat?.stopFor('beast',be,reach/58)])}}
+function meleeHit(c,dir,reach,dmg){const fx=[];const ss=new Set();const id=F.damage.newId();F.solids.area(c,reach,dmg,ss,o=>F.damage.scale('solid',o));if(ss.size)fx.push(['metal',c.clone()]);if(F.life.hit(c,reach,dmg,dir,null,{type:'blade',id})|hitSky(c,reach,dmg,dir,{type:'blade',id}))fx.push(['flesh',c.clone()]);const rk=meleeRocks(c,dir,reach);if(rk)fx.push(['rock',rk]);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2)){if(F.damage.apply(e,{amount:dmg,type:'blade',point:e.m.position,dir,id}))fx.push([e.type==='mother'?'shield':'metal',e.m.position.clone().addScaledVector(_p1.copy(H.pos).sub(e.m.position).normalize(),FS.rad(e)*.55),F.combat?.stopFor('ship',e,reach/58)])}}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);F.damage.apply(be,{amount:dmg,type:'blade',point:p,dir,id});fx.push(['flesh',p.clone(),F.combat?.stopFor('beast',be,reach/58)])}}
   for(let i=0;i<Math.min(2,fx.length);i++)nova.contact(fx[i][0],fx[i][1],dir,{stop:i===0,sec:Math.max(...fx.map(f=>f[2]||0))||undefined,power:Math.max(1,reach/58)});return fx}
+// płaszczki w zasięgu ostrza albo fali (dawniej żadne cięcie ich nie dotykało)
+function hitSky(p,r,dmg,dir,opt,hp=false){const z=F.life.zone;let n=0;if(z?.root.visible)for(const o of z.sky.actors)if(o.hostile&&o.hp>0&&o.world.distanceTo(p)<r+7&&F.damage.apply(o,{amount:dmg,hp,type:opt.type,id:opt.id,dir}))n++;return n}
 function meleeRocks(c,dir,reach){const A=G.A;let hit=null;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive)continue;const v=_p1.copy(o.p).sub(c),d=v.length();if(d<reach+o.s*1.05+30&&(d<o.s||v.dot(dir)/Math.max(d,1)>.1)){if(!hit)hit=o.p.clone().addScaledVector(_p2.copy(H.pos).sub(o.p).normalize(),o.s*.8);G.astBreak(i,0)}}
   F.orbits?.hitJunk(T3.copy(c).addScaledVector(dir,reach*.4),reach+20);return hit}
 const SLASH={n:'Sun_Dawn',from:0,dur:.62,ts:1,hits:[.31],k:1,tl:-.78};
@@ -568,7 +546,7 @@ function wavesUpdate(dt){
     for(const sp of sparks.slice()){if(sp.ph!==0||w.hit.has(sp))continue;const rc=sp.rc||sp.r;if(rc<14||sp.fragment)continue;if(p.distanceTo(sp.g.position)<rc+reach){w.hit.add(sp);splitBH(sp,w)}}
     {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+reach)G.astBreak(k,0)}F.orbits?.hitJunk(p,reach)}
     for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);hitBeast(be,7,be.pos)}}
-    F.life.hit(p,reach,9,null,w.hit);F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
+    F.life.hit(p,reach,9,null,w.hit);hitSky(p,reach,9,w.dir,{type:'wave',id:w.id??=F.damage.newId()},true);F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
     for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh||w.hit.has(b))continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
       if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();w.hit.add(b);
         // NOVA: płaszczyzna cięcia przez miejsce trafienia fali (nie zawsze przez środek); kontakt i pęknięcie startują z punktu wejścia
@@ -678,9 +656,8 @@ const ships=[],derel=[];
 const tgtsShips=()=>ships.concat(derel);
 const FS=shipSystem(G,F,{ships,derel,defs,bhs,undock:()=>undock(),qProg:()=>qProg()});F.fleet=FS;
 const available=e=>FS.available(e);
-function hitShip(e,dmg,p,kind,src){const h0=e.hp??FS.maxHp(FS.ensure(e)),r=FS.hit(e,dmg,p,kind,src);if(r&&(src||'player')==='player')F.combat?.shipHit(e,dmg,h0,p||e.m.position,kind);return r}
+function hitShip(e,dmg,p,kind,src){return !!F.damage.apply(e,{amount:dmg,hp:true,point:p||null,type:kind||'energy',source:src||'player'})}
 F.kills=0;F.quest=null;F.killShip=(e)=>FS.kill(e,false);
-function killShip(e,sucked){FS.kill(e,sucked)}
 function grantTitan(b){TITAN_PK();S.stk=Math.min(3,(S.stk||0)+1);S.buffs.titan=60;S.buffs.light=Math.max(S.buffs.light||0,60);S.hp=100;F.sl=100;
   SFX.win&&SFX.win()}
 const _asv=V(),_aM=new THREE.Matrix4(),_aT=new THREE.Matrix4(),_aMi=new THREE.Matrix4(),_aq=new THREE.Quaternion(),_az=V(0,0,1),_ad1=V(),_ad2=V(),_ad3=V(),_ac=V();
@@ -730,12 +707,12 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
         dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
       if(boss?.encounter?.open&&p.distanceTo(boss.pos)<boss.L*.34+rc*s.g.scale.x){
-        hitBeast(boss,s.big?7:2,p);dropSpk(s);sparks.splice(i,1);F.lens=null;continue
+        F.damage.apply(boss,{amount:s.big?7:F.damage.POWER.arrow+s.k*4,hp:true,type:'arrow',point:p});dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
     }
     if(s.big){
       if(F.life.zone?.root.visible)for(const o of F.life.zone.sky.actors)if(o.hostile&&o.hp>0&&p.distanceTo(o.world)<rc*s.g.scale.x*1.4)F.life.zone.sky.harm(o,9);
-      for(const be of beasts)if(!be.encounter&&beastOK(be)&&p.distanceTo(be.pos)<rc*1.5+be.L*.3){hitBeast(be,99,be.pos);s.absorbed+=.5}
+      for(const be of beasts)if(!be.encounter&&beastOK(be)&&p.distanceTo(be.pos)<rc*1.5+be.L*.3&&F.damage.apply(be,{amount:99,hp:true,type:'arrow',point:be.pos,id:s.id??=F.damage.newId()}))s.absorbed+=.5
       if(!s.captured&&!hit){
         const d=p.clone().sub(prev),L=d.length();d.normalize();
         let best=Infinity,b=null;
@@ -763,10 +740,11 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
       if(!hit){
         const d=p.clone().sub(prev),L=d.length();d.normalize();
         let best=L+1,consume=null,source=null;
+        const strike=(o,q)=>{p.copy(prev).addScaledVector(d,best);F.damage.apply(o,{amount:F.damage.POWER.arrow+s.k*F.damage.POWER.arrowK,type:'arrow',point:p.clone(),dir:d})}; // GODLIKE/COMBAT: strzała rani przez F.damage, już nie kasuje celu
         const offer=(c,R,fn)=>{const t=entry(prev,d,c,R+Math.min(32,r));if(t<=L&&t<best){consume=fn;source=c;best=t}};
-        F.solids.each((o,c,R)=>offer(c,R,()=>F.solids.hit(o,99,c)));
-        for(const e of tgtsShips())if(e.m.visible&&e!==F.dock&&!(e.dying>0)&&!(e.suck>0))offer(e.m.position,FS.rad(e)*1.1,()=>{killShip(e,true)});
-        {const sky=F.life.zone?.sky;if(F.life.zone?.root.visible)for(const o of sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>sky.harm(o,9))}
+        F.solids.each((o,c,R)=>offer(c,R,()=>strike(o,c)));
+        for(const e of tgtsShips())if(e.m.visible&&e!==F.dock&&!(e.dying>0)&&!(e.suck>0))offer(e.m.position,FS.rad(e)*1.1,()=>strike(e));
+        {const sky=F.life.zone?.sky;if(F.life.zone?.root.visible)for(const o of sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>strike(o));if(F.life.zone?.root.visible)for(const o of F.life.zone.people)if(!o.person&&o.hp>0&&o.world)offer(o.world,4.5*(o.sc||1),()=>strike(o));const w=F.aim.cast(prev,d,L+.01,0,null,false);if(w&&w.t<best&&w.kind!=='solid')offer(w.point.clone(),.01,()=>{})}
         if(G.A)for(let k2=0;k2<G.AN;k2++){const a=G.A[k2];if(a.alive)offer(a.p,a.s,()=>{a.alive=false})}
         if(consume){p.copy(prev).addScaledVector(d,best);for(let j=0;j<20;j++){
            const v=source.clone().add(V(rnd(-12,12),rnd(-12,12),rnd(-12,12))),dv=p.clone().sub(v).multiplyScalar(5);
@@ -1090,39 +1068,21 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   for(const be of beasts)beastUpdate(be,dt)
 };
 const _bs=()=>{for(const be of beasts)if(F.landed)beastUpdate(be,.016)};
-F.shotHit=(p,r,prev=p)=>{
- const ray=p.clone().sub(prev),len=ray.length();if(len)ray.divideScalar(len);
- let best=Infinity,fn=null;
- function offer(pos,radius,callback){
-  const u=len?entry(prev,ray,pos,radius+r):(p.distanceTo(pos)<=radius+r?0:Infinity);
-  if(u<=len&&u<best){best=u;fn=callback}
- }
- for(const be of beasts)if(be.encounter?.open){
-  offer(be.pos,be.L*.32,q=>hitBeast(be,1,q));
-  for(const name of ['Spine05','Spine10','Spine15','Spine20','Spine23']){
-   const bone=be.g.getObjectByName(name);if(bone)offer(bone.getWorldPosition(V()),be.L*.145,q=>hitBeast(be,1,q))
-  }
- }
- F.solids.each((o,c,r)=>offer(c,r,q=>F.solids.hit(o,1,q)));
- for(const e of tgtsShips())if(available(e))offer(e.m.position,FS.rad(e)*.93,q=>hitShip(e,1,q,'beam'));
- const zone=F.life.zone;
- if(zone?.root.visible){
-  for(const o of zone.sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>zone.sky.harm(o,1));
-  for(const o of zone.people)if(o.hostile&&o.world&&o.hp>0)offer(o.world,6,()=>zone.hit(o.world,0,1))
- }
- if(fn){const point=prev.clone().addScaledVector(ray,best);fn(point);return true}
-  for(const b of defs){if(unfinished(b)||b.cutT>0)continue;T1.copy(p).sub(b.ctr);const d=T1.length();if(d<b.R*1.06){const hh=heightAt(b,T1.normalize());if(d<hh+1){burst(p,16,120,.6,5,b.atm);return true}}}
-  for(const b of bhs)if(p.distanceTo(b.ctr)<b.Rs*1.05)return true;
-  for(const be of beasts){if(be.encounter||be.state==='hidden'||be.state==='dead'||be.state==='tamed'||be.sc<.5)continue;
-    const head=T1.copy(be.fwdv).multiplyScalar(be.L*.3).add(be.pos);
-    if(p.distanceTo(head)<be.L*.2+r||p.distanceTo(be.pos)<be.L*.28+r){F.combat?.preBeast(be);be.hp--;be.angry=true;be.trust=0;SFX.hit();burst(p,22,200,.6,6,0xff3aa0);S.shake=Math.max(S.shake,.2);
-      if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}
-      if(be.hp<=0)beastDie(be);F.combat?.beastHit(be,1,p.clone(),'arrow');return true}}
-  return false};
+// GODLIKE/COMBAT: pocisk sprawdza cały odcinek lotu w tym samym rozwiązaniu co celownik (F.aim.cast); amount w punktach (motion/damage.js)
+const _shD=V();
+F.shotHit=(p,r,prev=p,amount=F.damage.POWER.bolt,type='bolt',id=0)=>{
+ _shD.subVectors(p,prev);const len=_shD.length();if(len)_shD.divideScalar(len);else _shD.set(0,0,1);
+ const h=F.aim.cast(prev,_shD,Math.max(len,.01),r);if(!h)return false;
+ const q=h.point.clone(),o=h.o,k=h.kind;if(p!==prev)p.copy(q);
+ if(k==='rock')G.astBreak(h.i,0);
+ else if(k==='hole');
+ else if(k==='planet'||k==='wall'||k==='structure'){burst(q,16,120,.6,5,k==='planet'&&o?o.atm:0xffc48a);if(k==='structure')F.structure.hit(q,6,.8*amount,{core:6})}
+ else F.damage.apply(o,{amount,type,point:q,dir:_shD,id});
+ return true};
 F.lockT=test=>{
-  for(const e of tgtsShips())if(available(e)&&!e.noLock)test(e.m.position,FS.rad(e)*.82,'ship');
-  for(const o of F.life?.zone?.sky.actors||[])if(o.hostile&&o.hp>0&&o.m.visible&&F.life.zone.root.visible)test(o.world,8,'hunter');
-  for(const be of beasts)if(be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5)test(be.pos,be.L*.3,be.angry?'head':'peace')};
+  for(const e of tgtsShips())if(available(e)&&!e.noLock)test(e.m.position,FS.rad(e)*.9,'ship',e);
+  for(const o of F.life?.zone?.sky.actors||[])if(o.hostile&&o.hp>0&&o.m.visible&&F.life.zone.root.visible)test(o.world,8,'hunter',o);
+  for(const be of beasts)if(be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5)test(be.pos,be.L*.3,be.angry||be.boss?'head':'peace',be)};
 
 /* --- HUD: markery, podpowiedzi --- */
 const hud=$('hud'),box=document.createElement('div');box.style.cssText='position:absolute;inset:0;pointer-events:none';hud.appendChild(box);
@@ -1512,7 +1472,7 @@ function goalUpdate(dt){if(!F.loaded)loadSave();F.posT=(F.posT||0)+dt;if(F.posT>
   {const so=F.storyObj||F.consObj;if(so&&F.finale!==1&&!(F.quest&&!F.quest.done))t='★ '+so.text}
   setText(goalEl,t);goalEl.style.display=t&&!F.talk?'block':'none';
   if(!F.finale&&n>=N&&N>0&&!S.over){finT+=dt;if(finT<.05){msg('KONSTELACJE STOJĄ ZA TOBĄ','Pustka wyczuła zjednoczone światło…');SFX.win&&SFX.win();flash(.4,'#ffe7a0')}
-    if(finT>5&&beastTpl&&!F.boss){F.finale=1;const fw=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).setY(0).normalize();const p=H.pos.clone().addScaledVector(fw,1100);summonBoss(p,900);if(F.boss){F.boss.fin=true;F.boss.nm='SERCE PUSTKI';F.boss.hp=F.boss.max=4200}msg('SERCE PUSTKI','Ostatnia bitwa o światło')}}}
+    if(finT>5&&beastTpl&&!F.boss){F.finale=1;const fw=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).setY(0).normalize();const p=H.pos.clone().addScaledVector(fw,1100);summonBoss(p,900);if(F.boss){F.boss.fin=true;F.boss.nm='SERCE PUSTKI';F.boss.hp=F.boss.max=320}msg('SERCE PUSTKI','Ostatnia bitwa o światło')}}}
 function victory(){F.finale=2;S.won=true;F.save();const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(120,90,30,.9),rgba(10,8,30,.96));color:#fff6dc;font-family:Playfair Display,Georgia,serif;text-align:center;opacity:0;transition:opacity 2s';
   d.innerHTML='<div style="font-size:15px;letter-spacing:.4em;color:#ffcf5a">ŁAMACZ ŚWIATÓW</div><div style="font-size:64px;font-weight:900;margin:10px 0;text-shadow:0 4px 0 #000">ŚWIATŁO WRÓCIŁO</div><div style="max-width:620px;font-size:20px;line-height:1.5">Serce Pustki pękło, a uwięzione gwiazdy popłynęły z powrotem na swoje miejsca. Dziewięć konstelacji znów świeci, a nad Zmierzchowym Południkiem wstaje słońce, którego imię nosisz.</div><div style="margin-top:26px;font:700 14px Inter,sans-serif;letter-spacing:.2em;color:#ffcf5a;cursor:pointer;border:2px solid #ffcf5a;border-radius:10px;padding:8px 18px">KONTYNUUJ LOT</div>';
   document.body.appendChild(d);requestAnimationFrame(()=>d.style.opacity=1);d.lastChild.onclick=()=>{d.style.opacity=0;setTimeout(()=>d.remove(),2000)};
@@ -1872,7 +1832,10 @@ const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070
 F.solids=solids(G,F,tgtsShips,shipBlast);
 F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area
 // COMBAT2: reakcje mas, przerwanie ataku, impuls kamery, liczby obrażeń, odłamki i ślady cieplne (motion/combat-feel.js)
+F.damage=damageSystem(G,F,{FS,beastOK:be=>be.encounter?be.state!=='dead':beastOK(be),beastRaw,beastDie});F.deaths=deaths(G,F);
+F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unfinished,heightAt,ret:$('ret')});
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
+F.vitals=vitals(G,F,{ships:tgtsShips,beasts,beastOK,FS,panel:mute});{const hud0=F.hud;F.hud=dt=>{hud0(dt);F.aim.update(dt);F.vitals.update(dt)};const post=F.post;F.post=dt=>{post(dt);F.deaths.update(dt)}}
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{
