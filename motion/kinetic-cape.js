@@ -25,7 +25,7 @@ export function capeChain(mesh,ends,pos,ch,pivot,len){
  const M=new T.Matrix4(),Mi=new T.Matrix4(),V=()=>new T.Vector3();
  let P=null,Q=null,acc=0,scale=1,started=false;
  const off=XS.map(()=>Array.from({length:N},V)),tmp=V(),tmp2=V(),gdir=V(),air=V(),vel=V(),anc=V(),ranc=V(),rv=V(),dA=V(),hv=V(),ha=V();
- const legPts=[[V(),V(),V()],[V(),V(),V()]];
+ const legPts=[[V(),V(),V()],[V(),V(),V()]],legA=legPts.map(L=>L.map(V)),legB=legPts.map(L=>L.map(V));let legs=false;
  const rot=XS.map(()=>Array.from({length:N-1},()=>new T.Quaternion()));
  function frame(){bone.updateWorldMatrix(true,false);M.multiplyMatrices(bone.matrixWorld,inv);Mi.copy(M).invert();scale=M.getMaxScaleOnAxis()}
  function reset(){P=rest.map(r=>r.map(p=>p.clone().applyMatrix4(M)));Q=P.map(r=>r.map(p=>p.clone()))}
@@ -57,12 +57,15 @@ export function capeChain(mesh,ends,pos,ch,pivot,len){
     const h=Math.max(dt,1e-4);vel.copy(rv).divideScalar(h);
     tmp.subVectors(vel,hv).divideScalar(h);const am=25*scale;if(tmp.length()>am)tmp.setLength(am);
     ha.lerp(tmp,1-Math.exp(-14*h));hv.copy(vel)}
-   for(const [j,L] of leg.entries())L.forEach((b,s)=>{if(b)legPts[j][s].setFromMatrixPosition(b.matrixWorld).applyMatrix4(Mi)});
+   for(const [j,L] of leg.entries())L.forEach((b,s)=>{if(b){legA[j][s].copy(legB[j][s]);legB[j][s].setFromMatrixPosition(b.matrixWorld).applyMatrix4(Mi)}});
+   if(!legs){legs=true;legA.forEach((L,j)=>L.forEach((p,s)=>p.copy(legB[j][s])))}
    gdir.copy(up||tmp.set(0,1,0)).normalize().multiplyScalar(-9.8*scale*(water?.15:1)).addScaledVector(ha,-1);
    // opór kwadratowy (bieg 7 m/s ~35°, sprint 11 m/s ~60°, lot: poziomo) + słabe tłumienie liniowe
    const lim=water?6*scale:60*scale,cq=(.1+.1*wind)/scale;
    acc+=Math.min(dt,.1);
-   while(acc>=SUB){acc-=SUB;const h=SUB;
+   // nogi (kolizja) idą płynnie przez podkroki, inaczej przy 30 Hz wymach nogi popychał pelerynę skokowo i rzadziej niż przy 120 Hz
+   const sub=Math.max(1,Math.floor(acc/SUB+1e-6));let si=0;
+   while(acc>=SUB){acc-=SUB;const h=SUB;si++;for(let j=0;j<2;j++)for(let s=0;s<3;s++)legPts[j][s].lerpVectors(legA[j][s],legB[j][s],Math.min(1,si/sub));
     for(let c=0;c<3;c++){
      const p0=P[c][0];p0.copy(rest[c][0]).applyMatrix4(M);Q[c][0].copy(p0);
      for(let k=1;k<N;k++){const p=P[c][k],q=Q[c][k];

@@ -1,1 +1,24 @@
-{"default":{"pop":{"30":1e9,"60":1e9,"120":1e9},"mpop":{"30":1e9,"60":1e9,"120":1e9},"hip":{"30":1e9,"60":1e9,"120":1e9},"under":-99}}
+{
+ "_": "Limity wspólne dla wszystkich przejść: skok kości nie większy niż w ustalonym biegu z zapasem (stopa biegu ma do 1700 st./s), plus wyjątki. Stan sprzed MOTION2 (fb40bd8) ich nie spełnia. takeoff hip: w klatce oderwania biodra wyprzedzają korzeń (start 60 m/s). aimflip 30 Hz: w pełnym przebiegu chód bojowy trafia na brzeg krateru po landhard (przed MOTION2 170-180). dash*: przeniesienie o 5 m na inny stok, stopa układa się do nowego gruntu w tej samej klatce.",
+ "default": {"pop":{"30":70,"60":50,"120":35},"mpop":{"30":31,"60":16,"120":8.5},"hip":{"30":18,"60":15,"120":15},"under":9},
+ "takeoff": {"hip":{"30":48,"60":44,"120":42}},
+ "idle": {"pop":{"30":3,"60":3,"120":3},"hip":{"30":1,"60":1,"120":1},"foot":0.95},
+ "weapon": {"pop":{"30":25,"60":20,"120":12},"foot":0.95},
+ "slashrun": {"hip":{"30":8,"60":5,"120":4},"ctrl":0.06},
+ "slashcancel": {"hip":{"30":8,"60":5,"120":4},"ctrl":0.06},
+ "aimflip": {"pop":{"30":90,"60":50,"120":35}},
+ "dashside": {"pop":{"30":75,"60":75,"120":75}},
+ "dashback": {"pop":{"30":100,"60":100,"120":100},"foot":0.95},
+ "stop": {"foot":0.95,"ctrl":0.06},
+ "sprintstop": {"foot":0.95,"ctrl":0.06},
+ "landsoft": {"foot":0.95},
+ "landhard": {"foot":0.95},
+ "idlewalk": {"ctrl":0.15},
+ "idlerun": {"ctrl":0.1},
+ "runsprint": {"ctrl":0.07},
+ "landrun": {"ctrl":0.35},
+ "waterexit": {"ctrl":0.25},
+ "turn90": {"ctrl":0.1},
+ "turn180": {"ctrl":0.06},
+ "sprint180": {"ctrl":0.06}
+}

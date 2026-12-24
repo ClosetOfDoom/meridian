@@ -54,17 +54,15 @@ export function steering(){
   const want=moving&&!fixed?speed*amount:0,ref=Math.max(want,vel,1);
   // po zawrocie odbicie z wbitej stopy: krótszy rozpęd (.1 s zamiast ACC_T)
   push=Math.max(0,push-dt);
-  // cios z biegu: pęd gaśnie w ~.12 s (krok w cios) zamiast zatrzymania w jednej klatce
-  if(fixed)vel=slash&&!charge&&F.ja<.2?Math.max(0,vel-Math.max(vel,32)/.12*dt):0;
+  if(fixed)vel=0; // cios od razu zatrzymuje bohatera (kontrakt test/ensemble: attack slide = 0); ciągłość daje poza (kinetic-blend)
   else if(want>vel)vel=Math.min(want,vel+ref/(push>0?.1:ACC_T)*dt);
   else vel=Math.max(want,vel-Math.max(ref,32)/DEC_T*dt);
-  if(fixed){if(vel>.5&&dir.lengthSq()>.5){dir.projectOnPlane(normal).normalize();if(moving)mv.copy(dir);else F.glide=dir.clone().multiplyScalar(vel)}}
-  else if(moving&&mv.lengthSq()>1e-8)dir.copy(mv).projectOnPlane(normal).normalize();
+  if(moving&&mv.lengthSq()>1e-8)dir.copy(mv).projectOnPlane(normal).normalize();
   else if(vel>.5&&F.ja<.2&&dir.lengthSq()>.5){dir.projectOnPlane(normal).normalize();F.glide=dir.clone().multiplyScalar(vel)}
   else if(!moving)vel=0;
   lean=T.MathUtils.damp(lean,!armed&&moving&&!fixed?sat(-a.turn*.009,-.115,.115)*amount:0,14,dt);
   a.lean=lean;a.pivot=plant;a.turning=turning;F.myaw=yaw;
-  return moving?vel:0
+  return fixed?0:moving?vel:0
  }
 }
 export function measured(F,delta,n,dt,limit,moving,swim){

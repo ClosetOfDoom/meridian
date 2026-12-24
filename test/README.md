@@ -40,3 +40,9 @@ Uruchamianie jak wyżej, z jednym wyjątkiem: testy zapisują zrzuty do podfolde
 
 ## NEMEA – atmosfera (test/nemea)
 `node test/nemea/atmo.cjs http://127.0.0.1:4173/` (GPU, d3d11): emitery mgiełki wodospadu, poświaty i dymu z kominów (`motion/nemea-atmo.js`) przy osadzie, +draw calle ≤ 4, koszt CPU update ≤ 0,3 ms, 60 s bez wzrostu obiektów/geometrii/tekstur/programów, wyłączenie > 600 j. i poza planetą, pora dnia (tęcza w południe, gęstszy dym rano), brak błędów strony.
+
+## Ruch bohatera (test/kinetic)
+Uruchamianie: `node test/kinetic/<test>.cjs http://127.0.0.1:4173/` (zmienne jak wyżej). `scenes.cjs` to wspólne scenariusze (postój, ruszanie, hamowanie, zwroty, skok, start, lądowania, wyjście z wody, zmiana broni, cięcia, Solar Step), używane przez oba pliki poniżej.
+- `transitions.cjs`: ciągłość pozy w przejściach przy 30/60/120 Hz. `pop` = największy skok kości względem jej własnego ruchu (stopnie na klatkę), `mpop` = to samo dla obrotu modelu, `hip` = skok bioder (cm), `under` = najniższa kostka nad gruntem (cm), `foot` = udział klatek ze stopą w kontakcie po przejściu, `ctrl` = czas do zmiany prędkości (s). Limity: `transitions-limits.json`. `--report` tylko wypisuje, `--only a,b` zawęża.
+- `audit.cjs URL katalog [sceny]`: arkusze klatek (kamera gry / bok / przód, 1x i 0,25x) do oceny okiem; `KW`/`KH` = rozmiar klatki.
+- `slip`, `turns`, `strafe`, `bank`, `cape`: poślizg stóp, start/hamowanie/zawrót, chód bojowy, przechył w locie, peleryna.

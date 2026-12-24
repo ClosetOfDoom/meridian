@@ -71,7 +71,7 @@ export function moves(G,F,clips){
   const calm=ground&&!moving&&!F.glide&&!a.armed&&!a.turning&&!F.jcOn&&!(F.windup>0)&&!(W.guard>0);st.still=calm?st.still+dt:0;
   loop.Idle.w=damp(loop.Idle.w,st.still>.7?1:0,st.still>.7?1.6:9,dt);if(loop.Idle.w<.004&&st.still<=.7){loop.Idle.w=0;loop.Idle.t=0}
   loop.Stance.w=damp(loop.Stance.w,calm?1:0,calm?5:12,dt);
-  loop.Lean.w=damp(loop.Lean.w,moving&&!a.armed?smoothstep(spd/Math.pow(S.grow||1,.6),24,48):0,7,dt);
+  loop.Lean.w=damp(loop.Lean.w,moving&&!a.armed?smoothstep(spd/Math.pow(S.grow||1,.6),36,50):0,7,dt);
  }
  function add(m,t,w){
   const x=clamp(t/m.d,0,1)*(m.n-1),i=Math.min(m.n-2,Math.floor(x)),f=x-i,a=i*NB*4;
