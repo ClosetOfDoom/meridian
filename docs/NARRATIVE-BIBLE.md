@@ -117,7 +117,22 @@ Zaimplementowane konsekwencje (`motion/consequences.js`):
 2. **WDZIĘCZNOŚĆ** – strażnik osady wita zależnie od nastroju (wdzięczny, przyjazny, neutralny, nieufny, wrogi); usługi naprawy i zapasu światła z cenami 40–100 materii albo odmowa. Walka bez zmian.
 3. **DZIEDZICTWO** – stworzona planeta po 4 min gry zielenieje, po 12 min ma osadników, po 25 min nazwaną kolonię, która nazywa Meridiana Stwórcą. Zniszczenie takiej planety liczy się jak zniszczenie zamieszkanej.
 
-Akt I zapisuje wybór `act1.ember` (oddaj/weź żar) z wagą ±15 dla Studni Ochry.
+Akt I zapisuje wybór `act1.ember` (oddaj +15 / podziel +5 / weź −15 dla Studni Ochry) i miejsce żaru `act1.ember_place` (studnia albo wieża).
+
+**[NOWE, sprint II] Skutki widoczne w świecie** (`motion/saga.js`, teksty `motion/saga-text.js`):
+
+| Co zrobił gracz | Co zostaje w świecie |
+|---|---|
+| oddał / podzielił / zabrał żar Wesny | na SARDZE 1 paruje studnia albo świeci wieża (widać ją z orbity); zabrany: zamarznięta cembrowina |
+| zniszczył zamieszkany świat | konwój ocalałych rozstępuje się i gasi światła, gdy podlatuje; po dotarciu obóz w osadzie na stałe; dryfujące latarnie |
+| zniszczył świat danego ludu | strażnik tego ludu (Deneb: Nemea, Regulus: Sarga, Kasjopeja: Velin, Polaris: osadnicy) staje plecami i odmawia sojuszu, dopóki gracz nie odprowadzi ocalałych albo nie obroni osady |
+| ładuje cięcie w zamieszkany świat | planeta nadaje S-O-S światłami; można opuścić ostrze |
+| ocalił osadę | po porażce przy tym świecie budzi się w niej |
+| pokonał Lewiatana | poselstwo Rady Korwin: umowa (patrol przy Wracie), warunek (zwolniona osada) albo odmowa (po czasie cztery wraki) |
+| stworzył świat | osada z młynem i promem; Jaga prosi o nazwę |
+| skończył akt I | pies Oriona wraca na niebo jako gwiazdozbiór |
+
+**Spotkania poboczne:** *Olbrzym bez twarzy* (Odda; ogłoszony / ukryty / przecięty) – posąg z ręką Meridiana i 41 nacięciami. Odda liczy tylko nacięcia; prawdziwą liczbę cykli zna Acrux (Echo 8). *Arka Siewna* (Bolko, Ksawer; uwolniona / holowana / zniszczona) – duże ostrze zabija 312 osób.
 
 ## 11. Możliwe zakończenia
 

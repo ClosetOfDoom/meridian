@@ -18,6 +18,8 @@ node <repo>\test\qa.cjs http://127.0.0.1:4173/
 | terra-orbity.mjs | minimalne odległości orbit komet od planet (uruchom z katalogu z `three`, import `../motion/orbits.js`) |
 | qa.cjs | Corona: feniks, strzał, miecz, łuk, przechwycenie planety, zniszczenie, tor lotu 30/60/120 |
 | render.cjs, movie.cjs | forge (narodziny planety, wymaga pustego folderu `forge`) i klatki inspekcyjne (folder `movie`) |
+| chronicle/granie.cjs | akt I od Oriona do Lewiatana sterowany jak przez człowieka (mysz, klawisze, bez teleportów i bez zmiany stanu fabuły); drugi argument: `give`, `split`, `take`; `DIALOGI=1` wypisuje rozmowy |
+| chronicle/saga.mjs, chronicle/saga.cjs | saga: dialogi, walidacja pola `saga`, urazy strażników; w grze wszystkie zakończenia Olbrzyma, Arki i umowy z Dominium, osady, stare zapisy v3/v4, koszt (trzeci argument = nazwa sceny) |
 | helios.cjs, konstelacje.cjs, luk.cjs, zoom.cjs | testy z paczek Helios, Konstelacje, Łuk i Zoom |
 | audyt-pozycji-1.cjs, audyt-pozycji-2-trasy.cjs | czy coś (wraki, stacje, satelity, trasy statków, gwiazdy, bestie) wchodzi w powierzchnię planet |
 | zaslona-piaskowa.cjs | kadr „mleczna zasłona” nad PIASKOWĄ (alt ok. 7687, Tytan + Światło Gwiazd 46 s), pomiar jasności z wyłączaniem warstw |
