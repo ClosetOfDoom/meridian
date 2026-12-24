@@ -21,6 +21,8 @@ import {buildGait,calibrate} from './motion/kinetic-gait.js';
 import {strafe,posture} from './motion/kinetic.js';
 import {upperBody} from './motion/motion.js';
 import {makeBowContact,drawProgress} from './motion/bow-contact.js';
+import {spatial} from './motion/spatial.js';
+import {cameraFeel} from './motion/camera.js';
 import {gfx,bindGfx,keep as keepFx,PX} from './motion/gfx.js';
 
 const $=id=>document.getElementById(id);
@@ -680,14 +682,15 @@ function update(dt){transitLine.start.copy(H.pos);
   const dist=msAir?lerp(lerp(cruiseDist,closeDist,pushIn),cruiseDist*.58,S.aimK)*gk:
     (lerp(GND_D,MS.ok?28:15,Math.pow(H.boost,1.4))+H.spd*.015*(1-H.boost*(MS.ok?.5:.85)))*(1-.42*S.aimK)*gk;
   const hgt=msAir?lerp(lerp(15,closeHeight,pushIn),12,S.aimK)*gk:lerp(GND_H,MS.ok?5:4.2,H.boost)*(1-.2*S.aimK)*gk;
-  T1.copy(H.pos).addScaledVector(fwd,-dist).addScaledVector(up,hgt).addScaledVector(right,-9*S.aimK);
+  const cf=(MS.camFeel??=cameraFeel(window.G)).arm(dt,msAir); // zryw, bieg, walka, lądowanie (motion/camera.js)
+  T1.copy(H.pos).addScaledVector(fwd,-dist-cf.dist*gk).addScaledVector(up,hgt+cf.hgt*gk).addScaledVector(right,-9*S.aimK);
   tmpQ.setFromAxisAngle(T2.set(0,1,0),Math.PI);const tq=H.q.clone().multiply(tmpQ);
   if(gndNow){F.cp=clamp((F.cp||0)-S.fdy*.0021*(S.aim?.55:1)*(S.invY?-1:1),-.5,.35);if(F.cp){T3.copy(T1).sub(H.pos);tmpQ.setFromAxisAngle(right,-F.cp);T3.applyQuaternion(tmpQ);T1.copy(H.pos).add(T3);tq.premultiply(tmpQ)}}
   if(!camInit){camPos.copy(T1);camQ.copy(tq);camInit=true;msBoomOn=false}
   camQ.slerp(tq,1-Math.exp(-10*dt));
   if(msAir){
     // bom w układzie kamery: +X prawo gracza, +Z do tyłu; rebase przy starcie lotu
-    msBoomTarget.set(9*S.aimK,hgt,dist);
+    msBoomTarget.set(9*S.aimK+cf.side*gk,hgt+cf.hgt*gk,dist+cf.dist*gk);
     if(!msBoomOn){msBoom.copy(camPos).sub(H.pos).applyQuaternion(msCamInv.copy(camQ).invert());if(msBoom.length()>100*gk||msBoom.z<camera.near)msBoom.copy(msBoomTarget)}
     msBoom.lerp(msBoomTarget,1-Math.exp(-14*dt));
     camPos.copy(msBoom).applyQuaternion(camQ).add(H.pos);
@@ -695,9 +698,9 @@ function update(dt){transitLine.start.copy(H.pos);
   msBoomOn=msAir;
   camera.position.copy(camPos);camera.quaternion.copy(camQ);
   if(S.mode==='free')F.clipCamera?.(camera,dt);if(window.__CAM)window.__CAM(camera,H);
-  if(S.shake>0){const ks=window.F?.vol?.k??1;camera.position.x+=rnd(-1,1)*S.shake*4*ks;camera.position.y+=rnd(-1,1)*S.shake*4*ks;S.shake=Math.max(0,S.shake-dt*2.2)}
+  MS.camFeel.finish(dt);
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
-  const msLens=MS.ok?66+4*pushIn*(1-S.aimK):66+H.boost*48+Math.max(0,(H.spd-130)/60);
+  const msLens=MS.ok?66+4*pushIn*(1-S.aimK)+cf.fov:66+H.boost*48+Math.max(0,(H.spd-130)/60);
   camera.fov=lerp(camera.fov,msLens,MS.ok?1-Math.exp(-8*dt):clamp(dt*3.5,0,1));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   findLock();placeRet();if(!MS.ok)updDust();auUpdate();
   if(mixer){const gnd=S.mode==='free'&&(F.landed||F.dock);mixer.timeScale=S.clip?S.clip.ts:H.punch>0?2.7:gnd?F.ts:H.spd<8?.4:clamp(.6+H.spd/260,.6,1.5);

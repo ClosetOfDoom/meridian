@@ -1,0 +1,50 @@
+// Wrażenia kamery: reakcja na przyspieszenie, przechył w zakręcie, bieg, lądowanie, walka, ciosy i wstrząs.
+// Bazowe kadry zostają w game.js (naziemny 34/11, lot 46 -> 26); ten moduł dodaje tylko małe poprawki do ramienia i obrotu wokół
+// osi patrzenia, więc celownik (środek ekranu) i kierunek ruchu są nietknięte. Celowanie i rozmowa wygaszają poprawki.
+// Suwak „Efekty ruchu" (gfx.motion) skaluje przechył, zryw i FOV; „Wstrząsy kamery" (F.vol.k) – drgania i szarpnięcia.
+import {gfx} from './gfx.js';
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),damp=(v,to,k,dt)=>v+(to-v)*(1-Math.exp(-k*dt));
+// gładki szum bez losowania: suma sinusów o niewspółmiernych częstościach, ok. -1..1
+const wob=(t,s)=>(Math.sin(t*61+s)+.62*Math.sin(t*97.3+s*2.7)+.38*Math.sin(t*151.7+s*5.1))/1.7;
+export function cameraFeel(G){
+ const {S,H,camera}=G,T=G.THREE,q=new T.Quaternion(),z=new T.Vector3(0,0,1),v=new T.Vector3();
+ const c={surge:0,run:0,fight:0,side:0,roll:0,dip:0,dipV:0,jolt:0,joltV:0,fov:0,scan:0,foe:0,pSpd:0,pHp:100,air:false,fall:0,event:0,evR:0,cover:0,lift:0};
+ // poprawki ramienia (przed kolizjami kamery): dist, hgt, side w jednostkach gry; zwracany obiekt jest wspólny
+ const out={dist:0,hgt:0,side:0,fov:0};
+ // cięta, rozpadająca się lub pochłaniana planeta w pobliżu: szerszy kadr, żeby skala była widoczna
+ function spectacle(F){let k=0;for(const b of F.planets||[]){if(!(b.cutT>0||b.absT>0))continue;const d=b.ctr.distanceTo(H.pos)/b.R;k=Math.max(k,clamp(3.4-d,0,1))}return k}
+ // przeciwnik stoi na linii kamera–bohater: ramię unosi się, żeby postać nie zniknęła za jego plecami
+ function between(p){const e=camera.position;v.subVectors(H.pos,e);const L2=v.lengthSq()||1,k=((p.x-e.x)*v.x+(p.y-e.y)*v.y+(p.z-e.z)*v.z)/L2;if(k<.12||k>.97)return false;return Math.hypot(p.x-e.x-v.x*k,p.y-e.y-v.y*k,p.z-e.z-v.z*k)<6.5}
+ function arm(dt,air){
+  const F=window.F,free=S.mode==='free'&&!!F,m=gfx.motion*(1-(S.aimK||0))*(F?.talk?0:1),gnd=free&&!!F.landed&&!F.dock;
+  const acc=dt>0?(H.spd-c.pSpd)/dt:0;c.pSpd=H.spd;
+  // zryw: postać wyrywa się do przodu, kamera ją dogania; przy hamowaniu dojeżdża bliżej
+  c.surge=damp(c.surge,air&&Math.abs(acc)<6000?clamp(acc/800,-.5,1):0,air&&acc>120?7:3.6,dt);
+  c.side=damp(c.side,air?clamp(H.bank/.7,-1,1):0,3,dt);
+  const vT=gnd?(window.__MS?.vT||0):0;c.run=damp(c.run,gnd&&!F.swim?clamp((vT-34)/12,0,1):0,3,dt);
+  // walka na ziemi: przeciwnik w pobliżu = nieco dalej i wyżej (sprawdzane 5 razy na sekundę)
+  if((c.scan-=dt)<=0){c.scan=.2;c.foe=c.cover=0;if(gnd)for(const o of F.life?.zone?.people||[])if(o.hostile&&o.hp>0&&o.world){const d=o.world.distanceTo(H.pos);if(d<62)c.foe=1;if(d<34&&between(o.world))c.cover=1}c.evR=free?spectacle(F):0}
+  c.fight=damp(c.fight,c.foe,1.8,dt);c.lift=damp(c.lift,c.cover,c.cover>c.lift?3.2:1.4,dt);c.event=damp(c.event,c.evR,c.evR>c.event?2.2:1.1,dt);
+  // lądowanie po skoku lub z lotu: krótkie ugięcie (sprężyna tłumiona)
+  const up=gnd&&F.ja>.25;if(gnd&&!up&&c.air)c.dipV-=clamp(c.fall*.16,2.5,11);if(up)c.fall=Math.max(c.fall*.98,Math.abs(F.jv||0));else if(!c.air)c.fall=0;c.air=up;
+  for(let left=Math.min(dt,.1);left>1e-5;left-=1/120){const h=Math.min(left,1/120);c.dipV+=(-150*c.dip-17*c.dipV)*h;c.dip+=c.dipV*h;c.joltV+=(-260*c.jolt-19*c.joltV)*h;c.jolt+=c.joltV*h}
+  out.dist=m*(c.surge*9+c.run*4+c.event*16)+(1-(S.aimK||0))*c.fight*5;
+  out.hgt=m*(-c.run*1.6+c.event*3)+(1-(S.aimK||0))*(c.fight*1.6+c.lift*8)+c.dip*gfx.motion;
+  out.side=m*c.side*3.2;
+  c.fov=damp(c.fov,m*(c.run*4+Math.max(0,c.surge)*3+c.event*7),4,dt);out.fov=c.fov;
+  return out
+ }
+ // po kolizjach: obrót wokół osi patrzenia i drgania
+ function finish(dt){
+  const F=window.F,k=F?.vol?.k??1,free=S.mode==='free'&&!!F,m=gfx.motion*(1-.8*(S.aimK||0))*(F?.talk?0:1);
+  const flying=!(free&&(F.landed||F.dock));
+  c.roll=damp(c.roll,flying?-clamp(H.bank,-.7,.7)*.17:0,4.5,dt);
+  if(S.hp<c.pHp-1&&!S.over)c.joltV+=clamp((c.pHp-S.hp)/9,.4,1.6)*(Math.sin(S.t*37)>0?1:-1)*.62;c.pHp=S.hp;
+  let r=c.roll*m+c.jolt*k;
+  if(S.shake>0){
+   const a=Math.min(1.6,S.shake)*k,t=S.t;v.set(wob(t,.3),wob(t,2.1),0).multiplyScalar(a*3.4).applyQuaternion(camera.quaternion);camera.position.add(v);r+=wob(t*.8,4.4)*a*.016;
+   S.shake=Math.max(0,S.shake-dt*2.2)}
+  if(Math.abs(r)>1e-5)camera.quaternion.multiply(q.setFromAxisAngle(z,r))
+ }
+ return {arm,finish,state:c}
+}
