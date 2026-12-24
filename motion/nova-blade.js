@@ -27,7 +27,7 @@ export function novaBlade(G,F,{quality='high'}={}){
  const trail=slashTrail(scene,{samples:36,sub:3,name:'NovaSlashTrail'});
  const hits=impacts(vfx);
  // zasłony fali naładowanej: stała pula, jedna prowadzona przy fali + powidoki
- const veils=Array.from({length:9},()=>{const m=waveVeil();scene.add(m);return {m,w:null,t:0,life:0,on:false}});
+ const veils=Array.from({length:9},()=>{const m=waveVeil();scene.add(m);return {m,w:null,t:0,life:0,on:false,v:V()}});
  try{vfx.prewarm([trail.mesh,...trail.echoMeshes,veils[0].m])}catch(e){console.warn('NOVA prewarm',e)}
  const hv=V(),hp0=V(),a=V(),b=V(),m=V(),t1=V(),t2=V(),dir=V(),upv=V(),prevTip=V();
  let hvOn=false,since=9,hasPrev=false,wasVisible=false,lastBlade=0,ready=0,hitstop=0,hsClip=null,hsTs=1,chargeT=0,strikeBoost=0;
@@ -147,7 +147,7 @@ export function novaBlade(G,F,{quality='high'}={}){
  function wave(w,dt){
   let v=w.veil;
   if(!v){v=w.veil=veil(w,true);w.vt=.03;w.vd=0}
-  if(v?.w===w){copy(v.m,w.m);v.m.material.uniforms.uA.value=w.m.material.uniforms.uA.value}
+  if(v?.w===w){copy(v.m,w.m);v.m.material.uniforms.uA.value=w.m.material.uniforms.uA.value*(F.landed?1.5:.6)}
   w.vt-=dt;if(w.vt<=0&&w.t<2.6){w.vt=.075+.05*w.t;veil(w,false)}
   const b=F.landed;if(!b)return;
   // bruzda: co kilkadziesiąt jednostek ślad cieplny na rzeźbie, dopóki fala idzie nisko
@@ -166,10 +166,10 @@ export function novaBlade(G,F,{quality='high'}={}){
  const GROUND={sand:[.72,.5,.28],rock:[.45,.4,.36],ice:[.8,.9,.96],foliage:[.42,.36,.22],water:[.82,.92,.96]};
  function copy(o,s){o.position.copy(s.position);o.quaternion.copy(s.quaternion);o.scale.copy(s.scale)}
  function veil(w,lead){let e=veils.find(v=>!v.on);if(!e){e=veils.filter(v=>!v.w).sort((x,y)=>y.t/y.life-x.t/x.life)[0];if(!e)return null}
-  e.on=true;e.w=lead?w:null;e.t=0;e.life=lead?9:.42+.12*w.t;copy(e.m,w.m);const u=e.m.material.uniforms;u.signX.value=w.vert?-1:1;u.k.value=lead?.06:.12;u.age.value=1;u.uA.value=lead?1:.75;u.hot.value=lead?.9:.35;e.m.visible=true;return e}
+  e.on=true;e.w=lead?w:null;e.t=0;e.life=lead?9:.34+.08*w.t;e.v.copy(w.dir).multiplyScalar(lead?0:2300*(1+w.t*1.1)*.86);copy(e.m,w.m);const u=e.m.material.uniforms;u.signX.value=w.vert?-1:1;u.k.value=lead?.06:.12;u.age.value=1;u.uA.value=lead?1:.75;u.hot.value=lead?.12:.35;e.m.visible=true;return e}
  function veilsUpdate(dt){for(const e of veils){if(!e.on)continue;e.t+=dt;const u=e.m.material.uniforms;u.uT.value+=dt;
   if(e.w){if(e.w.done){e.on=false;e.w=null;e.m.visible=false}continue}
-  const k=e.t/e.life;if(k>=1){e.on=false;e.m.visible=false;continue}u.k.value=.12+.88*k}}
+  const k=e.t/e.life;if(k>=1){e.on=false;e.m.visible=false;continue}e.m.position.addScaledVector(e.v,dt);u.k.value=.12+.88*k}}
  function hitStop(sec){
   if(hitstop>0||!S.clip)return;
   hitstop=sec;hsClip=S.clip;hsTs=S.clip.ts;S.clip.ts=hsTs*.06;stats.hitstops++;
