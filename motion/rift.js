@@ -30,9 +30,11 @@ export function rift(scene,b,axis,noise,boom){
  float crack=(exp(-fault*83.)+.20*exp(-fault*13.))*(1.-smoothstep(.0,.28,z-.2*t-.55*smoothstep(2.7,3.8,t)));
  float heat=.35+smoothstep(2.75,3.8,t)*1.5;
  float seam=exp(-h*100.)*2.7+exp(-h*13.)*.56;
- float head=exp(-12.*abs(tip-q.x)-h*8.);
+ // COMBAT2: czoło pęknięcia to wąska rozżarzona linia (wcześniej biały stożek na pół kadru)
+ float head=exp(-30.*abs(tip-q.x)-h*26.)*(.6+.8*vn(q*46.));
  vec3 col=vec3(1.,.165,.019)*(crack*heat*2.+seam)+vec3(1.,.72,.29)*(head*4.+exp(-h*160.)*3.);
- gl_FragColor=vec4(col*a,1.);}`));
+ col/=1.+.5*max(col.r,max(col.g,col.b));
+ gl_FragColor=vec4(col*a*1.25,1.);}`));
  for(const c of [b.capA,b.capB]){
   const m=c.material;m.uniforms.t=time;m.uniforms.loss=loss;
   m.fragmentShader=`uniform float t,loss,inner,mantle,capR,capO;uniform vec3 core;varying vec2 vU;${noise}
