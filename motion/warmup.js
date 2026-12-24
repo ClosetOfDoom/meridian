@@ -36,6 +36,8 @@ export function warmup(G,F){
   try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(o,G.camera,G.scene)}
   finally{r.setRenderTarget(rt)}
  }
+ // zasób wczytany po starcie (np. sanktuarium): kompilacja od razu, a przed startem i tak obejmie go kolejka sceny
+ st.add=o=>{if(st.started)try{compile(o)}catch(e){st.errors++;console.warn('[warm] '+o.name,e)}};
  // gotowość liczona po żywych PROGRAMACH: program zwolnionego materiału znika z listy, więc nie ma na co czekać
  function whenReady(){
   if((r.info.programs||[]).every(p=>p.isReady())||r.getContext().isContextLost())st.ready=performance.now()-st.started;
