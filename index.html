@@ -110,7 +110,12 @@ try{var o=JSON.parse(localStorage.getItem('mer_save_v1'));if(o&&o.b){var n=0;for
 document.getElementById('bFS').onclick=function(e){e.stopPropagation();var d=document.documentElement;try{if(document.fullscreenElement)document.exitFullscreen();else (d.requestFullscreen||d.webkitRequestFullscreen).call(d)}catch(_){}};
 })();
 </script>
-<script src="mus.js"></script>
+<script>
+/* muzyka: reżyser adaptacyjny (motion/music); ?muzyka=stara albo błąd startu = dotychczasowy odtwarzacz mus.js */
+(function(){function old(){var s=document.createElement('script');s.src='mus.js';document.body.appendChild(s)}
+ if(/[?&]muzyka=stara\b/.test(location.search))return old();
+ import('./motion/music/index.js').then(function(m){return m.start()}).catch(function(e){console.warn('[muzyka] stary odtwarzacz:',e);old()})})();
+</script>
 <script type="module" src="game.js"></script>
 </body>
 </html>

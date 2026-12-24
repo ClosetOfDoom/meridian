@@ -24,7 +24,7 @@ export function spatial(G){
  const lanes=new Map();
  function voice(el,p){
   const c=AU.ctx;if(!c||!p||!c.createStereoPanner)return;
-  let q=lanes.get(el);if(!q){try{const s=c.createMediaElementSource(el);q={p:c.createStereoPanner(),g:c.createGain()};q.g.gain.value=1/.55;s.connect(q.p).connect(q.g).connect(AU.m);lanes.set(el,q)}catch(e){console.warn('[dźwięk] głos',e);return}}
+  let q=lanes.get(el);if(!q){try{const s=c.createMediaElementSource(el);q={p:c.createStereoPanner(),g:c.createGain()};q.g.gain.value=1/.55;s.connect(q.p).connect(q.g).connect(AU.voice||AU.m);lanes.set(el,q)}catch(e){console.warn('[dźwięk] głos',e);return}}
   q.p.pan.value=place(p,60).pan*.7}
  async function files(){
   load=1;const get=async n=>{const r=await fetch('assets/intro/'+n);if(!r.ok)throw Error(n+' '+r.status);return AU.ctx.decodeAudioData(await r.arrayBuffer())};
