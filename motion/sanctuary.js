@@ -1,5 +1,6 @@
 import * as T from 'three';
 import orion from './sanctuaries/orion.js';
+import polaris from './sanctuaries/polaris.js';
 import {sanctView} from './sanctuary-view.js';
 /* SANKTUARIA strażników konstelacji: miejsce, na którym można stanąć (lądowanie, chód, kolizje, rozmowa, sekret, zapis).
 
@@ -9,19 +10,26 @@ import {sanctView} from './sanctuary-view.js';
    więc „góra” jest stała (odchyłka < 0,3°), a tH/floorAt przeliczają płaską podłogę na promień. walk(), land(), takeoff() i footIK
    działają bez zmian, a planety go nie widzą.
 
-   Nowe sanktuarium: plik układu motion/sanctuaries/<id>.js (podłogi, bryły, strefy, kamera), skrypt tools/assets/forge_sanct_<id>.py
-   i wpis w LAYOUTS. Id = id istoty z BEINGS. */
-export const LAYOUTS={orion};
+   Nowe sanktuarium: układ motion/sanctuaries/<id>.js (podłogi, bryły, strefy, sekret, teksty; sam JSON), wygląd ruchomych części
+   motion/sanctuaries/<id>-view.js (wpis w VIEWS w sanctuary-view.js), skrypt tools/assets/forge_sanct_<id>.py i wpis w LAYOUTS.
+   Id = id istoty z BEINGS. Ten plik nie zna żadnego konkretnego miejsca. */
+export const LAYOUTS={orion,polaris};
 const RW=1e5,OFF=-400,HERO=5,REACH=1.2,RAD=Math.PI/180,V=(...a)=>new T.Vector3(...a),{clamp,smoothstep:sm}=T.MathUtils;
 const TOPS=new Set(['arch','pedestal','horn','cheek','rail','stela']);
 
+/* kra: wielokąt gwiaździsty wokół środka; R = promienie wierzchołków co 360/N stopni od azymutu 0. Zwraca promień prostej krawędzi w kierunku (dx,dz) */
+export function rim(f){
+ const n=f.R.length,A=Math.PI*2/n,vx=f.R.map((r,i)=>r*Math.sin(i*A)),vz=f.R.map((r,i)=>r*Math.cos(i*A));
+ return (dx,dz)=>{const l=Math.hypot(dx,dz);if(l<1e-6)return 1e6;let a=Math.atan2(dx,dz);if(a<0)a+=Math.PI*2;const i=Math.min(n-1,Math.floor(a/A)),j=(i+1)%n,ex=vx[j]-vx[i],ez=vz[j]-vz[i],ux=dx/l,uz=dz/l;return (vx[i]*ez-vz[i]*ex)/(ux*ez-uz*ex)}}
+
 /* ————— układ: podłogi i bryły w układzie lokalnym ————— */
 export function plan(D){
- const fl=D.floors.map(f=>{const o={...f};if(f.a){const dx=f.b[0]-f.a[0],dz=f.b[1]-f.a[1],L=Math.hypot(dx,dz);Object.assign(o,{ux:dx/L,uz:dz/L,L})}return o});
+ const fl=D.floors.map(f=>{const o={...f};if(f.t==='floe')o.rim=rim(f);if(f.a){const dx=f.b[0]-f.a[0],dz=f.b[1]-f.a[1],L=Math.hypot(dx,dz);Object.assign(o,{ux:dx/L,uz:dz/L,L})}return o});
  const so=D.solids.map(s=>{const o={...s,cx:s.x,cz:s.z};if(s.t==='box'){const a=s.yaw*RAD;o.c=Math.cos(a);o.s=Math.sin(a);o.rad=Math.hypot(s.hw,s.hd)}else if(s.t==='arc'){o.rad=s.r+s.hw;o.am=(s.a0+s.a1)/2*RAD;o.ah=(s.a1-s.a0)/2*RAD}else o.rad=s.r;return o});
  // wysokość podłogi f w (x,z); tread: prawdziwe stopnie, inaczej linia nosków (gładki chód); undefined = poza podłogą
  function level(f,x,z,tread){
   if(f.t==='disc'){const dx=x-f.x,dz=z-f.z;return dx*dx+dz*dz<=f.r*f.r?f.y:undefined}
+  if(f.t==='floe'){const dx=x-f.x,dz=z-f.z;return Math.hypot(dx,dz)<=f.rim(dx,dz)?f.y:undefined}
   if(f.t==='cone'){const r=Math.hypot(x-f.x,z-f.z),d=(f.r0-f.r1)/f.n,h=(f.y1-f.y0)/f.n,s=f.r0-r;
    if(r<f.r1-.01||s<(tread?0:-d))return undefined;return tread?f.y0+(Math.min(f.n-1,Math.floor(s/d))+1)*h:Math.min(f.y1,f.y0+h*(1+s/d))}
   const dx=x-f.a[0],dz=z-f.a[1],s=dx*f.ux+dz*f.uz,w=Math.abs(dx*f.uz-dz*f.ux);
@@ -29,6 +37,8 @@ export function plan(D){
   if(f.t==='rect')return s>=0&&s<=f.L?f.y:undefined;
   const d=f.L/f.n,h=(f.y1-f.y0)/f.n;if(s<(tread?0:-d)||s>f.L)return undefined;
   return tread?f.y0+(Math.min(f.n-1,Math.floor(s/d))+1)*h:Math.min(f.y1,f.y0+h*(1+s/d))}
+ // bryła stojąca na posadzce: lot nie spycha pod nią (tylko w bok albo na wierzch)
+ for(const o of so)if(o.t!=='arc'){let y=OFF;for(const f of fl){const h=level(f,o.x,o.z,false);if(h>y)y=h}o.foot=Math.abs(y-o.y0)<3}
  // odległość pozioma od bryły (ujemna w środku) i kierunek na zewnątrz w out
  function side(o,x,z,out){
   const dx=x-o.x,dz=z-o.z;
@@ -51,7 +61,8 @@ export function plan(D){
  return {floors:fl,solids:so,floor,roof,side,level}}
 
 /* ————— wyspa pod podłogą: walec muru i zwężająca się skała (kolizja lotu z boku i od spodu) ————— */
-const ROCK=D=>D.floors.filter(f=>f.t==='disc'&&f.id!=='dais').map(f=>({x:f.x,z:f.z,r:f.r+2.6,y:f.y,wall:26,deep:{main:235,landing:105}[f.id]||80}));
+// podłoga z polem deep ma pod sobą bryłę: mur wysokości wall i skałę (lód) głębokości deep
+const ROCK=D=>D.floors.filter(f=>f.deep).map(f=>({x:f.x,z:f.z,r:(f.r||0)+2.6,rim:f.t==='floe'?rim(f):null,y:f.y,wall:f.wall??26,deep:f.deep}));
 
 export function sanctuaries(G,F,ui){
  const {S,H}=G,list=[],q=V(),l=V(),l0=V(),t=V(),n=V(),out={x:0,z:0},hit={x:0,y:0,z:0};
@@ -104,11 +115,11 @@ export function sanctuaries(G,F,ui){
   let deep=0;const set=(k,x,y,z)=>{if(k>deep){deep=k;hit.x=x;hit.y=y;hit.z=z}};
   for(const o of s.P.solids){
    if(p.y>o.y1+r||p.y<o.y0-r||Math.hypot(p.x-o.cx,p.z-o.cz)>o.rad+r)continue;
-   const a=r-s.P.side(o,p.x,p.z,out);if(a<=0)continue;const b=o.y1+r-p.y,c=p.y-o.y0+r;
+   const a=r-s.P.side(o,p.x,p.z,out);if(a<=0)continue;const b=o.y1+r-p.y,c=o.foot?1e9:p.y-o.y0+r;
    if(a<=b&&a<=c)set(a,out.x,0,out.z);else if(b<=c){if(!TOPS.has(o.k)||b>r*1.4)set(b,0,1,0)}else set(c,0,-1,0)}
   const A=s.D.armillary;if(A){const w=Math.hypot(p.x-A.x,p.y-A.y)||1e-6,e=w-A.R,f=p.z-A.z,m=Math.hypot(e,f)||1e-6,a=r+6-m;if(a>0)set(a,(p.x-A.x)/w*e/m,(p.y-A.y)/w*e/m,f/m)}
   for(const k of s.rock){const dy=k.y-p.y;if(dy<3||dy>k.wall+k.deep+r)continue;const dx=p.x-k.x,dz=p.z-k.z,w=Math.hypot(dx,dz)||1e-6;
-   const v=dy<=k.wall?k.r:(k.r-9)*Math.pow(Math.max(0,1-Math.pow(Math.min(1,(dy-k.wall)/k.deep),1.55)),.8),a=v+r-w;if(a>0){if(dy<k.wall||a<30)set(a,dx/w,0,dz/w);else set(r*2,dx/w*.5,-.87,dz/w*.5)}}
+   const kr=k.rim?k.rim(dx,dz):k.r,v=dy<=k.wall?kr:(kr-9)*Math.pow(Math.max(0,1-Math.pow(Math.min(1,(dy-k.wall)/k.deep),1.55)),.8),a=v+r-w;if(a>0){if(dy<k.wall||a<30)set(a,dx/w,0,dz/w);else set(r*2,dx/w*.5,-.87,dz/w*.5)}}
   return deep}
  function flight(dt,last,swept){
   const s=near();if(!s||s.dist>s.D.bounds+s.D.top+900)return false;
@@ -144,6 +155,11 @@ export function sanctuaries(G,F,ui){
   if(y<=OFF){leave(s);return true}
   if(y<here-1.6){if(F.ja<.05)F.jv=0;F.ja+=here-y;F.gy=undefined}else if(y>here+1.3){F.ja=Math.max(0,F.ja+here-y);F.gy=undefined}
   return false}
+ // wyhamowanie po lądowaniu przesuwa bohatera poza walk(): nie może wsunąć go w bryłę
+ function clear(s){
+  const p=s.local(H.pos,l),feet=p.y-REACH,r=2.6*Math.max(1,S.grow||1);let any=false;
+  for(let j=0;j<3;j++){let hitAny=false;for(const o of s.P.solids){if(feet>o.y1-.4||feet+8<o.y0||Math.hypot(p.x-o.cx,p.z-o.cz)>o.rad+r)continue;const k=r-s.P.side(o,p.x,p.z,out);if(k>.02){p.x+=out.x*k;p.z+=out.z*k;hitAny=any=true}}if(!hitAny)break}
+  if(any&&s.P.floor(p.x,p.z)>OFF)s.world(p,H.pos)}
  // zejście poza krawędź: pierścień łapie bohatera i przechodzi w zawis
  function leave(s){F.landed=null;F.jcOn=false;F.windup=0;F.swim=0;F.myaw=0;G.ring.visible=true;S.hover=true;H.spd=0;H.gv.copy(F.hd).multiplyScalar(34);F.lift=.5;F.depart=null}
 
@@ -159,12 +175,11 @@ export function sanctuaries(G,F,ui){
   if(arm<.999)cam.position.copy(s.world(cp.lerpVectors(c0,c1,arm),t))}
 
  /* ————— ataki: kamień chroni gwiezdna osłona; czytelna odpowiedź zamiast zniszczenia ————— */
- const LINES=['Kamień pamięta starsze ciosy niż twój.','To miejsce stoi od pierwszego świtu. Nie zburzysz go.','Schowaj ostrze. Tu mierzy się gwiazdy, nie siłę.'];
  function ward(s,p,k=1){
   s.view.ward(s.local(p,V()),k);if(k<.5)return;
-  G.burst(p,18,130,.5,4,0xffe2a0);if(!(s.wardT>S.t)){s.wardT=S.t+.35;G.SFX.hit?.()}
+  G.burst(p,18,130,.5,4,s.D.ward?.spark??0xffe2a0);if(!(s.wardT>S.t)){s.wardT=S.t+.35;G.SFX.hit?.()}
   s.anger=(s.anger||0)+1;
-  if(!(s.sayT>S.t)&&!F.talk){s.sayT=S.t+9;G.msg('OSŁONA SANKTUARIUM','Budowli strzeże światło '+s.be.d.name.split(',')[0]+'a');ui.bark(s.be,LINES[s.line++%LINES.length])}}
+  if(!(s.sayT>S.t)&&!F.talk){s.sayT=S.t+9;G.msg('OSŁONA SANKTUARIUM',s.D.text.ward);ui.bark(s.be,s.D.text.lines[s.line++%s.D.text.lines.length])}}
  // punkt lokalny w bryle budowli albo w ciele strażnika
  const solidAt=(s,p,r)=>{if(p.length()>s.D.bounds+s.D.top)return false;for(const o of s.P.solids)if(p.y<o.y1+r&&p.y>o.y0-r&&s.P.side(o,p.x,p.z,out)<r)return true;const f=s.P.floor(p.x,p.z);return f>OFF&&p.y<f+r&&p.y>f-26};
  // pocisk prev→p: true = zatrzymany na osłonie
@@ -198,15 +213,19 @@ export function sanctuaries(G,F,ui){
    s.world(a,p);return s.W}
   return null}
 
- /* ————— sekret: martwe astrolabium ————— */
- const key=s=>'sanct:'+s.id+':astrolab';
- const found=s=>!!F.memory?.has('secret_found',{id:key(s)});
+ /* ————— sekret: przyrząd na uboczu, T przy nim. Pole secret układu: key, x, z, r, teksty; aim = azymut punktu, na który trzeba patrzeć (stopnie tolerancji deg) ————— */
+ const key=s=>'sanct:'+s.id+':'+s.D.secret.key;
+ const found=s=>!!s.D.secret&&!!F.memory?.has('secret_found',{id:key(s)});
+ // czy obiektyw patrzy w kierunku celu (liczy się sam azymut, jak na kompasie)
+ const aimed=(s,A,p)=>{if(!A.aim)return true;const v=G.camera.getWorldDirection(V()).applyQuaternion(s.I),x=A.aim[0]-p.x,z=A.aim[1]-p.z;return Math.abs(Math.atan2(v.x*z-v.z*x,v.x*x+v.z*z))<A.aim[2]*RAD};
  function use(probe){
   const s=F.landed?.sanct&&F.landed.be.sanct;if(!s||F.talk||F.ja>.5)return null;
-  const A=s.D.astrolabe,p=s.local(H.pos,l);if(!A||Math.hypot(p.x-A.x,p.z-A.z)>A.r+4)return null;
-  if(probe)return found(s)?'spójrz na Pas':'martwe astrolabium';
-  if(!found(s)){F.memory.record('secret_found',{id:key(s)});s.view.wake(true);G.msg('ASTROLABIUM OŻYŁO','Alnitak · Alnilam · Mintaka znów wskazują drogę');G.SFX.seal?.();ui.bark(s.be,'Ktoś wreszcie nastawił tarczę. Widzisz? To mój pas.');F.save?.()}
-  else{s.view.wake(true);G.SFX.hit?.()}
+  const A=s.D.secret,p=s.local(H.pos,l);if(!A||Math.hypot(p.x-A.x,p.z-A.z)>A.r+4)return null;
+  const ok=aimed(s,A,p),got=found(s);
+  if(probe)return got?A.hint[1]:ok&&A.aim?A.hint[2]:A.hint[0];
+  if(got){s.view.wake(true);G.SFX.hit?.();return true}
+  if(!ok){G.msg(...A.miss);G.SFX.hit?.();s.view.miss?.();return true}
+  F.memory.record('secret_found',{id:key(s)});s.view.wake(true);G.msg(...A.msg);G.SFX.seal?.();ui.bark(s.be,A.bark);F.save?.();
   return true}
 
  /* statki konwojów i piratów opływają sanktuarium: odsunięcie w bok od osi lotu fw łagodnym łukiem, dlatego strona ominięcia nie zmienia się w trakcie przelotu */
@@ -223,6 +242,7 @@ export function sanctuaries(G,F,ui){
  let marked=false;
  function update(dt){
   for(const s of list){
+   if(F.landed===s.W&&F.ja<.05)clear(s);
    if(F.landed||F.dock){s.dist=H.pos.distanceTo(s.O);s.k=calm(s,s.dist)}
    if(!s.ready&&F.loaded){s.ready=true;if(found(s))s.view.wake(false)}
    if(!marked&&ui.mark)s.marker=ui.mark(s.D.name,s.world(V(0,60,0)),s);
