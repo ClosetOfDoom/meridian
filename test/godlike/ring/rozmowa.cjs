@@ -37,9 +37,10 @@ const {open}=require('../../chronicle/gracz.cjs');
   // strażnik osady
   B.travel('ZIELONA',0);const ch=F.life.zone?.people?.[0];if(ch?.world){const d=ch.world.clone().sub(F.landed.ctr).normalize(),t=V(0,1,0).projectOnPlane(d).normalize();H.pos.copy(ch.world).addScaledVector(t,12);B.step(3);B.key('KeyT');o.talk=!!F.talk;const p0=H.pos.clone();B.step(60);o.drift=H.pos.distanceTo(p0);o.face=V().subVectors(F.stage.face,H.pos).projectOnPlane(G.up).normalize().dot(F.hd);
    const dc=V().copy(G.camera.position).sub(F.landed.ctr);o.camAlt=dc.length()-F.heightAt(F.landed,dc.clone().normalize());o.gest=F.stage.gesture;B.key('Escape');B.step(2);const a=H.pos.clone();B.down('KeyW');B.step(30);B.up('KeyW');o.walk=!F.talk&&H.pos.distanceTo(a)>5}
-  // rozmówca w ruchu: konwój ocalałych, statki dostają stałą prędkość
-  const cv=(F.eco?.convoys||[]).find(c=>c.units?.length);if(cv){if(F.landed)B.takeoff();const u=cv.units[0].m;const at=u.position.clone().add(V(70,20,70)),b={d:{id:'__t',h:8,name:'test'},g:u,virt:false};
-   H.pos.copy(at);H.spd=0;H.gv.set(0,0,0);S.hover=true;B.step(2);F.hover.hold({owner:'t',target:u});const r0=H.pos.clone().sub(u.position),u0=u.position.clone();let sl=0;for(let i=0;i<150;i++){B.step(1);sl=Math.max(sl,H.pos.clone().sub(u.position).distanceTo(r0))}o.ship={slip:sl,ship:u.position.distanceTo(u0)};F.hover.release('t')}
+  // rozmówca w ruchu: najszybszy z konwojów (postój nic by nie sprawdzał). Statki ruszają się w klatce po bohaterze, więc względem położenia,
+  // które bohater widział, poślizg ma być zerowy, a względem bieżącego najwyżej jedna klatka ruchu statku
+  const cs=(F.eco?.convoys||[]).filter(c=>c.units?.length),at0=cs.map(c=>c.units[0].m.position.clone());if(cs.length&&F.landed)B.takeoff();B.step(20);const sp=cs.map((c,i)=>c.units[0].m.position.distanceTo(at0[i])),cv=cs[sp.indexOf(Math.max(...sp))];if(cv){const u=cv.units[0].m;const at=u.position.clone().add(V(70,20,70)),b={d:{id:'__t',h:8,name:'test'},g:u,virt:false};
+   H.pos.copy(at);H.spd=0;H.gv.set(0,0,0);S.hover=true;B.step(2);F.hover.hold({owner:'t',target:u});const r0=H.pos.clone().sub(u.position),u0=u.position.clone();const pv=u.position.clone();let sl=0,over=0;for(let i=0;i<150;i++){B.step(1);const now=H.pos.clone().sub(u.position).distanceTo(r0);sl=Math.max(sl,H.pos.clone().sub(pv).distanceTo(r0));over=Math.max(over,now-u.position.distanceTo(pv));pv.copy(u.position)}o.ship={slip:sl,over,ship:u.position.distanceTo(u0)};F.hover.release('t')}
   return o});
  for(const r of R.npc){ok(r.talk===r.id&&r.stop-r.appr<30&&r.appr<120&&r.late<.6,`${r.id}: rozmowa z przelotu 130, zatrzymanie po ${r.stop.toFixed(1)} j. (w tym dojazd ${r.appr.toFixed(1)}), koniec: ${r.late.toFixed(2)} j./s`);
   ok(r.face>.97&&r.sub,`${r.id}: bohater zwrócony do rozmówcy (${r.face.toFixed(3)}), napisy w kadrze`);
@@ -47,6 +48,6 @@ const {open}=require('../../chronicle/gracz.cjs');
   ok(r.end&&r.free,`${r.id}: Esc oddaje sterowanie`)}
  const b=R.br;ok(b.t0&&b.hit&&b.hitFree,'cios przerywa rozmowę i oddaje sterowanie');ok(b.t1&&b.tele,'teleport kończy rozmowę');ok(b.t2&&b.gone&&b.goneFree,'zniknięcie rozmówcy kończy rozmowę '+JSON.stringify(b));ok(b.t3&&b.dead&&b.deadFree,'śmierć w rozmowie: po odrodzeniu sterowanie wraca');ok(b.ship.found&&b.ship.still&&b.ship.talk<.5&&b.ship.after<3&&b.ship.solid>20,'statek przelatujący przez bohatera nie spycha go w rozmowie ani tuż po niej, poza rozmową kolizja działa '+JSON.stringify(b.ship));ok(!b.pause.was&&b.pause.talk&&b.pause.d<.5&&b.pauseFree,'P w rozmowie nie pauzuje ani jej nie zrywa, bez dryfu, potem sterowanie wraca '+JSON.stringify(b.pause));
  ok(R2.talk&&R2.drift<1&&R2.face>.95&&R2.camAlt>1&&R2.gest&&R2.walk,'strażnik osady na planecie: '+JSON.stringify(R2,(k,v)=>k==='ship'?undefined:v));
- ok(R2.ship&&R2.ship.slip<1.5,'stabilizacja względem statku konwoju: '+JSON.stringify(R2.ship));
+ ok(R2.ship&&R2.ship.slip<1.5&&R2.ship.over<.5&&R2.ship.ship>100,'stabilizacja względem statku konwoju: '+JSON.stringify(R2.ship));
  ok(!errors.length,'bez błędów strony: '+errors.length);await close();console.log(bad?'FAIL rozmowa: '+bad:'PASS rozmowa');process.exit(bad?1:0)
 })().catch(e=>{console.error('FAIL',e);process.exit(1)});

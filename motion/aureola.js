@@ -121,10 +121,11 @@ export function aureola(G,F){
  function pulse(){
   if(st.pulse>0||arc.x<.7||st.dome)return false;st.pulse=RULE.pulseCd;st.count.pulse++;const s=st.store/100;st.store=0;st.energy=Math.max(1,st.energy-6);
   const n=normalW(V()),reach=70+190*s;rec.v-=9+5*s;fx.hit(0,0,1.3);u.uFlash.value=1;S.shake=Math.max(S.shake,.12+.3*s);G.AU?.tone?.(90,420+300*s,.3,'triangle',.2);
+  fx.shock(center(V()),n,1.6*scaleW(),reach,s);
   burst(center(V()).addScaledVector(n,scaleW()),18+Math.round(50*s),220+260*s,.45,3.5+2*s,0xffc552);let k=0;
   for(const t of F.style?.targets?.(reach+400)||[]){a.subVectors(t.p,H.pos);const l=a.length()||1;if(l>reach+t.r||a.dot(n)/l<.5)continue;a.divideScalar(l);const out=a.clone();F.style.damage(t,1+6*s);F.style.launch(t,60+160*s,220+520*s,out);k++}
   F.life?.hit?.(V().copy(H.pos).addScaledVector(n,Math.min(24,reach*.3)),Math.min(30,16+18*s),1+5*s,n);
-  st.lastPulse={s,k};return true}
+  st.lastPulse={s,k,reach};return true}
  // po opuszczeniu tarczy: premia do kontry (Zaćmienie), zużywana przez style.js
  function spend(){const k=st.store/100;st.store=0;return 1+.5*k}
  // ————— ORBITAL BLADE —————
@@ -226,7 +227,7 @@ export function aureola(G,F){
   const col=st.over?'#ff5a3a':e<.35?'#ff9a4a':'#8fd6ff';if(el._c!==col)fill.style.background=el._c=col}
  // natychmiastowe odpuszczenie (rozmowa, dokowanie): F trzeba puścić i wcisnąć od nowa; ruch powrotny zostaje płynny
  function drop(why='?'){st.dropped=why;st.dome=st.up=st.active=st.want=false}
- function reset(){drop('reset');st.blade=null;st.energy=100;st.store=0;st.over=st.lock=st.stress=0;st.brk=0;u.uBreak.value=0;st.reqs.clear();st.side=1;for(const s of [lift,arc,open,plates,dome,rec,wob,arm])s.snap(0);dist.snap(1.05);grow.snap(1);fx.veil.visible=false;for(const h of u.uHit.value)h.w=0;st.last=null}
+ function reset(){drop('reset');st.blade=null;st.energy=100;st.store=0;st.over=st.lock=st.stress=0;st.brk=0;u.uBreak.value=0;st.reqs.clear();st.side=1;for(const s of [lift,arc,open,plates,dome,rec,wob,arm])s.snap(0);dist.snap(1.05);grow.snap(1);fx.veil.visible=false;fx.waveOff();for(const h of u.uHit.value)h.w=0;st.last=null}
  return {pre,draw,pose,onHurt,intercept,covers,request,release,claims,pulse,throwRing,spend,drop,reset,collapse,st,fx,RULE,home,
   get state(){return state()},get active(){return st.active||st.dome},get perfect(){return st.active&&st.since<RULE.perfect},get levitating(){return !!(st.up||st.blade||st.dome||asked()==='ASCENDANT_HALO')},
   get holds(){return st.want},get arc(){return arc.x},get open(){return open.x},get domeK(){return dome.x},
