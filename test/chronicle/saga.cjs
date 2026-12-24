@@ -23,9 +23,9 @@ const reload=async(s,f,name)=>{const st=await s.ctx.storageState(),t=await open(
 (async()=>{
  /* ————— Arka: precyzyjnie ————— */
  await scene('arka-precyzja',async s=>{
-  const r=await s.p.evaluate(()=>{const a=F.saga.dbg.ark,P=a.pos;at(P.clone().add(V(-1500,500,-1300)),P,40);B.key('KeyT');const who=B.dlg()?.who;B.talk(['puka','otw','Kotwy']);const res0=F.res,n0=a.sp.length;
+  const r=await s.p.evaluate(()=>{const a=F.saga.dbg.ark,P=a.pos;at(P.clone().add(V(-1500,500,-1300)),P,40);B.key('KeyT');const who=B.dlg()?.who;B.talk(['puka','otw','Kotwy']);const n0=a.sp.length;
    const cuts=[];for(let k=0;k<4;k++){const sp=a.sp.find(q=>!(q.e.dead>0||q.e.dying>0));if(!sp)break;const t=sp.m.position.clone(),d=t.clone().sub(P).normalize();at(t.clone().addScaledVector(d,700),t,20);let i=0;for(;i<8&&!(F.saga.state.cut&1<<sp.i);i++)pulse(()=>t,.8);cuts.push(i)}
-   B.step(90);const d=B.dlg();if(d)B.pick('Studniach');const p0=a.o.g.position.clone();B.step(150);return {who,n0,cuts,ask:d?.who,arka:F.saga.state.arka,to:F.saga.state.arkaTo,dres:F.res-res0,moved:Math.round(p0.distanceTo(a.o.g.position)),hull:a.e.dead>0||a.e.dying>0,mem:F.memory.last('dialogue_choice',{id:'saga.arka'})?.x}});
+   B.step(90);const d=B.dlg(),res0=F.res;if(d)B.pick('Studniach');const dres=F.res-res0/* sama nagroda; odłamki kotew podniesione w locie liczą się osobno */,p0=a.o.g.position.clone();B.step(150);return {who,n0,cuts,ask:d?.who,arka:F.saga.state.arka,to:F.saga.state.arkaTo,dres,moved:Math.round(p0.distanceTo(a.o.g.position)),hull:a.e.dead>0||a.e.dying>0,mem:F.memory.last('dialogue_choice',{id:'saga.arka'})?.x}});
   ok('Arka, Błysk po jednej kotwie: kadłub cały, 312 osób, arka fizycznie odlatuje na SARGĘ, +60 materii',r.who==='saga_ksawer'&&r.n0===4&&r.ask==='saga_bolko'&&r.arka==='saved'&&r.to==='SARGA'&&r.dres===60&&r.moved>40&&!r.hull&&r.mem.souls===312,r);
   const c=await s.p.evaluate(()=>{const tr=B.travel('SARGA',0);B.step(30);return {tr,key:F.saga.dbg.local?.key,people:F.life.zone.people.filter(p=>p.saga).length,sv:saved().saga}});
   ok('Arka: obóz z sekcji kadłuba stoi w osadzie SARGA 1, mieszkańcy arki i koza chodzą po niej; zapis',c.key?.includes('ark:7')&&c.people===6&&c.sv.arka==='saved',c);

@@ -15,8 +15,10 @@ const {open}=require('./gracz.cjs');
   ok('rdzenie Echa rozbite Błyskiem w czasie próby, nagranie Halszki odtworzone',E.st==='transmission'&&E.who==='chronicle_echo'&&/Halszka/.test(E.tx),E);
   const C=await run('konwój',()=>{const sr=F.storyRaid;if(!sr)return {brak:1,goal:B.goal()};let hits=false;const {cv,r}=sr,d0=Math.round(G.H.pos.distanceTo(cv.pos)),goal=B.goal(),k0=F.kills,f=B.fly(()=>cv.pos,3200,200,true),live=()=>r.units.filter(u=>u.m.visible&&!(u.dead>0)).length,onArrival=live(),st0=F.story.state;if(!F.talk)B.key('Digit1');
    for(let k=0;k<200&&F.story.state==='convoy'&&!F.talk;k++){const u=r.units.filter(u=>u.m.visible&&!(u.dead>0)&&!(u.dying>0)).sort((a,b)=>a.m.position.distanceTo(G.H.pos)-b.m.position.distanceTo(G.H.pos))[0];if(!u){B.step(30);continue}
-    const d=G.H.pos.distanceTo(u.m.position);if(d>1100){B.fly(()=>u.m.position,700,12,true);if(F.talk)break}/* wyprzedzenie jak u człowieka: pocisk Błysku leci 560 j./s */
-    B.shoot(()=>{const p=u.m.position.clone().sub(G.H.pos),v=u.vl;let t=p.length()/560;for(let i=0;i<5;i++)t=Math.min(3,p.clone().addScaledVector(v,t).length()/560);return u.m.position.clone().addScaledVector(v,t)},4);if(r.units.some(u=>(u.pDmg||0)>0))hits=true}
+    /* pościg jak u człowieka: konwój i piraci lecą 600-1400 j./s, więc lot na punkt przechwycenia, ogień tylko z bliska i z gazem (bez stawania w miejscu) */
+    const lead=(sp,max)=>{const p=u.m.position.clone().sub(G.H.pos),v=u.vl;let t=p.length()/sp;for(let i=0;i<5;i++)t=Math.min(max,p.clone().addScaledVector(v,t).length()/sp);return u.m.position.clone().addScaledVector(v,t)},dist=()=>G.H.pos.distanceTo(u.m.position),alive=()=>u.m.visible&&!(u.dead>0)&&!(u.dying>0);
+    if(dist()>1100){B.fly(()=>lead(Math.max(1500,G.H.spd+G.H.gv.length()),4),900,12,true);if(F.talk)break;if(dist()>1800)continue}
+    if(G.S.hover)B.hover(false);B.down('KeyW');for(let i=0;i<8&&alive()&&!F.talk&&dist()<1800;i++)B.shoot(()=>lead(560,3),.6);B.up('KeyW');if(r.units.some(u=>(u.pDmg||0)>0))hits=true}
    return {d0,f,goal,onArrival,st0,st:F.story.state,oc:F.story.outcome,kills:F.kills-k0,hits,who:B.dlg()?.who,t:Math.round(B.t)}});
   ok('piraci czekają na gracza: po dolocie rajd trwa ('+C.d0+' j. drogi)',C.st0==='convoy'&&C.onArrival>=2&&C.f?.ok,C);
   ok('gracz sam rozstrzyga rajd i odzywa się Wesna',C.st==='decision'&&C.who==='chronicle_captain'&&['saved','lost'].includes(C.oc)&&(C.kills>0||C.hits),C);
