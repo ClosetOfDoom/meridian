@@ -56,7 +56,7 @@ export function aiming(G,F,X){
      else if(X.beastOK(be)){offer(be.pos,be.L*.28,'beast',be);offer(e1.copy(be.fwdv).multiplyScalar(be.L*.3).add(be.pos),be.L*.2,'beast',be)}}
    const z=F.life?.zone;if(z?.root.visible){for(const o of z.sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,'manta',o);
      for(const o of z.people)if(!o.person&&o.hp>0&&o.world)offer(o.world,4.5*(o.sc||1),'mob',o)}
-   for(let i=0;i<G.A.length;i++){const a=G.A[i];if(a.alive)offer(a.p,a.s,'rock',a,i)}
+   for(let i=0;i<G.A.length;i++){const a=G.A[i];if(a.alive&&!a.mine)offer(a.p,a.s,'rock',a,i)}
    for(const h of X.bhs)offer(h.ctr,h.Rs*1.05-r,'hole',h)}
   F.solids?.each((o,c,R)=>offer(c,R,'solid',o));
   if(!kind||best>L){hit.kind='';return null}
@@ -74,7 +74,7 @@ export function aiming(G,F,X){
    const k=r*r-v1.lengthSq()+along*along;if(k<0)return;const depth=Math.max(near+.5,along-Math.sqrt(k));
    if(depth>=best)return;best=depth;lock.p=p;lock.kind=kind;lock.o=o}
   F.lockT(offer);
-  for(const a of G.A)if(a.alive)offer(a.p,a.s,'ast',a);
+  for(const a of G.A)if(a.alive&&!a.mine)offer(a.p,a.s,'ast',a);
   F.solids?.each((o,c,r)=>offer(c,r,'solid',o));
   const z=F.life?.zone;if(z?.root.visible)for(const o of z.people)if(!o.person&&o.hp>0&&o.world)offer(o.world,6*(o.sc||1),'local',o);
   // przeszkoda stała bliżej niż cel zasłania go; promień startuje za bohaterem, żeby nie łapać ściany za plecami

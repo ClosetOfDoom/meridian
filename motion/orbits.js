@@ -39,7 +39,7 @@ export function orbits(G,worlds){
  let seed=43575,t=0;
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  const group=new T.Group();group.name='Orbital fields';G.scene.add(group);
- const body=new T.Object3D(),q=V(),axis=V(),vel=V(),rocks=[],junk=[],comets=[];
+ const body=new T.Object3D(),iq=new T.Quaternion(),q=V(),axis=V(),vel=V(),rocks=[],junk=[],comets=[];
  const cycles=[{ctr:V(0,0,-2450),R:1150},...worlds.slice(0,3),{ctr:V(),R:13900}];
  const palette=[0x806968,0x737993,0x536982,0xb89884,0x7e8891];
  for(const [i,w] of cycles.entries()){
@@ -91,15 +91,15 @@ export function orbits(G,worlds){
   t+=dt;
   for(let j=0;j<all.length;j++){
    const o=all[j],a=o.a+o.rate*t;
-   o.p.set(o.rr*Math.cos(a),o.y||0,o.rr*Math.sin(a)).applyQuaternion(o.plane).add(o.ctr);
+   if(!o.grip)o.p.set(o.rr*Math.cos(a),o.y||0,o.rr*Math.sin(a)).applyQuaternion(o.plane).add(o.ctr); // grip: tor liczy motion/gravity-grip.js
    if(o.fx){vel.set(-Math.sin(a),0,Math.cos(a)).applyQuaternion(o.plane);o.fx(o,t,G.camera,vel)}
-   body.position.copy(o.p);body.rotation.set(o.rot+t*o.spin,o.rot*.6+t*.07,a);body.scale.setScalar(o.alive?o.s:0);body.updateMatrix();
+   body.position.copy(o.p);body.rotation.set(o.rot+t*o.spin,o.rot*.6+t*.07,a+(o.rz||0));body.scale.setScalar(o.alive?o.s:0);body.updateMatrix();
    shapes[j%3].setMatrixAt(Math.floor(j/3),body.matrix)
   }
   for(let j=0;j<junk.length;j++){
    const o=junk[j];
    if(!o.alive){body.matrix.makeScale(0,0,0);plate.setMatrixAt(j,body.matrix);pod.setMatrixAt(j,body.matrix);rail.setMatrixAt(j,body.matrix);for(let k=0;k<3;k++)rib.setMatrixAt(j*3+k,body.matrix);continue}
-   body.position.copy(o.p).addScaledVector(o.dir,65*Math.sin(t*.12+o.seed));
+   body.position.copy(o.p).addScaledVector(o.dir,o.grip?0:65*Math.sin(t*.12+o.seed));
    body.rotation.set(t*o.spin+o.seed,o.seed*3,t*.27);body.scale.setScalar(o.scale);body.updateMatrix();
    const center=q.copy(body.position),module=j%4===0;
    plate.setMatrixAt(j,body.matrix);
@@ -115,6 +115,10 @@ export function orbits(G,worlds){
   }
   for(const m of shapes.concat(plate,rail,pod,rib))m.instanceMatrix.needsUpdate=true
  }
+ // chwyt grawitacyjny: ciało puszczone w dowolnym miejscu wraca na orbitę liczoną wzorem, bez skoku pozycji i obrotu
+ function adopt(o){if(o.dir){o.p.addScaledVector(o.dir,-65*Math.sin(t*.12+o.seed));return}
+  q.subVectors(o.p,o.ctr).applyQuaternion(iq.copy(o.plane).invert());const old=o.a+o.rate*t,a=Math.atan2(q.z,q.x),v=o.rate*o.rr;o.rr=Math.hypot(q.x,q.z);o.y=q.y;o.rate=v/Math.max(o.rr,300);o.a=a-o.rate*t;o.rz=(o.rz||0)+old-a}
+ const swing=(o,out)=>out.copy(o.p).addScaledVector(o.dir,o.grip?0:65*Math.sin(t*.12+o.seed));
  update(0);
- return {hitJunk,update,rocks,comets,junk,group,initial}
+ return {adopt,swing,hitJunk,update,rocks,comets,junk,group,initial}
 }

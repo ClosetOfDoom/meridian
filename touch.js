@@ -50,6 +50,9 @@ const ringThrow=()=>{SG().aim=true},ringDome=tap('KeyQ');let sub=[];
 const bS=btn('TARCZA','l c','right:178px;bottom:100px',60,()=>{KEY('KeyF',true);for(const x of sub)x.b.classList.remove('hide')},()=>{KEY('KeyF',false);for(const x of sub){x.b.classList.add('hide');x.b.classList.remove('on');x.in=false}});
 sub=[{b:btn('RZUT','s m','right:206px;bottom:174px',50,ringThrow),go:ringThrow},{b:btn('KOPUŁA','s c m','right:250px;bottom:118px',54,ringDome),go:ringDome}].map(x=>({...x,in:false}));for(const x of sub)x.b.classList.add('hide');
 bS.addEventListener('pointermove',e=>{if(!bS.classList.contains('on'))return;for(const x of sub){const r=x.b.getBoundingClientRect(),hit=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<r.width/2+6;if(hit&&!x.in)x.go();if(hit!==x.in){x.in=hit;x.b.classList.toggle('on',hit)}}});
+// CHWYT: przytrzymanie = V; stuknięcie z łupem w dłoni zatrzaskuje chwyt, żeby ten sam kciuk mógł użyć ATAK (rzut) i CELUJ (druga skała), kolejne puszcza
+let gL=false,gT=0;const gBusy=()=>{const g=window.F&&window.F.grav;return !!g&&(g.busy||g.st.ctl)},bG=btn('CHWYT','l c','right:206px;bottom:24px',60,()=>{if(gL){gL=false;return}gT=performance.now();KEY('KeyV',true)},()=>{if(!gL&&gT&&performance.now()-gT<350&&gBusy())gL=true;else KEY('KeyV',false);gT=0;bG.classList.toggle('on',gL)});
+setInterval(()=>{if(gL&&!gBusy()){gL=false;bG.classList.remove('on');KEY('KeyV',false)}},150);
 btn('BROŃ','s','right:22px;top:96px',46,tap('KeyR'));
 btn('☀ Q','s c','right:76px;top:96px',46,tap('KeyQ'));
 btn('E','s','right:130px;top:96px',46,tap('KeyE'));
