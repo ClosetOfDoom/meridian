@@ -40,7 +40,7 @@ const out=[],ok=(n,c,x)=>{out.push([n,!!c,x]);console.log((c?'PASS ':'FAIL ')+n+
  ok('ratunek konwoju: nagroda dokładnie raz',R.rescued===1&&R.rescued2===1&&R.noRepeat&&R.last&&R.last.bonus>0,R);
  /* 3. zniszczenie przez NPC zostawia wrak i surowce, bez nagrody dla gracza */
  const W=await ev(()=>{
-   const cv=F.eco.convoys[1],u=cv.units.find(x=>x.type==='transport');G.H.pos.copy(u.m.position).add(new T.Vector3(1800,0,0));
+   const cv=F.eco.convoys[1],u=cv.units.find(x=>x.type==='transport'&&F.fleet.available(x));if(!u)return {brak:'żywego transportowca',units:cv.units.map(x=>[x.type,x.dead,x.dying])};G.H.pos.copy(u.m.position).add(new T.Vector3(1800,0,0));
    const k0=F.kills,r0=F.res,p0=F.fleet.pickups.length,d0=F.fleet.stats.debris;st(.5,30);
    F.fleet.hit(u,99,u.m.position,'laser','npc',true);st(1,30);
    return {dk:F.kills-k0,dr:F.res-r0,pickups:F.fleet.pickups.length-p0,debris:F.fleet.stats.debris-d0,hulk:F.fleet.debris.filter(d=>d.hulk).length}});

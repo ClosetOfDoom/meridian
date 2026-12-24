@@ -1215,6 +1215,12 @@ gl.load('assets/skyjunk.glb',g=>{shipSrc=g.scene;
   [[1900,250,-1500],[-2300,400,900],[900,-600,-2900],[3500,900,1300],[-4200,-300,3000],[3080,2100,-6300],[-1740,1020,-4715],[600,500,2600]].forEach(p=>{const m=mkShip(105);m.position.set(...p);derel.push({m,home:m.position.clone(),vel:V(rnd(-1,1),rnd(-.3,.3),rnd(-1,1)).normalize().multiplyScalar(rnd(7,13)),spin:rnd(.03,.07)*(Math.random()<.5?-1:1)})})},undefined,e=>console.error('skyjunk',e));
 const _tn=V(),_pp=V(),_so=new THREE.Object3D(),_sa=V(),_sb=V(),_sc=V(),_sv=V(),_sf=V(),_sf0=V(),_upw=V(0,1,0);
 const DOCKH=.55;
+// trasa statku mija strażnika łukiem: nie przecina go i nie spycha bohatera, który przy nim stoi (sanktuaria mają własny F.sanct.detour)
+function passKeepers(p,fw,hr){for(const b of F.beings){if(b.sanct)continue;const R0=b.d.h*1.4+160+hr,A=R0*3;T1.copy(p).sub(b.g.position);const a=T1.dot(fw);if(Math.abs(a)>=A)continue;
+  T1.addScaledVector(fw,-a);const l=T1.length();if(l>=R0)continue;if(l<1)T1.set(-fw.z,.6,fw.x);const w=1-(a/A)**2;p.addScaledVector(T1,(R0*1.05-l)*w*w/T1.length())}}
+// na zakrętach i końcach trasy statek ścina róg: burta ślizga się po kuli wokół strażnika
+function keepOut(s){for(const b of F.beings){if(b.sanct)continue;const R=b.d.h*1.25+80+(s.hr||230);T1.copy(s.pos).sub(b.g.position);const l=T1.length();if(l>=R||l<1)continue;T1.multiplyScalar(1/l);s.pos.addScaledVector(T1,R-l);const vn=s.vel.dot(T1);if(vn<0)s.vel.addScaledVector(T1,-vn)}}
+
 function nearDerel(){let best=null,bd=1e9;for(const d of tgtsShips()){if(!d.m.visible||d.dying>0||d.dead>0||d.suck>0)continue;const q=d.m.position.distanceTo(H.pos)-FS.rad(d)*.9;if(q<bd){bd=q;best=d}}return bd<130&&H.spd<(ships.includes(best)?420:260)?best:null}
 function tryDock(){const d=nearDerel();if(!d)return;F.dock=d;F.act='Walking';F.ts=.05;ring.visible=false;H.gv.set(0,0,0);H.spd=0;ships.includes(d)?msg('Zacumowano na statku','Płyniesz po konstelacji — odpocznij'):msg('Zacumowano','Wrak dryfuje przez galaktykę — odpocznij');SFX.win()}
 function undock(){const d=F.dock;if(!d)return;F.dock=null;ring.visible=true;T1.set(0,1,0).applyQuaternion(H.q);H.pos.addScaledVector(T1,60);H.spd=160;H.gv.set(0,0,0);burst(H.pos,20,80,.8,6,0xffe08a)}
@@ -1608,9 +1614,9 @@ function sectorUpdate(dt){beingsUpdate(dt);goalUpdate(dt);
     s.u+=s.v*dt*(.9+.25*Math.sin(S.t*.2+s.ph));
     pathAt(s.c,s.u+700,_pp,_tn);_sa.crossVectors(_tn,_upw);if(_sa.lengthSq()<1e-4)_sa.set(1,0,0);_sa.normalize();_sb.crossVectors(_sa,_tn).normalize();
     const w1=Math.sin(S.t*.27+s.ph)*420+Math.sin(S.t*.61+s.ph2)*140,w2=Math.cos(S.t*.21+s.ph2)*300+Math.sin(S.t*.53+s.ph)*110;
-    _sc.copy(_pp).addScaledVector(_sa,w1).addScaledVector(_sb,w2);F.sanct?.detour(_sc,_tn,(s.hr||230)+300);
+    _sc.copy(_pp).addScaledVector(_sa,w1).addScaledVector(_sb,w2);F.sanct?.detour(_sc,_tn,(s.hr||230)+300);passKeepers(_sc,_tn,s.hr||230);
     _sv.copy(_sc).sub(s.pos);const dist=_sv.length();_sv.multiplyScalar(1/Math.max(dist,1));
-    _sv.multiplyScalar(s.v*(.95+clamp(dist/1500,0,.6)));s.vel.lerp(_sv,1-Math.exp(-dt*.9));s.pos.addScaledVector(s.vel,dt);
+    _sv.multiplyScalar(s.v*(.95+clamp(dist/1500,0,.6)));s.vel.lerp(_sv,1-Math.exp(-dt*.9));s.pos.addScaledVector(s.vel,dt);keepOut(s);
     s.m.position.copy(s.pos);s.m.position.y+=Math.sin(S.t*.8+s.ph)*5;
     _sf.copy(s.vel).normalize();_sf0.copy(s.fw);s.fw.lerp(_sf,1-Math.exp(-dt*2.2)).normalize();
     const turn=_sf0.cross(s.fw).y/Math.max(dt,1e-3);s.roll=lerp(s.roll,clamp(turn*3.2,-.65,.65),1-Math.exp(-dt*3));

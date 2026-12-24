@@ -217,6 +217,9 @@ export function sanctuaries(G,F,ui){
    const u=t.copy(s.up).addScaledVector(fw,-s.up.dot(fw));e0.addScaledVector(u,260);const m=e0.length();if(m<1e-3)continue;const w=1-(a/A)**2;p.addScaledVector(e0,(R0*1.05-l)*w*w/m)}
   return p}
 
+ // statek zepchnięty unikiem, trafieniem albo awarią silnika nie wchodzi w obrys budowli; true = przesunięty, n = kierunek na zewnątrz
+ function expel(p,rad,n){for(const s of list){const R=s.D.bounds+s.D.top+rad;n.copy(p).sub(s.O);const l=n.length();if(l<R&&l>1){n.multiplyScalar(1/l);p.copy(s.O).addScaledVector(n,R);return true}}return false}
+
  let marked=false;
  function update(dt){
   for(const s of list){
@@ -241,4 +244,4 @@ export function sanctuaries(G,F,ui){
   const m=V(p.x*.35,0,p.z*.35),D=Math.hypot(m.x-best.x,m.z-best.z);m.y=best.y+Math.tan(e)*D;
   pos.copy(s.world(best,t));look.copy(s.world(m,t));return true}
  const talkR=b=>F.landed?.sanct&&F.landed.be===b?b.sanct.D.talk.r:0;
- return {list,field,nearest,flight,walk,camera,strike,area,blocks,capture,settle,use,update,detour,talkR,shot,ward,plan}}
+ return {list,field,nearest,flight,walk,camera,strike,area,blocks,capture,settle,use,update,detour,expel,talkR,shot,ward,plan}}

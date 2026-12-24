@@ -16,6 +16,7 @@ const {open}=require('./lib.cjs');const out=[],ok=(n,c,x)=>{out.push(!!c);consol
    const bhd=F.bhs.map(b=>({n:b.n,c:b.ctr.toArray().map(Math.round)}));
    return {rows,gaps,inside,bhd,start:G.H.pos.toArray().map(Math.round),startAlt:Math.round(Math.min(...P.map(b=>G.H.pos.distanceTo(b.ctr)-b.R*1.2))),
    n:[F.derel.length,F.cosmos.ents.length,F.pks.length,(F.beasts||[]).length]}});
+ await p.waitForFunction(()=>F.beasts?.length>0,null,{timeout:30000}).catch(()=>{}); // model bestii wczytuje się w tle
  const r=await probe();
  console.log(JSON.stringify(r,null,0));
  ok('6 planet kanonu',['ZIELONA','LODOWA','PIASKOWA','NEMEA','SARGA','VELIN'].every(n=>r.rows.some(b=>b.n===n))&&r.rows.length===6,r.rows.map(b=>b.n));
