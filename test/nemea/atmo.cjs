@@ -56,6 +56,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const snap=()=>p.evaluate(()=>{let objs=0,pool=0;G.scene.traverse(o=>{if(o.userData.vfxPool){pool++;return}objs++});const m=G.renderer.info.memory;
    return {objs,pool,geo:m.geometries,tex:m.textures,prog:G.renderer.info.programs.length,root:F.life.zone.root.children.length}});
   await p.evaluate(()=>{const a=F.life.zone.atmo,u=a.update;a.__cost={n:0,ms:0,max:0};a.update=function(...x){const t=performance.now();const r=u.apply(this,x);const d=performance.now()-t;a.__cost.n++;a.__cost.ms+=d;if(d>a.__cost.max)a.__cost.max=d;return r}});
+  // bez polowań: upolowane zwierzę oddaje model do puli (motion/herd.js), liczba obiektów spada o jego kości, a to nie jest wyciek
+  await p.evaluate(()=>{for(const o of F.life.zone.people)if(o.hostile&&!o.raid){o.mode='patrol';o.mt=1e9}});
   const s0=await snap();
   for(let k=0;k<6;k++)await goto(20+k*3,60-k*8,600);
   const s1=await snap();

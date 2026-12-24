@@ -201,7 +201,7 @@ export function habitat(b,G,F,ground){
    if((s||wild).defeated.has(i)||(!s&&ground(b,V(x,b.R,z).transformDirection(frame))<=tide+.65))continue;
    people.push({x,z,id:i,home:{x,z},hostile,phase:a,yaw:a,sc:hostile?1.4:1,walk:0,hp:3,cool:0,warn:0})
   }
-  herd.init(people);
+  herd.init(people,s);
   b.col=colliders;refresh=0;flush()
  }
  // Cache only sampled elevations. Site masks and transforms are always evaluated afresh.
@@ -340,12 +340,17 @@ export function habitat(b,G,F,ground){
  const last=V(),actorKeys=[...limbs,...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
  // Trafienie: wrogowie i zwierzeta (nie mieszkancy). Kierunek ciosu liczony od bohatera, zeby mob tuz przy nim tez obrywal.
  // seen: zbior juz trafionych (fala ciecia trafia wiele celow, kazdy raz).
+ // Cios w jeden cel: najpierw najeźdźca, potem drapieżnik, na końcu zwierzę, a wśród równych najbliższy (dawniej pierwszy z listy:
+ // cios w bestię przed bohaterem potrafił trafić pasącą się sztukę 50 j. dalej). Obrażenia i zasięg bez zmian.
  function hit(p,r,dmg=1,dir=null,seen=null){
-  let any=false;
-  for(const o of people){
-   if(!root.visible||o.person||o.hp<=0||!o.world||seen?.has(o))continue;
-   if(o.world.distanceTo(p)>r+6)continue;
-   if(dir){const w=o.world.clone().sub(H.pos);if(w.length()>8&&w.normalize().dot(dir)<.12)continue}
+  let any=false,one=null,rank=Infinity;
+  const reach=o=>{
+   if(!root.visible||o.person||o.hp<=0||!o.world||seen?.has(o)||o.world.distanceTo(p)>r+6)return false;
+   if(dir){const w=o.world.clone().sub(H.pos);if(w.length()>8&&w.normalize().dot(dir)<.12)return false}
+   return true};
+  if(!seen)for(const o of people)if(reach(o)){const q=(o.raid?0:o.hostile?1e4:2e4)+o.world.distanceTo(p);if(q<rank){rank=q;one=o}}
+  for(const o of seen?people:one?[one]:[]){
+   if(seen&&!reach(o))continue;
    seen?.add(o);o.hp-=dmg;o.scare=4;if(o.pack)herd.alarm(o,H.pos.clone().applyMatrix4(inv).x,H.pos.clone().applyMatrix4(inv).z,3);G.burst(o.world,5,21,.23,1.3,0xff8844);
    if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);if(o.hostile)F.res+=6}G.SFX.hit?.()}
    any=true;if(!seen)return true

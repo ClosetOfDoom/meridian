@@ -4,8 +4,10 @@
    Stan w polach obiektu zwierzęcia, bez alokacji na klatkę. */
 export const HERD=5,TERRITORY=92,SIGHT=70;
 export function herds(){
+ // osada: pastwiska i obchody poza zabudową i traktem najazdu (dawniej zwierzęta krążyły ±17 j. wokół legowiska, 125–217 j. od placu)
+ let keep=0;const away=(x,z)=>{const d=Math.hypot(x,z);spot[0]=d<keep&&d>1?x*keep/d:x;spot[1]=d<keep&&d>1?z*keep/d:z;return spot},spot=[0,0];
  const packs=[],stats={hunts:0,kills:0,panics:0};let list=[];
- function init(people){
+ function init(people,site){keep=site?132:0;
   list=people.filter(o=>!o.person&&!o.raid);packs.length=0;
   // sąsiednie roślinożerce (kolejność po kącie) tworzą stada po ok. 5
   const g=list.filter(o=>!o.hostile);
@@ -20,7 +22,7 @@ export function herds(){
  function tick(dt,t,night){
   for(const p of packs){
    if(p.flee>0)p.flee-=dt;
-   const k=Math.floor((t+p.id*17)/50)%5,a=k*2.4+p.id,r=night?0:26,gx=p.hx+r*Math.sin(a),gz=p.hz+r*Math.cos(a),d=Math.hypot(gx-p.x,gz-p.z);
+   const k=Math.floor((t+p.id*17)/50)%5,a=k*2.4+p.id,r=night?0:26,[gx,gz]=away(p.hx+r*Math.sin(a),p.hz+r*Math.cos(a)),d=Math.hypot(gx-p.x,gz-p.z);
    if(p.flee<=0&&d>.5){const s=Math.min(d,4.2*dt)/d;p.x+=(gx-p.x)*s;p.z+=(gz-p.z)*s}
   }
  }
@@ -47,7 +49,7 @@ export function herds(){
    if(o.mt<=0){ // głodny: najbliższy roślinożerca w zasięgu wzroku i w granicach terytorium
     let best=null,bd=SIGHT;for(const q of list)if(!q.hostile&&q.hp>0&&!(q.down>0)&&Math.hypot(q.x-o.home.x,q.z-o.home.z)<TERRITORY+20){const d=Math.hypot(q.x-o.x,q.z-o.z);if(d<bd){bd=d;best=q}}
     if(best){o.prey=best;o.mode='stalk';o.mt=26;stats.hunts++}else o.mt=6}
-   const a=t*(night?.09:.06)+o.phase,r=TERRITORY*.42;return to(o.home.x+r*Math.sin(a),o.home.z+r*Math.cos(a),7)}
+   const a=t*(night?.09:.06)+o.phase,r=TERRITORY*.42;const s=away(o.home.x+r*Math.sin(a),o.home.z+r*Math.cos(a));return to(s[0],s[1],7)}
   const q=o.prey;if(!q||q.hp<=0||q.down>0||far>TERRITORY+45||o.mt<=0){o.prey=null;o.mode='rest';o.mt=16;return to(o.home.x,o.home.z,7)}
   const d=Math.hypot(q.x-o.x,q.z-o.z);
   if(o.mode==='stalk'){if(d<24){o.mode='chase';o.mt=6.5;o.hunts++;if(q.pack)alarm(q,o.x,o.z,3.4)}return to(q.x,q.z,d<40?5.5:10)}

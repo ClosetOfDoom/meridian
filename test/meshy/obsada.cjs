@@ -25,7 +25,7 @@ try{
    // skala: wysokosc modelu = CAST[n]*sc (pomiar siatki w pozie, w ukladzie osady: os Y = pion osady)
    const box=new T.Box3(),tmp=new T.Box3(),rinv=root.matrixWorld.clone().invert();const inst=alive.find(o=>o.person&&o!==z.people[0]&&o.rig).rig;inst.obj.updateMatrixWorld(true);box.makeEmpty();
    inst.obj.traverse(o=>{if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingBox();box.union(tmp.copy(o.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(rinv))}});
-   const owner=inst.owner;out.h=+(box.max.y-box.min.y).toFixed(2);out.hWant=+({npc_nemea:7.4,npc_sarga:7.4,npc_velin:7.4}[inst.n]*owner.sc).toFixed(2);
+   const owner=inst.owner;out.h=+(box.max.y-box.min.y).toFixed(2);out.hWant=+({npc_nemea:7.4,npc_sarga:7.4,npc_velin:7.4,npc_guard:8.2}[inst.n]*owner.sc).toFixed(2);
    // drzewa Meshy w bliskim pasie
    const tg=['treeMeshy','treeMeshyB'].map(n=>root.children.find(o=>o.name===n)).filter(Boolean);
    out.trees=tg.map(o=>({n:o.name,count:o.count,v:o.geometry.attributes.position.count}));
