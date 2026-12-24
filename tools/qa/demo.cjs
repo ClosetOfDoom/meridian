@@ -50,12 +50,13 @@ const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return
   // 5. obrona osady mieczem
   const foes=()=>(F.life.zone?.people||[]).filter(o=>o.hostile&&o.hp>0&&o.world&&!o.person).concat((F.life.zone?.sky?.actors||[]).filter(o=>0)).sort((a,b)=>(b.raid?1:0)-(a.raid?1:0)||dist(a.world)-dist(b.world));
   say('obrona',{raid:!!F.life.zone.raid,wrogowie:foes().length});const t3=B.t;let cuts=0;
-  while(B.t-t3<24&&F.landed){const o=foes()[0];if(!o){await step(4);if(!F.life.zone.raid)break;continue}
+  while(B.t-t3<24&&F.landed){const o=foes()[0];if(__DBG&&(foes.n=(foes.n||0)+1)%60===1)say('  cel',o&&{d:Math.round(dist(o.world)),hp:o.hp,raid:!!o.raid,wpn:F.W.wpn});if(!o||(!F.life.zone.raid&&dist(o.world)>90)){if(!F.life.zone.raid)break;hold();await step(4);continue}
    if(dist(o.world)>17){hold('KeyW',...(dist(o.world)>45?['ShiftLeft']:[]));B.turn(o.world,.12);await step();continue}
    hold();cuts++;await cut(()=>o.world);if(cuts%5===3&&dist(o.world)<20){B.key('KeyX');await sec(.35)}}
   hold();say('po walce',{cuts,raid:!!F.life.zone.raid,hp:Math.round(S.hp)});
-  // 6. rozbieg i skok na koniec
-  {const t0=B.t;while(!F.landed&&B.t-t0<3)await step()}hold('KeyW','ShiftLeft');await sec(1.6,()=>B.mouse(5,0));B.down('Space');await sec(.25);B.up('Space');await sec(1.6);hold('KeyW');await sec(1);
+  // 6. bieg przez osadę, skok, podróż na SARGĘ i bieg po drugim świecie
+  const run=async(get,t)=>{hold('KeyW','ShiftLeft');await sec(t*.5,()=>get&&B.turn(get(),.06));B.down('Space');await sec(.25);B.up('Space');await sec(t*.5,()=>get&&B.turn(get(),.06));hold()};
+  await run(()=>B.chief(),4.5);await sec(.5);B.key('KeyJ');await step(4);{const t0=B.t;while((F.life.trip||!F.landed)&&B.t-t0<20)await step()}say('drugi świat',{n:F.landed?.n});await sec(.6);await run(()=>B.chief(),7);await sec(.6);
   hold();say('koniec',{t:+B.t.toFixed(1),bossHp:F.boss?.hp,hp:Math.round(S.hp),over:!!S.over});await sec(1.5);
   return {t:B.t}},dry).catch(e=>{console.error(e);return null});
  if(ff){ff.stdin.end();await new Promise(q=>ff.on('close',q));console.log(OUT,n,'klatek',(fs.statSync(OUT).size/1048576).toFixed(1)+' MB')}

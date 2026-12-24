@@ -21,7 +21,8 @@ exports.open=async function(url,opt={}){
  await p.waitForFunction(()=>F.cosmos?.protos?._ready&&F.shipSrc?.()&&F.fleet&&F.ships.length>0&&F.mkProp&&F.beings.every(b=>b.m)&&(!F.cast||F.cast.ready));
  await p.evaluate(inv=>{
   const {H,S,THREE:T}=G,V=(x,y,z)=>new T.Vector3(x,y,z),cv=document.getElementById('c'),B=window.B={t:0,hz:30,log:[]};
-  B.down=c=>dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));B.up=c=>dispatchEvent(new KeyboardEvent('keyup',{code:c,bubbles:true}));
+  /* cel = body jak w przeglądarce: na window faza przechwytywania nie wyprzedza zwykłych nasłuchów i cyfra z rozmowy zmieniała broń */
+  B.down=c=>document.body.dispatchEvent(new KeyboardEvent('keydown',{code:c,bubbles:true}));B.up=c=>document.body.dispatchEvent(new KeyboardEvent('keyup',{code:c,bubbles:true}));
   B.key=c=>{B.down(c);B.up(c)};
   B.mouse=(dx,dy)=>{const e=new MouseEvent('mousemove',{clientX:innerWidth/2,clientY:innerHeight/2});Object.defineProperty(e,'movementX',{value:dx});Object.defineProperty(e,'movementY',{value:dy});dispatchEvent(e)};
   B.btn=(k,on)=>(on?cv:window).dispatchEvent(new MouseEvent(on?'mousedown':'mouseup',{button:k,bubbles:true}));
