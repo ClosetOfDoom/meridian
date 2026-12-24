@@ -111,8 +111,9 @@ try{
  const p=g.m.position.clone(),q=p.clone().add(v(186,0,0));
  test(!F.shotHit(p.clone().add(v(0,0,-200)),1,p.clone().add(v(0,0,200))),'hole');
  const k=F.kills;
- for(let i=0;i<10;i++)F.shotHit(q.clone().add(v(0,0,-200)),1,q.clone().add(v(0,0,200)));
- test(!g.m.visible&&F.kills===k+1,'damage');
+ // GODLIKE §2: konstrukcja wytrzymuje ok. 25 trafień Błyskiem (dawniej 10)
+ let n=0;for(;n<60&&g.m.visible;n++)F.shotHit(q.clone().add(v(0,0,-200)),1,q.clone().add(v(0,0,200)));
+ test(!g.m.visible&&F.kills===k+1&&n>=20&&n<=30,'damage '+n);
  test(sweep(g,186,0)<-200,'ghost');R.update(46);
  test(g.m.visible&&g.hp===8,'respawn');R.area(b.m.position,120,99);
  test(!b.m.visible&&F.kills===k+2,'station');

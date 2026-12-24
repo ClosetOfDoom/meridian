@@ -99,7 +99,9 @@ try{
  const start=G.H.pos.clone(),row=[];
  for(const [i,e] of all.entries()){
    const q=e.m.position.clone(),hp=F.fleet.maxHp(e);e.m.position.set(12300,22000,800);
-   for(let j=0;j<hp;j++)check(F.shotHit(e.m.position,1),'ship hit '+i+'/'+j);
+   // GODLIKE §2: liczba trafień Błyskiem z punktów siły (kadłub + pancerz + tarcza), a nie z HP
+   const need=Math.ceil(F.damage.left(e)/F.damage.POWER.bolt-1e-6);/* eskorta przywołana na pomoc potrafi stanąć w tym samym punkcie i przejąć pocisk: schodzi z pola */let j=0;for(;j<60&&!(e.dying>0);j++){for(const k of F.ships.filter(x=>x.eph&&x!==e))F.fleet.dispose(k);check(F.shotHit(e.m.position,1),'ship hit '+i+'/'+j)}
+   check(j>=Math.min(5,need*.6)&&j<=need+2,'liczba trafień '+e.type+' '+j+'/'+need);
    check(e.dying>0,'hull '+i+' '+e.type+' hp'+e.hp+'/'+e.max+' near:'+[...F.ships,...F.derel].filter(x=>x!==e&&F.fleet.available(x)&&x.m.position.distanceTo(e.m.position)<F.fleet.rad(x)*1.1).map(x=>[x.type,x.faction,x.eph,all.indexOf(x),x.hp,x.dying,x.dead,x.m.position.toArray().map(Math.round)].join('|')));F.killShip(e);check(F.kills===n+i+1,'double reward');
    e.m.position.copy(q);row.push(e.type);for(const k of F.ships.filter(x=>x.eph))F.fleet.dispose(k)
  }

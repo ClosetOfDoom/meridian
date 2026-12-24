@@ -48,7 +48,7 @@ export function aiming(G,F,X){
  /* ——— cele ruchome: r = promień pocisku ——— */
  function cast(from,dir,L,r=0,ignore=null,targets=true){
   hit.kind='';hit.o=null;hit.t=Infinity;hit.i=-1;let best=solidWorld(from,dir,L),kind=best<L?hit.kind:'',who=kind?hit.o:null,idx=-1;
-  const offer=(p,R,k,o,i=-1)=>{if(o===ignore)return;const t=entry(from,dir,p,R+r);if(t===0&&v1.subVectors(p,from).dot(dir)<0)return;if(t<=best){best=t;kind=k;who=o;idx=i}};
+  const offer=(p,R,k,o,i=-1)=>{if(o===ignore)return;const t=entry(from,dir,p,R+r);if(t===0&&v1.subVectors(p,from).dot(dir)<0&&(o.boss||v1.subVectors(p,H.pos).dot(dir)<0||from.distanceToSquared(H.pos)>1600))return;/* lufa minęła już środek wroga stojącego tuż przed bohaterem: trafia go; cel za plecami nie */if(t<=best){best=t;kind=k;who=o;idx=i}};
   if(targets){
    for(const e of X.ships())if(X.FS.available(e))offer(e.m.position,X.FS.rad(e)*.93,'ship',e);
    for(const be of X.beasts){if(be.encounter){if(!be.encounter.open)continue;offer(be.pos,be.L*.32,'beast',be);
@@ -84,7 +84,7 @@ export function aiming(G,F,X){
   velocity()}
  // prędkość celu pod celownikiem z dwóch kolejnych klatek (gra ma kilka kontrolerów ruchu, pozycja jest jedyną wspólną prawdą)
  function velocity(){
-  const o=lock.o||(lock.p&&lock.kind!=='ast'?lock.p:null),dt=S.t-lastT;
+  const o=lock.o,dt=S.t-lastT; // bez obiektu (sam punkt) nie ma czego wyprzedzać
   if(!o||!lock.p){lastO=null;vel.setScalar(0);sampled=false}
   else if(o!==lastO){lastO=o;last.copy(lock.p);vel.setScalar(0);sampled=false}
   else if(dt>1e-5){v1.copy(lock.p).sub(last).divideScalar(dt);if(v1.lengthSq()>9e6)v1.setScalar(0);if(sampled)vel.lerp(v1,1-Math.exp(-dt*22));else{vel.copy(v1);sampled=true}last.copy(lock.p)}

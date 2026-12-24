@@ -89,7 +89,7 @@ try{
    const hp=G.S.hp,n0=c.n;G.hurt(30);
    out.parryDmg=hp-G.S.hp;out.counter=F.style.st.counterKind;out.reflect=c.n-n0;out.chain=F.style.chain;
    // kontra: LPM w oknie przenosi za cel i trafia dokladnie raz
-   T$.release();e.hp=undefined;const hpE=F.fleet.hp?F.fleet.hp(e):null;T$.pin(e,()=>tp);
+   T$.release();e.hp=undefined;e.dying=0;e.dead=0;e.rew=false;/* odbicie parady niszczy myśliwiec; do kontry potrzebny jest żywy cel */const hpE=F.fleet.hp?F.fleet.hp(e):null;T$.pin(e,()=>tp);
    F.W.cd=0;const before=G.H.pos.clone(),n1=c.n,ec0=F.style.st.count.eclipse;
    T$.click(hz);meridianProbe.step(Math.round(.7*hz),hz);
    const toT=tp.clone().sub(before).normalize(),rel=G.H.pos.clone().sub(tp);

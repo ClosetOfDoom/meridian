@@ -106,16 +106,16 @@ try{
  window.prep=()=>{S.aim=false;F.W.cd=0;key('KeyL');const e=F.armada.fleet.find(x=>!x.b&&x.m.visible&&!x.dying);e.v=0;window.target=e;window.tick=(n,hz)=>{for(let i=0;i<n;i++){meridianProbe.step(1,hz);const t=window.target;if(t&&!t.dying){t.ov.set(0,0,0);t.off.set(0,0,0)}}};tick(52,60);window.originPos=H.pos.clone();return [e.max,G.lock.kind,H.pos.distanceTo(e.m.position)]}
  return [F.ships.length,F.derel.length,prep()]
  });if(mode==='movie')await save('convoy');
- await run(()=>{const n=F.kills;attack(0,true);tick(113,60);attack(0,false);tick(1,60);check(F.kills===n+1,'Blysk '+[target.hp,F.kills,G.lock.kind]);return ['shot',target.hp,target.dying,F.kills]});if(mode==='movie')await save('blast');
+ await run(()=>{const n=F.kills;attack(0,true);let k=0;while(F.kills===n&&k++<240)tick(1,60);attack(0,false);tick(1,60);check(F.kills===n+1&&k>60,'Blysk '+[target.hp,F.kills,G.lock.kind]);return ['shot',target.hp,target.dying,F.kills]});if(mode==='movie')await save('blast');
  await run(()=>{tick(100,60);check(!target.m.visible,'dead');return prep()});
  await run(()=>{const n=F.kills;attack(2,true);tick(70,60);attack(2,false);tick(28,60);return ["beam",target.hp,F.kills,G.lock.kind,"drift",G.H.pos.distanceTo(window.originPos)]});if(mode==='movie')await save('beam');
  await run(()=>{tick(190,60);check(!target.m.visible,'beam failed '+target.hp);return prep()});
- await run(()=>{attack(1,true);tick(6,60);attack(1,false);tick(40,60);check(!target.m.visible,'small black hole');return ['small',F.kills,prep()]});
+ await run(()=>{/* GODLIKE §2: mała strzała rani (3–6 trafień do zniszczenia), nie kasuje statku jednym strzałem */let k=0;const l0=F.damage.left(target);while(!(target.dying>0||target.dead>0)&&k<8){attack(1,true);tick(6,60);attack(1,false);tick(60,60);k++;if(k===1)check(F.damage.left(target)<l0&&!(target.dying>0),'jedna strzała '+l0+' '+F.damage.left(target))}check(k>=3&&k<=6,'small black hole '+k);tick(100,60);check(!target.m.visible,'small visible');return ['small',k,F.kills,prep()]});
  await run(()=>{attack(1,true);tick(181,60);attack(1,false);tick(55,60);check(!target.m.visible,'large black hole');return ['large',F.kills]});
  await run(()=>{
  const e=F.derel[0],n=F.kills;e.m.position.copy(F.bhs[0].ctr);tick(1,60);check(!e.m.visible&&F.kills===n,'natural hole');
- const q=F.derel[1];const p=q.m.position.clone();F.shotHit(p.clone().addScalar(300),1,p.clone().addScalar(-300));check(q.hp===5,'sweep');
- const tr=F.ships.find(o=>!o.route&&!o.external);check(tr,'missing');F.fleet.ensure(tr);F.shotHit(tr.m.position,1);check(tr.hp===F.fleet.maxHp(tr)-1,'transport');
+ const q=F.derel[1];const p=q.m.position.clone();const ql=F.damage.left(q);F.shotHit(p.clone().addScalar(300),1,p.clone().addScalar(-300));check(Math.abs(ql-F.damage.left(q)-1.2)<1e-6,'sweep '+ql+' '+F.damage.left(q));
+ const tr=F.ships.find(o=>!o.route&&!o.external);check(tr,'missing');F.fleet.ensure(tr);const tl=F.damage.left(tr);F.shotHit(tr.m.position,1);check(Math.abs(tl-F.damage.left(tr)-1.2)<1e-6,'transport '+tl+' '+F.damage.left(tr));
  return ['natural, wreck, transport',q.hp,tr.hp]
  });
  if(errors.length)throw Error(errors.join(','));console.log('PASS')
