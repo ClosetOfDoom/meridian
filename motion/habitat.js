@@ -281,7 +281,7 @@ export function habitat(b,G,F,ground){
    if(o.world.distanceTo(p)>r+6)continue;
    if(dir){const w=o.world.clone().sub(H.pos);if(w.length()>8&&w.normalize().dot(dir)<.12)continue}
    seen?.add(o);o.hp-=dmg;o.scare=4;G.burst(o.world,5,21,.23,1.3,0xff8844);
-   if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);if(o.hostile)F.res+=6}G.SFX.hit?.()}
+   if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);if(o.hostile)F.res+=6}G.AU?.at?G.AU.at(o.world,()=>G.SFX.hit(),90):G.SFX.hit?.()}
    any=true;if(!seen)return true
   }
   return any

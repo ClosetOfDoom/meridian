@@ -254,8 +254,8 @@ function auInit(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||
   // pad kosmiczny
   for(const [fr,gn] of [[110,.05],[164.8,.035],[220.5,.03],[329.6,.015]]){const p=c.createOscillator();p.type='sine';p.frequency.value=fr;const pg=c.createGain();pg.gain.value=gn;const l=c.createOscillator();l.frequency.value=.07+Math.random()*.1;const lg=c.createGain();lg.gain.value=gn*.6;l.connect(lg).connect(pg.gain);p.connect(pg).connect(AU.music);p.start();l.start()}
  }catch(e){AU.ctx=null}}
-function tone(f0,f1,dur,type='sine',vol=.2,delay=0){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AU.fx);o.start(t);o.stop(t+dur+.05)}
-function nz(dur,vol=.3,f0=2000,f1=200,delay=0,type='lowpass'){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,n=c.createBufferSource();n.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(f).connect(g).connect(AU.fx);n.start(t,Math.random());n.stop(t+dur+.05)}
+function tone(f0,f1,dur,type='sine',vol=.2,delay=0){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AU.out||AU.fx);o.start(t);o.stop(t+dur+.05)}
+function nz(dur,vol=.3,f0=2000,f1=200,delay=0,type='lowpass'){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,n=c.createBufferSource();n.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(f).connect(g).connect(AU.out||AU.fx);n.start(t,Math.random());n.stop(t+dur+.05)}
 const SFX={shot(){tone(900,260,.13,'square',.07);tone(1500,500,.08,'triangle',.05)},
  boom(sz=1){nz(.5+sz*.35,.5*Math.min(1,.4+sz*.4),1800,80);tone(110,35,.5+sz*.3,'sine',.4*Math.min(1,.5+sz*.3))},
  hit(){nz(.12,.25,3000,600);tone(300,120,.1,'square',.08)},
@@ -702,7 +702,7 @@ function update(dt){transitLine.start.copy(H.pos);
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
   const msLens=MS.ok?66+4*pushIn*(1-S.aimK)+cf.fov:66+H.boost*48+Math.max(0,(H.spd-130)/60);
   camera.fov=lerp(camera.fov,msLens,MS.ok?1-Math.exp(-8*dt):clamp(dt*3.5,0,1));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  findLock();placeRet();if(!MS.ok)updDust();auUpdate();
+  findLock();placeRet();if(!MS.ok)updDust();auUpdate();(MS.spatial??=(AU.tone=tone,AU.nz=nz,spatial(window.G))).update(dt);
   if(mixer){const gnd=S.mode==='free'&&(F.landed||F.dock);mixer.timeScale=S.clip?S.clip.ts:H.punch>0?2.7:gnd?F.ts:H.spd<8?.4:clamp(.6+H.spd/260,.6,1.5);
     if(MS.ok&&((MS.fw>.02&&!gnd)||MS.gw>.02)&&!S.clip&&H.punch<=0)mixer.timeScale=1;
     if(!MS.ok&&gnd&&!S.clip&&H.punch<=0&&F.act==='Walking'&&Math.abs(F.ts)<.1&&acts.Walking){const a=acts.Walking,d=a.getClip().duration,ph=((a.time%d)+d)%d,df=(.732-ph+d)%d;if(df<.07||df>d-.07){a.time=.732;mixer.timeScale=0}else mixer.timeScale=1.5}}

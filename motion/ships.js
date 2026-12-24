@@ -50,7 +50,7 @@ export function shipSystem(G,F,env){
   dmg*=(RESIST[e.type]?.[kind]??1);e.hp-=dmg;e.lastSrc=src;stats.hits++;
   const a=e.ai;a.hurtT=S.t;a.att.copy(src==='player'?H.pos:(p||e.m.position));a.src=src;if(src==='player')e.pDmg=(e.pDmg||0)+dmg;
   const near=e.m.visible&&e.m.position.distanceTo(H.pos)<LOD_FULL;
-  if(near){const q=p||e.m.position;e.hitL=e.m.worldToLocal(q.clone());G.burst(q,10,rad(e)*2,.35,Math.max(2,rad(e)*.05),0xffa030);G.SFX.hit&&G.SFX.hit()}
+  if(near){const q=p||e.m.position;e.hitL=e.m.worldToLocal(q.clone());G.burst(q,10,rad(e)*2,.35,Math.max(2,rad(e)*.05),0xffa030);const p0=q.clone();G.AU?.at?G.AU.at(p0,()=>G.SFX.hit()):G.SFX.hit&&G.SFX.hit()}
   if(e.hp<=0){if(src!=='player')e.natural=true;kill(e,false);return true}
   const st=stageOf(e);if(st>e.stg){e.stg=st;onStage(e,st,near)}
   react(e);return true}
@@ -70,10 +70,10 @@ export function shipSystem(G,F,env){
   stats.kills++;e.natural=false;
   if(F.dock===e)env.undock();
   if(sucked){finishSucked(e);return}
-  e.dying=.4;e.dyT=0;e.hp=-1;e.stg=5;G.SFX.boom&&G.SFX.boom(.5);e.onDeath?.(e)}
+  e.dying=.4;e.dyT=0;e.hp=-1;e.stg=5;G.AU?.at?G.AU.at(e.m.position,()=>G.SFX.boom(.5),2200):G.SFX.boom&&G.SFX.boom(.5);e.onDeath?.(e)}
  function resetHull(e){const h=e.m.userData.hull||e.m.children[0];if(h&&e.hq0){h.quaternion.copy(e.hq0)}if(e.sc0)e.m.scale.setScalar(e.sc0)}
  function finishSucked(e){
-  const q=e.m.position;burst(q,24,rad(e)*3,.7,Math.max(3,rad(e)*.06),0xffd070);G.SFX.boom&&G.SFX.boom(.5);stats.sucked++;
+  const q=e.m.position;burst(q,24,rad(e)*3,.7,Math.max(3,rad(e)*.06),0xffd070);G.AU?.at?G.AU.at(q,()=>G.SFX.boom(.5),2200):G.SFX.boom&&G.SFX.boom(.5);stats.sucked++;
   vanish(e);e.onDeath?.(e);if(e.eph)dispose(e)}
  function vanish(e){e.m.visible=false;e.dead=e.respawn??45;e.suck=0;e.dying=0;e.free=false;e.pulled=0;e.thr=1;for(const s of e.eng||[])s.visible=true;e.crip=false;e.bh=null;e.off.set(0,0,0);e.ov.set(0,0,0);e.w.set(0,0,0);resetHull(e);if(e.home)e.m.position.copy(e.home);e.qi=0;e.dis=0}
  function respawn(e){e.dead=0;e.free=false;e.crip=false;e.bh=null;e.wob=0;e.hp=undefined;e.rew=false;e.stg=0;e.pDmg=0;e.pKill=false;e.hitL=null;e.m.visible=!e.hideOnRespawn;e.m.scale.setScalar(e.sc0||e.m.scale.x);if(e.home)e.m.position.copy(e.home);e.pp.copy(e.m.position);e.fp.copy(e.m.position);e.vl.set(0,0,0);e.ai.s='idle';e.ai.hurtT=-1e9;e.task=null;e.onRespawn?.(e)}

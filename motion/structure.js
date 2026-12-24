@@ -180,7 +180,7 @@ export function structures(G,F,opt={}){
     else{s.mesh.setColorAt(e.i,_c.copy(e.col).multiplyScalar(.55+.45*e.hp/e.max));const p=wpos(s,e,V());puff(s.b,p.lerp(from,.4),3,2.5,0x9a8f86);sparks(p,from,3)}}
    s.mesh.instanceColor.needsUpdate=true;
    if(killed){n+=killed;st.destroyed+=killed;const ok=supported(s);for(const e of s.els)if(e.alive&&!ok[e.i])detach(s,e,from);
-    s.mesh.instanceMatrix.needsUpdate=true;G.SFX?.boom?.(.25+.08*killed);S.shake=Math.max(S.shake||0,Math.min(.35,.08+killed*.03));
+    s.mesh.instanceMatrix.needsUpdate=true;{const bm=()=>G.SFX?.boom?.(.25+.08*killed);G.AU?.at?G.AU.at(s.origin,bm,160):bm()}S.shake=Math.max(S.shake||0,Math.min(.35,.08+killed*.03));
     if(!s.alive){remove(s);s.onGone?.(s)}}}
   return n}
 

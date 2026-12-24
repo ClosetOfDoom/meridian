@@ -3,7 +3,7 @@ export function soundscape(G,b){
  let c,bus,wind,water,pan,last=-Infinity,next=0,alarm=false,seq=0;
  const loops=[];
  function init(a){
-  c=a.ctx;bus=c.createGain();bus.gain.value=0;bus.connect(a.m);
+  c=a.ctx;bus=c.createGain();bus.gain.value=0;bus.connect(a.fx||a.m);
   pan=c.createStereoPanner();pan.connect(bus);
   function layer(out,f,q){
    const src=c.createBufferSource(),bp=c.createBiquadFilter(),amp=c.createGain();
@@ -30,7 +30,7 @@ export function soundscape(G,b){
   if(now-last<.065&&alarm===!!raid)return;
   last=now;
   const active=a.on&&!globalThis.__PAUSE&&!G.S.over&&alt<250;
-  bus.gain.cancelScheduledValues(now);bus.gain.setTargetAtTime(active?Math.max(0,1-Math.max(0,alt)/250):0,now,.08);
+  bus.gain.cancelScheduledValues(now);bus.gain.setTargetAtTime(active?Math.max(0,1-Math.max(0,alt)/250)*1.25:0,now,.08);
   bus.gain.setTargetAtTime(0,now+.24,.08);
   if(!active)return;
   wind.setTargetAtTime(.059+.016*Math.sin(.53*t)+.014*Math.cos(.92*t),now,.27);

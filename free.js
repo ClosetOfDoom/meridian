@@ -1287,7 +1287,7 @@ const bubLayer=document.createElement('div');document.body.appendChild(bubLayer)
 const heroBub=document.createElement('div');heroBub.className='bub h';bubLayer.appendChild(heroBub);let heroBubT=0;
 function say(txt,t){heroBub.innerHTML='<span class="n">Meridian</span>'+txt;heroBub.classList.add('on');heroBubT=t||3}
 F.talk=null;F.say=say;
-const vAud={};function playVoice(id){try{const a=vAud[id]||(vAud[id]=new Audio('assets/voice/'+id+'.mp3'));a.muted=!G.AU.on;a.volume=F.vol.v;a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
+const vAud={};function playVoice(id){try{const a=vAud[id]||(vAud[id]=new Audio('assets/voice/'+id+'.mp3'));a.muted=!G.AU.on;a.volume=F.vol.v;{const b=F.beings.find(x=>x.d.id===id);if(b?.g)window.__MS?.spatial?.voice(a,b.g.getWorldPosition(V()))}a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
 let typeTm=null,curNode=null,typed=false;
 function showNode(b,key,heroLine){const D=DLG[b.d.id];if(!D)return;const n=D.tree[key];curNode={b,key,n};
   dq('.hq').textContent=heroLine?'„'+heroLine+'”':'';
@@ -1788,7 +1788,7 @@ F.story=storyAct1({query:{
   pickConvoy:()=>{const c=F.eco.convoys.filter(c=>!c.hunted&&!c.lostT&&!c.refugees).sort((a,b)=>a.pos.distanceTo(H.pos)-b.pos.distanceTo(H.pos))[0];return c?c.i:-1}
 }});
 F.storyNpc={};
-const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);SFX.boom&&SFX.boom(.8)};
+const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);G.AU.at?G.AU.at(p,()=>SFX.boom(.8),2200):SFX.boom&&SFX.boom(.8)};
 F.solids=solids(G,F,tgtsShips,shipBlast);
 F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
