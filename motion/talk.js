@@ -14,7 +14,7 @@ export function talkStage(G,F,X){
  const q=new T.Quaternion(),q2=new T.Quaternion(),m=new T.Matrix4(),ray=new T.Raycaster();
  const st={who:null,has:false,k:0,side:0,t:0,lost:0,held:false,lineT:0,key:null,shot:'npc',ends:{},spd0:0,gx:0,gy:0,gest:0,clip:1,clipT:0,clipTo:1,yaw:0,pitch:0,hw:0,seenT:0};
  const P={az:0,r:0,h:0,pm:0,L:0},Pv={az:0,r:0,h:0,pm:0,L:0};let mesh=null,meshOf=null;
- const owner='talk',INSET=.065,body={at:-9,lo:0,hi:0,n:0,of:null},tmp3=V(),veil=shipVeil(F);
+ const owner='talk',INSET=.065,body={at:-9,lo:0,hi:0,n:0,of:null},tmp3=V(),sPos=V(),sLook=V(),sa=V(),veil=shipVeil(F);
  const bandOf=b=>{const h=b.d.h||8;return {lo:.8*h+10,hi:Math.max(1.55*h,70)}};
  // prawdziwa sylwetka olbrzyma (lew leży, łabędź ma skrzydła): próbka wierzchołków po kościach względem b.g, odświeżana raz na sekundę
  const CAP=360,pts=new Float32Array(CAP*3);
@@ -30,7 +30,7 @@ export function talkStage(G,F,X){
  function focus(b){if(!X.focus(b,fTry,uTry)||!Number.isFinite(fTry.x+fTry.y+fTry.z+uTry.x+uTry.y+uTry.z))return false;face.copy(fTry);nUp.copy(uTry);return true}
  const flying=()=>!F.landed&&!F.dock&&!F.life?.trip;
  function begin(b){
-  st.who=b;document.body.classList.add('talking');st.t=0;st.lost=0;st.lineT=0;st.key=null;st.has=focus(b);st.side=0;st.clip=st.clipTo=1;meshOf=null;st.gx=st.gy=0;prev.copy(H.pos);
+  st.who=b;st.sq=0;document.body.classList.add('talking');st.t=0;st.lost=0;st.lineT=0;st.key=null;st.has=focus(b);st.side=0;st.clip=st.clipTo=1;meshOf=null;st.gx=st.gy=0;prev.copy(H.pos);
   S.lmb=S.lmbDown=S.lmbUp=false;S.aim=false;F.duel?.cancel?.();F.aureola?.drop?.('talk');
   st.held=false;if(flying()){st.held=true;F.hover.hold({owner,target:st.has&&b.g?b.g:st.has&&b.virt?()=>focus(b)?face:null:null});cur.copy(F.hover.held(owner).off);place(b)}
  }
@@ -86,6 +86,19 @@ export function talkStage(G,F,X){
   if(b.g)add(b.g);for(const o of F.stageMeshes?.(b)||[])add(o);return mesh}
  function hit(a,z,b){tmp2.subVectors(z,a);const L=tmp2.length();if(L<1e-3)return 0;ray.set(a,tmp2.divideScalar(L));ray.near=0;ray.far=L;const h=ray.intersectObjects(meshes(b),false)[0];return h?h.distance:0}
  const tmp2=V(),aimW=V(),b0far=near=>!near&&aimW.lengthSq()>.5;
+ // pion ujęcia sanktuarium pod wolną część ekranu: czubek olbrzyma i stopy bohatera, a gdy to się nie mieści, ważniejsza jest głowa
+ function sanctAim(b){tmp3.subVectors(sLook,sPos);tmp3.addScaledVector(nUp,-tmp3.dot(nUp)).normalize();const fw=aimS.copy(tmp3);span(b,sPos,fw);tmp3.subVectors(H.pos,sPos);const l=Math.max(1,tmp3.dot(fw)),y=tmp3.dot(nUp),hi=body.hi,w=Math.atan((st.bt-INSET)*Math.tan(66*Math.PI/360)*.92);let lo=Math.atan(y/l);if(hi-lo>2*w)lo=Math.atan((y+3.2)/l);st.sfit=2*w-(hi-lo);const p=st.sfit>=0?(hi+lo)/2:hi-w;return aimS.multiplyScalar(Math.cos(p)).addScaledVector(nUp,Math.sin(p))}
+ const aimS=V();
+ // niski ekran: gdy bohater z olbrzymem się nie mieszczą, obiektyw szuka najbliższego miejsca za bohaterem (dalej, wyżej nad balustradą, w razie potrzeby bardziej z boku),
+ // które mieści obu, nie dotyka brył ani posadzki i ma do bohatera wolną linię; bez takiego miejsca zostaje najlepsze ze sprawdzonych
+ function backOff(b){const s=b.sanct;if(!s?.P)return;sanctAim(b);if(st.sfit>=0)return;
+  const o={x:0,z:0},c=V(),p0=sPos.clone(),l0=sLook.clone(),back=V().subVectors(H.pos,b.g.position),dir=V(),eye=V().copy(H.pos).addScaledVector(nUp,4),y=tmp3.subVectors(sPos,H.pos).dot(nUp);back.addScaledVector(nUp,-back.dot(nUp)).normalize();
+  const okAt=(p,m)=>{s.local(p,c);const f=s.P.floor(c.x,c.z);if(f>c.y-m&&f<c.y+24)return false;for(const k of s.P.solids)if(c.y<k.y1+m&&c.y>k.y0-m&&s.P.side(k,c.x,c.z,o)<m)return false;return true};
+  const sd=Math.sign(tmp3.dot(tmp2.crossVectors(back,nUp)))||1;
+  let best=st.sfit;for(let r=40;r<=112;r+=4)for(const h of [0,7,14])for(const a of [20,-20,32,-32,46,-46]){dir.copy(back).applyAxisAngle(nUp,-a*sd*Math.PI/180);sPos.copy(H.pos).addScaledVector(dir,r).addScaledVector(nUp,y+h);if(!okAt(sPos,3.2))continue;
+   let free=true;for(let q=.08;q<.97&&free;q+=4/r)free=okAt(tmp3.lerpVectors(eye,sPos,q),.6);if(!free)continue;
+   sLook.copy(b.g.position).lerp(H.pos,.35);sanctAim(b);if(st.sfit>best){best=st.sfit;p0.copy(sPos);l0.copy(sLook)}if(best>=.02)return}
+  sPos.copy(p0);sLook.copy(l0)}
  const first0=()=>!st.side||!(st.bt>0);
  function view(cam,dt){
   const b=F.talk,on=!!b&&b===st.who&&focus(b);if(on)last.copy(face);
@@ -98,7 +111,7 @@ export function talkStage(G,F,X){
   side.crossVectors(dir,up);if(side.lengthSq()<1e-6)side.set(1,0,0);side.normalize();
   const first=!st.side;if(first)st.side=side.dot(tmp.subVectors(cam.position,chest))>=0?1:-1;side.multiplyScalar(st.side);
   // wolna część ekranu: od paska celu do górnej krawędzi okna dialogu; oś kamery trafia w jej środek (setViewOffset, bez pochylania)
-  if(on){const bt=clamp((X.boxTop?.()??innerHeight)/innerHeight,.3,1);st.bt=first0()?bt:st.bt+(bt-st.bt)*(1-Math.exp(-6*dt))}
+  if(on){const bt=clamp((X.boxTop?.()??innerHeight)/innerHeight,.3,1);const vp=innerWidth*1e5+innerHeight;if(vp!==st.vp){st.vp=vp;st.bt=bt;if(st.sq>0)st.sq=0} /* nowy rozmiar ekranu: kadr i ujęcie sanktuarium liczone od nowa */ st.bt=first0()||!(st.k>0)?bt:st.bt+(bt-st.bt)*(1-Math.exp(-6*dt))}
   const half=(st.bt-INSET)*Math.tan(cam.fov*Math.PI/360);
   const near=D<40*gk,kind=on?speaker(dt):st.shot;st.shot=kind;const s=SHOT[near?'near':'far'][kind];
   const to={az:s.az,r:s.r*gk,h:s.h*gk,pm:s.pm,L:s.L};
@@ -118,8 +131,12 @@ export function talkStage(G,F,X){
   tmp.normalize();
   {const L=near?P.L:P.L*(1-sm(44,88,P.az)),an=Math.acos(clamp(look.dot(tmp),-1,1)),sn=Math.sin(an);if(sn>1e-3){const x=Math.sin((1-L)*an)/sn,y=Math.sin(L*an)/sn;look.multiplyScalar(x).addScaledVector(tmp,y)}}
   look.multiplyScalar(50).add(pos);
+  // SANKTUARIUM: na tarasie rozmówcę pokazuje ujęcie budowli (F.sanct.shot: poza bryłami, od stóp bohatera po głowę olbrzyma); raz na rozmowę, żeby nie zmieniało strony
+  if(on&&!st.sq){st.sq=F.sanct?.shot?.(b,sPos,sLook)?1:-1;if(st.sq>0)backOff(b)}
+  {const to=st.sq>0&&(on?kind!=='hero':st.ws>.5)?1:0;st.ws=first?to:st.ws+(to-st.ws)*(1-Math.exp(-3.2*dt));if(!(st.ws>.001))st.ws=0;
+   if(st.ws){const e=st.ws*st.ws*(3-2*st.ws);sa.subVectors(sLook,sPos).normalize();if(on&&b.g)sa.copy(sanctAim(b));sa.addScaledVector(side,st.gx*st.side*.4).addScaledVector(up,st.gy*.4).normalize();look.sub(pos).normalize().lerp(sa,e).normalize().multiplyScalar(50);pos.lerp(sPos,e);look.add(pos)}}
   // zasłona: skróć ramię do 88% drogi do przeszkody
-  if((st.clipT-=dt)<=0&&b){st.clipT=.1;const h=hit(pv,pos,b),L=pv.distanceTo(pos);st.clipTo=h?clamp(h*.88/L,.25,1):1}
+  if((st.clipT-=dt)<=0&&b&&!(st.ws>.5)){st.clipT=.1;const h=hit(pv,pos,b),L=pv.distanceTo(pos);st.clipTo=h?clamp(h*.88/L,.25,1):1}
   st.clip+=(st.clipTo-st.clip)*(1-Math.exp(-(st.clipTo<st.clip?14:3)*dt));if(st.clip<.995)pos.sub(pv).multiplyScalar(st.clip).add(pv);
   m.lookAt(pos,look,up);q.setFromRotationMatrix(m);
   const k=st.k*st.k*(3-2*st.k),off=(1-INSET-st.bt)/2*innerHeight*k;st.off=off;
