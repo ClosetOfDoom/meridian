@@ -211,7 +211,7 @@ export function landmarks(b,ground){
   const out=[],lim=Math.ceil(D/CELL)+1;
   const axs=[0,1,2].filter(k=>Math.abs(n.getComponent(k))>.45);
   for(const ax of axs){const a=Math.abs(n.getComponent(ax)),sg=Math.sign(n.getComponent(ax)),X=Math.floor(n.getComponent((ax+1)%3)/a*N),Y=Math.floor(n.getComponent((ax+2)%3)/a*N),E=Math.floor(N);
-   for(let x=X-lim*2;x<=X+lim*2;x++)for(let y=Y-lim*2;y<=Y+lim*2;y++){
+   for(let x=X-lim*2.5|0;x<=X+lim*2.5;x++)for(let y=Y-lim*2.5|0;y<=Y+lim*2.5;y++){
     if(x<-E||x>=E||y<-E||y>=E)continue;
     // odległość oczka bez liczenia terenu
     const c0=V();c0.setComponent(ax,sg).setComponent((ax+1)%3,(x+.5)/N).setComponent((ax+2)%3,(y+.5)/N).normalize();if(c0.distanceTo(n)*b.R>D+CELL*.8)continue;

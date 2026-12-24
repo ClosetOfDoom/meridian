@@ -1,7 +1,7 @@
 import * as T from 'three';
 // Zanikanie roslin zaslaniajacych bohatera: PER INSTANCJA, nie dziura we wspolnym materiale calego lasu.
 // Kazda instancja (drzewo, kepka, krzak) to dwie kapsuly w ukladzie widoku: pien (0..0.5 wysokosci, waska) i korona
-// (0.45..1 wysokosci, promien 0.4 wysokosci). Jesli odcinek kamera -> bohater (na wysokosci torsu) przechodzi przez kapsule
+// (0.45..1 wysokosci, promien 0.47 wysokosci). Jesli odcinek kamera -> bohater (na wysokosci torsu) przechodzi przez kapsule
 // przed bohaterem, cala instancja rozplywa sie ditheringiem do ok. 10% pokrycia; przejscie jest plynne (smoothstep po
 // odleglosci odcinkow), wiec przy ruchu kamery drzewo zanika i wraca stopniowo. Rosliny obok linii wzroku i za bohaterem
 // zostaja nietkniete (gestosc lasu bez zmian). Fragmenty blizej niz 1.2 j. od kamery sa zawsze odrzucane (liscie na obiektywie).
@@ -23,7 +23,7 @@ export function clearView(mat,H,height=0){
   }
   float vistaCaps(vec3 A,vec3 P,vec3 D,float R){
    float s;float d=vistaSeg(A,P,D,s);
-   return (1.-smoothstep(R*.7,R*1.3,d))*(1.-smoothstep(.86,.98,s));
+   return (1.-smoothstep(R*.92,R*1.4,d))*(1.-smoothstep(.86,.98,s));
   }
   `+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
     vistaEye=mvPosition.xyz;
@@ -36,7 +36,7 @@ export function clearView(mat,H,height=0){
      vec3 base=(vistaM*vec4(0.,0.,0.,1.)).xyz,axis=(vistaM*vec4(0.,${VH},0.,0.)).xyz;
      float h=length(axis);
      vec3 aim=(viewMatrix*vec4(vistaHero,1.)).xyz+vec3(0.,2.6,0.);
-     vistaFade=aim.z<-.5?max(vistaCaps(aim,base+axis*.45,axis*.55,h*.4),vistaCaps(aim,base,axis*.5,h*.09+.5)):0.;
+     vistaFade=aim.z<-.5?max(vistaCaps(aim,base+axis*.45,axis*.55,h*.47),vistaCaps(aim,base,axis*.5,h*.09+.5)):0.;
     }
   `);
   sh.fragmentShader='varying vec3 vistaEye; varying float vistaFade;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
@@ -46,7 +46,7 @@ export function clearView(mat,H,height=0){
       if(vistaFade>grain)discard;
     }`);
  };
- mat.customProgramCacheKey=()=>key+'-vista5-'+VH;mat.needsUpdate=true;
+ mat.customProgramCacheKey=()=>key+'-vista7-'+VH;mat.needsUpdate=true;
  return mat
 }
 // Wspolny zegar wiatru drzew FORGE2 (aktualizowany w onBeforeRender, bez zaleznosci od petli gry).

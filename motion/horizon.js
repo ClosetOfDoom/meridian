@@ -1,4 +1,5 @@
 import {model,random,V} from './grove.js';
+import {faces,owns,thinned} from './grid.js';
 export function horizon(bank,b){
  const D=b.eco===2,J=b.eco===1;
  bank.skyline=model(p=>{
@@ -11,17 +12,17 @@ export function horizon(bank,b){
  bank.scree=model(p=>p('bud',D?0x985139:J?0x516253:0x788d99,0,1,0,6,5,7));
  bank.tuft=model(p=>{for(let i=0;i<4;i++)p('0,1,1,3',D?0xd4a948:J?0x548937:0x85aaa8,Math.cos(i*2)*2,.66,Math.sin(i*2)*2,.88,2.25,.78,.26,i)});
 }
-export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a,s,x,y,d)=>ground(b,d),only}){
+export function distanceBand({n,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a,s,x,y,d)=>ground(b,d),only}){
  const dir=V(),pos=V();
  for(const grass of only?[only==='tuft']:[false,true]){
   const spacing=grass?11:D?83:J?71:78,R=grass?600:4500,N=b.R/spacing;
-  const X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N),lim=Math.ceil(R/spacing*1.5);
-  for(let x=X-lim;x<=X+lim;x++)for(let y=Y-lim;y<=Y+lim;y++){
+  for(const f of faces(n,R,b.R,N))for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){
+   if(thinned(x,y,N,b.seed))continue;const {ax,i,j,sign}=f;
    const r=random(Math.imul(x,131071)^Math.imul(y,184231)^b.seed);
    if(r()<(grass?(D?.78:.47):D?.46:.31))continue;
    dir.setComponent(ax,sign).setComponent(i,(x+r())/N).setComponent(j,(y+r())/N).normalize();
    const dist=dir.distanceTo(n)*b.R,min=grass?46:D?505:J?305:386;
-   if(dist>R||dist<min||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05))continue;
+   if(dist>R||dist<min||!owns(f,dir)||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05))continue;
    // dalekie gaje przerzedzane z odlegloscia (sylwetki, Wilderness II), zasieg 4500 j. zostaje
    if(!grass&&dist>1950&&r()<(dist-1950)*.00031)continue;
    const h=heightAtCell(grass,ax,sign,x,y,dir);if(h<tide+.7)continue;
