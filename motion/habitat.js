@@ -403,7 +403,7 @@ export function habitat(b,G,F,ground){
    const vec=dest.clone().applyMatrix4(frame).sub(H.pos),a=Math.atan2(-vec.dot(G.right),vec.dot(G.fwd));
    const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(a*4/Math.PI)+8)%8];
    const dist=arrow+' '+Math.round(vec.length())+' m';
-   text+='\n'+(site.quest===2?'Szlak odnowiony':site.quest&&count<3?'Nasiona '+count+'/3   '+dist:near?'6  ·  Porozmawiaj':'Strażnik   '+dist)
+   text+='\n'+(site.quest===2?'Szlak odnowiony':site.quest&&count<3?'Nasiona '+count+'/3   '+dist:near?'T  ·  Porozmawiaj':'Strażnik   '+dist)
   }
   if(raid){
    const live=people.filter(o=>o.raid&&o.hp>0);
@@ -416,7 +416,7 @@ export function habitat(b,G,F,ground){
     F.dominion.finish(site,!failed);
     if(failed&&!S.over&&!F.life.trip)G.msg('Obrona przerwana','Wróć do strażnika, żeby spróbować ponownie')
    }
-  }else if(site&&b.eco&&F.landed===b&&chief?.world?.distanceTo(H.pos)<19)text+=site.safe?'\nOsada ocalona':'\n7  ·  Obrona osady';
+  }else if(site&&b.eco&&F.landed===b&&chief?.world?.distanceTo(H.pos)<19)text+=site.safe?'\nOsada ocalona':'';
   if(wet)text+='\nBród  ·  prąd wody';
   if(warning)text+='\n'+warning;
   if(warn)text+='\n⚠  Atak! Odskocz';
@@ -429,7 +429,7 @@ export function habitat(b,G,F,ground){
   if(!v)return;
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
- return {update,hit,sky,stream,defend,atmo,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {update,hit,sky,stream,defend,atmo,get raid(){return raid},get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
   grove.tex.dispose();ambience.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały

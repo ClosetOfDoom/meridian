@@ -211,7 +211,7 @@ export function frontierLife(G,F,ground,land,box){
  }
  function update(dt){
   // tekst panelu składany raz na klatkę (strefa + Dominium) i zapisywany tylko przy zmianie; wcześniej dopisywanie przebudowywało DOM co klatkę
-  tickZone(dt);setText(panel,panelBase+F.dominion.summary())
+  tickZone(dt);{const t=(panelBase+F.dominion.summary()).replace(/^\n+/,'');setText(panel,t);panel.style.display=t&&!F.talk?'block':'none'}
  }
  function tickZone(dt){
   // prekompilacja w następnej aktualizacji: oświetlenie strefy (daylight) jest już wtedy ustawione, więc klucze programów są te same co przy rysowaniu
@@ -245,13 +245,13 @@ export function frontierLife(G,F,ground,land,box){
   if(b!==active&&active&&!trip&&F.planets.includes(active)&&!active.cutT&&!active.absT&&H.pos.distanceTo(active.ctr)-active.R<active.R*(active.eco?.40:.30))b=active;
   if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);texQ.length=0;draws.length=0;zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;pending=zone?.root||null}
   if(!b?.eco)lighting(null);
-  if(!b){fill.intensity=0;setPanel('L  ·  Konwój    U  ·  Dżungla\nJ  ·  '+(worlds[nextWorld()]?.n||'—'));mist.style.opacity=0;interact=false;return}
+  if(!b){fill.intensity=0;setPanel(F.hint?.start()?'J  ·  podróż na '+(worlds[nextWorld()]?.n||'—')+'\nM  ·  mapa i cele podróży':'');mist.style.opacity=0;interact=false;return}
   if(!b.eco){
    const axis=H.pos.clone().sub(b.ctr).normalize(),a=H.pos.distanceTo(b.ctr)-ground(b,axis);
    const light=sm(-.33,.26,axis.dot(G.sunDir));
    fill.position.copy(axis);fill.intensity=.32+light*.83;mist.style.opacity=0;
    const text=zone.update(dt,axis,light,false,a);interact=false;
-   setPanel(b.n+'  ·  '+text+'\nJ  ·  osady');return
+   setPanel(b.n+'  ·  '+text+(F.hint?.start()?'\nJ  ·  osady':''));return
   }
   const n=H.pos.clone().sub(b.ctr).normalize(),day=sm(-.2,.22,n.dot(b.sun));
   fill.position.copy(n);fill.intensity=.34+1.24*day;
@@ -266,7 +266,7 @@ export function frontierLife(G,F,ground,land,box){
   lighting(b,zone,n,H.pos.distanceTo(b.ctr)-ground(b,n));
   const info=zone.update(dt,n,day,interact,H.pos.distanceTo(b.ctr)-ground(b,n));
   interact=false;
-  setPanel(b.n+'   /   '+label+'  '+clock+(F.landed===b?'  ·  N ↠':'')+'\n'+(trip?'Podejście   ·   W przerywa':info+'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':'')))
+  setPanel(b.n+'   /   '+label+'  '+clock+(F.landed===b?'  ·  N ↠':'')+'\n'+(trip?'Podejście   ·   W przerywa':info+(F.hint?.start()?'\nJ   ·   planeta'+(F.landed===b?'     K   ·   osada':''):'')))
  }
  // PERF2: eko-światy (cel skoku J: zejście zaczyna się od razu w strefie) przygotowane w tle po starcie i po prekompilacji
  // (motion/warmup.js), potem co 2 s uzupełniane, gdy bank świata został zużyty przez strefę, a bohater już tam nie jest
@@ -275,5 +275,5 @@ export function frontierLife(G,F,ground,land,box){
   if(!S.running||S.mode!=='free'||(F.warm?.on&&F.warm.ready==null))return;
   const q=worlds.find(w=>w!==active&&!w.cutT&&!w.absT&&!zonePrep.has(w));if(q)zonePrep.start(q)
  })();
- return {hour,worlds,travel,update,descend,prep:zonePrep,get trip(){return trip},get zone(){return zone},hit(...args){return zone?.hit(...args)}}
+ return {hour,worlds,panel,travel,next:()=>nextWorld(),interact(){interact=true},update,descend,prep:zonePrep,get trip(){return trip},get zone(){return zone},hit(...args){return zone?.hit(...args)}}
 }
