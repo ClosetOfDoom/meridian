@@ -24,6 +24,7 @@ import {moves,loadMoves} from './motion/kinetic-moves.js';
 import {upperBody} from './motion/motion.js';
 import {makeBowContact,drawProgress} from './motion/bow-contact.js';
 import {spatial} from './motion/spatial.js';
+import {buses,limiter,guard} from './motion/music/buses.js';
 import {cameraFeel} from './motion/camera.js';
 import {gfx,bindGfx,keep as keepFx,PX} from './motion/gfx.js';
 
@@ -241,8 +242,8 @@ heroRoot.scale.setScalar(hscale);
 
 /* ---------- dźwięk (WebAudio, syntetyczny) ---------- */
 const AU={ctx:null,m:null,on:true,eng:null,engG:null,pad:null};
-function auInit(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||window.webkitAudioContext)();AU.m=c.createGain();AU.m.gain.value=AU.on?.55:0;AU.m.connect(c.destination);
-  AU.music=c.createGain();AU.fx=c.createGain();AU.music.connect(AU.m);AU.fx.connect(AU.m);AU.refresh?.();
+function auInit(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||window.webkitAudioContext)();AU.m=c.createGain();AU.m.gain.value=AU.on?.55:0;AU.m.connect(AU.limit=limiter(c));
+  AU.music=c.createGain();AU.fx=c.createGain();AU.music.connect(AU.m);AU.fx.connect(AU.m);buses(AU);AU.refresh?.();
   const len=c.sampleRate*2,nb=c.createBuffer(1,len,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AU.nb=nb;
   // silnik -> „pierścień słoneczny”: miękki, strojony akord z wolnym pulsem + eteryczny połysk (bez piły)
   {const rg=c.createGain();rg.gain.value=0;const rf=c.createBiquadFilter();rf.type='lowpass';rf.frequency.value=700;rf.Q.value=.7;rf.connect(rg).connect(AU.fx);AU.eng=[];
@@ -254,10 +255,10 @@ function auInit(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||
   // szum pędu
   const n=c.createBufferSource();n.buffer=AU.nb;n.loop=true;const nf=c.createBiquadFilter();nf.type='bandpass';nf.frequency.value=700;nf.Q.value=.35;const ng=c.createGain();ng.gain.value=0;n.connect(nf).connect(ng).connect(AU.fx);n.start();AU.wind=ng;AU.windF=nf;
   // pad kosmiczny
-  for(const [fr,gn] of [[110,.05],[164.8,.035],[220.5,.03],[329.6,.015]]){const p=c.createOscillator();p.type='sine';p.frequency.value=fr;const pg=c.createGain();pg.gain.value=gn;const l=c.createOscillator();l.frequency.value=.07+Math.random()*.1;const lg=c.createGain();lg.gain.value=gn*.6;l.connect(lg).connect(pg.gain);p.connect(pg).connect(AU.music);p.start();l.start()}
+  for(const [fr,gn] of [[110,.05],[164.8,.035],[220.5,.03],[329.6,.015]]){const p=c.createOscillator();p.type='sine';p.frequency.value=fr;const pg=c.createGain();pg.gain.value=gn;const l=c.createOscillator();l.frequency.value=.07+Math.random()*.1;const lg=c.createGain();lg.gain.value=gn*.6;l.connect(lg).connect(pg.gain);p.connect(pg).connect(AU.padG);p.start();l.start()}
  }catch(e){AU.ctx=null}}
-function tone(f0,f1,dur,type='sine',vol=.2,delay=0){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(AU.out||AU.fx);o.start(t);o.stop(t+dur+.05)}
-function nz(dur,vol=.3,f0=2000,f1=200,delay=0,type='lowpass'){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,n=c.createBufferSource();n.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);n.connect(f).connect(g).connect(AU.out||AU.fx);n.start(t,Math.random());n.stop(t+dur+.05)}
+function tone(f0,f1,dur,type='sine',vol=.2,delay=0){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);if(AU.take&&!AU.take(o))return;o.connect(g).connect(AU.out||AU.fx);o.start(t);o.stop(t+dur+.05)}
+function nz(dur,vol=.3,f0=2000,f1=200,delay=0,type='lowpass'){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,n=c.createBufferSource();n.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);if(AU.take&&!AU.take(n))return;n.connect(f).connect(g).connect(AU.out||AU.fx);n.start(t,Math.random());n.stop(t+dur+.05)}
 const SFX={shot(){tone(900,260,.13,'square',.07);tone(1500,500,.08,'triangle',.05)},
  boom(sz=1){nz(.5+sz*.35,.5*Math.min(1,.4+sz*.4),1800,80);tone(110,35,.5+sz*.3,'sine',.4*Math.min(1,.5+sz*.3))},
  hit(){nz(.12,.25,3000,600);tone(300,120,.1,'square',.08)},
@@ -274,10 +275,12 @@ const SFX={shot(){tone(900,260,.13,'square',.07);tone(1500,500,.08,'triangle',.0
  bowDraw(){tone(260,880,1.3,'sine',.05);tone(390,1320,1.3,'triangle',.03,.05);nz(1.3,.05,500,2600,0,'bandpass')},
  bowShot(k=0){tone(150,95,.4,'triangle',.2);tone(620,300,.28,'sine',.09);nz(.3,.22,4000,400,0,'bandpass');tone(72,26,1+k,'sine',.32);tone(180,45,.7,'sawtooth',.05,.05)},
  bhGrow(){tone(38,140,1.8,'sine',.3);tone(76,280,1.8,'triangle',.07,.1);nz(1.8,.16,180,1600,.15,'lowpass')},
+ splash(k=1){nz(.5+.25*k,.16+.09*k,2600,300,0,'bandpass');nz(.9,.06*k,900,160,.08);tone(170,60,.25,'sine',.05+.04*k);return true},
  swap(){tone(520,860,.07,'triangle',.06);tone(1040,1300,.05,'sine',.03,.03)},
  pew(){tone(1500,320,.12,'sawtooth',.05);tone(2600,900,.07,'sine',.035)},
  bolt(){nz(1.4,.3,400,5000,0,'bandpass');tone(220,880,1.2,'sawtooth',.09);tone(1760,1760,1.2,'sine',.04,.1);SFX.boom(1.1)},
  create(){[392,523,659,784,1047].forEach((f,i)=>tone(f,f*1.01,.5,'sine',.09,i*.07));nz(.5,.1,3000,800,.1,'bandpass')}};
+AU.init=auInit;AU.nz=nz;AU.tone=tone;guard(AU,SFX);
 function auUpdate(){if(!AU.ctx)return;const t=AU.ctx.currentTime,on=AU.on;const sp=clamp(H.spd/420,0,1.2),pit=1+sp*.55+H.boost*.25;
   for(const [o,fr] of AU.eng)o.frequency.setTargetAtTime(fr*pit,t,.25);
   AU.engF.frequency.setTargetAtTime(420+Math.min(H.spd,1650)*2.2+H.boost*700,t,.2);AU.engG.gain.setTargetAtTime(on?.02+sp*.022+H.boost*.02:0,t,.3);

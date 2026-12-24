@@ -3,7 +3,7 @@ export function soundscape(G,b){
  let c,bus,wind,water,pan,last=-Infinity,next=0,alarm=false,seq=0;
  const loops=[];
  function init(a){
-  c=a.ctx;bus=c.createGain();bus.gain.value=0;bus.connect(a.fx||a.m);
+  c=a.ctx;bus=c.createGain();bus.gain.value=0;bus.connect(a.amb||a.fx||a.m);
   pan=c.createStereoPanner();pan.connect(bus);
   function layer(out,f,q){
    const src=c.createBufferSource(),bp=c.createBiquadFilter(),amp=c.createGain();

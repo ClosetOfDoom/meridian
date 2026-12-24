@@ -1,0 +1,23 @@
+'use strict';
+/* Ścieżki (stems) i import. Sygnał testowy (sinusy) powstaje w katalogu tymczasowym i nie trafia do gry.
+   node test/muzyka/sciezki.cjs http://127.0.0.1:4173/ */
+const fs=require('node:fs'),os=require('node:os'),path=require('node:path'),{spawnSync}=require('node:child_process');const {chromium}=require('playwright');
+const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==undefined?'  '+JSON.stringify(x):''))},root=path.resolve(__dirname,'../..');
+(async()=>{const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'mer-muz-'));
+ /* kopia narzędzia i manifestu: prawdziwy manifest pozostaje nietknięty */
+ fs.mkdirSync(path.join(tmp,'tools/audio'),{recursive:true});fs.mkdirSync(path.join(tmp,'assets/music'),{recursive:true});fs.copyFileSync(path.join(root,'tools/audio/import.mjs'),path.join(tmp,'tools/audio/import.mjs'));fs.copyFileSync(path.join(root,'assets/music/soundtrack.json'),path.join(tmp,'assets/music/soundtrack.json'));
+ const wav=(n,hz)=>{const f=path.join(tmp,n);spawnSync('ffmpeg',['-v','error','-y','-f','lavfi','-i',`sine=frequency=${hz}:duration=20,volume=2,adelay=1000|1000`,'-ac','2',f]);return f};
+ const imp=(...a)=>spawnSync(process.execPath,[path.join(tmp,'tools/audio/import.mjs'),...a],{encoding:'utf8'});const A=['--composer','test','--license','test'];
+ const full=wav('pelny.wav',330);ok('import odmawia bez autora i licencji',imp(full,'event-horizon').status===1);ok('import odmawia nieznanego utworu',imp(full,'nie-ma',...A).status===1);
+ const r=imp(full,'event-horizon',...A,'--bpm','136');for(const [n,hz,w] of [['pad',220,'pad:0:0'],['bas',440,'bas:0.35:0.5'],['perkusja',880,'perkusja:0.7:0.85']])imp(wav(n+'.wav',hz),'event-horizon',...A,'--stem',w);
+ const man=JSON.parse(fs.readFileSync(path.join(tmp,'assets/music/soundtrack.json'),'utf8')),t=man.tracks.find(t=>t.id==='event-horizon');
+ ok('import WAV: MP3, głośność, pętla bez ciszy na początku, 3 ścieżki',r.status===0&&t.file==='event-horizon.mp3'&&t.gain>0&&t.loopStart>=.75&&t.loopStart<=1.25&&t.stems.length===3&&fs.existsSync(path.join(tmp,'assets/music',t.file)),{...t,states:undefined});
+ const br=await chromium.launch({headless:true,executablePath:process.env.MERIDIAN_CHROME||undefined,args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist']}),p=await br.newPage(),errs=[];p.setDefaultTimeout(120000);p.on('pageerror',e=>errs.push(e.message));
+ if(process.env.MERIDIAN_THREE)await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',r=>{const f=r.request().url().split('@0.160.0/')[1].split('?')[0];return r.fulfill({path:path.join(process.env.MERIDIAN_THREE,f),headers:{'Access-Control-Allow-Origin':'*','content-type':'application/javascript'}})});
+ await p.route('**/assets/music/**',r=>{const f=path.join(tmp,'assets/music',new URL(r.request().url()).pathname.split('/').pop());return fs.existsSync(f)?r.fulfill({path:f,contentType:f.endsWith('json')?'application/json':'audio/mpeg'}):r.continue()});
+ await p.addInitScript(()=>{window.__NORAF=true;window.__NOREN=true});const u=new URL(process.argv[2]||'http://127.0.0.1:4173/');u.searchParams.set('test','1');await p.goto(u.href);await p.waitForFunction(()=>window.__M?.mixer&&!!window.G&&window.MUS);await p.mouse.click(5,5);await p.waitForFunction(()=>MUS.vol()>.4);
+ const q=await p.evaluate(async()=>{const c=G.AU.ctx,n=c.createAnalyser();n.fftSize=8192;n.smoothingTimeConstant=0;G.AU.music.connect(n);const b=new Float32Array(n.frequencyBinCount),db=hz=>{n.getFloatFrequencyData(b);const k=Math.round(hz*8192/c.sampleRate);return Math.round(Math.max(b[k-1],b[k],b[k+1]))},W=ms=>new Promise(r=>setTimeout(r,ms));
+  const t=MUS.tracks['event-horizon'];await MUS.engine.preload(t);const o=[];for(const i of [.2,.55,1]){MUS.preview('event-horizon',2,i);await W(3500);o.push({i,pad:db(220),bas:db(440),perkusja:db(880),warstwy:MUS.engine.layers})}
+  /* pętla ścieżek: bufory zapętlone w tej samej próbce */const pos=MUS.pos;await W(19000);o.push({pos,po:MUS.pos,bas:db(440)});MUS.preview(null);await W(2500);o.push({t:MUS.state(),act:MUS.engine.active});return o});
+ ok('warstwy dołączają z napięciem: pad, potem bas, potem perkusja',q[0].pad>-60&&q[0].bas<q[0].pad-25&&q[1].bas>-60&&q[1].perkusja<q[1].bas-25&&q[2].perkusja>-60,q.slice(0,3));ok('ścieżki grają w pętli po końcu nagrania',q[3].bas>-60&&q[3].po<21,q[3]);ok('po podglądzie wraca motyw, bez pozostawionych torów',q[4].t==='theme'&&q[4].act===1,q[4]);
+ ok('0 błędów strony',!errs.length,errs.slice(0,3));await br.close();fs.rmSync(tmp,{recursive:true,force:true});const b=out.filter(x=>!x).length;console.log(b?'FAILED '+b:'ALL PASS');process.exit(b?1:0)})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,0 +1,763 @@
+{
+ "version": 1,
+ "album": "MERIDIAN – The Celestial Age",
+ "targetLufs": -14,
+ "tracks": [
+  {
+   "id": "theme",
+   "title": "Motyw przewodni (dotychczasowy)",
+   "composer": "nieznany (nie zapisano w repo)",
+   "source": "plik w repo od 6179b65 (18.12.2026)",
+   "license": "do potwierdzenia przez właściciela",
+   "file": "theme.mp3",
+   "duration": 120,
+   "bpm": null,
+   "loopStart": 28,
+   "loopEnd": 117,
+   "loopFade": 2.5,
+   "states": [
+    "MAIN_MENU",
+    "AFTERMATH",
+    "NARRATIVE_REVELATION"
+   ],
+   "starts": {
+    "MAIN_MENU": [
+     28.5,
+     42
+    ],
+    "AFTERMATH": [
+     85.5
+    ],
+    "NARRATIVE_REVELATION": [
+     85.5
+    ]
+   },
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": -12.8,
+   "gain": 0.87,
+   "priority": 0,
+   "cooldown": 0
+  },
+  {
+   "id": "cruise",
+   "title": "Lot (dotychczasowy)",
+   "composer": "nieznany (nie zapisano w repo)",
+   "source": "plik w repo od 6179b65 (18.12.2026)",
+   "license": "do potwierdzenia przez właściciela",
+   "file": "cruise.mp3",
+   "duration": 120,
+   "bpm": null,
+   "loopStart": 1.5,
+   "loopEnd": 116.5,
+   "loopFade": 2.5,
+   "states": [
+    "SPACE_IDLE",
+    "SPACE_CRUISE",
+    "SPACE_BOOST",
+    "HYPERSPEED",
+    "ATMOSPHERIC_ENTRY",
+    "PLANET_EXPLORATION",
+    "SETTLEMENT",
+    "DISCOVERY",
+    "DANGER",
+    "COMBAT_LIGHT",
+    "PLANET_CREATION"
+   ],
+   "starts": {
+    "*": [
+     1.5,
+     30
+    ]
+   },
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": -12.7,
+   "gain": 0.86,
+   "priority": 0,
+   "cooldown": 0
+  },
+  {
+   "id": "battle",
+   "title": "Walka (dotychczasowy)",
+   "composer": "nieznany (nie zapisano w repo)",
+   "source": "plik w repo od 6179b65 (18.12.2026)",
+   "license": "do potwierdzenia przez właściciela",
+   "file": "battle.mp3",
+   "duration": 120,
+   "bpm": null,
+   "loopStart": 27,
+   "loopEnd": 109.5,
+   "loopFade": 2.5,
+   "states": [
+    "COMBAT_HEAVY",
+    "BOSS_INTRO",
+    "BOSS_PHASE_ONE",
+    "BOSS_PHASE_TWO"
+   ],
+   "starts": {
+    "BOSS_INTRO": [
+     0
+    ],
+    "*": [
+     27
+    ]
+   },
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": -11.1,
+   "gain": 0.72,
+   "priority": 0,
+   "cooldown": 0
+  },
+  {
+   "id": "final",
+   "title": "Finał (dotychczasowy)",
+   "composer": "nieznany (nie zapisano w repo)",
+   "source": "plik w repo od 6179b65 (18.12.2026)",
+   "license": "do potwierdzenia przez właściciela",
+   "file": "final.mp3",
+   "duration": 120,
+   "bpm": null,
+   "loopStart": 44.5,
+   "loopEnd": 115.5,
+   "loopFade": 2.5,
+   "states": [
+    "BOSS_FINAL_PHASE"
+   ],
+   "starts": {
+    "*": [
+     44.5
+    ]
+   },
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": -13.7,
+   "gain": 0.97,
+   "priority": 0,
+   "cooldown": 0
+  },
+  {
+   "id": "victory",
+   "title": "Zwycięstwo (dotychczasowy)",
+   "composer": "nieznany (nie zapisano w repo)",
+   "source": "plik w repo od 6179b65 (18.12.2026)",
+   "license": "do potwierdzenia przez właściciela",
+   "file": "victory.mp3",
+   "duration": 90,
+   "bpm": null,
+   "loopStart": 30,
+   "loopEnd": 83.5,
+   "loopFade": 2.5,
+   "states": [
+    "ENDING"
+   ],
+   "starts": {
+    "*": [
+     0
+    ]
+   },
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": -12.1,
+   "gain": 0.8,
+   "priority": 0,
+   "cooldown": 0
+  },
+  {
+   "id": "afterglow",
+   "no": 1,
+   "title": "Afterglow",
+   "genre": "Dark synthpop",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": 118,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "MAIN_MENU"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "the-last-sun",
+   "no": 2,
+   "title": "The Last Sun",
+   "genre": "Cinematic electronica",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "PROLOGUE"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "event-horizon",
+   "no": 3,
+   "title": "Event Horizon",
+   "genre": "Dream techno",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": 136,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "SPACE_BOOST",
+    "DANGER"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "golden-velocity",
+   "no": 4,
+   "title": "Golden Velocity",
+   "genre": "Progressive synthwave",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "HYPERSPEED"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "gardens-of-nemea",
+   "no": 5,
+   "title": "Gardens of Nemea",
+   "genre": "Organic electronica",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "PLANET_EXPLORATION"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0,
+   "where": [
+    "NEMEA",
+    "ZIELONA"
+   ]
+  },
+  {
+   "id": "sands-of-a-dead-god",
+   "no": 6,
+   "title": "Sands of a Dead God",
+   "genre": "Oriental dark techno",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "PLANET_EXPLORATION"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0,
+   "where": [
+    "PIASKOWA",
+    "SARGA"
+   ]
+  },
+  {
+   "id": "frozen-memories",
+   "no": 7,
+   "title": "Frozen Memories",
+   "genre": "Ethereal ambient",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "PLANET_EXPLORATION"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0,
+   "where": [
+    "LODOWA"
+   ]
+  },
+  {
+   "id": "a-thousand-civilizations",
+   "no": 8,
+   "title": "A Thousand Civilizations",
+   "genre": "Atmospheric electronica",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "SETTLEMENT",
+    "DISCOVERY"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "the-hunter",
+   "no": 9,
+   "title": "The Hunter",
+   "genre": "Dark electro",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "COMBAT_LIGHT"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "solar-execution",
+   "no": 10,
+   "title": "Solar Execution",
+   "genre": "Darksynth",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "COMBAT_HEAVY"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0,
+   "where": [
+    "ground"
+   ]
+  },
+  {
+   "id": "photon-rush",
+   "no": 11,
+   "title": "Photon Rush",
+   "genre": "Drum and bass",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "COMBAT_HEAVY"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0,
+   "where": [
+    "air"
+   ]
+  },
+  {
+   "id": "gravity-is-a-lie",
+   "no": 12,
+   "title": "Gravity Is a Lie",
+   "genre": "Experimental techno",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "DANGER"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "mouth-of-the-void",
+   "no": 13,
+   "title": "Mouth of the Void",
+   "genre": "Dark ambient",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "BOSS_INTRO"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "devourer-of-stars",
+   "no": 14,
+   "title": "Devourer of Stars",
+   "genre": "Industrial drumstep",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "BOSS_PHASE_ONE",
+    "BOSS_PHASE_TWO"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "the-worldbreaker",
+   "no": 15,
+   "title": "The Worldbreaker",
+   "genre": "Cinematic bass",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "PLANET_DESTRUCTION"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "genesis",
+   "no": 16,
+   "title": "Genesis",
+   "genre": "Ethereal techno",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "PLANET_CREATION"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "what-remains-of-us",
+   "no": 17,
+   "title": "What Remains of Us",
+   "genre": "Melancholic electronic",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "AFTERMATH"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "before-the-first-light",
+   "no": 18,
+   "title": "Before the First Light",
+   "genre": "Neo-classical synth",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "NARRATIVE_REVELATION"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "eternal-eclipse",
+   "no": 19,
+   "title": "Eternal Eclipse",
+   "genre": "Hybrid dark electronic",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "BOSS_FINAL_PHASE"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  },
+  {
+   "id": "afterglow-reprise",
+   "no": 20,
+   "title": "Afterglow – Reprise",
+   "genre": "Nostalgic synthwave",
+   "composer": null,
+   "source": null,
+   "license": null,
+   "file": null,
+   "duration": null,
+   "bpm": null,
+   "loopStart": null,
+   "loopEnd": null,
+   "loopFade": 2,
+   "states": [
+    "ENDING"
+   ],
+   "starts": null,
+   "intensity": [
+    0,
+    1
+   ],
+   "stems": [],
+   "lufs": null,
+   "gain": 1,
+   "priority": 10,
+   "cooldown": 0
+  }
+ ]
+}
