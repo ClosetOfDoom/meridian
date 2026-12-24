@@ -10,6 +10,7 @@ import {CON} from './sectors.js';
 import {starflight} from './motion/starflight.js';
 import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
+import {beastHits,hitView} from './motion/abyss-hit.js';
 import {remains} from './motion/abyss-legacy.js';
 import {integrate,orbitShare,circularSpeed,sweep,entry as enterBall,hit as sweepHit,DRAG,DRAG_MEGA} from './motion/celestial.js';
 import {slingshot} from './motion/slingshot.js';
@@ -44,6 +45,7 @@ import {sunArc,disposeArc} from './motion/sunsteel.js';
 import {novaBlade,surfaceMaterial,PROP_MATERIAL} from './motion/nova-blade.js';
 import {combatFeel} from './motion/combat-feel.js';
 import {solar,entry} from './motion/helios.js';
+import {stellarShot} from './motion/stellar-shot.js'; // §12: zasięg i lot strzały
 import {warmup} from './motion/warmup.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
@@ -243,6 +245,8 @@ async function mkBeasts(){const tpl=await loadBeast();beastTpl=tpl;
 mkBeasts();
 F.beasts=beasts;
 const tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion();
+{const q=new URLSearchParams(location.search);if(q.get('dev')==='1'){let v=null;F.hitsOn=q.get('hits')==='1';F.hitView=()=>{if(F.hitsOn||v)(v??=hitView(G,F)).update(F.hitsOn)}}} // podgląd kontaktów: ?dev=1&hits=1 albo F.hitsOn=true
+const LUNGE=F.lunge=beastHits(THREE,H); // Władca Otchłani: 26 zamiast 38 i zapowiedź 1,6 s, bo dotąd stałe ciało pchało gracza i szarża prawie nie trafiała; dawne bestie: głowa na torze szarży, kapsuły z kości, zamiatane trafienia
 function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distanceTo(b.ctr);const Rs=b.Rs;be.t+=dt;
   if(be.boss&&be.state!=='dead'&&hd>Rs*3.2&&be.state!=='emerge')b.ctr.addScaledVector(T0.copy(H.pos).sub(b.ctr).normalize(),Math.min(hd-Rs*3.2,230*dt));
   if(be.mx)leviathan(be,dt);
@@ -256,7 +260,7 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
     else if(!be.boss){be.stun=Math.max(be.stun||0,.6);F.damage.apply(be,{dps:.9,dt,hp:true,type:'light'});if(Math.random()<.7)burst(T0.copy(be.pos).add(T1.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(be.L*.3)),1,40,.7,7,0xff8a2a);
       if(be.hp<=0)return}}
   else if(!be.angry&&be.trust>0)be.trust=Math.max(0,be.trust-dt*.12);
-  if((be.stun||0)>0){be.stun-=dt;be.mats.forEach(m=>m.emissiveIntensity=.8+Math.sin(S.t*40)*.5);be.g.position.copy(be.pos);return}
+  if((be.stun||0)>0){be.stun-=dt;be.mats.forEach(m=>m.emissiveIntensity=.8+Math.sin(S.t*40)*.5);be.g.position.copy(be.pos);if(be.off)be.g.position.add(be.off);return}
   if(be.state==='dead'){be.dead-=dt;if(be.dead<=0){be.hp=be.max;be.state='hidden';be.sc=0;be.g.visible=false}return}
   if(be.state==='hidden'){if(hd<Rs*8&&!S.over){be.state='emerge';be.t=0;be.rad=1.1;SFX.roar();be.g.visible=true}return}
   const circleR=Rs*3.4;
@@ -269,10 +273,10 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
   else if(be.state==='sink'){be.sc=1-sm(0,2.5,be.t);orbit(lerp(circleR,Rs*1.1,sm(0,2.5,be.t)),.5);if(be.t>2.5){be.state='hidden';be.g.visible=false}}
   else if(be.state==='tele'){be.tgt.lerp(H.pos,dt*3);T1.copy(be.tgt).sub(be.pos);T1.normalize();be.fwdv.lerp(T1,clamp(dt*4,0,1));
     be.pos.addScaledVector(T1,-30*dt);S.shake=Math.max(S.shake,.12);const pulse=.5+.5*Math.sin(be.t*20);be.mats.forEach(m=>m.emissiveIntensity=.4+pulse*1.1);
-    if(be.t>1.25){be.state='lunge';be.t=0;be.vel.copy(T1).multiplyScalar(be.boss?1050:620);SFX.dive&&SFX.dive()}}
+    if(be.t>(be.boss?1.6:1.25)){be.state='lunge';be.t=0;be.vel.copy(T1).multiplyScalar(be.boss?1050:620);SFX.dive&&SFX.dive()}}
   else if(be.state==='lunge'){be.pos.addScaledVector(be.vel,dt);be.fwdv.copy(be.vel).normalize();
     const head=T1.copy(be.fwdv).multiplyScalar(be.L*.32).add(be.pos);
-    if(head.distanceTo(H.pos)<be.L*.16+10||be.pos.distanceTo(H.pos)<be.L*.22){hurt(be.boss?38:22,be.pos);H.gv.addScaledVector(be.fwdv,be.boss?320:160);burst(H.pos,40,200,.8,7,0xff3aa0);be.state='recover';be.t=0}
+    if(!be.mx&&(head.distanceTo(H.pos)<be.L*.16+10||be.pos.distanceTo(H.pos)<be.L*.22)){hurt(be.boss?26:22,be.pos,LUNGE.info(be,head.clone()));H.gv.addScaledVector(be.fwdv,be.boss?320:160);burst(H.pos,40,200,.8,7,0xff3aa0);be.state='recover';be.t=0}
     else if(be.t>1.5||be.pos.distanceTo(b.ctr)<Rs*1.3){be.state='recover';be.t=0}}
   else if(be.state==='recover'){be.mats.forEach(m=>m.emissiveIntensity=lerp(m.emissiveIntensity,0,dt*2));
     T1.copy(b.ctr).addScaledVector(b.u,Math.cos(be.a)*circleR).addScaledVector(b.v,Math.sin(be.a)*circleR);be.pos.lerp(T1,clamp(dt*1.4,0,1));be.fwdv.lerp(T2.copy(T1).sub(be.pos).normalize(),clamp(dt*3,0,1));if(be.t>2.4){be.state='circle';be.t=0;be.rest=be.boss?rnd(1.1,2):rnd(2.5,4.5)}}
@@ -284,10 +288,13 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
   /* falowanie ciała: fala biegnąca wzdłuż kręgosłupa (nakładka na klip), amplituda rośnie z prędkością */
   if(be.mx&&be.g.visible){if(!be.spine){be.spine=[];be.g.traverse(o=>{if(o.isBone){const m=/^Spine(\d+)$/.exec(o.name);if(m)be.spine[+m[1]]=o}})}
     const mv=Math.min(1,be.pos.distanceTo(be.pp||be.pos)/Math.max(1e-3,dt)/(be.L*.35));be.pp=(be.pp||V()).copy(be.pos);be.mvK=lerp(be.mvK||0,be.state==='lunge'?1.3:mv,clamp(dt*3,0,1));
-    const A=.05+.07*be.mvK,w=(be.state==='lunge'?9:4)+be.mvK*2;be.ph=(be.ph||0)+dt*w;
-    for(let i=0;i<be.spine.length;i++){const b2=be.spine[i];if(!b2)continue;tmpQ.setFromAxisAngle(AX_Z,A*Math.sin(be.ph-i*.5)*(.6+.4*(i/25)));b2.quaternion.multiply(tmpQ)}}
-  /* solidne ciało: kapsuła wzdłuż bestii, bohater nie przenika */
-  if(be.g.visible&&be.sc>.4&&be.state!=='dead'&&!S.over&&be.fwdv){const a=T0.copy(be.pos).addScaledVector(be.fwdv,-be.L*.5*be.sc),bb=T1.copy(be.pos).addScaledVector(be.fwdv,be.L*.4*be.sc),ab=T2.copy(bb).sub(a),t=clamp(T3.copy(H.pos).sub(a).dot(ab)/Math.max(1e-6,ab.lengthSq()),0,1);
+    const A=(.05+.07*be.mvK)*LUNGE.lead(be,dt),w=(be.state==='lunge'?9:4)+be.mvK*2;be.ph=(be.ph||0)+dt*w;
+    for(let i=0;i<be.spine.length;i++){const b2=be.spine[i];if(!b2)continue;tmpQ.setFromAxisAngle(AX_Z,A*Math.sin(be.ph-i*.5)*(.6+.4*(i/25)));b2.quaternion.multiply(tmpQ)}
+    LUNGE.pose(be);const hit=be.state==='lunge'&&LUNGE.test(be);
+    if(hit){hurt(be.boss?26:22,be.pos,LUNGE.info(be,hit));H.gv.addScaledVector(be.fwdv,be.boss?320:160);burst(H.pos,40,200,.8,7,0xff3aa0);be.state='recover';be.t=0}}
+  /* solidne ciało: kapsuły z kości (bez szkieletu: jedna wzdłuż bestii), bohater nie przenika */
+  if(be.caps){if(be.g.visible&&be.sc>.4&&!S.over){const n=LUNGE.solid(be);if(n){const vi=H.gv.dot(n);if(vi<0)H.gv.addScaledVector(n,-vi);H.spd*=.85;S.shake=Math.max(S.shake,.15)}}}
+  else if(be.g.visible&&be.sc>.4&&be.state!=='dead'&&!S.over&&be.fwdv){const a=T0.copy(be.pos).addScaledVector(be.fwdv,-be.L*.5*be.sc),bb=T1.copy(be.pos).addScaledVector(be.fwdv,be.L*.4*be.sc),ab=T2.copy(bb).sub(a),t=clamp(T3.copy(H.pos).sub(a).dot(ab)/Math.max(1e-6,ab.lengthSq()),0,1);
     const c=a.addScaledVector(ab,t),n=T3.copy(H.pos).sub(c),d=n.length(),r=be.L*.11*be.sc+8;
     if(d<r&&d>1e-4){n.multiplyScalar(1/d);H.pos.addScaledVector(n,r-d);const vi=H.gv.dot(n);if(vi<0)H.gv.addScaledVector(n,-vi);H.spd*=.85;S.shake=Math.max(S.shake,.15)}}}
 const T0=V(),AX_Z=V(0,0,1);
@@ -602,8 +609,10 @@ function spark(k=0){texInit();camera.getWorldDirection(_ad);if(!F.archer?.releas
   const big=k>=.5,r=6+k*k*640,rS=Math.min(r,2.8);W.cd=.75+k*1.4;W.rec=4;W.castT=.35;SFX.bowShot&&SFX.bowShot(k);if(big)setTimeout(()=>SFX.bhGrow&&SFX.bhGrow(),250);burst(_tip,4,34,.10,.46,0x9a5cff);
   const o=mkSpk(rS);o.g.scale.setScalar(.105);o.g.position.copy(_tip).addScaledVector(_ad,rS*1.05);
   const spd=big?1500+H.spd*.3:1900+H.spd*.4;
-  sparks.push({...o,launch:F.landed,v:_ad.clone().multiplyScalar(spd),t:0,ph:0,r,rS,k,big,life:big?9+k*6:3,absorbed:0});burst(_tip,3,18,.12,.34,0xffd070);
+  sparks.push(F.shot.launch({...o,launch:F.landed,v:_ad.clone().multiplyScalar(spd),t:0,ph:0,r,rS,k,big,life:big?15:3,absorbed:0},_ad)); // duży pocisk kończy lot zasięgiem (stellar-shot.js), life to bezpiecznik
+  burst(_tip,3,18,.12,.34,0xffd070);
   if(big){SFX.boom&&SFX.boom(.9)}}
+F.shot=stellarShot(G,F,{planets:defs,heightAt,skip:q=>unfinished(q)||q.cutT>0||q.absT>0});
 F.mkSpk=mkSpk;F.slash=slash;F.slashLegacy=()=>slashHit(true);F.SLASH=SLASH;F.solarCut=solarCut;F.res=170;F.unl=['ZIELONA'];F.boss=null;F.sparks=sparks;F.summonBoss=(p,r)=>summonBoss(p,r);
 function abyssHit(a,p,r){
  const v=p.clone().sub(a),len=v.length();if(!len)return false;v.normalize();
@@ -702,34 +711,36 @@ function fixedBHAbsorb(){for(const bh of bhs){if(!bh.fs){const g=new THREE.Objec
   for(const b of defs){if(!b.made||b.absT>0||F.landed===b)continue;if(b.ctr.distanceTo(bh.ctr)<bh.Rs*9+b.R){b.absT=1;b.absS=bh.fs;b.absPh=0;b.absK=0;b.absTo=null;b.absP=null;if(!(b.cutT>0))b.cutT=1e-6;if(b.atmM)b.atmM.visible=false}}}}
 function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.visible&&F.lens&&W.ch?F.lens:null;
   for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt;const p=s.g.position,r=s.r;s.r1.material.rotation+=dt*5;s.r2.material.rotation-=dt*2;
-  if(s.ph===0){s.g.scale.setScalar(.105+.895*sm(0,s.big?.46:.12,s.t));const prev=p.clone();p.addScaledVector(s.v,dt);    const gr=s.big?1-Math.pow(1-Math.min(1,s.t/2.6),3):1,rc=s.big?s.rS+(r-s.rS)*gr:r;if(s.flare>0){s.flare=Math.max(0,s.flare-dt);}setBH(s,rc*(1+(s.flare||0)*.18),1+(s.flare||0)*1.4);s.r1.material.opacity=.32+.22*sm(.15,1,s.t)+(s.flare||0);s.r2.material.opacity=.09+.10*sm(.15,1,s.t);
+  if(s.ph===0){s.g.scale.setScalar(.105+.895*sm(0,s.big?.46:.12,s.t));const prev=p.clone(),spent=F.shot.fly(s,dt);const gr=s.big?1-Math.pow(1-Math.min(1,s.t/2.6),3):1,rc=s.big?s.rS+(r-s.rS)*gr:r;if(s.flare>0){s.flare=Math.max(0,s.flare-dt);}setBH(s,rc*(1+(s.flare||0)*.18),1+(s.flare||0)*1.4);s.r1.material.opacity=.32+.22*sm(.15,1,s.t)+(s.flare||0);s.r2.material.opacity=.09+.10*sm(.15,1,s.t);
     if(s.big&&defs.some(b=>b.absT>0&&b.absS===s&&b.absPh===0))s.v.multiplyScalar(Math.pow(.04,dt));
     const clearance=sm(1.05,3.8,camera.position.distanceTo(p)/Math.max(.01,rc*s.g.scale.x));
     s.r1.material.opacity*=clearance;s.r2.material.opacity*=clearance;s.disk.material.uniforms.uA.value*=clearance;
     if(camera.position.distanceTo(p)>rc*2.7)F.lens={pos:p,r:rc*s.g.scale.x,k:.55*sm(.09,.55,s.t)};s.rc=rc;
     s.embers=(s.embers||0)+(s.t<.15?0:dt*(s.big?110:48));const emitCount=Math.floor(s.embers);s.embers-=emitCount;for(let q=0;q<emitCount;q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=rc*rnd(1.7,3.2);emit(p.x+Math.cos(a)*qq*R,p.y+u*R,p.z+Math.sin(a)*qq*R,-Math.cos(a)*qq*R*3.2-s.v.x*.25+Math.sin(a)*R*.9,-u*R*3.2-s.v.y*.25,-Math.sin(a)*qq*R*3.2-s.v.z*.25-Math.cos(a)*R*.9,.38,2.4+(s.big?Math.min(rc*.02,14):0),q%2?0xffc040:0xffffff,.5)}
-    let hit=s.t>s.life;
+    let hit=s.t>s.life||spent;
     if(!hit&&!s.captured){
       const boss=F.boss;
       if(abyssHit(prev,p,rc*s.g.scale.x)){
         dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
-      if(boss?.encounter?.open&&p.distanceTo(boss.pos)<boss.L*.34+rc*s.g.scale.x){
+      if(boss?.encounter?.open&&F.shot.near(prev,p,boss.pos)<boss.L*.34+rc*s.g.scale.x){
         F.damage.apply(boss,{amount:s.big?7:F.damage.POWER.arrow+s.k*4,hp:true,type:'arrow',point:p});dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
     }
     if(s.big){
       if(F.life.zone?.root.visible)for(const o of F.life.zone.sky.actors)if(o.hostile&&o.hp>0&&p.distanceTo(o.world)<rc*s.g.scale.x*1.4)F.life.zone.sky.harm(o,9);
-      for(const be of beasts)if(!be.encounter&&beastOK(be)&&p.distanceTo(be.pos)<rc*1.5+be.L*.3&&F.damage.apply(be,{amount:99,hp:true,type:'arrow',point:be.pos,id:s.id??=F.damage.newId()}))s.absorbed+=.5
-      if(!s.captured&&!hit){
+      for(const be of beasts)if(!be.encounter&&beastOK(be)&&F.shot.near(prev,p,be.pos)<rc*1.5+be.L*.3&&F.damage.apply(be,{amount:99,hp:true,type:'arrow',point:be.pos,id:s.id??=F.damage.newId()}))s.absorbed+=.5
+      if(!s.captured){ // także w ostatnim kroku lotu
         const d=p.clone().sub(prev),L=d.length();d.normalize();
-        let best=Infinity,b=null;
+        let best=Infinity,b=null,grounded=0;
         for(const q of defs){
-          if(unfinished(q)||q.cutT>0||q.absT>0||q===s.launch||q===F.landed)continue;
-          const t=entry(prev,d,q.ctr,q.R+.9*rc*s.g.scale.x);
-          if(t<=L&&t<best){best=t;b=q}
+          if(unfinished(q)||q.cutT>0||q.absT>0)continue;
+          const own=q===s.launch||q===F.landed; // planeta pod stopami nie jest pochłaniana: pocisk wybucha na jej gruncie
+          const t=F.shot.surface(prev,d,L,q,own?0:.9*rc*s.g.scale.x);
+          if(t<=L&&t<best){best=t;b=own?null:q;if(own)grounded=t}
         }
-        if(b){
+        if(!b&&best<Infinity){p.copy(prev).addScaledVector(d,grounded);hit=true}
+        if(b){hit=false;
           p.copy(prev).addScaledVector(d,best);s.captured=true;s.v.setScalar(0);s.life=s.t+1.9;
           b.absT=1;b.absS=s;b.absPh=0;b.absK=0;b.absTo=null;b.absP=null;b.cutT=1e-6;
           if(b.atmM)b.atmM.visible=false
@@ -765,6 +776,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
     if(camera.position.distanceTo(p)>sc*2.7)F.lens={pos:p,r:Math.max(.1,sc),k:Math.max(0,1-k)*.9};
     for(let q=0;q<(s.big?16:9);q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=(s.big?rc*rnd(1.4,2.2):rnd(90,130));emit(p.x+Math.cos(a)*qq*R,p.y+u*R,p.z+Math.sin(a)*qq*R,-Math.cos(a)*qq*R*2.4+Math.sin(a)*40,-u*R*2.4,-Math.sin(a)*qq*R*2.4-Math.cos(a)*40,.5,3.2+(s.big?Math.min(rc*.01,10):0),q%2?0xffd070:0xffffff,.3)}
     if(s.micro)s.g.scale.setScalar(Math.max(.01,1-s.t/.29));if(s.t>(s.micro?.29:.8)){if(!s.micro)sparkBoom(s);dropSpk(s);sparks.splice(i,1)}}}
+  F.shot.update(dt,sparks);
   if(!sparks.length&&!(bhP&&bhP.g.visible))F.lens=null}
 
 /* ===== STWÓRCA: tworzenie planet i budowanie ===== */
@@ -991,7 +1003,7 @@ function flightField(x,y,z,o){
   o[3]=near&&!unfinished(near)?air(near,nd):0;
   F.sanct?.field(x,y,z,o,_hold);
 }
-F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow);F.dominion.update(dt);F.osady.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);FS.showSeen();combat(dt);FS.hideSeen();F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
+F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow);F.dominion.update(dt);F.osady.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);FS.showSeen();combat(dt);FS.hideSeen();F.boss?.encounter?.update(dt);F.hitView?.();cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
   let nearBH=null,dBH=1e9;
   for(const b of bhs){const d=H.pos.distanceTo(b.ctr);if(d<dBH){dBH=d;nearBH=b}}
@@ -1080,7 +1092,8 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   if(caught&&!S.over){H.inv=0;burst(H.pos,40,200,.8,6,0xffe0a0);hurt(999)}
   // spaghettyfikacja
   const k=nearBH?lerp(.3,1,sm(nearBH.Rs*1.0,nearBH.Rs*2.6,dBH)):1;heroRoot.scale.setScalar(G.hscale*k);
-  for(const be of beasts)beastUpdate(be,dt)
+  for(const be of beasts)beastUpdate(be,dt);
+  LUNGE.step();
 };
 const _bs=()=>{for(const be of beasts)if(F.landed)beastUpdate(be,.016)};
 // GODLIKE/COMBAT: pocisk sprawdza cały odcinek lotu w tym samym rozwiązaniu co celownik (F.aim.cast); amount w punktach (motion/damage.js)
@@ -1844,7 +1857,7 @@ let wpEl=null;
   {const wh=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+(hint.start()?'<div style="opacity:.55;font-size:10px;margin-top:2px">kółko myszy · R</div>':'<br>')+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">[B] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [Shift+B] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');if(wp._html!==wh){wp._html=wh;wp.innerHTML=wh}};
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
-  cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
+  cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none';F.shot.hud(W)}}
 F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.sling=slingshot(G,F);F.targetsNear=()=>tgtsShips();F.shipRad=e=>FS.rad(e);F.hover=hover(G,F);F.rig=rig(G);F.aureola=aureola(G,F);F.echoes=echoes(G,F);F.dominion=dominion(G,F);F.osady=settlements(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
 F.armada=armada(G,F,ships,derel,box);F.eco=ecology(G,F,FS);
 // CHRONICLE: pamięć świata i akt I (docs/INTEGRATION-CHRONICLE.md); musi istnieć przed pierwszym loadSave()

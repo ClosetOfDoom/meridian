@@ -88,7 +88,9 @@ export function serpentRig(T,b,frame){
    dir.subVectors(want[i],pos[i+1]);
    if(dir.lengthSq()<1e-9)dir.copy(t).negate();
    dir.normalize();
-   const ang=dir.angleTo(prev),lim=i===N-1?.9:maxBend;
+   // bicz: odcinki ogona przejmują kierunek uderzenia (abyss.js, stan lash), długości i kontakt liczą się z tych samych kości
+   const wk=o.whip&&i<o.whip.n?o.whip.k:0;if(wk>0)dir.lerp(o.whip.dir(i,neck),wk).normalize();
+   const ang=dir.angleTo(prev),lim=i===N-1?.9:maxBend+wk*.6;
    if(ang>lim)dir.applyQuaternion(turn.identity().slerp(tmp.setFromUnitVectors(dir,prev),1-lim/ang));
    prev.copy(dir);
    pos[i].copy(pos[i+1]).addScaledVector(dir,ds[i]);
@@ -116,7 +118,7 @@ export function serpentRig(T,b,frame){
    world[i].slerp(tmp.copy(headRot).multiply(rot[i]),w)
   }
   // ogranicznik prędkości kątowej (8 rad/s) chroni przed skokami ramek
-  for(let i=0;i<=N;i++){if(first)filtered[i].copy(world[i]);else filtered[i].rotateTowards(world[i],dt*(i===N?6:8));world[i].copy(filtered[i])}
+  for(let i=0;i<=N;i++){if(first)filtered[i].copy(world[i]);else filtered[i].rotateTowards(world[i],dt*(i===N?6:o.whip&&i<=o.whip.n?26:8));world[i].copy(filtered[i])}
   first=false;g.position.copy(b.pos);
   bone[0].parent.getWorldQuaternion(tmp).invert();
   for(let i=0;i<=N;i++){bone[i].quaternion.copy(tmp).multiply(world[i]);tmp.copy(world[i]).invert()}
@@ -133,8 +135,10 @@ export function serpentRig(T,b,frame){
   while(hist.length>2&&arcs[arcs.length-1]>=a){hist.pop();arcs.pop()}
   b.pos.copy(rP);
  }
- const jp=V();
- return {seed,push,pose,sample,retract,kick,reset,total,bone,N,
+ const jp=V(),hq=Q(),unrot=rot[N].clone().invert(),unlift=lift.clone().invert();
+ // rzeczywista (nie docelowa) oś i góra głowy w tej klatce
+ const headFrame=(f,u)=>{hq.copy(world[N]).multiply(unrot).multiply(unlift);f.set(0,0,1).applyQuaternion(hq);u.set(0,1,0).applyQuaternion(hq)};
+ return {headFrame,behind,at:pos,seed,push,pose,sample,retract,kick,reset,total,bone,N,
   joint:(i,out=jp)=>bone[i].getWorldPosition(out),
   headDir:()=>headF};
 }
