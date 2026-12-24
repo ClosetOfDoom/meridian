@@ -36,4 +36,10 @@ run('orion/kolizje',async({p,ok})=>{
   stand(0,300);const f0=L().y;B.down('Space');B.step(2);B.up('Space');let h=0;for(let j=0;j<60;j++){B.step();h=Math.max(h,L().y-f0)}r.jump=+h.toFixed(1);r.back=+(L().y-f0).toFixed(2);r.on=F.landed?.n;return r});
  ok(!e.landed&&e.hover&&Math.abs(e.drop)<60,'zejście z krawędzi tarasu: pierścień łapie, zawis zamiast spadania',e);
  ok(e.jump>6&&Math.abs(e.back)<.2&&e.on==='SANKTUARIUM ORIONA','skok wraca na posadzkę',e);
+ /* konwój prowadzony prosto przez środek sanktuarium: każdy statek opływa budowlę, a tor nie ma skoków */
+ const c=await p.evaluate(()=>{const s=SC,T=G.THREE,cv=F.eco.convoys[0];if(!cv)return null;const R=s.D.bounds+s.D.top,p0=cv.p0.clone(),p1=cv.p1.clone(),keep=[cv.L,cv.u,cv.dir,cv.dwell];
+  cv.p0.copy(W(-9000,0,0));cv.p1.copy(W(9000,0,0));cv.L=18000;cv.u=.25;cv.dir=1;cv.dwell=0;B.hz=30;const y=cv.L*.035;cv.p0.y-=y;cv.p1.y-=y;
+  stand(0,322);let min=1e9,jump=0,centre=1e9;const old=new Map();for(let i=0;i<900;i++){cv.u=.25+.5*i/900;B.step();centre=Math.min(centre,cv.pos.distanceTo(s.O));for(const u of cv.units){if(u.dead>0)continue;const q=u.m.position;min=Math.min(min,q.distanceTo(s.O)-(u.hr||0));const o=old.get(u);if(o&&i>2)jump=Math.max(jump,q.distanceTo(o));old.set(u,q.clone())}}
+  cv.p0.copy(p0);cv.p1.copy(p1);[cv.L,cv.u,cv.dir,cv.dwell]=keep;return {R,min:Math.round(min),srodek:Math.round(centre),skok:Math.round(jump),n:cv.units.length}});
+ ok(c&&c.srodek<150&&c.min>=c.R&&c.skok<400,'konwój przez środek sanktuarium: statki opływają budowlę bez skoku',c);
 });

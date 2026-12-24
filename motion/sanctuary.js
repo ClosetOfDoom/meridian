@@ -209,6 +209,14 @@ export function sanctuaries(G,F,ui){
   else{s.view.wake(true);G.SFX.hit?.()}
   return true}
 
+ /* statki konwojów i piratów opływają sanktuarium: odsunięcie w bok od osi lotu fw łagodnym łukiem, dlatego strona ominięcia nie zmienia się w trakcie przelotu */
+ const e0=V();
+ function detour(p,fw,rad=0){
+  for(const s of list){const R0=s.D.bounds+s.D.top+rad,A=R0*2.6;e0.copy(p).sub(s.O);const a=e0.dot(fw);if(Math.abs(a)>=A)continue;
+   e0.addScaledVector(fw,-a);const l=e0.length();if(l>=R0)continue;
+   const u=t.copy(s.up).addScaledVector(fw,-s.up.dot(fw));e0.addScaledVector(u,260);const m=e0.length();if(m<1e-3)continue;const w=1-(a/A)**2;p.addScaledVector(e0,(R0*1.05-l)*w*w/m)}
+  return p}
+
  let marked=false;
  function update(dt){
   for(const s of list){
@@ -233,4 +241,4 @@ export function sanctuaries(G,F,ui){
   const m=V(p.x*.35,0,p.z*.35),D=Math.hypot(m.x-best.x,m.z-best.z);m.y=best.y+Math.tan(e)*D;
   pos.copy(s.world(best,t));look.copy(s.world(m,t));return true}
  const talkR=b=>F.landed?.sanct&&F.landed.be===b?b.sanct.D.talk.r:0;
- return {list,field,nearest,flight,walk,camera,strike,area,blocks,capture,settle,use,update,talkR,shot,ward,plan}}
+ return {list,field,nearest,flight,walk,camera,strike,area,blocks,capture,settle,use,update,detour,talkR,shot,ward,plan}}
