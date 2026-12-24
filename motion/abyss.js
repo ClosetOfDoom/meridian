@@ -288,6 +288,8 @@ export function breach(G,F,b,source,animate,finish){
  const cp=V(),cd=V(),hv=V();
  // odrzut: prędkość gasnąca w ok. 0,6 s (droga ≈ v/4,5), poza H.gv: dryf w próżni prawie nie ma oporu i niósłby gracza bez końca
  const push=V(),knock=(d,v)=>{push.addScaledVector(d,v).clampLength(0,620)};
+ // przepchnięcie gracza przez cielsko w czasie zapowiedzi przesuwa też namiar: odsunięcie przez bestię nie jest unikiem
+ const h0=V(),shoved=()=>{if(!dodged&&mark.visible)target.add(h0.subVectors(H.pos,h0))};
  // wypchnięcie ze stałego ciała; martwe pole paszczy po ugryzieniu i w wirze (gracz jest między szczękami)
  const solid=c=>c.part!=='mouth'&&vis(c)&&!(c.part==='head'&&(biteT<.55||b.state==='well'||b.state==='lunge'&&!dodged))&&!(attack?.on&&!attack.hit&&(attack.parts(c)||attack.alt?.(c)));
  function contacts(dt,st){
@@ -406,7 +408,7 @@ export function breach(G,F,b,source,animate,finish){
   const wind=TELL.tele[phase-1];kickT=Math.max(0,kickT-dt);env.pull=null;env.shock1=0;env.vel.copy(vel);let glowTo=0;
   mark.visible=st==='tele'||st==='tail'||st==='volley'||(st==='nova'&&t<1.1)||(st==='well'&&t<1)||(st==='ambush'&&t-dt>=TELL.stalk);
   evade(dt);
-  if(push.lengthSq()>1&&!S.over){H.pos.addScaledVector(push,dt*(1-Math.exp(-4.5*dt))/(4.5*dt));push.multiplyScalar(Math.exp(-4.5*dt))}else push.setScalar(0);
+  h0.copy(H.pos);if(push.lengthSq()>1&&!S.over){H.pos.addScaledVector(push,dt*(1-Math.exp(-4.5*dt))/(4.5*dt));push.multiplyScalar(Math.exp(-4.5*dt));shoved()}else push.setScalar(0);
   let wave=80,heave=30,speed=2.4,coil=0,bank=0,headRate=7,stiff=.5,jt=-.12;
   lookV.lerp(tmp.subVectors(H.pos,b.pos).normalize(),1-Math.exp(-dt*3)).normalize();
   if(st==='sink'){
@@ -600,7 +602,7 @@ export function breach(G,F,b,source,animate,finish){
    else{b.g.position.copy(b.pos);b.g.lookAt(b.pos.clone().add(b.fwdv));if(b.mx)animate(b,dt)}
   }
   // kontakt dopiero po pozie: kapsuły leżą na tych samych kościach, które widać w tej klatce
-  if(hits){if(b.g.visible&&!bake&&st!=='sink'&&st!=='ambush')contacts(dt,st);else hits.reset()}
+  if(hits){if(b.g.visible&&!bake&&st!=='sink'&&st!=='ambush'){h0.copy(H.pos);contacts(dt,st);shoved()}else hits.reset()}
   old.copy(H.pos);
   // skóra: fala ładowania, pęknięcia fazy III
   glow+=(glowTo-glow)*(1-Math.exp(-dt*(glowTo>glow?6:11)));maw=Math.max(0,maw-dt*1.6);
