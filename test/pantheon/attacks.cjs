@@ -27,7 +27,7 @@ const PLAN=[[1,['tele']],[2,['tele','volley','well','tail']],[3,['tele','volley'
      e.force(name);for(let i=0;i<20*hz&&b.state!==name;i++)tick(1,hz);if(b.state!==name)throw Error('nie ruszył '+name);
      // lej: 800 j. liczone od chwili startu ataku (między wymuszeniem a startem boss zdąży odpłynąć i dystans był przypadkowy)
      if(name==='well'){const d=H.pos.clone().sub(b.pos).normalize();H.pos.copy(b.pos).addScaledVector(d,800);H.gv.set(0,0,0);H.spd=0}
-     H.inv=0;S.hp=100;let t=0,mark=null,rs=null,live=null,lunged=false;const need=name==='dive'?'ambush':name;
+     H.inv=0;S.hp=100;const p0=H.pos.clone();let t=0,mark=null,rs=null,live=null,lunged=false;const need=name==='dive'?'ambush':name;
      for(let i=0;i<8*hz;i++){
       if(mark===null&&(name!=='dive'||b.state==='ambush')&&e.fx.mark.visible)mark=t;
       const act=press!==null&&mark!==null&&t-mark>=press-1e-6;
@@ -40,10 +40,11 @@ const PLAN=[[1,['tele']],[2,['tele','volley','well','tail']],[3,['tele','volley'
       if(S.hp<hp-.5){rs={live,hit:t-(mark??0),mark:mark??-1,dmg:Math.round(hp-S.hp),state:b.state};break}
       if((b.state==='recover'&&b.t>.3)||(name==='volley'?live!==null&&t-(mark||0)-live>1.75:b.state==='circle'))break;
      }
-     G.keys.KeyY=G.keys.ShiftLeft=false;S.hover=true;return rs||{hit:null,mark,live};
+     G.keys.KeyY=G.keys.ShiftLeft=false;S.hover=true;return rs||{hit:null,mark,live,moved:H.pos.distanceTo(p0)};
     };
     for(const name of list){if(pick&&pick!==name)continue;out[name]={};for(const hz of [30,60,120]){
-     const passive=run(name,hz,null);let last=-1;
+     // ciało bestii jest przeszkodą: gdy taran zepchnął gracza z toru lecącej salwy (> 42 j., promień pocisku), nie był to gracz bierny w miejscu – pomiar od nowa
+     let passive=run(name,hz,null);for(let k=0;k<2&&name==='volley'&&passive.hit===null&&passive.moved>42;k++)passive=run(name,hz,null);let last=-1;
      // bisekcja do 0,03 s: najpóźniejsze naciśnięcie Y, które jeszcze ratuje
      if(passive.hit!==null){let lo=0,hi=passive.hit;if(run(name,hz,0).hit===null){while(hi-lo>.03){const q=(lo+hi)/2;if(run(name,hz,q).hit===null)lo=q;else hi=q}last=lo}}
      const early=run(name,hz,.3);
