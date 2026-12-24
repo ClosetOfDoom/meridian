@@ -201,6 +201,8 @@ def slab(b, c, h, yaw, seed, taper=0.0, tilt=None, jag=.06, tile=22):
     t = 1 - taper
     ring = lambda s, y: np.stack([(q * s)[:, 0], np.full(9, float(y)), (q * s)[:, 1]], -1)
     P = np.array([ring(e, -hy), ring(1.0, -hy * .2), ring(1 - taper * .55, hy * .55), ring(t, hy - min(.25, hy * .3)), ring(t * .985, hy)])
+    if b.lod:
+        P = P[[0, 4]] if b.lod == 2 else P[[0, 2, 4]]
     fgrid(b, P, 'slate', (0, 0, 0), col=SLATE, tile=tile, var=.16)
     T = np.array([ring(t * .985, hy), ring(.002, hy)])
     b.grid(T, 'slate', uvs=(T[..., 0] / tile + seed * .31, T[..., 2] / tile), N=up(T), col=SLATE, var=.16)
@@ -404,7 +406,7 @@ def build(lod, rects):
         y = q['y0']; g = np.random.default_rng(500 + i)
         for j, (r, h) in enumerate(((3.3, .8), (2.7, .65), (2.9, .5), (2.0, .6), (1.5, .45))):
             b.key = 'cairn%d_%d' % (i, j); dx, dz, yw = g.uniform(-.3, .3), g.uniform(-.3, .3), g.uniform(0, 180)
-            if lod < 2 or j in (0, 2):
+            if lod == 0 or j in (0, 2):
                 slab(b, (q['x'] + dx, y + h, q['z'] + dz), (r, h, r * .86), yw, 510 + i * 7 + j, jag=.12, tile=10)
             y += 2 * h - .04
         b.key = 'lampfoot%d' % i
