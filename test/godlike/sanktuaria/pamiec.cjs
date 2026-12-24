@@ -10,7 +10,9 @@ const {open}=require('../../chronicle/gracz.cjs');
   window.PM={ids:list.map(s=>s.id),far:()=>{const c=new T.Vector3();list.forEach(s=>c.add(s.O));c.normalize().multiplyScalar(-1);let best=null,bd=0;for(let i=0;i<200;i++){const y=1-2*(i+.5)/200,a=i*2.39996,r=Math.sqrt(1-y*y),q=new T.Vector3(Math.cos(a)*r,y,Math.sin(a)*r).multiplyScalar(60000),d=Math.min(...list.map(s=>q.distanceTo(s.O)));if(d>bd){bd=d;best=q}}return best},
    put:q=>{F.restorePos({layout:F.LAYOUT,abs:q.toArray()});G.S.hover=true},
    frames:n=>{for(let i=0;i<n;i++){B.step();__M.frame(performance.now()+i*16)}},
-   n:()=>({geo:R.info.memory.geometries,tex:R.info.memory.textures,prog:R.info.programs.length,loaded:list.filter(s=>s.view.loaded).map(s=>s.id)}),
+   // osierocone: geometrie trzymane przez renderer, których nie ma już w scenie (żywe obiekty gry, np. statek pierwszy raz w kadrze, się nie liczą)
+   orphan:()=>{const g=new Set();G.scene.traverse(o=>{if(o.geometry?._listeners?.dispose?.length)g.add(o.geometry)});return R.info.memory.geometries-g.size},
+   n:()=>({orphan:PM.orphan(),geo:R.info.memory.geometries,tex:R.info.memory.textures,prog:R.info.programs.length,loaded:list.filter(s=>s.view.loaded).map(s=>s.id)}),
    s:id=>list.find(s=>s.id===id),
    // wszystko, co sanktuarium pokazało: siatki, tekstury materiałów i uniformów; po odlocie każda rzecz spoza sceny musi dostać dispose
    track:id=>{const g=PM.G=new Set(),t=PM.T=new Set(),gone=PM.gone=new WeakSet(),mark=x=>x.addEventListener('dispose',()=>gone.add(x));PM.s(id).view.root.traverse(o=>{if(o.geometry&&!o.isSprite)g.add(o.geometry);for(const m of [o.material].flat())if(m){for(const v of Object.values(m))if(v?.isTexture)t.add(v);for(const u of Object.values(m.uniforms||{}))if(u?.value?.isTexture)t.add(u.value)}});g.forEach(mark);t.forEach(mark);return [g.size,t.size]},
@@ -25,9 +27,9 @@ const {open}=require('../../chronicle/gracz.cjs');
   ok(h.every(x=>!x.loaded.length),id+': po odlocie zwolnione',h.at(-1).loaded);
   ok(own[0]>10&&own[1]>8&&!left.geo&&!left.tex.length,id+': każda siatka i tekstura miejsca zwolniona po odlocie',{bylo:own,zostalo:left});
   // tekstury innych obiektów (statki, planety) dochodzą, gdy pierwszy raz wejdą w kadr, dlatego tekstury miejsca liczy się wyżej po sztuce, a tu tylko geometrie
-  ok(h[2].geo<=h[0].geo,id+': geometrie całej gry całej gry po trzech wizytach nie rosną',{po:h.map(x=>[x.geo,x.tex])});
+  ok(h[1].orphan<=h[0].orphan&&h[2].orphan<=h[1].orphan,id+': po trzech wizytach nie przybywa geometrii bez właściciela w scenie',{osierocone:h.map(x=>x.orphan),geometrie:h.map(x=>x.geo)});
   ok(h[2].prog<=h[0].prog+2,id+': powrót nie mnoży programów',{po:h.map(x=>x.prog)});
   // odlot w trakcie wczytywania
   await p.evaluate(id=>{const s=PM.s(id);PM.put(s.world(new G.THREE.Vector3(120,90,520)));B.step(2);PM.put(PM.home);PM.frames(3)},id);await p.waitForTimeout(1500);const c=await away();
-  ok(!c.loaded.length&&c.geo<=h[2].geo&&c.tex<=h[2].tex,id+': odlot w trakcie wczytywania niczego nie zostawia',{geo:[h[2].geo,c.geo],tex:[h[2].tex,c.tex]});}
+  ok(!c.loaded.length&&c.orphan<=h[2].orphan&&c.tex<=h[2].tex,id+': odlot w trakcie wczytywania niczego nie zostawia',{osierocone:[h[2].orphan,c.orphan],geo:[h[2].geo,c.geo],tex:[h[2].tex,c.tex]});}
  ok(!errors.length,'bez błędów strony',errors.length?errors.slice(0,3):null);await close();console.log((bad?'FAIL ':'PASS ')+'pamiec'+(bad?': '+bad:''));process.exitCode=bad?1:0})().catch(e=>{console.error(e);process.exit(1)});
