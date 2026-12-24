@@ -83,7 +83,8 @@ const ok=(n,c,d)=>{rows++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(c&&!pr
    out.fired=M.charge();M.sec(1);out.calls=M.calls.get(e)||0;out.rew=F.fleet.stats.rewards-r0;out.kills=F.kills-k0;out.vis=e.m.visible;out.hp=[hp0,e.hp];out.rock=a.alive;out.sh=F.combat.rocks.stats.spawned-sh0;M.pin(null);M.flush();a.p.copy(ap);
    out.ctl=M.controls();return out},(r,t)=>{t('bez trafienia, nagrody i odrodzenia',r.fired===1&&r.calls===0&&r.rew===0&&r.kills===0&&!r.vis&&!r.rock&&r.sh===0)});
 
-  await row('cel znika w locie fali',()=>{M.space();const e=M.ship('miner'),o={};F.fleet.ensure(e);const at=M.front(5200);M.pin(M.hold(e,at));M.calls.clear();const r0=F.fleet.stats.rewards;o.fired=M.charge();M.sec(.15);o.wave=__WV.length;
+  // jeden górnik zginął w wierszu z wieloma celami, inny bywa akurat zadokowany: czekamy na dostępny statek
+  await row('cel znika w locie fali',()=>{M.space();let e=M.ship('miner');for(let i=0;i<600&&!e;i++){M.sec(.1);e=M.ship('miner')}const o={};F.fleet.ensure(e);const at=M.front(5200);M.pin(M.hold(e,at));M.calls.clear();const r0=F.fleet.stats.rewards;o.fired=M.charge();M.sec(.15);o.wave=__WV.length;
    F.fleet.hit(e,60,e.m.position,'energy','env');M.pin(null);M.sec(.1);o.goneBefore=M.gone(e);M.flush();o.calls=M.calls.get(e)||0;o.rew=F.fleet.stats.rewards-r0;o.ctl=M.controls();return o},
    (r,t)=>{t('fala leci dalej, brak podwójnej nagrody',r.fired===1&&r.wave===1&&r.goneBefore&&r.rew<=1)});
 

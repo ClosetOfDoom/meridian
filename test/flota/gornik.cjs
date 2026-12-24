@@ -17,7 +17,9 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
  const b=await ev(()=>{const e=M.reg;M.pos=H0.ctr.clone().add(new T.Vector3(H0.Rs*3,0,0));e.m.position.copy(H0.ctr).add(new T.Vector3(H0.Rs*2,0,0));
   let k=0;for(;k<80&&!(e.dead>0);k++){watch();st(.5)}const swallowed=e.dead>0;let deaths=0,was=true,back=-1;
   for(let i=0;i<400;i++){watch();st(.5);const d=e.dead>0;if(d&&!was)deaths++;if(!d&&back<0)back=i/2;was=d}
-  return {swallowed,back,deaths,dead:e.dead>0,s:e.ai.s,rs:rs(e.m.position),mode:M.mode}});
+  // spotkany pirat może go na chwilę spłoszyć (flee): ma wrócić do pracy najpóźniej po dwóch minutach
+  let calm=0;for(;calm<240&&e.ai.s!=='idle'&&!(e.dead>0);calm++){watch();st(.5)}
+  return {swallowed,back,deaths,calm:calm/2,dead:e.dead>0,s:e.ai.s,rs:rs(e.m.position),mode:M.mode}});
  ok('połknięty górnik odradza się raz i pracuje dalej',b.swallowed&&b.back>0&&b.deaths===0&&!b.dead&&b.s==='idle'&&b.rs>3.3,b);
  const err=s.errors||s.errs||[];ok('0 pageerror',err.length===0,err);
  await s.close?.();await s.browser?.close?.();const f=out.filter(x=>!x).length;console.log(f?'FAILED '+f:'ALL PASS');process.exit(f?1:0)})().catch(e=>{console.error(e);process.exit(1)});
