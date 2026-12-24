@@ -42,7 +42,7 @@ export function damageSystem(G,F,X){
   if(!o)return null;const k=kindOf(o);if(!alive(k,o))return null;
   const r=rec(k,o);if(id&&seen(r,id))return null;
   const cont=dps>0,f=scale(k,o);if(cont)amount=dps*dt;if(!(amount>0))return null;
-  let pts=hp?amount/f:amount;
+  let pts=hp?amount/f:amount+1e-9; /* zaokrąglenia nie zostawiają celu z 1e-16 HP */
   res.o=o;res.kind=k;res.ok=true;res.dealt=res.armor=res.shield=res.resist=0;res.crit=res.killed=false;res.type='hit';
   if(o.invuln){res.type='immune';if(!cont)F.combat?.hit(k==='mob'||k==='manta'?'mob':k,o,pts,0,point||posOf(k,o),VIA[type]||type,{type:'immune'});return res}
   if(!hp&&point&&DISTANT[type]&&weakAt(k,o,point)){pts*=WEAK;res.crit=true;res.type='weak'}
