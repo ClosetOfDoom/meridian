@@ -197,7 +197,8 @@ export function habitat(b,G,F,ground){
   const rev=b.pits?.length||0;
   if(rev!==pitVersion||heights.size>40000){heights.clear();pitVersion=rev}
   for(const [key,o] of Object.entries(groups))if(/^(grass|leaves|fern|stone|tree|palm|shade)/.test(key))o.count=0;
-  const cols=colliders.slice(),origin=H.pos.clone().applyMatrix4(inv);
+  /* polana (motion/saga.js: osada na stworzonym świecie): bez drzew i głazów, z kolizjami domów */
+  const cols=colliders.slice().concat(b.meadow?.col||[]),origin=H.pos.clone().applyMatrix4(inv);
   // Stable global directions on a cube grid around the current view.
   const major=Math.abs(n.x)>Math.abs(n.y)?0:1,ax=Math.abs(n.getComponent(major))>Math.abs(n.z)?major:2;
   const i=(ax+1)%3,j=(ax+2)%3,a=Math.abs(n.getComponent(ax)),sign=Math.sign(n.getComponent(ax));
@@ -211,7 +212,7 @@ export function habitat(b,G,F,ground){
     const rand=random(Math.imul(x,73856093)^Math.imul(y,19349663)^b.seed);
     if(rand()<(grass?(D?.78:.19):.21))continue;
     d.setComponent(ax,sign).setComponent(i,(x+rand())/N).setComponent(j,(y+rand())/N).normalize();
-    const r=ground(b,d);if(r<tide+.6||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05))continue;
+    const r=ground(b,d);if(r<tide+.6||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&d.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
     pos.copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv);
     const X0=pos.x,Z0=pos.z,dist=Math.hypot(X0-origin.x,Z0-origin.z);
     if(dist>step*lim)continue;

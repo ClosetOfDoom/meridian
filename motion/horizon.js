@@ -21,7 +21,7 @@ export function distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,h
    if(r()<(grass?(D?.78:.47):D?.46:.31))continue;
    dir.setComponent(ax,sign).setComponent(i,(x+r())/N).setComponent(j,(y+r())/N).normalize();
    const dist=dir.distanceTo(n)*b.R,min=grass?118:D?505:J?305:386;
-   if(dist>R||dist<min||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05))continue;
+   if(dist>R||dist<min||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&dir.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
    // dalekie gaje przerzedzane z odlegloscia (sylwetki, Wilderness II), zasieg 4500 j. zostaje
    if(!grass&&dist>1950&&r()<(dist-1950)*.00031)continue;
    const h=heightAtCell(grass,ax,sign,x,y,dir);if(h<tide+.7)continue;
