@@ -52,7 +52,7 @@ export function herds(){
   const d=Math.hypot(q.x-o.x,q.z-o.z);
   if(o.mode==='stalk'){if(d<24){o.mode='chase';o.mt=6.5;o.hunts++;if(q.pack)alarm(q,o.x,o.z,3.4)}return to(q.x,q.z,d<40?5.5:10)}
   // co trzecie polowanie z zaskoczenia: szybszy skok, ofiara zwykle ucieka
-  if(d<4.6){q.down=70;q.dx=q.x;q.dz=q.z;stats.kills++;o.prey=null;o.mode='eat';o.mt=9;return to(o.x,o.z,0)}
+  if(d<4.6){q.down=70;q.hp=0;q.dx=q.x;q.dz=q.z;stats.kills++;o.prey=null;o.mode='eat';o.mt=9;return to(o.x,o.z,0)}
   if(q.pack)alarm(q,o.x,o.z,1.4);return to(q.x,q.z,o.hunts%3===0?34:25)
  }
  // upolowane zwierzę: leży, potem znika; stado uzupełnia się nowym osobnikiem z dala od bohatera

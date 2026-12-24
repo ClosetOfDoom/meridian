@@ -504,7 +504,7 @@ export function habitat(b,G,F,ground){
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
  // silny atak w pobliżu (fala, lądowanie, wybuch): panika ludzi i stad
- function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&!o.hostile&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
+ function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
  return {update,hit,sky,scare,vill,herd,get breach(){return raid?.breach||0},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
   grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}

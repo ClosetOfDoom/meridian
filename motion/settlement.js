@@ -132,7 +132,7 @@ export function village({G,F,b,add,groups,height,frame,toLocal}){
  // silny atak: strach w promieniu r (j.), mieszkańcy i stada uciekają od punktu
  function scare(p,r,people,strong){
   if(!people)return;const q=toLocal(p);let hit=false;
-  for(const o of people)if(o.hp>0&&!o.raid&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4.5+(o.phase%1.7);o.fx=q.x;o.fz=q.z;hit=hit||o.person}
+  for(const o of people)if((o.person||o.hp>0)&&!o.raid&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4.5+(o.phase%1.7);o.fx=q.x;o.fz=q.z;hit=hit||o.person}
   if(site&&hit)F.osady?.threat(site)
  }
  function tick(dt,hour,people,local,landed){
@@ -167,7 +167,7 @@ export function village({G,F,b,add,groups,height,frame,toLocal}){
   if(st===ALARM||st===ATTACK||st===EVAC){
    if(guard){o.inside=false;o.activity='guard';o.carry=null;const x=j<5?-7:7,z=st===ALARM?58:34;if(Math.hypot(o.x-x,o.z-z)<2){o.face=0;o.pose='guard'}return to(x,z,11)}
    o.activity='shelter';o.carry=null;return o.inside?to(o.x,o.z,0):indoors(o,12)}
-  if(mood===-2&&L<46&&!guard){o.activity='shelter';o.carry=null;return o.inside?to(o.x,o.z,0):indoors(o,12)} // wrogość: chowają się przed graczem
+  if(mood===-2&&!guard&&L<(o.activity==='shelter'?115:46)){o.activity='shelter';o.carry=null;return o.inside?to(o.x,o.z,0):indoors(o,12)} // wrogość: chowają się przed graczem i nie wychodzą, póki nie odejdzie na 115 j.
   if(mood===-1&&L<17&&!o.inside){const dx=o.x-local.x,dz=o.z-local.z,d=Math.max(.5,L);o.activity='wary';return to(o.x+dx/d*12,o.z+dz/d*12,5.4)} // nieufność: cofają się
   if(guard&&phase!=='posiłek'){ // obchód po pierścieniu placu (bez strony rzeki); nocą z pochodnią
    o.inside=false;o.activity='patrol';o.carry=null;const n=7,w=o.way??=j%n,a=-.42+w*(Math.PI*1.16)/(n-1)*1.0,x=46*Math.sin(a+.25),z=46*Math.cos(a+.25),sx=Math.max(-29,x);
