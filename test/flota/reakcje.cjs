@@ -3,7 +3,7 @@
    wszystkie rodzaje obrażeń, grawitacja czarnej dziury dla każdego typu, kolizje. node reakcje.cjs URL [hz] */
 const {open}=require('./lib.cjs');
 const hz=+process.argv[3]||60,out=[],ok=(n,c,x)=>{out.push([n,!!c,x]);console.log((c?'PASS ':'FAIL ')+n+(x!==undefined?'  '+JSON.stringify(x):''))};
-(async()=>{const s=await open(process.argv[2]);const {p}=s;const ev=(f,a)=>p.evaluate(f,a);
+(async()=>{const s=await open(process.argv[2]);const {p}=s;const ev=s.ev;
  await ev(h=>{window.HZ=h;window.st=n=>step(Math.round(n*HZ),HZ);window.T=G.THREE;G.S.hover=true;
    window.U=(kind)=>{const open=en=>F.planets.every(b=>en.m.position.distanceTo(b.ctr)>b.R+9000);const c=F.cosmos.ents.filter(en=>en.kind===kind&&en.reg);const e=(c.find(open)||c[0]).reg;if(e.dead>0&&e.dead<1e8)F.fleet.respawn(e);return e};
    window.beside=(e,d=2500)=>{G.H.pos.copy(e.m.position).add(new T.Vector3(d,300,0));G.H.spd=0;G.H.gv.set(0,0,0);G.S.hover=true;e.ai.att.copy(G.H.pos)};
