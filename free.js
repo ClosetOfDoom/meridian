@@ -20,7 +20,8 @@ import {armada} from './motion/armada.js';
 import {shipSystem} from './motion/ships.js';
 import {ecology} from './motion/ecology.js';
 import {frontier,frontierLife,elevation,globe} from './motion/frontier.js';
-import {phoenix,casting,reveal,constellation} from './motion/corona.js';
+import {casting,reveal,constellation} from './motion/corona.js';
+import {sunSpirit} from './motion/sun-spirit.js';
 import {startGrowth} from './motion/genesis.js';
 import {unfinished,air,gravity,skyLayer,ground,excavate} from './motion/terra.js';
 /* WOLNY LOT: planety z grawitacją i lądowaniem, czarne dziury, bestie. Ładowany leniwie z game.js (window.G). */
@@ -179,7 +180,7 @@ const beasts=[];
 F.sl=100;F.slOn=false;const SLR=650;
 const slLight=new THREE.PointLight(0xffe2a8,0,5500,.8);scene.add(slLight);
 const slOrb={visible:false,position:V(),scale:{setScalar(){}},material:{uniforms:{k:{value:0}}}};
-const SUN={k:0};F.spirit=phoenix(scene);
+const SUN={k:0};F.spirit=sunSpirit(scene,gl);
 const SPR={p:V(),init:false,a:0,cd:.4,bolts:[],tg:null};
 function spiritTarget(){let best=null,bd=2600;
   for(const be of beasts){if(!beastOK(be)||!(be.angry||be.boss||be.state==='lunge'||be.state==='tele'))continue;const d=be.pos.distanceTo(H.pos)-be.L*.3;if(d<bd){bd=d;best={k:'b',o:be,p:be.pos}}}
