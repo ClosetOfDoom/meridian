@@ -154,8 +154,8 @@ export function daylight(G,F){
    cam.toArray(rel);C.toArray(ctr);for(const [q,ax] of [[u.cloudU.value,(k+1)%3],[u.cloudV.value,(k+2)%3]]){q.set(0,0,0,rel[ax]-ctr[ax]);q.setComponent(ax,1)}}
   // mapa cieni obejmuje 191 j. wokół bohatera: partie stojące zawsze dalej (sylwetki, dalekie drzewa, piarg, kępy) nic do niej nie wnoszą
   // tak samo pojedyncze siatki (stada w locie, zwierzęta) dalej niż krawędź mapy
-  const wild=active.wild,out=x=>{const e=x.matrixWorld.elements;return active.far.test(x.name)||!x.isInstancedMesh&&(e[12]-H.pos.x)**2+(e[13]-H.pos.y)**2+(e[14]-H.pos.z)**2>(x.frustumCulled?320:460)**2||!x.isInstancedMesh&&x.frustumCulled&&(e[12]-H.pos.x)*u.axis.value.x+(e[13]-H.pos.y)*u.axis.value.y+(e[14]-H.pos.z)*u.axis.value.z>45};
-  function tag(x){if(!(wild&&out(x))&&x.isMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);flags.add(x)}}
+  const wild=active.wild,out=x=>{const e=x.matrixWorld.elements;return !x.isInstancedMesh&&(e[12]-H.pos.x)**2+(e[13]-H.pos.y)**2+(e[14]-H.pos.z)**2>(x.frustumCulled?320:460)**2||!x.isInstancedMesh&&x.frustumCulled&&(e[12]-H.pos.x)*u.axis.value.x+(e[13]-H.pos.y)*u.axis.value.y+(e[14]-H.pos.z)*u.axis.value.z>45};
+  function tag(x){if(!active.far.test(x.name)&&!(wild&&out(x))&&x.isMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);flags.add(x)}}
   if(stale){root.traverseVisible(tag);extra?.traverseVisible(tag);G.heroRoot.traverseVisible(tag)}
   const lamps=root.children.find(x=>x.userData.lanterns);
   u.lit.value=0;
@@ -185,7 +185,7 @@ export function daylight(G,F){
    dust(null);active=null;u.fade.value=0;return
   }
   const fade=1-T.MathUtils.smoothstep(alt,510,1120),e=n.dot(b.sun),day=T.MathUtils.smoothstep(e,-.17,.23),dusk=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);
-  dust(b,zone,day);active={zone,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,wild:!!b.wild,far:b.wild?/^(skyline|scree|treeFar|tuft)/:null};u.aoN.value=b.wild?7:12;u.haze.value=b.wild?.72:0;
+  dust(b,zone,day);active={zone,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,wild:!!b.wild,far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?7:12;u.haze.value=b.wild?.72:0;
   u.fade.value=fade;u.axis.value.copy(n);u.sun.value.copy(b.sun);u.time.value=S.t;
   u.day.value=day;u.dusk.value=dusk;u.density.value=b.wild?.66:[0,1.03,.82,.96][b.eco];
   u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);
