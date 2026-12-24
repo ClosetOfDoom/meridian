@@ -106,6 +106,15 @@ const ok=(m,c,d)=>{n++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m+(c&&!proce
      F.W.cd=0;F.duel.cancel();F.landed=null;for(let i=0;i<C.hz*1.5;i++){stay();C.tick(1)}e.hp=undefined;const h0=F.W.hits||0,m=F.fleet.maxHp(e);stay();G.S.lmbDown=G.S.lmb=true;C.tick(1);G.S.lmbDown=G.S.lmb=false;G.S.lmbUp=true;for(let i=0;i<C.hz*.7;i++){stay();C.tick(1)}
      R[id]={swings:(F.W.hits||0)-h0,d:m-(e.hp??m),lane:Math.round(e.m.position.distanceTo(e.nom))};if(!free)e.off.set(0,0,0)}return R});
   ok(t+'cios trafia widoczny statek po uniku, odrzucie i w dryfie (−3 HP)',Object.values(seen).every(x=>x.swings===1&&x.d===3&&x.lane>100),seen);
+  // 10b. odrzut nie zrywa combo: dwa prawdziwe cięcia pod rząd niszczą myśliwiec (jak przed zmianami), mimo że jego AI po trafieniu rzuca się do ucieczki
+  const combo=await ev(()=>{F.combat.reset();const e=C.ship('fighter');F.fleet.ensure(e);C.space();const hold=()=>{G.H.spd=0;G.H.gv.setScalar(0);G.S.hp=100};
+     C.put(e,G.H.pos.clone().addScaledVector(G.fwd,62));e.hp=undefined;const m=F.fleet.maxHp(e),n0=e.nom.clone();const s0=F.combat.stats.hits,w0=F.W.hits||0;let off=0;
+     const keep=()=>{hold();const o=e.off.length();off=Math.max(off,o)};
+     // punkt trasy zamrożony przed bohaterem: off = odrzut + ucieczka
+     const u=[];for(const k of ['cosmos','armada','eco','life']){const M=F[k];if(M?.update){const f=M.update;u.push([M,f]);M.update=function(...x){const r=f.apply(this,x);if(!(e.dead>0)){e.m.position.copy(n0)}return r}}}
+     for(let i=0;i<2;i++){C.tap();for(let j=0;j<C.hz*.55;j++){keep();C.tick(1)}}
+     for(const [M,f] of u)M.update=f;const r={swings:(F.W.hits||0)-w0,hits:F.combat.stats.hits-s0,lost:m-Math.max(0,e.hp??m),max:m,dead:!!(e.dying>0||e.dead>0||e.hp<=0),off:+off.toFixed(1)};return r});
+  ok(t+'odrzut nie zrywa combo: 2 cięcia = 2 trafienia, myśliwiec zniszczony',combo.swings===2&&combo.hits===2&&combo.dead&&combo.off>5&&combo.off<90,combo);
   // 11. ślad promienia leży na siatce kadłuba, a wiązka obok bryły nie zostawia plamy w próżni
   const sc=await ev(()=>{C.space();const c=F.combat,e=C.ship('freighter');F.fleet.ensure(e);const at=G.H.pos.clone().add(C.V(0,0,-900));C.put(e,at);e.m.updateMatrixWorld(true);const box=new C.T.Box3().setFromObject(e.m.userData.hull||e.m),ctr=box.getCenter(C.V()).setY(box.min.y+.3*(box.max.y-box.min.y)),r=F.fleet.rad(e),dir=C.V(0,0,-1);G.S.t+=1;
     const on=c.scorch(e.m,ctr.clone().add(C.V(0,0,r)),dir,6);const m=new C.T.Matrix4(),p=C.V();let inBox=null;const n=c.heat.stats.made;if(on){c.heat.mesh.getMatrixAt((n-1)%72,m);p.setFromMatrixPosition(m);inBox=box.clone().expandByScalar(4).containsPoint(p)}

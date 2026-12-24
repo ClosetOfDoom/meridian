@@ -17,7 +17,7 @@ import {rockShards} from './vfx/shards.js';
 //  report(o,{...})   zgłoszenie własnego wyniku (np. płyta pancerza), gdy boss liczy obrażenia sam
 //  threat(o,p,sec)   zapowiedź ataku: wskaźnik kierunku, gdy cel jest poza kadrem
 export const MASS={
- light:{push:300,tilt:.7,freq:15,damp:.66,poise:2.5,cool:.9,stop:.045,kick:.55},
+ light:{push:220,tilt:.7,freq:15,damp:.66,poise:2.5,cool:.9,stop:.045,kick:.55},
  medium:{push:120,tilt:.34,freq:9,damp:.62,poise:4,cool:2,stop:.065,kick:.9},
  heavy:{push:20,tilt:.075,freq:5,damp:.75,poise:9,cool:5,stop:.09,kick:1.35},
  boss:{push:0,tilt:0,freq:7,damp:.7,poise:Infinity,cool:0,stop:.085,kick:1.3}};
@@ -40,7 +40,7 @@ export function combatFeel(G,F,X){
    o.normalize()}
   return o}
  function rec(kind,o){let r=recs.get(o);
-  if(!r){r={kind,o,poise:0,cool:0,since:9,amp:0,vel:0,x:0,wait:0,dir:V(),p:V(),axis:V(),off:V(),oV:V(),baseQ:new T.Quaternion(),outQ:new T.Quaternion(),baseP:V(),outP:V(),on:false,flinch:{dir:null,p:null,amp:0,t:9}};
+  if(!r){r={kind,o,poise:0,cool:0,since:9,amp:0,vel:0,x:0,wait:0,dir:V(),p:V(),axis:V(),off:V(),oV:V(),sV:V(),hold:0,baseQ:new T.Quaternion(),outQ:new T.Quaternion(),baseP:V(),outP:V(),on:false,flinch:{dir:null,p:null,amp:0,t:9}};
    r.flinch.dir=r.dir;r.flinch.p=r.p;recs.set(o,r)}
   return r}
  const bodyOf=r=>r.kind==='ship'?(r.o.m.userData.hull||r.o.m.children[0]):r.kind==='beast'&&!r.o.encounter?r.o.g:null;
@@ -56,7 +56,8 @@ export function combatFeel(G,F,X){
    r.poise+=dealt*(cont?.5:1);
    const lim=kind==='ship'&&cls==='heavy'?M.poise*Math.sqrt((X.maxHp(o)||20)/20):M.poise;
    if(r.poise>=lim&&r.cool<=0){stagger=true;r.poise=0;r.cool=M.cool;stats.staggers++}
-   push(kind,o,M,d,power*f*(stagger?1.7:1));
+   push(kind,o,M,d,power*f*(stagger?1.25:1));
+   if(stagger&&kind==='ship'&&(cls==='light'||cls==='medium'))r.hold=.6; // wytrącony statek na chwilę traci ciąg
    if(stagger&&interrupt(kind,o,cls,dealt))stats.interrupts++;
    // oś wychylenia: moment siły względem środka celu (trafienie z boku obraca, w środek przechyla od ciosu)
    const c=kind==='ship'?o.m.position:o.pos;if(c){t1.copy(p).sub(c);ax.crossVectors(t1,d);if(ax.lengthSq()<1e-3)ax.crossVectors(upW(),d);if(ax.lengthSq()>1e-6){ax.normalize();if(r.x<.02)r.axis.copy(ax);else r.axis.lerp(ax,.6).normalize()}
@@ -71,7 +72,7 @@ export function combatFeel(G,F,X){
   return out}
  function push(kind,o,M,dir,k){
   if(!M.push)return;stats.pushed++;
-  if(kind==='ship'){if(o.type==='wreck'&&!o.free)return;if(o.free)o.vl.addScaledVector(dir,M.push*k*.35);else o.ov?.addScaledVector(dir,M.push*k)}
+  if(kind==='ship'){if(o.type==='wreck'&&!o.free)return;if(o.free)o.vl.addScaledVector(dir,M.push*k*.35);else if(o.ov){o.ov.addScaledVector(dir,M.push*k);recs.get(o).sV.addScaledVector(dir,M.push*k)}}
   else if(kind==='beast'){const r=recs.get(o);r.oV.addScaledVector(dir,M.push*k*1.5)}}
  // przerwanie ataku: tylko przy wytrąceniu. Statek zaczyna ostrzał od nowa, bestia traci zapowiedzianą szarżę; boss nigdy.
  function interrupt(kind,o,cls,dealt){
@@ -225,6 +226,12 @@ export function combatFeel(G,F,X){
   if(beast){b.position.copy(r.baseP).add(r.off.length()>L*.16?r.off.setLength(L*.16):r.off);r.outP.copy(b.position)}
   r.on=true}
  function restore(r,b){if(b.quaternion.equals(r.outQ))b.quaternion.copy(r.baseQ);if(r.kind==='beast'&&b.position.equals(r.outP))b.position.copy(r.baseP);r.on=false}
+ // odrzut statku to krótkie szarpnięcie (gaśnie w ok. 0,1 s), a nie odlot: cel zostaje w zasięgu kolejnego cięcia combo.
+ // Odejmowana jest tylko część prędkości nadana przez cios i jeszcze niezużyta przez sterowanie AI.
+ function recoil(r,dt){const o=r.o;if(!o.ov||o.free||o.dead>0||o.dying>0){r.sV.setScalar(0);r.hold=0;return}
+  if(r.hold>0){r.hold-=dt;o.ov.multiplyScalar(Math.exp(-9*dt))}if(r.sV.lengthSq()<=1)return;
+  const l=r.sV.length(),k=1-Math.exp(-14*dt);t1.copy(r.sV).divideScalar(l);const along=Math.max(0,o.ov.dot(t1));
+  o.ov.addScaledVector(t1,-Math.min(l*k,along));r.sV.multiplyScalar(1-k)}
  function update(dt){
   if(!(dt>0))return;
   for(const [o,r] of recs){const M=MASS[massOf(r.kind,o)];
@@ -233,6 +240,7 @@ export function combatFeel(G,F,X){
    if(r.wait>0)r.wait-=dt;else if(M.tilt){// sprężyna półniejawna w podkrokach: ta sama amplituda przy 30/60/120 Hz
     for(let i=0,n=Math.max(1,Math.ceil(dt*240)),h=dt/n;i<n;i++){r.vel+=(-M.freq*M.freq*r.x-2*M.damp*M.freq*r.vel)*h;r.x+=r.vel*h;
      r.oV.addScaledVector(r.off,-60*h).multiplyScalar(Math.exp(-9*h));r.off.addScaledVector(r.oV,h)}}
+   if(r.sV.lengthSq()>1||r.hold>0)recoil(r,dt);
    overlay(r,dt,M);
    if(r.since>6&&!r.on||o.gone)recs.delete(o)}
   if((nearT-=dt)<=0){nearT=.2;X.near.length=0;for(const e of X.ships())if(e.m.visible&&e.m.position.distanceToSquared(H.pos)<3.6e7)X.near.push(e)}
