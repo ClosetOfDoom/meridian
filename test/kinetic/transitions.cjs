@@ -11,7 +11,7 @@
    - ctrl: opóźnienie sterowania (s) od wejścia do 50% prędkości docelowej (sceny ze startem ruchu). */
 const L=require('./lib.cjs'),{S,install}=require('./scenes.cjs'),fs=require('node:fs');
 const args=process.argv.slice(3),opt=k=>args.includes(k)?args[args.indexOf(k)+1]:null,report=args.includes('--report');
-const names=(opt('--only')||'idle,idlewalk,idlerun,runsprint,sprintstop,stop,turn90,turn180,sprint180,jump,takeoff,landsoft,landhard,landrun,waterexit,combatstrafe,aimflip,weapon,slashrun,slashcancel,dashside,dashback,airdodge').split(',');
+const names=(opt('--only')||'idle,idlewalk,idlerun,runsprint,sprintstop,stop,turn90,turn180,sprint180,jump,combatstrafe,aimflip,takeoff,landsoft,landhard,landrun,waterexit,weapon,slashrun,slashcancel,dashside,dashback,airdodge').split(',');
 const LIM=require('./transitions-limits.json');
 (async()=>{
  const g=await L.open(process.argv[2]),rows=[];
