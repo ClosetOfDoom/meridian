@@ -117,7 +117,7 @@ try{
   console.log(hz,JSON.stringify(R));
   const A=R.asteroida;ok(`${hz}Hz asteroida: cios niszczy raz`,A.hits===1&&!A.alive,A);
   for(const k of ['mob','boss']){const m=R[k];if(m.missing){ok(`${hz}Hz ${k}: dostepny w ttescie`,false,m);continue}
-   ok(`${hz}Hz ${k}: cios rani dokladnie raz (2)`,m.full.hits===1&&m.full.dmg===2&&m.later===0,m);
+   ok(`${hz}Hz ${k}: cios rani dokladnie raz (2 punkty siły)`,m.full.hits===1&&Math.abs(m.full.dmg-(m.boss?2:2*m.hp0/18))<1e-6&&m.later===0,m);
    ok(`${hz}Hz ${k}: anulowanie przed trafieniem nie rani`,m.early.hits===0&&m.early.dmg===0,m)}
   ok(`${hz}Hz planeta: fala Nova rozcina raz`,R.planeta.cleaves>=1&&R.planeta.cutT>0&&R.planeta.nova===1,R.planeta);
  }
