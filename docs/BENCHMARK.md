@@ -180,6 +180,8 @@ Chrome headless, 1920×1080, RTX 5060 Laptop, ekran ok. 145 Hz, preset domyślny
 
 Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni słońca, którego wcześniej nie miała. Pojedyncze najdłuższe klatki: Lewiatan 83 ms (przed: 20 ms), osada 49 ms (28 ms).
 
+**Kontrola na przemian (fb40bd8 i b8292fb z muzyką, 4 rundy):** komputer zwalniał w trakcie pomiaru, więc wiarygodna jest głównie pierwsza runda: lot 136 → 141, dżungla 140 → 127, osada 132 → 129, obrona osady 118 → 121, Lewiatan 137 → 131 FPS; najdłuższa klatka z Lewiatanem 21 → 49 ms. Różnice z tabeli wyżej są w części szumem; wersje porównuj tylko na przemian. Osobne przebiegi z muzyką i bez niej (dżungla 128 i 128, obrona 125 i 113 FPS) nie pokazały kosztu muzyki.
+
 ## Potrzebne haki w grze (do decyzji integratora)
 
 Harness ich nie wymaga do obecnych pomiarów; ułatwiłyby dokładniejsze dane (tylko w `?test=1`):
