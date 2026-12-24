@@ -123,3 +123,6 @@ Statyczne: sektory rekwizytów planet (`InstancedMesh`), rekwizyty `F.mkProp`, p
 
 ### Rozłam planety: rekwizyty po odciętej stronie
 `propCull` (free.js): w czasie cięcia każda połówka (`b.grp`, `b.grp2`) pomija sektory, których sfera otaczająca leży w całości po odrzucanej stronie płaszczyzny cięcia (margines 5 % R) – shader i tak by je odrzucił. Pomiar (cięcie ZIELONEJ, ten sam przebieg): widoczne sektory 408 → 266 (cutT 1,7–2,9), 408 → 57 (cutT 4,9); trójkąty w głównej fazie ok. 45,7 M → 32–37,5 M, później 10 M → 3,8 M. Zrzut tej samej klatki z `F.cutCull` włączonym i wyłączonym: 0 % różnych pikseli (3 chwile cięcia). Próba chowania za horyzontem osobno dla każdej połówki: bez zysku (kamera po odrzucanej stronie obu płaszczyzn) – wycofana. Czas GPU scen 7/8 po tej zmianie niezmierzony.
+
+## Presety grafiki 24.12.2026
+Ustawienia: `motion/gfx.js` (`G.gfx`), tabela i warunki pomiaru w [BENCHMARK.md](BENCHMARK.md) (`tools/bench/gfx-ab.cjs`). Niska względem Ultra oszczędza 36–50 % czasu GPU w 4K i 15–29 % w 1080p (lot, dżungla, osada); nie obniża kosztu CPU, który w 1080p ogranicza klatkę. Dalsze przyspieszenie gry wymaga pracy nad CPU, nie nad presetami.
