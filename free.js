@@ -38,6 +38,7 @@ import {sunArc,disposeArc} from './motion/sunsteel.js';
 import {novaBlade,surfaceMaterial,PROP_MATERIAL} from './motion/nova-blade.js';
 import {combatFeel} from './motion/combat-feel.js';
 import {solar,entry} from './motion/helios.js';
+import {stellarShot} from './motion/stellar-shot.js'; // §12: zasięg i lot strzały
 import {warmup} from './motion/warmup.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
@@ -616,8 +617,10 @@ function spark(k=0){texInit();camera.getWorldDirection(_ad);if(!F.archer?.releas
   const big=k>=.5,r=6+k*k*640,rS=Math.min(r,2.8);W.cd=.75+k*1.4;W.rec=4;W.castT=.35;SFX.bowShot&&SFX.bowShot(k);if(big)setTimeout(()=>SFX.bhGrow&&SFX.bhGrow(),250);burst(_tip,4,34,.10,.46,0x9a5cff);
   const o=mkSpk(rS);o.g.scale.setScalar(.105);o.g.position.copy(_tip).addScaledVector(_ad,rS*1.05);
   const spd=big?1500+H.spd*.3:1900+H.spd*.4;
-  sparks.push({...o,launch:F.landed,v:_ad.clone().multiplyScalar(spd),t:0,ph:0,r,rS,k,big,life:big?9+k*6:3,absorbed:0});burst(_tip,3,18,.12,.34,0xffd070);
+  sparks.push(F.shot.launch({...o,launch:F.landed,v:_ad.clone().multiplyScalar(spd),t:0,ph:0,r,rS,k,big,life:big?15:3,absorbed:0},_ad)); // duży pocisk kończy lot zasięgiem (stellar-shot.js), life to bezpiecznik
+  burst(_tip,3,18,.12,.34,0xffd070);
   if(big){SFX.boom&&SFX.boom(.9)}}
+F.shot=stellarShot(G,F,{planets:defs,heightAt,skip:q=>unfinished(q)||q.cutT>0||q.absT>0});
 F.mkSpk=mkSpk;F.slash=slash;F.slashLegacy=()=>slashHit(true);F.SLASH=SLASH;F.solarCut=solarCut;F.res=170;F.unl=['ZIELONA'];F.boss=null;F.sparks=sparks;F.summonBoss=(p,r)=>summonBoss(p,r);
 function abyssHit(a,p,r){
  const v=p.clone().sub(a),len=v.length();if(!len)return false;v.normalize();
@@ -717,34 +720,36 @@ function fixedBHAbsorb(){for(const bh of bhs){if(!bh.fs){const g=new THREE.Objec
   for(const b of defs){if(!b.made||b.absT>0||F.landed===b)continue;if(b.ctr.distanceTo(bh.ctr)<bh.Rs*9+b.R){b.absT=1;b.absS=bh.fs;b.absPh=0;b.absK=0;b.absTo=null;b.absP=null;if(!(b.cutT>0))b.cutT=1e-6;if(b.atmM)b.atmM.visible=false}}}}
 function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.visible&&F.lens&&W.ch?F.lens:null;
   for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt;const p=s.g.position,r=s.r;s.r1.material.rotation+=dt*5;s.r2.material.rotation-=dt*2;
-  if(s.ph===0){s.g.scale.setScalar(.105+.895*sm(0,s.big?.46:.12,s.t));const prev=p.clone();p.addScaledVector(s.v,dt);    const gr=s.big?1-Math.pow(1-Math.min(1,s.t/2.6),3):1,rc=s.big?s.rS+(r-s.rS)*gr:r;if(s.flare>0){s.flare=Math.max(0,s.flare-dt);}setBH(s,rc*(1+(s.flare||0)*.18),1+(s.flare||0)*1.4);s.r1.material.opacity=.32+.22*sm(.15,1,s.t)+(s.flare||0);s.r2.material.opacity=.09+.10*sm(.15,1,s.t);
+  if(s.ph===0){s.g.scale.setScalar(.105+.895*sm(0,s.big?.46:.12,s.t));const prev=p.clone(),spent=F.shot.fly(s,dt);const gr=s.big?1-Math.pow(1-Math.min(1,s.t/2.6),3):1,rc=s.big?s.rS+(r-s.rS)*gr:r;if(s.flare>0){s.flare=Math.max(0,s.flare-dt);}setBH(s,rc*(1+(s.flare||0)*.18),1+(s.flare||0)*1.4);s.r1.material.opacity=.32+.22*sm(.15,1,s.t)+(s.flare||0);s.r2.material.opacity=.09+.10*sm(.15,1,s.t);
     if(s.big&&defs.some(b=>b.absT>0&&b.absS===s&&b.absPh===0))s.v.multiplyScalar(Math.pow(.04,dt));
     const clearance=sm(1.05,3.8,camera.position.distanceTo(p)/Math.max(.01,rc*s.g.scale.x));
     s.r1.material.opacity*=clearance;s.r2.material.opacity*=clearance;s.disk.material.uniforms.uA.value*=clearance;
     if(camera.position.distanceTo(p)>rc*2.7)F.lens={pos:p,r:rc*s.g.scale.x,k:.55*sm(.09,.55,s.t)};s.rc=rc;
     s.embers=(s.embers||0)+(s.t<.15?0:dt*(s.big?110:48));const emitCount=Math.floor(s.embers);s.embers-=emitCount;for(let q=0;q<emitCount;q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=rc*rnd(1.7,3.2);emit(p.x+Math.cos(a)*qq*R,p.y+u*R,p.z+Math.sin(a)*qq*R,-Math.cos(a)*qq*R*3.2-s.v.x*.25+Math.sin(a)*R*.9,-u*R*3.2-s.v.y*.25,-Math.sin(a)*qq*R*3.2-s.v.z*.25-Math.cos(a)*R*.9,.38,2.4+(s.big?Math.min(rc*.02,14):0),q%2?0xffc040:0xffffff,.5)}
-    let hit=s.t>s.life;
+    let hit=s.t>s.life||spent;
     if(!hit&&!s.captured){
       const boss=F.boss;
       if(abyssHit(prev,p,rc*s.g.scale.x)){
         dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
-      if(boss?.encounter?.open&&p.distanceTo(boss.pos)<boss.L*.34+rc*s.g.scale.x){
+      if(boss?.encounter?.open&&F.shot.near(prev,p,boss.pos)<boss.L*.34+rc*s.g.scale.x){
         hitBeast(boss,s.big?7:2,p);dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
     }
     if(s.big){
       if(F.life.zone?.root.visible)for(const o of F.life.zone.sky.actors)if(o.hostile&&o.hp>0&&p.distanceTo(o.world)<rc*s.g.scale.x*1.4)F.life.zone.sky.harm(o,9);
-      for(const be of beasts)if(!be.encounter&&beastOK(be)&&p.distanceTo(be.pos)<rc*1.5+be.L*.3){hitBeast(be,99,be.pos);s.absorbed+=.5}
-      if(!s.captured&&!hit){
+      for(const be of beasts)if(!be.encounter&&beastOK(be)&&F.shot.near(prev,p,be.pos)<rc*1.5+be.L*.3){hitBeast(be,99,be.pos);s.absorbed+=.5}
+      if(!s.captured){ // także w ostatnim kroku lotu
         const d=p.clone().sub(prev),L=d.length();d.normalize();
-        let best=Infinity,b=null;
+        let best=Infinity,b=null,grounded=0;
         for(const q of defs){
-          if(unfinished(q)||q.cutT>0||q.absT>0||q===s.launch||q===F.landed)continue;
-          const t=entry(prev,d,q.ctr,q.R+.9*rc*s.g.scale.x);
-          if(t<=L&&t<best){best=t;b=q}
+          if(unfinished(q)||q.cutT>0||q.absT>0)continue;
+          const own=q===s.launch||q===F.landed; // planeta pod stopami nie jest pochłaniana: pocisk wybucha na jej gruncie
+          const t=F.shot.surface(prev,d,L,q,own?0:.9*rc*s.g.scale.x);
+          if(t<=L&&t<best){best=t;b=own?null:q;if(own)grounded=t}
         }
-        if(b){
+        if(!b&&best<Infinity){p.copy(prev).addScaledVector(d,grounded);hit=true}
+        if(b){hit=false;
           p.copy(prev).addScaledVector(d,best);s.captured=true;s.v.setScalar(0);s.life=s.t+1.9;
           b.absT=1;b.absS=s;b.absPh=0;b.absK=0;b.absTo=null;b.absP=null;b.cutT=1e-6;
           if(b.atmM)b.atmM.visible=false
@@ -779,6 +784,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
     if(camera.position.distanceTo(p)>sc*2.7)F.lens={pos:p,r:Math.max(.1,sc),k:Math.max(0,1-k)*.9};
     for(let q=0;q<(s.big?16:9);q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=(s.big?rc*rnd(1.4,2.2):rnd(90,130));emit(p.x+Math.cos(a)*qq*R,p.y+u*R,p.z+Math.sin(a)*qq*R,-Math.cos(a)*qq*R*2.4+Math.sin(a)*40,-u*R*2.4,-Math.sin(a)*qq*R*2.4-Math.cos(a)*40,.5,3.2+(s.big?Math.min(rc*.01,10):0),q%2?0xffd070:0xffffff,.3)}
     if(s.micro)s.g.scale.setScalar(Math.max(.01,1-s.t/.29));if(s.t>(s.micro?.29:.8)){if(!s.micro)sparkBoom(s);dropSpk(s);sparks.splice(i,1)}}}
+  F.shot.update(dt,sparks);
   if(!sparks.length&&!(bhP&&bhP.g.visible))F.lens=null}
 
 /* ===== STWÓRCA: tworzenie planet i budowanie ===== */
@@ -1855,7 +1861,7 @@ let wpEl=null;
   {const wh=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+(hint.start()?'<div style="opacity:.55;font-size:10px;margin-top:2px">kółko myszy · R</div>':'<br>')+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">[B] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [Shift+B] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');if(wp._html!==wh){wp._html=wh;wp.innerHTML=wh}};
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
-  cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
+  cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none';F.shot.hud(W)}}
 F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.sling=slingshot(G,F);F.echoes=echoes(G,F);F.dominion=dominion(G,F);F.osady=settlements(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
 F.armada=armada(G,F,ships,derel,box);F.eco=ecology(G,F,FS);
 // CHRONICLE: pamięć świata i akt I (docs/INTEGRATION-CHRONICLE.md); musi istnieć przed pierwszym loadSave()
