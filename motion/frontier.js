@@ -241,6 +241,7 @@ export function frontierLife(G,F,ground,land,box){
   let b=near&&dist<near.R*.32?near:null;
   // histereza: strefa zostaje do wyjścia o 25% dalej niż próg wejścia (lot przy progu nie przebudowuje jej co chwilę)
   if(b!==active&&active&&!trip&&F.planets.includes(active)&&!active.cutT&&!active.absT&&H.pos.distanceTo(active.ctr)-active.R<active.R*(active.eco?.40:.30))b=active;
+  if(b&&F.grav?.sky.moving.has(b))b=null; // planeta w ruchu (chwyt grawitacyjny): macierze strefy powstają dopiero, gdy stanie
   if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);texQ.length=0;draws.length=0;zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;pending=zone?.root||null}
   // ZIELONA2: światło dnia (cienie, AO, promienie, perspektywa powietrzna, cienie chmur) także w dżungli ZIELONEJ;
   // słońce fabularnych planet jest stałe (G.sunDir), pora dnia = miejsce na planecie. preset z atmosferą „prosta” albo ?dayfx=0 wyłącza

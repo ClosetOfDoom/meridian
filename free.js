@@ -705,7 +705,7 @@ function absorbUpdate(dt){for(let bi=defs.length-1;bi>=0;bi--){const b=defs[bi];
   const g=b.grp;
   if(b.absPh===0&&k>.04&&k<1){const N=Math.floor((300+k*1100)*dt+Math.random());for(let q=0;q<N;q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=b.R*cr*rnd(.7,1.05);T2.set(Math.cos(a)*qq,u,Math.sin(a)*qq);
     T1.copy(_ac).addScaledVector(T2,R).addScaledVector(_ad1,T2.dot(_ad1)*b.R*al*.5);const sp=300+k*2400;emit(T1.x,T1.y,T1.z,(pt.x-T1.x)*(1.8+k*2.6),(pt.y-T1.y)*(1.8+k*2.6),(pt.z-T1.z)*(1.8+k*2.6),rnd(.5,1.1),8+b.R*.006+k*8,q%3===0?0xffffff:(q%3===1?0xffb040:b.atm||0x9fd8ff),.2)}}
-  if(b.absPh===1&&k<=0){b.absT=0;if(b.mesh2){for(const pc of b.absP){pc.o.position.copy(pc.p0);pc.o.quaternion.copy(pc.q0);pc.o.scale.setScalar(1)}for(const [u,v0] of b.absPl)u.value.copy(v0);if(b.atmM)b.atmM.visible=false}else{b.cutT=0;m.scale.setScalar(1);m.quaternion.identity();m.position.copy(b.ctr);g.scale.setScalar(1);g.quaternion.identity();g.position.set(0,0,0);if(b.atmM)b.atmM.visible=true}b.absP=null;b.absS=null}}}
+  if(b.absPh===1&&k<=0){b.absT=0;if(b.mesh2){for(const pc of b.absP){pc.o.position.copy(pc.p0);pc.o.quaternion.copy(pc.q0);pc.o.scale.setScalar(1)}for(const [u,v0] of b.absPl)u.value.copy(v0);if(b.atmM)b.atmM.visible=false}else{b.cutT=0;m.scale.setScalar(1);m.quaternion.identity();m.position.copy(b.ctr);g.scale.setScalar(1);g.quaternion.identity();grpHome(b,g);if(b.atmM)b.atmM.visible=true}b.absP=null;b.absS=null}}}
 
 function fixedBHAbsorb(){for(const bh of bhs){if(!bh.fs){const g=new THREE.Object3D();g.position.copy(bh.ctr);bh.fs={fixed:true,ph:0,g,rc:bh.Rs*2.4,flare:0}}
   for(const b of defs){if(!b.made||b.absT>0||F.landed===b)continue;if(b.ctr.distanceTo(bh.ctr)<bh.Rs*9+b.R){b.absT=1;b.absS=bh.fs;b.absPh=0;b.absK=0;b.absTo=null;b.absP=null;if(!(b.cutT>0))b.cutT=1e-6;if(b.atmM)b.atmM.visible=false}}}}
@@ -797,7 +797,7 @@ function madeUpdate(dt){for(const b of defs)if(b.evolve)b.evolve(dt)}
 function creatorFire(){F.evCreate=S.t+1e-6;aimDir(_ad,_mz);camera.getWorldDirection(_cd);W.cd=.4;W.castT=.3;W.rec=3;
   let hb=null,ht=1e9;for(const b of defs){if(!b.made||b.absT>0||b.birth<1)continue;T1.copy(b.ctr).sub(camera.position);const tc=T1.dot(_cd),d2=T1.lengthSq()-tc*tc,RR=b.R*1.06;if(tc>0&&d2<RR*RR){const t=tc-Math.sqrt(RR*RR-d2);if(t>0&&t<ht&&t<9000){ht=t;hb=b}}}
   if(hb){const kd=KND[F.kind],hp=V().copy(camera.position).addScaledVector(_cd,ht);creatorRay(hp);
-    if(kd[0]==='X'){let bi=-1,bd=120;hb.built.forEach((q,i)=>{const d=q.mesh.position.distanceTo(hp);if(d<bd){bd=d;bi=i}});
+    if(kd[0]==='X'){let bi=-1,bd=120;hb.built.forEach((q,i)=>{const d=q.mesh.getWorldPosition(T2).distanceTo(hp);if(d<bd){bd=d;bi=i}});
       if(bi<0){tip('Nic tu nie stoi');return}const q=hb.built.splice(bi,1)[0];hb.grp.remove(q.mesh);q.mesh.material.dispose();hb.col=[].concat(...hb.built.map(z=>z.c));F.res+=Math.round(q.cost*.5);burst(hp,20,160,.6,6,0xffd070);return}
     if(F.res<kd[2]){tip('Za mało materii: '+kd[2]);return}
     const d=V().copy(hp).sub(hb.ctr).normalize(),m=F.mkProp&&F.mkProp(hb,kd[0],d);
@@ -939,7 +939,7 @@ function cleaveBuild(b,n,axis){
   if(b.cl){c2=new THREE.Mesh(b.cl.geometry,dupeMat(b.cl.material,U2));c2.renderOrder=1;m2.add(c2)}
   scene.add(m2);
   const g2=new THREE.Group();const mm=new Map();for(const o of b.grp.children)g2.add(cutClone(o,U2,mm));
-  g2.userData.b=b;scene.add(g2);
+  g2.userData.b=b;g2.position.copy(b.grp.position);scene.add(g2);
   const cm=()=>capMat(b);
   const capG=new THREE.CircleGeometry(b.R*1.015,128),capA=new THREE.Mesh(capG,cm()),capB=new THREE.Mesh(capG,cm());scene.add(capA,capB);
   capA.quaternion.setFromUnitVectors(V(0,0,1),V().copy(cutN).negate());capB.quaternion.setFromUnitVectors(V(0,0,1),cutN);
@@ -951,7 +951,9 @@ function cleaveBuild(b,n,axis){
 // PERF: próbka rozłamu do prekompilacji programów (motion/warmup.js): te same materiały co cleaveBuild + rift, nigdy nierysowana
 F.warmCut=()=>{const b={R:1,ctr:V(),seed:1,cutOff:0,core:0xffcf83,cutN:V(0,0,1),cutBasis:[V(1,0,0),V(0,1,0)]},g=new THREE.CircleGeometry(1,8);
   b.capA=new THREE.Mesh(g,capMat(b));b.capB=new THREE.Mesh(g,capMat(b));const sc=new THREE.Group();rift(sc,b,null,NOISE_GLSL,()=>{});sc.add(b.capA,b.capB);return sc};
-function healCut(b,quiet){b.cutOff=0;b.shards?.dispose();b.shards=null;b.capA.geometry.dispose();b.capA.material.dispose();b.capB.material.dispose();b.cutT=0;b.cutU.value.set(0,0,0,1);b.mesh.position.copy(b.ctr);b.grp.position.set(0,0,0);
+// rekwizyty mają macierze w układzie świata z chwili budowy; planeta przesunięta chwytem (F.grav, motion/celestial-grip.js) trzyma różnicę w b.off
+function grpHome(b,g){return b.off?g.position.copy(b.off):g.position.set(0,0,0)}
+function healCut(b,quiet){b.cutOff=0;b.shards?.dispose();b.shards=null;b.capA.geometry.dispose();b.capA.material.dispose();b.capB.material.dispose();b.cutT=0;b.cutU.value.set(0,0,0,1);b.mesh.position.copy(b.ctr);grpHome(b,b.grp);
     scene.remove(b.mesh2,b.capA,b.capB,b.grp2);cutDispose(b.grp2);const ix=propGroups.indexOf(b.grp2);if(ix>=0)propGroups.splice(ix,1);
     b.mesh2.traverse(o=>{if(o.material&&o!==b.mesh)o.material.dispose&&o.material.dispose()});b.mesh2=null;b.wm2=b.cl2=null;b.grp2=null;b.capA=b.capB=null;if(b.atmM)b.atmM.visible=true;
     if(!quiet){flash(.3,'#ffe9a0');burst(b.ctr,1,1,1,1,0xffffff)}}
@@ -960,7 +962,7 @@ function cleaveUpdate(dt){for(const b of defs){if(!(b.cutT>0)||b.absT>0)continue
   const tr=0,off=b.R*.36*k,n=b.cutN;b.shards?.update(t,off,crumble);
   const jx=tr?rnd(-tr,tr):0;
   b.mesh.position.copy(b.ctr).addScaledVector(n,off).x+=jx;b.mesh2.position.copy(b.ctr).addScaledVector(n,-off).x-=jx;
-  b.grp.position.copy(n).multiplyScalar(off);b.grp.position.x+=jx;b.grp2.position.copy(n).multiplyScalar(-off);b.grp2.position.x-=jx;
+  grpHome(b,b.grp).addScaledVector(n,off).x+=jx;grpHome(b,b.grp2).addScaledVector(n,-off).x-=jx;
   const pA=T1.copy(b.ctr).addScaledVector(n,off),pB=T2.copy(b.ctr).addScaledVector(n,-off);
   // płaszczyzna przesunięta o d0 od środka: każda połowa ma własną odległość czapki od środka (dA, dB) i własny promień przekroju
   const d0=b.cutOff||0,dA=d0+(b.R-d0)*crumble,dB=d0-(b.R+d0)*crumble;
@@ -1473,7 +1475,7 @@ function chronWatch(){const M=F.memory;F.remains.update(M);
   if(!F.echoes.active){const o=F.storyObj||F.consObj,p=storyTarget(o?.target);G.echoRoute?.(p?{p,name:o.text.split(' · ')[0]}:null)}}
 function chronFrame(dt){F.memory.tick(dt);chron(F.story.update(dt));F.saga?.update(dt);F.chronT=(F.chronT||0)+dt;if(F.chronT>=.5){F.chronT=0;chronWatch()}}
 function chronAfterLoad(){chronSnap();
-  for(const p of legacyRestore(F.memory)){const pos=V(...p.pos);if(defs.some(b=>b.absT<=0&&pos.distanceTo(b.ctr)<b.R+MADE_R+500)||defs.some(b=>b.memId===p.id))continue;const b=makePlanet(pos,p.type);b.memId=p.id;b.legacyApplied=0;b.legacyQuiet=true}
+  for(const p of legacyRestore(F.memory)){const pos=F.grav?.sky.madeAt(p.id,V(...p.pos))||V(...p.pos);if(defs.some(b=>b.absT<=0&&pos.distanceTo(b.ctr)<b.R+MADE_R+500)||defs.some(b=>b.memId===p.id))continue;const b=makePlanet(pos,p.type);b.memId=p.id;b.legacyApplied=0;b.legacyQuiet=true;F.grav?.sky.madeOff(b)}
   chron(F.story.resume())}
 addEventListener('keydown',e=>{
   if(F.talk){if(e.code==='Escape'||e.code==='KeyT'){closeTalk();e.stopImmediatePropagation();e.preventDefault();return}
@@ -1539,7 +1541,7 @@ const SKEY='mer_save_v1';F.vol={m:.8,v:.9,s:.8,a:1,u:1,k:1,f:1};if(G.gfx.vol)Obj
    v2: + layout (układ planet: 1 = przed x3,5, 2 = obecny), + pos (pozycja gracza względem planety, w jednostkach promienia)
    v4: + memory, story; opcjonalne struct {v:1,razed:[klucze osad]} (zburzone posterunki Dominium, motion/structure.js) – brak pola = nic nie zburzono, bez podbicia wersji;
        opcjonalne saga {v:1,…} (skutki fabuły i spotkania poboczne, motion/saga-state.js) – brak pola = stan początkowy, bez podbicia wersji
-       opcjonalne graw {v:1,k:punkty chwytu} (motion/gravity-grip.js) – brak pola = poziom I, bez podbicia wersji
+       opcjonalne graw {v:1,k:punkty chwytu,pl:{planeta:[dx,dy,dz]}} (motion/gravity-grip.js; pl = przesunięcia planet, motion/celestial-grip.js) – brak pola = poziom I i układ fabularny, bez podbicia wersji
        opcjonalne osady {v:1,s:{klucz:[stan,czas,szkody,ludność]}} (motion/settlement.js) – brak pola = stan wyprowadzony z dominion
    Zapis nowszej wersji niż ta gra rozumie nigdy nie jest nadpisywany. Przed migracją powstaje kopia mer_save_v1_v<N>. */
 const SAVE_VERSION=4,LAYOUT=3;F.SAVE_VERSION=SAVE_VERSION;F.LAYOUT=LAYOUT;
@@ -1807,7 +1809,7 @@ for(const b of defs){
     if(Math.abs(u)>.985){d.set(Math.cos(a),0,Math.sin(a))}
     if(b.sea!==undefined&&tH(b,d)<=b.sea+AMP*.1){continue}const h=heightAt(b,d);dummy.position.copy(b.ctr).addScaledVector(d,h-hh*.03);
     dummy.quaternion.setFromUnitVectors(up0,d).multiply(new THREE.Quaternion().setFromAxisAngle(up0,R()*6.28));
-    const sc=hh*(.6+R()*.9);dummy.scale.set(sc*(.85+R()*.3),sc,sc*(.85+R()*.3));dummy.updateMatrix();
+    const sc=hh*(.6+R()*.9);dummy.scale.set(sc*(.85+R()*.3),sc,sc*(.85+R()*.3));dummy.updateMatrix();if(b.off){const e=dummy.matrix.elements;e[12]-=b.off.x;e[13]-=b.off.y;e[14]-=b.off.z}
     const key=propCell(d);let L=cells.get(key);if(!L)cells.set(key,L=[]);L.push({m:dummy.matrix.clone(),d,top:h+sc,c:[dummy.position.x,dummy.position.y,dummy.position.z,k.wid*.5*CF[n]*sc,sc*.85]})}
    // sektory sfery: każdy ma własne granice (frustum culling) i kierunek (odcinanie za horyzontem w propCull)
    for(const L of cells.values()){const im=new THREE.InstancedMesh(k.lod||k.geo,k.mat,L.length);sectors.push(im);const cd=V();let top=0;
@@ -1827,8 +1829,8 @@ function propOccluder(b){let m=Infinity;const d=V();for(let i=0;i<4000;i++){cons
  F.mkProp=(b,n,d)=>{if(b.sea!==undefined&&tH(b,d)<=b.sea+AMP*.1)return null;
   const row=(kinds[b.n]||[]).find(r=>r[0]===n)||[n,0xffffff,.3,50];const k=mk(n,row[1],row[2],b);if(!k)return null;
   const sc=row[3]*.5*(.9+Math.random()*.3),h=heightAt(b,d);const m=new THREE.Mesh(k.geo,k.mat);
-  m.position.copy(b.ctr).addScaledVector(d,h-sc*.03);m.quaternion.setFromUnitVectors(up0b,d).multiply(new THREE.Quaternion().setFromAxisAngle(up0b,Math.random()*6.28));m.scale.set(sc*(.9+Math.random()*.2),sc,sc*(.9+Math.random()*.2));m.frustumCulled=false;if(PERF2){m.updateMatrix();m.matrixAutoUpdate=false}
-  b.grp.add(m);const c=[m.position.x,m.position.y,m.position.z,k.wid*.5*CF[n]*sc,sc*.85];b.built.push({mesh:m,c,n});b.col=[].concat(...b.built.map(z=>z.c));return m};
+  m.position.copy(b.ctr).addScaledVector(d,h-sc*.03);m.quaternion.setFromUnitVectors(up0b,d).multiply(new THREE.Quaternion().setFromAxisAngle(up0b,Math.random()*6.28));m.scale.set(sc*(.9+Math.random()*.2),sc,sc*(.9+Math.random()*.2));m.frustumCulled=false;const c=[m.position.x,m.position.y,m.position.z,k.wid*.5*CF[n]*sc,sc*.85];if(b.off)m.position.sub(b.off);if(PERF2){m.updateMatrix();m.matrixAutoUpdate=false}
+  b.grp.add(m);b.built.push({mesh:m,c,n});b.col=[].concat(...b.built.map(z=>z.c));return m};
  F.props=propGroups})();
 // props widoczne tylko w pobliżu planety (oszczędza GPU)
 const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;F.propStat.vis=F.propStat.all=0;for(const g of propGroups){const b=g.userData.b;g.visible=!unfinished(b)&&b.absPh!==2&&camera.position.distanceTo(b.ctr)<b.R*2.6;if(g.visible)propCull(g,b);if(g===b.grp)b.propLod?.update(H.pos,g.visible&&!(b.cutT>0)&&!(b.absT>0)&&!b.absP&&H.pos.distanceTo(b.ctr)<b.R*1.3)}};

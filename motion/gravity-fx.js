@@ -9,7 +9,7 @@ import * as T from 'three';
 export const STRANDS=7,SEG=84,PATH=60;
 const NOISE=`float h1(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h1(i),h1(i+vec3(1,0,0)),f.x),mix(h1(i+vec3(0,1,0)),h1(i+vec3(1,1,0)),f.x),f.y),mix(mix(h1(i+vec3(0,0,1)),h1(i+vec3(1,0,1)),f.x),mix(h1(i+vec3(0,1,1)),h1(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-const STR_V=`attribute float aU,aS,aI;uniform vec3 uA,uB,uC;uniform float uR,uT,uK,uTen,uMode,uW,uRear;varying vec2 vS;varying float vU,vI,vL;
+const STR_V=`attribute float aU,aS,aI;uniform vec3 uA,uB,uC;uniform float uR,uT,uK,uTen,uMode,uW,uRear,uUn;varying vec2 vS;varying float vU,vI,vL;
 const float SP=.46;
 vec3 P(float u){
  vec3 ax=normalize(uB-uA+vec3(1e-4)),rf=abs(ax.y)>.94?vec3(1.,0.,0.):vec3(0.,1.,0.),e1=normalize(cross(ax,rf)),e2=cross(ax,e1);
@@ -30,8 +30,8 @@ vec3 P(float u){
 void main(){
  float k=uRear>0.?mix(uRear,1.,aU):aU;float u=min(k,uK);vec3 a=P(u),b=P(min(u+.006,1.02));vec3 tg=b-a;float tl=length(tg);tg=tl>1e-5?tg/tl:vec3(0.,1.,0.);
  vec3 v=normalize(cameraPosition-a),sd=cross(tg,v);float sl=length(sd);sd=sl>1e-3?sd/sl:vec3(1.,0.,0.);
- float d=distance(cameraPosition,a),w=uW*(1.+uR*.012)*max(1.,d*.0042);
- vS=vec2(aS,w);vU=k>uK?2.:k;vI=aI;vL=u<SP?u/SP*distance(uA,uB):distance(uA,uB)+(u-SP)/(1.-SP)*uR*4.;
+ float d=distance(cameraPosition,a),w=uW*(1.+uR*uUn*.012)*max(1.,d*.0042);
+ vS=vec2(aS,w*uUn);vU=k>uK?2.:k;vI=aI;vL=u<SP?u/SP*distance(uA,uB):distance(uA,uB)+(u-SP)/(1.-SP)*uR*4.;vL*=uUn; // uUn: skala wzoru włókna (planeta: gwiazdy i pulsy tej samej wielkości na ekranie)
  gl_Position=projectionMatrix*viewMatrix*vec4(a+sd*aS*w,1.);}`;
 const STR_F=`uniform float uT,uTen,uAlpha,uK,uDir,uCharge;varying vec2 vS;varying float vU,vI,vL;
 void main(){if(vU>1.5)discard;float s2=vS.x*vS.x,odd=mod(floor(vI+.5),2.);
@@ -95,7 +95,7 @@ export function gravityFx(G){
  const shellGeo=new T.IcosahedronGeometry(1,20),quad=new T.PlaneGeometry(2,2);
  const mesh=(geo,mat,order)=>{const m=new T.Mesh(geo,mat);m.frustumCulled=false;m.renderOrder=order;m.visible=false;root.add(m);return m};
  const mkGrip=()=>{
-  const u={uA:{value:V()},uB:{value:V()},uC:{value:V()},uR:{value:10},uT:time,uK:{value:0},uTen:{value:0},uMode:{value:0},uW:{value:.5},uRear:{value:0},uAlpha:{value:0},uDir:{value:1},uCharge:{value:0}};
+  const u={uA:{value:V()},uB:{value:V()},uC:{value:V()},uR:{value:10},uT:time,uK:{value:0},uTen:{value:0},uMode:{value:0},uW:{value:.5},uRear:{value:0},uAlpha:{value:0},uDir:{value:1},uCharge:{value:0},uUn:{value:1}};
   const s={uT:time,uAlpha:{value:0},uTen:u.uTen,uCharge:u.uCharge,uDirW:{value:V(0,0,1)}},p={uT:time,uAlpha:{value:0},uS:{value:3}};
   const strands=mesh(strandGeo,new T.ShaderMaterial({uniforms:u,vertexShader:STR_V,fragmentShader:STR_F,...over}),7),shell=mesh(shellGeo,new T.ShaderMaterial({uniforms:s,vertexShader:SH_V,fragmentShader:SH_F,...over,side:T.FrontSide}),6),
    palm=mesh(quad,new T.ShaderMaterial({uniforms:p,vertexShader:BB_V,fragmentShader:PALM_F,...add,depthTest:false}),8);
@@ -112,7 +112,7 @@ export function gravityFx(G){
  const t=V(),sd=V();
  /* splot i powłoka jednego chwytu; k = wysunięcie 0..1, alpha = jasność */
  function grip(i,{A,B,C,R,k,ten=0,mode=0,dir=1,force=null,alpha=1,charge=0,shell=1,width=.62,hand=1,rear=0,strand=1}){
-  const g=grips[i],u=g.u;u.uA.value.copy(A);u.uB.value.copy(B);u.uC.value.copy(C);u.uR.value=R;u.uK.value=k;u.uTen.value=ten;u.uMode.value=mode;u.uDir.value=dir;u.uAlpha.value=alpha*strand;u.uCharge.value=charge;u.uW.value=width;u.uRear.value=rear;
+  const g=grips[i],u=g.u;u.uA.value.copy(A);u.uB.value.copy(B);u.uC.value.copy(C);u.uR.value=R;u.uUn.value=R>800?60/R:1;u.uK.value=k;u.uTen.value=ten;u.uMode.value=mode;u.uDir.value=dir;u.uAlpha.value=alpha*strand;u.uCharge.value=charge;u.uW.value=width;u.uRear.value=rear;
   g.strands.visible=alpha*strand>.01&&k>.005;
   g.shell.visible=shell*alpha>.01;if(g.shell.visible){g.shell.position.copy(B);g.shell.scale.setScalar(R*1.16);g.s.uAlpha.value=shell*alpha;if(force)g.s.uDirW.value.copy(force)}
   g.palm.visible=hand*alpha>.01;if(g.palm.visible){g.palm.position.copy(A);g.p.uAlpha.value=alpha*hand;g.p.uS.value=3.1+1.1*ten+1.6*charge}}
@@ -123,7 +123,7 @@ export function gravityFx(G){
   for(let i=0;i<PATH;i++){const j=Math.min(i,n-1),a=pathPts[j];t.subVectors(pathPts[Math.min(j+1,n-1)],pathPts[Math.max(0,j-1)]);if(i<n-1)L+=a.distanceTo(pathPts[i+1]);
    sd.subVectors(cam,a);const d=sd.length();sd.cross(t);const l=sd.length();if(l>1e-4)sd.multiplyScalar(Math.max(2.4,d*.013)/l);else sd.set(0,0,0);
    pp[i*6]=a.x-sd.x;pp[i*6+1]=a.y-sd.y;pp[i*6+2]=a.z-sd.z;pp[i*6+3]=a.x+sd.x;pp[i*6+4]=a.y+sd.y;pp[i*6+5]=a.z+sd.z}
-  pathGeo.attributes.position.needsUpdate=true;pu.uAlpha.value=alpha;pu.uHit.value=hit?1:0;pu.uN.value=Math.max(4,L/26);
+  pathGeo.attributes.position.needsUpdate=true;pu.uAlpha.value=alpha;pu.uHit.value=hit?1:0;pu.uN.value=Math.max(4,Math.min(60,L/26));
   mark.o.position.copy(end);mark.u.uS.value=Math.max(r*1.25,cam.distanceTo(end)*.026);mark.u.uAlpha.value=alpha*(hit?1:.5)}
  function warnAt(i,p,r,k,alpha,cam){const w=warn[i];if(!w)return;w.o.visible=alpha>.01;if(!w.o.visible)return;w.o.position.copy(p);w.u.uP.value=k;w.u.uS.value=Math.max(r*2.1,p.distanceTo(cam)*.05);w.u.uAlpha.value=alpha}
  function setOrbit(p,q,r,alpha){orbit.visible=alpha>.01;if(!orbit.visible)return;orbit.position.copy(p);orbit.quaternion.copy(q);orbit.scale.setScalar(r/.93);ou.uAlpha.value=alpha}
