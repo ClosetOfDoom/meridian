@@ -79,7 +79,7 @@ const auroraMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side
   vertexShader:`attribute vec2 uv2;varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec2 vU;uniform float uT;
   float h(float x){return fract(sin(x*127.1)*43758.5);}float n(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
-  void main(){float u=vU.x,v=vU.y;float rays=.55+.45*n(u*60.+uT*.4)*n(u*23.-uT*.3);float fade=smoothstep(0.,.08,v)*pow(1.-v,1.4);float edge=smoothstep(0.,.1,u)*smoothstep(1.,.9,u);
+  void main(){float u=vU.x,v=vU.y;float rays=.55+.45*n(u*60.+uT*.4)*n(u*23.-uT*.3);float fade=smoothstep(0.,.08,v)*pow(max(0.,1.-v),1.4);float edge=smoothstep(0.,.1,u)*smoothstep(1.,.9,u);
    vec3 c=mix(vec3(.1,1.,.55),vec3(.55,.3,1.),smoothstep(.2,.9,v+.15*sin(u*6.+uT*.2)));gl_FragColor=vec4(c*rays*fade*edge*.5,1.);}`});
 function mkAurora(c0,span,y0,h,seed){const NU=140,NV=14,pos=[],uv=[],idx=[];
   for(let i=0;i<=NU;i++){const u=i/NU,ang=c0+(u-.5)*span,wob=Math.sin(u*7+seed)*.06+Math.sin(u*17+seed*2)*.025,r=9800;
@@ -705,7 +705,7 @@ function update(dt){transitLine.start.copy(H.pos);
   window.F?.finishArcher?.(dt);
   if(S.mode==='free'){F.solar?.update(dt);F.finishCast?.(dt);F.finishGuard?.(dt);F.sampleBlade?.(dt)}else window.F?.sampleBlade?.(.12);
   // HUD
-  $('hh').style.width=S.hp+'%';{const sv=$('sv'),v=''+Math.round(H.spd*3);if(sv._txt!==v){sv._txt=v;sv.textContent=v}}if(S.mode==='free'){F.hud(dt);F.sky&&F.sky()}else objective();
+  $('hh').style.width=S.hp+'%';{const sv=$('sv'),v=''+Math.round((H.gv?Math.hypot(fwd.x*H.spd+H.gv.x,fwd.y*H.spd+H.gv.y,fwd.z*H.spd+H.gv.z):H.spd)*3);if(sv._txt!==v){sv._txt=v;sv.textContent=v}}if(S.mode==='free'){F.hud(dt);F.sky&&F.sky()}else objective();
   if(apep.active){$('bh').style.width=Math.max(0,apep.hpHead/S.bossMax*100)+'%'}else if(fen.active){$('bh').style.width=Math.max(0,fen.hp/10*100)+'%'}
   comic.uniforms.uSpeed.value=H.boost;comic.uniforms.uStr.value=lerp(comic.uniforms.uStr.value,S.strK||0,1-Math.exp(-dt*8));
   {const L=window.F&&S.mode==='free'&&F.lens;if(L){T1.copy(L.pos).project(camera);const dd=camera.position.distanceTo(L.pos);const rs=(L.r/dd)/(2*Math.tan(camera.fov*Math.PI/360));if(T1.z<1&&T1.z>-1&&rs>.004&&rs<6){comic.uniforms.uBH.value.set(T1.x*.5+.5,T1.y*.5+.5,rs,L.k);T2.copy(H.pos).addScaledVector(up,10*(S.grow||1)).project(camera);const hd=camera.position.distanceTo(H.pos);comic.uniforms.uHero.value.set(T2.x*.5+.5,T2.y*.5+.5,T2.z<1?(14*(S.grow||1)/hd)/(2*Math.tan(camera.fov*Math.PI/360)):0)}else comic.uniforms.uBH.value.w=0}else comic.uniforms.uBH.value.w=0}
