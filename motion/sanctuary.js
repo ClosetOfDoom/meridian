@@ -37,6 +37,8 @@ export function plan(D){
   if(f.t==='rect')return s>=0&&s<=f.L?f.y:undefined;
   const d=f.L/f.n,h=(f.y1-f.y0)/f.n;if(s<(tread?0:-d)||s>f.L)return undefined;
   return tread?f.y0+(Math.min(f.n-1,Math.floor(s/d))+1)*h:Math.min(f.y1,f.y0+h*(1+s/d))}
+ // bryła stojąca na posadzce: lot nie spycha pod nią (tylko w bok albo na wierzch)
+ for(const o of so)if(o.t!=='arc'){let y=OFF;for(const f of fl){const h=level(f,o.x,o.z,false);if(h>y)y=h}o.foot=Math.abs(y-o.y0)<3}
  // odległość pozioma od bryły (ujemna w środku) i kierunek na zewnątrz w out
  function side(o,x,z,out){
   const dx=x-o.x,dz=z-o.z;
@@ -113,7 +115,7 @@ export function sanctuaries(G,F,ui){
   let deep=0;const set=(k,x,y,z)=>{if(k>deep){deep=k;hit.x=x;hit.y=y;hit.z=z}};
   for(const o of s.P.solids){
    if(p.y>o.y1+r||p.y<o.y0-r||Math.hypot(p.x-o.cx,p.z-o.cz)>o.rad+r)continue;
-   const a=r-s.P.side(o,p.x,p.z,out);if(a<=0)continue;const b=o.y1+r-p.y,c=p.y-o.y0+r;
+   const a=r-s.P.side(o,p.x,p.z,out);if(a<=0)continue;const b=o.y1+r-p.y,c=o.foot?1e9:p.y-o.y0+r;
    if(a<=b&&a<=c)set(a,out.x,0,out.z);else if(b<=c){if(!TOPS.has(o.k)||b>r*1.4)set(b,0,1,0)}else set(c,0,-1,0)}
   const A=s.D.armillary;if(A){const w=Math.hypot(p.x-A.x,p.y-A.y)||1e-6,e=w-A.R,f=p.z-A.z,m=Math.hypot(e,f)||1e-6,a=r+6-m;if(a>0)set(a,(p.x-A.x)/w*e/m,(p.y-A.y)/w*e/m,f/m)}
   for(const k of s.rock){const dy=k.y-p.y;if(dy<3||dy>k.wall+k.deep+r)continue;const dx=p.x-k.x,dz=p.z-k.z,w=Math.hypot(dx,dz)||1e-6;
@@ -153,6 +155,11 @@ export function sanctuaries(G,F,ui){
   if(y<=OFF){leave(s);return true}
   if(y<here-1.6){if(F.ja<.05)F.jv=0;F.ja+=here-y;F.gy=undefined}else if(y>here+1.3){F.ja=Math.max(0,F.ja+here-y);F.gy=undefined}
   return false}
+ // wyhamowanie po lądowaniu przesuwa bohatera poza walk(): nie może wsunąć go w bryłę
+ function clear(s){
+  const p=s.local(H.pos,l),feet=p.y-REACH,r=2.6*Math.max(1,S.grow||1);let any=false;
+  for(let j=0;j<3;j++){let hitAny=false;for(const o of s.P.solids){if(feet>o.y1-.4||feet+8<o.y0||Math.hypot(p.x-o.cx,p.z-o.cz)>o.rad+r)continue;const k=r-s.P.side(o,p.x,p.z,out);if(k>.02){p.x+=out.x*k;p.z+=out.z*k;hitAny=any=true}}if(!hitAny)break}
+  if(any&&s.P.floor(p.x,p.z)>OFF)s.world(p,H.pos)}
  // zejście poza krawędź: pierścień łapie bohatera i przechodzi w zawis
  function leave(s){F.landed=null;F.jcOn=false;F.windup=0;F.swim=0;F.myaw=0;G.ring.visible=true;S.hover=true;H.spd=0;H.gv.copy(F.hd).multiplyScalar(34);F.lift=.5;F.depart=null}
 
@@ -235,6 +242,7 @@ export function sanctuaries(G,F,ui){
  let marked=false;
  function update(dt){
   for(const s of list){
+   if(F.landed===s.W&&F.ja<.05)clear(s);
    if(F.landed||F.dock){s.dist=H.pos.distanceTo(s.O);s.k=calm(s,s.dist)}
    if(!s.ready&&F.loaded){s.ready=true;if(found(s))s.view.wake(false)}
    if(!marked&&ui.mark)s.marker=ui.mark(s.D.name,s.world(V(0,60,0)),s);

@@ -268,7 +268,7 @@ def steps(b, id):
     yaw = math.atan2(u[0], u[1]) / RAD; n, h, W = f['n'], (f['y1'] - f['y0']) / f['n'], f['w']; d = L / n
     g = np.random.default_rng(len(id) * 7)
     for i in range(n):
-        b.key = '%s%d' % (id, i); y = f['y0'] + (i + 1) * h; p = a + u * (i + .5) * d; e = g.uniform(.2, 1.7)
+        b.key = '%s%d' % (id, i); y = f['y0'] + (i + 1) * h; p = a + u * (i + .5) * d; e = g.uniform(.1, .6)
         slab(b, (p[0], y - 1.0, p[1]), (W + e, 1.0, d / 2 + .12), yaw, i + 5, jag=.03)
         s = 1 if i % 2 else -1; q = p + np.array([u[1], -u[0]]) * s * W * g.uniform(.62, .85)
         if b.lod == 0:
@@ -334,7 +334,7 @@ def ship(b):
     for i, (d, o, r, h) in enumerate(((-34, 13, 3.4, 9), (-22, 15.5, 4.4, 13), (-4, 15, 3, 8), (14, 14.5, 4.6, 12), (26, 11, 3, 8), (-38, -9, 3.2, 8), (34, -7.5, 2.6, 6))):
         b.key = 'jam%d' % i; q = q0 + u * d + p * o; e = p * o
         crystal(b, q[0], q[1], s['y'], r, h, 24, math.atan2(e[0], e[1]) + .3 * math.sin(i * 2.7), 60 + i, 5)
-    for i, (d, o, rx, rz, h) in enumerate(((0, -11.5, 4, 34, 1.4), (4, 12.5, 4.5, 36, 1.6))):
+    for i, (d, o, rx, rz, h) in enumerate(((0, -11.5, 3.2, 34, .5), (4, 12.5, 4.2, 36, .5))):
         b.key = 'berm%d' % i; q = q0 + u * d + p * o; drift(b, q[0], q[1], s['y'], rx, rz, h, s['yaw'], 70 + i, n=30)
 
 
