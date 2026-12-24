@@ -93,19 +93,25 @@ export function cosmos(G,F,opt={}){
   initTrail()}
  /* — aktualizacja — */
  let t=0,burstT=0;
- function pickRock(en){const A=G.A||[];const live=[];for(let k=0;k<A.length;k++){const o=A[k];if(o&&o.alive&&o.s>30&&o.p)live.push(o)}
+ /* trasa górnika omija czarne dziury: wciąganie od 3,3 Rs, znoszenie od 7 Rs (ships.js); bez tego statek odradzał się w miejscu śmierci i ginął od nowa bez końca */
+ const AWAY=7.2,nearHole=(p,k)=>(F.bhs||[]).find(h=>h.ctr.distanceTo(p)<h.Rs*k);
+ function clearHole(p){const h=nearHole(p,AWAY);if(!h)return;v3.copy(p).sub(h.ctr);if(v3.lengthSq()<1)v3.set(1,0,0);v3.setLength(h.Rs*AWAY);p.copy(h.ctr).add(v3)}
+ function pickRock(en){const A=G.A||[];const live=[];for(let k=0;k<A.length;k++){const o=A[k];if(o&&o.alive&&o.s>30&&o.p&&!nearHole(o.p,AWAY+1))live.push(o)}
   if(!live.length){en.rock=null;return}
   let best=null,bd=1e18;for(let k=0;k<4;k++){const o=live[(Math.random()*live.length)|0];if(o===en.rock)continue;const d=o.p.distanceToSquared(en.pos||o.p);if(d<bd){bd=d;best=o}}en.rock=best}
  /* górnik: leci do asteroidy (bez teleportu), obiega ją i wydobywa wiązką, potem wybiera następną */
  function minerStep(en,dt,far){
   if(!en.pos){const g0=en.m.position.lengthSq()>1?en.m.position:V(rnd(-1500,1500),rnd(-100,100),rnd(-1500,1500));en.pos=g0.clone();en.mode='pick';en.t0=0}
+  const rg=en.reg;if(rg&&!rg.onRespawn)rg.onRespawn=()=>{clearHole(en.pos);en.mode='pick';for(const p of [rg.m.position,rg.pp,rg.fp])p.copy(en.pos)};
   if(en.reg&&(en.reg.ai.s==='flee'||en.reg.free)){en.mining=false;return}
   const A=G.A;
   if(!en.rock||!en.rock.alive||en.mode==='pick'){pickRock(en);en.mode=en.rock?'travel':'pick';en.t0=0;if(!en.rock)return}
   const o=en.rock,r=o.s*1.5+90;
   if(en.mode==='travel'){
    v1.copy(o.p).sub(en.pos);const d=v1.length();const sp=Math.min(420,60+d*.5);
-   if(d<r*1.25){en.mode='mine';en.t0=rnd(20,45)}else{v1.multiplyScalar(sp*dt/d);en.pos.add(v1)}
+   if(d<r*1.25){en.mode='mine';en.t0=rnd(20,45)}else{v1.multiplyScalar(sp*dt/d);en.pos.add(v1);const h=nearHole(en.pos,AWAY);
+    /* ruch prosto w dziurę: krok w bok, reszta to ześlizg po kuli AWAY */
+    if(h){v2.copy(en.pos).sub(h.ctr).cross(v3.set(0,1,0));if(v2.lengthSq()<1)v2.set(1,0,0);en.pos.addScaledVector(v2.normalize(),sp*dt*.5);clearHole(en.pos)}}
    en.mining=false;return}
   /* wydobycie: orbita wokół skały */
   en.t0-=dt;en.ph+=dt*.25;const a=en.ph;v2.set(Math.cos(a)*r,o.s*.4,Math.sin(a)*r).add(o.p);en.pos.lerp(v2,Math.min(1,dt*2));
