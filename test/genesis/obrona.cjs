@@ -10,7 +10,8 @@ try{
  const INITF=()=>{
   const {S,H,THREE:T}=G;
   window.call7=()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Digit7'}));
-  window.wave=()=>F.life.zone.people.filter(x=>x.raid);
+  // ciała pokonanych leżą kilkanaście sekund (GODLIKE §3) i nie należą już do fali
+  window.wave=()=>F.life.zone.people.filter(x=>x.raid&&!F.deaths.lying(x));
   window.live=()=>wave().filter(x=>x.hp>0);
   window.land=i=>{F.life.travel(i);step(225,30);F.life.hour(12);step(10,60);if(F.landed!==F.life.worlds[i])throw Error('ladowanie');S.hp=100;H.inv=9};
   window.toChief=()=>{G.H.pos.copy(F.life.zone.people[0].world);step(2,60)};

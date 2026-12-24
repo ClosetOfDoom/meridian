@@ -1,0 +1,61 @@
+/* GODLIKE/COMBAT: reakcja na trafienie i śmierć celów innych niż statki (statki: rozpad kadłuba w motion/ships.js).
+   Mob: wytrącenie i odrzut w kierunku ciosu, upadek od ciosu, ciało leży BODY s, zapada się i wraca do puli (limit MAX_BODIES).
+   Płaszczka: spada na grunt i rozpada się w światło. Bestia (energetyczna): bezwład, przeciążenie, rozpad.
+   Obrażeń tu nie ma; liczy je motion/damage.js. */
+export const BODY=14,SINK=2.4,MAX_BODIES=12,MANTA=9,BEAST=4.2;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+export function deaths(G,F){
+ const T=G.THREE,{S,H,scene}=G,V=()=>new T.Vector3(),d=V(),n=V(),p=V(),ax=V(),q=new T.Quaternion(),q2=new T.Quaternion(),m=new T.Matrix4(),UP=new T.Vector3(0,1,0);
+ const bodies=[],beasts=[],st={bodies:0,evicted:0,mantas:0,beasts:0,staggers:0};
+ // kierunek ciosu w układzie strefy (poziomo); bez kierunku: od bohatera
+ function local(o,dir,inv){if(dir)d.copy(dir);else d.copy(o.world).sub(H.pos);d.transformDirection(inv);d.y=0;if(d.lengthSq()<1e-6)d.set(Math.sin(o.yaw||0),0,Math.cos(o.yaw||0));return d.normalize()}
+ /* ——— moby ——— */
+ function stagger(o,got,dir,inv){
+  local(o,dir,inv);
+  if(o.hp<=0){o.stun=0;o.warn=0;o.dth={t:0,x:d.x,z:d.z,on:false};bodies.push(o);st.bodies++;
+   if(bodies.length>MAX_BODIES){const old=bodies.find(b=>b.dth.t<BODY);if(old){old.dth.t=BODY;st.evicted++}}return}
+  // próg wytrącenia: ok. 40% wytrzymałości w krótkim czasie przerywa zapowiedziany cios; słabsze trafienie tylko nim wstrząsa
+  const now=S.t;o.poise=now-(o.poiseT??-9)>1.6?got:(o.poise||0)+got;o.poiseT=now;const hard=o.poise>=(o.raid?1.6:1.2)&&now-(o.stagT??-9)>1.5;
+  if(hard){o.poise=0;o.stagT=now;o.warn=0;o.cool=Math.max(o.cool||0,.9);st.staggers++}
+  o.stun=Math.max(o.stun||0,hard?.42:.13);const v=hard?17:7;o.kx=d.x*v;o.kz=d.z*v}
+ // odrzut podczas wytrącenia (gaśnie w ok. 0,2 s)
+ function reel(o,dt){o.stun=Math.max(0,o.stun-dt);const e=Math.exp(-9*dt),s=(1-e)/9;o.x+=(o.kx||0)*s;o.z+=(o.kz||0)*s;o.kx=(o.kx||0)*e;o.kz=(o.kz||0)*e}
+ const lying=o=>!!o.dth&&!o.dth.off;
+ function drop(o){o.dth.off=true;const i=bodies.indexOf(o);if(i>=0)bodies.splice(i,1)}
+ function corpse(o,dt,root,height){
+  const c=o.dth;if(!c||c.off)return false;if(!o.rig||!F.cast||c.t>=BODY+SINK){drop(o);return false}
+  c.t+=dt;const s=16*Math.exp(-5*c.t)*dt;o.x+=c.x*s;o.z+=c.z*s;
+  // upadek: najpierw zachwianie, potem przyspieszające przewrócenie od ciosu i jedno małe odbicie
+  const k=clamp((c.t-.09)/.5,0,1),a=1.5*k*k-(c.t>.59?.13*Math.exp(-7*(c.t-.59))*Math.abs(Math.sin((c.t-.59)*13)):0),y=height(o.x,o.z),sink=clamp((c.t-BODY)/SINK,0,1);
+  const r=o.rig,sc=o.sc;F.cast.drive(r,root,o.x,y,o.z,o.yaw,sc,0,dt,0,'down');const g=r.obj,stand=r.base*r.norm*sc*r.vs;
+  g.position.y=y+stand*Math.cos(Math.min(a,1.57))+1.1*sc*r.vs*Math.sin(a)-sink*3.4*sc*r.vs;
+  ax.set(c.z,0,-c.x);q.setFromAxisAngle(ax,a);q2.setFromAxisAngle(UP,o.yaw);g.quaternion.copy(q).multiply(q2);
+  o.world?.set(o.x,y+2,o.z).applyMatrix4(root.matrixWorld);
+  if(k>=1&&!c.on){c.on=true;if(o.world)G.burst(o.world,14,26,.6,1.5,0xb59a72)}
+  return true}
+ /* ——— płaszczki ——— */
+ function fall(o,dir,frame){if(!o.world)return false;d.copy(dir||d.copy(o.world).sub(H.pos)).normalize().transformDirection(m.copy(frame).invert());o.dth={t:0,vx:d.x*16,vy:4,vz:d.z*16,gy:null,on:false};st.mantas++;return true}
+ function manta(o,dt,frame,b){
+  const c=o.dth;if(!c||c.off)return;c.t+=dt;const g=o.m;
+  if(c.gy===null||!c.on){p.copy(g.position).applyMatrix4(frame);n.copy(p).sub(b.ctr).normalize();const h=F.heightAt(b,n);p.copy(b.ctr).addScaledVector(n,h).applyMatrix4(m.copy(frame).invert());c.gy=p.y}
+  if(!c.on){c.vy-=46*dt;g.position.x+=c.vx*dt;g.position.y+=c.vy*dt;g.position.z+=c.vz*dt;g.rotateZ(dt*3.4);g.rotateX(dt*.9);
+   if(g.position.y<=c.gy+1.1){g.position.y=c.gy+1.1;c.on=true;c.t=Math.max(c.t,0);c.t0=c.t;q.setFromAxisAngle(UP,Math.atan2(c.vx,c.vz));c.q=q.clone();G.burst(o.world,16,34,.6,1.7,0xc9b07c)}
+   for(const w of o.wings)w.rotation.z*=Math.exp(-dt*2)}
+  else{g.quaternion.slerp(c.q,1-Math.exp(-dt*9));const k=c.t-c.t0;if(k>MANTA-3){const e=clamp((k-MANTA+3)/3,0,1);o.mat.opacity=o.line.opacity=1-e;if(Math.random()<dt*24)G.emit(o.world.x,o.world.y,o.world.z,(Math.random()-.5)*12,(Math.random()-.5)*12,(Math.random()-.5)*12,.9,1.1,0x7affee,.2);if(e>=1){g.visible=false;c.off=true}}}
+  o.world.copy(g.position).applyMatrix4(frame)}
+ /* ——— bestie ——— */
+ function beast(be){
+  if(beasts.some(x=>x.be===be))return;const f=F.combat?.flinch(be);d.copy(be.pos).sub(H.pos);if(f?.dir&&f.t<2)d.copy(f.dir);d.normalize();
+  beasts.push({be,t:0,v:be.fwdv.clone().multiplyScalar(70).addScaledVector(d,95),ax:new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),gone:!!be.boss,em:0,q:be.g.quaternion.clone()});be.g.visible=true;st.beasts++}
+ function beastsUpdate(dt){
+  for(let i=beasts.length-1;i>=0;i--){const x=beasts[i],be=x.be,g=be.g;x.t+=dt;
+   const end=x.t>=BEAST;if(end||be.state!=='dead'){if(x.gone)scene.remove(g);if(be.state==='dead')g.visible=false;beasts.splice(i,1);continue}
+   x.v.multiplyScalar(Math.exp(-dt*.5));be.pos.addScaledVector(x.v,dt);q.setFromAxisAngle(x.ax,dt*.55);g.quaternion.premultiply(q);g.position.copy(be.pos);
+   const k=x.t/BEAST,over=clamp((k-.35)/.4,0,1),out=clamp((k-.62)/.38,0,1);
+   for(const mt of be.mats)mt.emissiveIntensity=.15+(k<.35?.5*Math.abs(Math.sin(x.t*21))*(1-k/.35):over*over*3.2);
+   const sc=be.L*Math.max(.001,be.sc)*(1+over*.06*Math.sin(x.t*38)*(1-out));g.scale.set(sc*(1-out*out),sc*(1-out*out),sc*(1-out*.55));
+   // energia ucieka wzdłuż kręgosłupa
+   x.em+=dt*(30+over*130);while(x.em>=1){x.em--;const u=(Math.random()-.5)*be.L*.9*(1-out*.5),w=be.L*.09;p.copy(be.fwdv).applyQuaternion(q2.identity()).multiplyScalar(u).add(be.pos);const s=40+over*190;
+    G.emit(p.x+(Math.random()-.5)*w,p.y+(Math.random()-.5)*w,p.z+(Math.random()-.5)*w,x.v.x*.4+(Math.random()-.5)*s,x.v.y*.4+(Math.random()-.5)*s,x.v.z*.4+(Math.random()-.5)*s,.6+Math.random()*.9,be.L*(.008+.014*over),Math.random()<.3?0xffffff:Math.random()<.5?0xff3aa0:0x9a4aff,.5)}
+   if(!x.pop&&out>.5){x.pop=true;G.burst(be.pos,70,be.L*1.1,1.1,be.L*.03,0xc46aff);G.burst(be.pos,30,be.L*.7,.8,be.L*.022,0xffffff)}}}
+ return {stagger,reel,corpse,lying,fall,manta,beast,update:beastsUpdate,bodies,beasts,stats:st}}

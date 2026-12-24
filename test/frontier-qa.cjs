@@ -110,8 +110,9 @@ try{
  const foe=zone.people.find(o=>o.hostile);
  H.inv=0;const hp=S.hp;
  move(foe.world);tick(54,60);check(S.hp<hp,'enemy attack');
- for(let i=0;i<3;i++)F.shotHit(foe.world,1);
- check(foe.hp<=0,'projectile hits');
+ // GODLIKE §2: drapieżnik wytrzymuje 5 trafień Błyskiem (dawniej 3)
+ let shots=0;while(foe.hp>0&&shots<20){check(F.shotHit(foe.world,1),'projectile hits');shots++}
+ check(foe.hp<=0&&shots>=4&&shots<=8,'projectile hits '+shots);
  key('KeyK');tick(430,60);
  check(F.landed?.n==='NEMEA'&&zone.site.id===1,'regional landing');
  check(F.life.travel(0,0),'return');

@@ -59,10 +59,10 @@ export function solids(G,F,ships,blast){
   return true
  }
  function each(fn){for(const o of objects)if(o.m.visible&&!o.dead)for(const a of o.parts)fn(o,a.c,a.radius)}
- function area(p,r,d,set){
+ function area(p,r,d,set,scale){ // scale(o): przelicznik punktów broni na HP (motion/damage.js)
   for(const o of objects)if(!o.dead&&o.m.visible&&!set?.has(o)){
    const a=o.parts.find(a=>a.c.distanceTo(p)<=a.radius+r);
-   if(a){hit(o,d,a.c);set?.add(o)}
+   if(a){hit(o,scale?d*scale(o):d,a.c);set?.add(o)}
   }
  }
  // RING: w rozmowie przelatujący statek nie spycha bohatera z kadru; po niej kolizja wraca dopiero, gdy się rozejdą (bez skoku)

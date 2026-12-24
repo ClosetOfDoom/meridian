@@ -19,7 +19,7 @@ import {gravityFx,PATH} from './gravity-fx.js';
 import {meteors} from './meteor-swarm.js';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export const RULE={tap:.25,cone:.10,range:[520,640,760],mass:[3.4,8.6,80],force:[1700,4200,9500],shield:[2,4,6],need:[0,10,30],
- dist:{start:62,min:0,max:210,step:26},steal:{window:.95,perfect:.32},charge:{keep:6,decay:12},lasso:{range:[460,560,680],life:9,bossCd:14,bind:1.6},step:1/120};
+ dist:{start:62,min:0,max:210,step:26},steal:{window:.95,perfect:.32},charge:{keep:6,decay:12},lasso:{range:[460,560,680],life:9,bossCd:14,bind:1.6},step:1/120,point:2.25};
 export const massOf=s=>Math.pow(s/20,3);
 // koszt z energii pierścienia (wspólnej z tarczą): chwyt, trzymanie na sekundę, rzut
 export const costOf=m=>({grab:4+3*Math.sqrt(m),hold:.9+1.05*Math.sqrt(m),fling:3+2*Math.sqrt(m)});
@@ -37,10 +37,10 @@ export function gravity(G,F){
  const {S,H,camera,burst,SFX}=G,A=F.aureola,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),fx=gravityFx(G),rnd=G.rnd;
  const st={key:false,t:0,wpn:0,base:0,charge:0,chargeT:0,cut:null,note:'',noteT:0,bossCd:0,fling:0,flingSide:1,pose:[0,0],inc:null,ctl:false,shieldT:0,orbitA:0,recoil:0,lean:0,halo:false,stealK:0,smashT:0,ms:0,preview:{n:0,hit:false,end:V()},
   count:{grab:0,throw:0,hit:0,clash:0,steal:0,perfect:0,lasso:0,snap:0,drop:0,tear:0,yank:0,shield:0,blocked:0,dash:0,cut:0,broken:0},last:null};
- const slots=[null,null],shield=[],flying=[],loose=[],ghost=[null,null];let L=null,id=0;
+ const slots=[null,null],shield=[],flying=[],loose=[],ghost=[null,null];let L=null;
  const a=V(),b=V(),c=V(),d=V(),e=V(),n=V(),cd=V(),aimP=V(),tv=V(),seg=V(),lastH=H.pos.clone(),delta=V(),q=new T.Quaternion(),hands=[V(),V()],ZERO=V(),X1=V(1,0,0);
  const say=(s,t=1.5)=>{st.note=s;st.noteT=t},tone=(f0,f1,s,k,v)=>G.AU?.tone?.(f0,f1,s,k,v);
- const newId=()=>F.damage?.newId?.()??++id;
+ const newId=()=>F.damage.newId();
  // ————— poziom: z dotychczasowych liczników (zniszczone statki, sojusze, pokonany boss) —————
  const points=()=>st.base+(F.kills|0)+5*(F.beings?.filter(x=>x.ally).length||0)+(F.memory?.has?.('boss_defeated')?12:0);
  const level=()=>{const p=points();return p>=RULE.need[2]?3:p>=RULE.need[1]?2:1};
@@ -150,9 +150,10 @@ export function gravity(G,F){
  function shoot(B,k=0){flying.push({b:B,t:0,k,hit:new Set(),id:newId()});st.count.throw++;st.recoil=1;n.copy(B.v).normalize();
   F.vfx?.ring(B.p,n,{size:B.r*3.2,life:.42,color:0xffc060,prio:2});F.vfx?.flash(B.p,{size:B.r*2.1,life:.14,color:0xffd58a,prio:2});F.vfx?.pulse(B.p,{intensity:5,distance:260,color:0xffb050,life:.25});
   burst(B.p,24,150+B.r*3,.5,3,0xffb040);S.shake=Math.max(S.shake,Math.min(.4,.16+.05*Math.sqrt(B.m)));SFX.boom?.(.35+.12*Math.sqrt(B.m));tone(260,60,.4,'triangle',.16)}
- // jedyne miejsce, w którym skała rani: wspólny system obrażeń (F.damage), a bez niego dotychczasowe trafienie statku / bestii (nagroda gracza)
+ // jedyne miejsce, w którym skała rani: wspólny system obrażeń F.damage (nagroda gracza, jedno trafienie na numer ataku)
  function wound(t,dmg,p,dir,hid){if(t.kind==='ship'&&guarded(t.o))return false;
-  if(F.damage?.apply)F.damage.apply(t.o,{amount:dmg,hp:true,type:'blast',source:'player',dir:dir.clone(),point:p.clone(),id:hid});else F.style.damage(t,t.kind==='ship'?dmg/1.5:dmg);F.style.strike(1);return true}
+  // punkty siły: pancerz, tarcza i odporności celu liczy motion/damage.js; boss ma HP = punkty, więc bez przelicznika
+  const r=F.damage.apply(t.o,{amount:dmg*(t.o.boss||t.o.encounter?1:RULE.point),type:'blast',source:'player',dir:dir.clone(),point:p.clone(),id:hid});if(!r)return false;F.style.strike(1);return true}
  function stepFly(dt){if(!flying.length)return;const foes=F.style.targets(5200);
   for(let j=flying.length-1;j>=0;j--){const f=flying[j];if(!f)continue;const B=f.b;f.t+=dt;if(!alive(B)){free0(B);flying.splice(j,1);continue}
    const m=Math.max(1,Math.ceil(dt/RULE.step-1e-6)),h=dt/m;let gone=false;

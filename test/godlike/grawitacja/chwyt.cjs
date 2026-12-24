@@ -23,7 +23,7 @@ const {start,report}=require('./lib.cjs');
   if(!Object.keys(o.hz).length)delete o.hz;return o},'rzut w statek');
   // cel wytrzymały: jedno trafienie na rzut
   await part(()=>{const {H,S}=G,{g,V}=Q,o={};o.hz={};
-  Q.setup(60,40);{const e=Q.ship('mother',1500),k=Q.rock(40,52,420),h=e.hp??e.tp.hp;Q.aim(()=>k.p,.8);B.down('KeyV');Q.run(1.4);Q.aim(()=>e.m.position,1.6);const c0=g.st.count.hit;Q.click(0);let n=0;while((g.flying.length||g.slots[0])&&n++<700)B.step(1);o.heavy={hits:g.st.count.hit-c0,dmg:h-(e.hp??h),last:g.st.last};B.up('KeyV');Q.run(.5)}
+  Q.setup(60,40);{const e=Q.ship('mother',1500),k=Q.rock(40,52,420),h=F.damage.left(e);Q.aim(()=>k.p,.8);B.down('KeyV');Q.run(1.4);Q.aim(()=>e.m.position,1.6);const c0=g.st.count.hit;Q.click(0);let n=0;while((g.flying.length||g.slots[0])&&n++<700)B.step(1);o.heavy={hits:g.st.count.hit-c0,dmg:h-F.damage.left(e),last:g.st.last};B.up('KeyV');Q.run(.5)}
   if(!Object.keys(o.hz).length)delete o.hz;return o},'cel wytrzymały jedno traf');
   // dwie skały i zderzenie
   await part(()=>{const {H,S}=G,{g,V}=Q,o={};o.hz={};
@@ -59,6 +59,14 @@ const {start,report}=require('./lib.cjs');
   await part(()=>{const {H,S}=G,{g,V}=Q,o={};o.hz={};
   Q.setup(10,40);{let mx=0;for(let n=0;n<8;n++){const k=Q.rock(12,40,340,n%2?20:-20);Q.aim(()=>k.p,.8);B.down('KeyV');for(let i=0;i<18;i++){B.mouse(n%2?160:-160,30);B.step(1);if(g.slots[0]?.k>=1)mx=Math.max(mx,k.p.distanceTo(H.pos))}if(n%3===0)Q.click(0);else if(n%3===1)for(let i=0;i<8;i++)Q.wheel(1);B.step(4);B.up('KeyV');B.step(6);F.aureola.st.energy=100}o.slow={max:mx,finite:Q.finite()};B.key('KeyZ');B.step(90);o.slow.idle=Q.idle();o.slow.live=g.live()}
   if(!Object.keys(o.hz).length)delete o.hz;return o},'rzadka klatka dt 01 s prz');
+  // namierzanie (środkowy przycisk, F.aim) i kółko obok chwytu: przy trzymanym V kółko należy do chwytu, bez V zmienia cel; skały gracza nie są celem ani przeszkodą dla jego strzałów
+  await part(()=>{const {H,S}=G,{g,V}=Q,o={};Q.setup(60,12);const e=Q.ship('fighter',900,-60),e2=Q.ship('fighter',900,90),k=Q.rock(14,17,330);const mid=()=>document.body.dispatchEvent(new MouseEvent('mousedown',{button:1,bubbles:true,cancelable:true}));
+   if(F.aim.lock.o)F.aim.release();Q.aim(()=>e.m.position,.8);mid();B.step(2);const t0=F.aim.lock.o,on=!!t0;F.aim.release();Q.aim(()=>k.p,.6);B.down('KeyV');Q.run(1);Q.aim(()=>e.m.position,.8);mid();B.step(2);const t1=F.aim.lock.o,held=g.live().slots,d0=g.slots[0]?.dist,w=F.W.wpn;
+   Q.wheel(-1);B.step(20);const same=F.aim.lock.o===t1,far=g.slots[0]?.dist-d0;const own=()=>G.lock.o===k||F.aim.cast(H.pos.clone(),k.p.clone().sub(H.pos).normalize(),2000)?.o===k;const ownHeld=own();for(let i=0;i<14;i++){Q.wheel(1);B.step(2)}B.up('KeyV');Q.run(.5);const sh=g.shield.length,ownShield=own();
+   const free0=k.mine;B.t0=0;const t2=F.aim.lock.o,p=performance.now;F.W._wh=0;Q.wheel(1);B.step(2);o.lock={on,held,locked:!!t1,same,far,ownHeld,sh,ownShield,mine:free0,had:!!t2,wpn:F.W.wpn===w};F.aim.release();
+   // własne cięcie mieczem nie rozbija pancerza ze skał
+   F.W.wpn=2;F.W.cd=0;B.step(2);const sw0=F.W.hits|0;let sw=0;for(let i=0;i<3;i++){Q.click(0);for(let j=0;j<50;j++){B.step(1);if(F.W.swing>0)sw++}}o.lock.sword=[sw,g.shield.length,k.alive];F.W.wpn=0;
+   B.key('KeyZ');Q.run(6);o.lock.idle=Q.idle();Q.free(e);Q.free(e2);return o},'namierzanie');
   await part(()=>({finite:Q.finite(),ms:F.grav.st.ms}),'koniec');
  const h=R.hz,near=(a,b,t)=>Math.abs(a-b)<=t;
  for(const k of [30,60,120])ok(h[k].grab===1&&h[k].k>=1&&h[k].halo==='ASCENDANT_HALO'&&h[k].hold>40&&h[k].hold<190,`${k} Hz: V łapie skałę i zawiesza ją przed dłonią`,{hold:+h[k].hold.toFixed(1),energia:+h[k].energy.toFixed(1)});
@@ -66,9 +74,9 @@ const {start,report}=require('./lib.cjs');
  ok(near(h[30].t1,h[120].t1,12),'droga w trakcie dochodzenia nie zależy od Hz',[h[30].t1,h[60].t1,h[120].t1].map(x=>+x.toFixed(1)));ok(near(h[30].energy,h[120].energy,1),'koszt energii nie zależy od Hz');
  for(const k of [30,60,120])ok(h[k].turn>.8&&h[k].far===26&&h[k].wpn===0&&h[k].jump<6&&h[k].back<140&&h[k].idle,`${k} Hz: skała nadąża za obrotem, kółko oddala bez zmiany broni, odłożenie bez skoku i powrót na orbitę`,{turn:+h[k].turn.toFixed(2),jump:+h[k].jump.toFixed(2),vmax:+h[k].back.toFixed(0),idle:h[k].idle});
  ok(R.path[0]&&R.path[1],'przewidywany tor widoczny i pokazuje trafienie');ok(R.throw.hits===1&&R.throw.dying&&R.throw.kills===1&&R.throw.res>0&&!R.throw.rock,'LPM: rzut niszczy myśliwiec, nagroda gracza, skała pęka',R.throw);ok(R.throwIdle,'po rzucie nic nie zostaje w chwycie');
- ok(R.heavy.hits===1&&R.heavy.dmg>4&&R.heavy.dmg<=17.1,'okręt-matka: jedno trafienie na rzut, obrażenia w limicie',R.heavy);
+ ok(R.heavy.hits===1&&R.heavy.dmg>9&&R.heavy.dmg<=38.3,'okręt-matka: jedno trafienie na rzut, obrażenia w limicie',R.heavy);
  ok(R.second===2&&!R.aim,'PPM łapie drugą skałę, bez wejścia w celowanie');ok(R.smash==='smash'&&R.clash.n===1&&!R.clash.alive[0]&&!R.clash.alive[1]&&R.clash.shards>8&&R.clash.live<=72,'PPM z dwiema: jedno zderzenie, obie pękają, odłamki z puli',R.clash);ok(R.clash.idle&&R.clash.left===0&&R.clash.hp===100,'po zderzeniu odłamki znikają, bohater cały');
  ok(R.shield.n===4&&R.shield.wpn,'pancerz: limit 4 na poziomie II, broń bez zmian',R.shield);ok(R.shield.r[0]>30&&R.shield.r[1]<90&&R.shield.state!=='ASCENDANT_HALO','skały krążą wokół bohatera, pierścień wolny');ok(R.shield.hp===100&&R.shield.blocked>=1&&R.shield.ic&&R.shield.broke===1,'pancerz przyjmuje pocisk i w końcu pęka');ok(R.shield.grav<100,'cios nieblokowalny przechodzi');ok(R.shield.shot[0]===1&&R.shield.shot[1]===1,'V + LPM rzuca skałą z pancerza',R.shield.shot);ok(R.shield.idle,'Z rozpuszcza pancerz');
  ok(R.lv1[0]===1&&R.lv1[1]===0&&/POZIOM|poziom/.test(R.lv1[2])&&R.lv2[0]===2&&R.lv2[1]===1,'masa zależna od poziomu',[R.lv1,R.lv2]);ok(R.poor[0]===0&&R.dry[0]===0&&R.dry[2]<8,'energia: brak chwytu bez niej, wyczerpanie puszcza skałę',[R.poor,R.dry]);
  ok(R.tug[0]>330&&R.tug[1]<170&&R.tug[2]>=1&&R.tugIdle,'krótkie V przyciąga małą skałę i ją odkłada',R.tug);ok(R.junk[0]==='junk'&&R.junk[1]&&R.junk[2],'złom orbitalny też daje się chwycić',R.junk);
- ok(R.slow.finite&&R.slow.max<700&&R.slow.idle,'dt 0,1 s: stabilnie, bez wycieków',R.slow);ok(R.finite&&R.ms<1.5,'liczby skończone, koszt klatki '+R.ms.toFixed(3)+' ms');await end(s)})().catch(e=>{console.error(e);process.exit(1)});
+ ok(R.slow.finite&&R.slow.max<700&&R.slow.idle,'dt 0,1 s: stabilnie, bez wycieków',R.slow);{const q=R.lock;ok(q.on&&q.locked&&q.held===1&&q.same&&q.far===26&&q.sh===1&&q.had&&q.wpn&&q.idle,'środkowy przycisk i kółko: namierzanie działa ze skałą w dłoni, kółko przy V nie zmienia celu ani broni',q);ok(!q.ownHeld&&!q.ownShield&&q.mine,'celownik i strzały gracza omijają jego własne skały');ok(q.sword[0]>0&&q.sword[1]===1&&q.sword[2],'miecz nie rozbija własnego pancerza',q.sword)}ok(R.finite&&R.ms<1.5,'liczby skończone, koszt klatki '+R.ms.toFixed(3)+' ms');await end(s)})().catch(e=>{console.error(e);process.exit(1)});

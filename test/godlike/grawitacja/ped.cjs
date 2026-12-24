@@ -11,8 +11,8 @@ const {start,report}=require('./lib.cjs');
   Q.wait=t=>{let n=0;while(n++<20*B.hz&&!(g.incoming()&&g.incoming().t<=t)&&g.swarm.list.length)B.step(1);return g.incoming()?.t}});
  // 40 powtórzeń: bez wycieków obiektów, geometrii i tekstur
  await part(()=>{const {H,S,scene,renderer}=G,{g}=Q,o={};
-  // chwilowe odłamki statków ginących w bitwach floty w tle (ships.js stageFx → chip) liczą się osobno: powstają też bez chwytu
-  const chips=new Set(),add=scene.add;scene.add=function(...x){if(/at chip \(.*motion\/ships\.js/.test(new Error().stack))for(const y of x)chips.add(y);return add.apply(this,x)};
+  // chwilowe odłamki i kadłuby statków ginących w bitwach floty w tle (ships.js: chip, breakup) liczą się osobno: powstają też bez chwytu
+  const chips=new Set(),add=scene.add;scene.add=function(...x){if(/at (chip|breakup) \(.*motion\/ships\.js/.test(new Error().stack))for(const y of x)chips.add(y);return add.apply(this,x)};
   const count=()=>{let n=0;const walk=x=>{if(chips.has(x))return;n++;for(const y of x.children)walk(y)};walk(scene);return n};const cyc=i=>{Q.setup(60,12);const a=Q.rock(12,24,320,30),b=i%2?Q.rock(12,24,330,-60):null;Q.aim(()=>a.p,.4);B.down('KeyV');Q.run(.6);if(b){Q.aim(()=>b.p,.4);Q.click(2);Q.run(.5);Q.click(2)}else if(i%4===0)Q.click(0);else for(let j=0;j<9;j++)Q.wheel(1);Q.run(.7);B.up('KeyV');B.key('KeyZ')};
   Q.used.clear();for(let i=0;i<4;i++)cyc(i);Q.run(12);const n0=count(),m0=g.fx.meshes(),g0=renderer.info.memory.geometries;for(let i=0;i<40;i++){if(i%10===0)Q.used.clear();cyc(i)}Q.run(12);o.leak={objs:count()-n0,mesh:g.fx.meshes()-m0,geo:renderer.info.memory.geometries-g0,idle:Q.idle(),live:g.live(),finite:Q.finite(),rocks:F.combat.rocks.live,chips:chips.size};scene.add=add;return o},'powtórzenia');
  await part(()=>{const {H,S}=G,{g}=Q,hz={},A=F.aureola;for(const h of [30,60,120]){const r=hz[h]={};for(const [k,t] of [['good',.75],['perfect',.24]]){Q.setup(h,12);const f=Q.fly(),v=f.sp;Q.wait(t);B.down('KeyV');B.step(1);const x=r[k]={v,m:g.slots[0]?.b.m,last:g.st.last,charge:g.st.charge,store:A.st.store};let near=1e9;x.speed=1e9;for(let i=0;i<h;i++){B.step(1);if(g.slots[0]?.mode==='brake')x.speed=Math.min(x.speed,g.slots[0].b.v.length());near=Math.min(near,f.o.p.distanceTo(H.pos)-f.o.s)}x.near=near;x.hp=S.hp;x.held=g.live().slots;B.up('KeyV');Q.run(8);x.idle=Q.idle();x.alive=f.o.alive}}return {hz}},'kradzież');
@@ -35,7 +35,7 @@ const {start,report}=require('./lib.cjs');
   // F + LPM: fala tarczy zużywa ten sam magazyn
   {const q=ready();B.down('KeyF');Q.run(.6);const c=A.st.count.pulse??A.st.count.impulse;B.btn(0,true);B.step(2);B.btn(0,false);Q.run(.6);B.up('KeyF');Q.run(.4);o.pulse=[q,g.st.charge,A.st.store,c,A.st.count.pulse??A.st.count.impulse]}
   // skała w dłoni + LPM: odrzut pędem
-  Q.setup(60,12);{const f=steal();Q.run(.9);const q=g.st.charge;Q.click(0);Q.run(.25);o.push=[q,g.flying[0]?.k,g.flying[0]?.b.v.length(),g.st.charge];B.up('KeyV');Q.run(10);o.pushIdle=Q.idle()}
+  Q.setup(60,12);{const f=steal();Q.run(.9);const q=g.st.charge;{const n=g.st.count.throw;Q.click(0);let j=0;while(g.st.count.throw===n&&j++<60)B.step(1)}o.push=[q,g.flying[0]?.k,g.flying[0]?.b.v.length(),g.st.charge];B.up('KeyV');Q.run(10);o.pushIdle=Q.idle()}
   // rój: czas, zapowiedź, zwrot skał
   Q.setup(60,12);{const w=g.swarm,R0=w.RULE;o.rule=[R0.first,R0.every];const n0=G.A.length,al=G.A.filter(o=>o.alive).length;w.st.off=false;w.st.t=.05;B.step(8);o.start=[w.st.count,w.st.queue,w.st.t];const list=new Map();let n=0,mx=0;H.inv=1e9;while(n++<2400&&(w.st.queue||w.list.length)){H.inv=1e9;B.step(1);for(const f of w.list)if(!list.has(f.o))list.set(f.o,{...f.home});mx=Math.max(mx,w.list.length)}w.st.off=true;H.inv=0;
    o.swarm={n:list.size,mx,left:w.list.length,same:[...list].every(([k,h])=>!k.alive||!k.grip&&!k.mine&&k.a!==undefined&&(k.plane?k.rate===h.rate&&k.y===h.y:k.orb===h.orb)&&k.rr===h.rr),total:[G.A.length-n0]};

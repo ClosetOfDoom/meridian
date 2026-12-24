@@ -57,7 +57,7 @@ export function combatFeel(G,F,X){
    const lim=kind==='ship'&&cls==='heavy'?M.poise*Math.sqrt((X.maxHp(o)||20)/20):M.poise;
    if(r.poise>=lim&&r.cool<=0){stagger=true;r.poise=0;r.cool=M.cool;stats.staggers++}
    push(kind,o,M,d,power*f*(stagger?1.25:1));
-   if(stagger&&kind==='ship'&&(cls==='light'||cls==='medium'))r.hold=.6; // wytrącony statek na chwilę traci ciąg
+   if((stagger||via==='blade'&&!cont)&&kind==='ship'&&(cls==='light'||cls==='medium')){r.hold=via==='blade'?.75:.6;r.grip=via==='blade'?30:9} /* cięcie trzyma statek w zwarciu do następnego cięcia: myśliwiec wymaga teraz czterech, nie dwóch */ // wytrącony statek na chwilę traci ciąg
    if(stagger&&interrupt(kind,o,cls,dealt))stats.interrupts++;
    // oś wychylenia: moment siły względem środka celu (trafienie z boku obraca, w środek przechyla od ciosu)
    const c=kind==='ship'?o.m.position:o.pos;if(c){t1.copy(p).sub(c);ax.crossVectors(t1,d);if(ax.lengthSq()<1e-3)ax.crossVectors(upW(),d);if(ax.lengthSq()>1e-6){ax.normalize();if(r.x<.02)r.axis.copy(ax);else r.axis.lerp(ax,.6).normalize()}
@@ -87,7 +87,7 @@ export function combatFeel(G,F,X){
  // reakcja materiału: pancerz odbija iskry po stycznej, odporność gasi błysk, słaby punkt rozlewa żar
  function contactFx(cls,type,p,dir,power,stagger,cont){
   const v=F.vfx;if(!v)return;const g=clamp(camera.position.distanceTo(p)/60,1,12);
-  if(type==='armor'||type==='resist'||cls==='heavy'&&!cont){
+  if(type==='armor'||type==='shield'||type==='resist'||cls==='heavy'&&!cont){
    ax.copy(dir).negate();t1.set(ax.y,ax.z,ax.x).cross(ax).normalize();t2.crossVectors(ax,t1);
    for(let i=0,n=v.count(cont?3:14*power,p,2);i<n;i++){const a=Math.random()*6.283,s=(50+Math.random()*110)*Math.sqrt(g),c=Math.cos(a)*s,e=Math.sin(a)*s;
     v.add.emit(p.x,p.y,p.z,t1.x*c+t2.x*e+ax.x*s*.25,t1.y*c+t2.y*e+ax.y*s*.25,t1.z*c+t2.z*e+ax.z*s*.25,.16+Math.random()*.24,.2*g,.3,.62,.8,1,1,1,3,0,0,0,2.6)}
@@ -120,17 +120,18 @@ export function combatFeel(G,F,X){
   hit('ship',e,dmg,raw,p||e.m.position,via,{type:res?'resist':'hit',pct:res,killed})}
  const snap={hp:0,plates:0,open:true};
  function preBeast(be){snap.hp=be.hp;snap.plates=0;snap.open=be.encounter?be.encounter.open!==false:true;const P=be.encounter?.plates;if(P)for(const q of P)snap.plates+=q.hp;return snap}
- function beastHit(be,dmg,p,via){
+ // f: ile HP to jeden punkt broni (pokazujemy i sumujemy punkty); weak: trafienie w głowę (motion/damage.js)
+ function beastHit(be,dmg,p,via,f=1,weak=false){
   const E=be.encounter,lost=snap.hp-be.hp;let plates=0;if(E?.plates)for(const q of E.plates)plates+=q.hp;
   const pl=snap.plates-plates,pt=p||be.pos,killed=be.hp<=0||be.state==='dead';
   if(pl>0)hit('beast',be,dmg,pl,pt,via,{type:E.plates.some(q=>q.hp===0&&!q.seen&&(q.seen=1))?'break':'armor'});
-  else if(lost>0)hit('beast',be,dmg,Math.min(lost,snap.hp),pt,via,{type:E&&lost>Math.min(8,dmg)*1.5?'weak':'hit',killed});
+  else if(lost>0)hit('beast',be,dmg/f,Math.min(lost,snap.hp)/f,pt,via,{type:weak||E&&lost>Math.min(8,dmg)*1.5?'weak':'hit',killed});
   else if(E&&!snap.open)hit('beast',be,dmg,0,pt,via,{type:'immune'})}
- function solidHit(o,dmg,h0,p){const killed=o.hp<=0;hit('solid',o,dmg,Math.min(dmg,h0),p,W.lz?'beam':'blade',{killed})}
+ function solidHit(o,dmg,h0,p){const killed=o.hp<=0;const f=F.damage?.scale('solid',o)||1;hit('solid',o,dmg/f,Math.min(dmg,h0)/f,p,W.lz?'beam':'blade',{killed})}
  // mieszkańcy strefy i drapieżniki: bez bryły do wychylenia, tylko informacja i lekki impuls
  function mobHit(o,dmg,h0){const p=o.world;if(!p||h0<=0)return;const killed=o.hp<=0;strikeDir(p,'blade',d);if(W.swing>0)kick(d,MASS.light.kick*.7,p);
   if(F.vfx)for(let i=0,n=F.vfx.count(12,p,4);i<n;i++){t1.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.9).add(d).normalize().multiplyScalar(18+Math.random()*50);F.vfx.add.emit(p.x,p.y,p.z,t1.x,t1.y,t1.z,.18+Math.random()*.25,.2,.2,1,.7,.35,1,1,2.6,0,0,0,3)}
-  read.hit(o,p,Math.min(h0,dmg),{killed})}
+  const f=F.damage?.scale(o.wings?'manta':'mob',o)||1;read.hit(o,p,Math.min(h0,dmg)/f,{killed});F.vitals?.mark(o)}
  function report(o,{dmg=0,dealt=dmg,p,type='hit',via='blade',killed=false}={}){return hit(o.pos?'beast':'ship',o,dmg,dealt,p||o.pos||o.m.position,via,{type,killed})}
  // obrażenia otrzymane przez bohatera (game.js hurt): kierunek ze źródła, a bez źródła z najbliższego atakującego
  function onHurt(n,src){
@@ -229,7 +230,7 @@ export function combatFeel(G,F,X){
  // odrzut statku to krótkie szarpnięcie (gaśnie w ok. 0,1 s), a nie odlot: cel zostaje w zasięgu kolejnego cięcia combo.
  // Odejmowana jest tylko część prędkości nadana przez cios i jeszcze niezużyta przez sterowanie AI.
  function recoil(r,dt){const o=r.o;if(!o.ov||o.free||o.dead>0||o.dying>0){r.sV.setScalar(0);r.hold=0;return}
-  if(r.hold>0){r.hold-=dt;o.ov.multiplyScalar(Math.exp(-9*dt))}if(r.sV.lengthSq()<=1)return;
+  if(r.hold>0){r.hold-=dt;o.ov.multiplyScalar(Math.exp(-(r.grip||9)*dt))}if(r.sV.lengthSq()<=1)return;
   const l=r.sV.length(),k=1-Math.exp(-14*dt);t1.copy(r.sV).divideScalar(l);const along=Math.max(0,o.ov.dot(t1));
   o.ov.addScaledVector(t1,-Math.min(l*k,along));r.sV.multiplyScalar(1-k)}
  function update(dt){

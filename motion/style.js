@@ -39,7 +39,7 @@ export function style(G,F,X){
  }
  function aoe(c,radius,dmg){
   F.solids.area(c,radius,dmg);F.life.hit(c,radius,dmg*1.6,null);
-  const A=G.A;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(o.alive&&o.p.distanceTo(c)<radius+o.s*1.05)G.astBreak(i,0)}
+  const A=G.A;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(o.alive&&!o.mine&&o.p.distanceTo(c)<radius+o.s*1.05)G.astBreak(i,0)}
   let n=0;for(const t of targets(radius+400))if(t.p.distanceTo(c)<radius+t.r){damage(t,dmg);n++}return n
  }
  function launch(t,vUp,vOut,dir){

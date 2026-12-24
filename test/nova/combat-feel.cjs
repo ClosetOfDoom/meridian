@@ -58,7 +58,8 @@ const ok=(m,c,d)=>{n++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m+(c&&!proce
     const fu=F.fleet.update;F.fleet.update=function(...a){const r=fu.apply(this,a);if(!C.last)C.put(e,G.H.pos.clone().addScaledVector(G.fwd,34));return r};
     h0=ns.hitstops;C.last=null;C.tap();for(let i=0;i<C.hz&&!C.last;i++)C.tick(1);R.hit={ev:C.last,dhp:hp0-e.hp,cam:F.combat.kickOffset};C.tick(2);R.hit.cam=+F.combat.kickOffset.toFixed(3);C.sec(.8);R.hit.stops=ns.hitstops-h0;R.hit.camEnd=+F.combat.kickOffset.toFixed(4);F.fleet.update=fu;C.pin(null);return R});
   ok(t+'pudło: bez hitstopu, impulsu i liczb',real.miss.stops===0&&real.miss.kicks===0&&real.miss.nums===0,real.miss);
-  ok(t+'trafienie: jeden hitstop, HP −3 jak przed zmianą',real.hit.stops===1&&real.hit.dhp===3&&real.hit.ev?.dealt===3&&real.hit.ev.cls==='medium',real.hit);
+  // GODLIKE §2: zwykłe cięcie = 2 punkty siły; transportowiec 8 HP = 18 punktów
+  ok(t+'trafienie: jeden hitstop, 2 punkty siły',real.hit.stops===1&&Math.abs(real.hit.dhp-2*8/18)<1e-6&&Math.abs(real.hit.ev?.dealt-2)<1e-6&&real.hit.ev.cls==='medium',real.hit);
   ok(t+'impuls kamery krótki',real.hit.cam>.01&&real.hit.camEnd<.01,real.hit);
 
   // 4. suwak wstrząsów = 0: kamera nieruchoma
@@ -103,18 +104,18 @@ const ok=(m,c,d)=>{n++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m+(c&&!proce
   const seen=await ev(()=>{const R={},T=C.T;for(const [id,ty,free] of [['unik','fighter',0],['odrzut','miner',0],['dryf','freighter',1]]){F.combat.reset();const e=C.ship(ty);F.fleet.ensure(e);
      if(free){F.fleet.toFree(e);e.crip=true;e.vl.set(0,60,0)}else e.off.set(0,420,0);
      const stay=()=>{G.H.pos.copy(e.m.position).add(C.V(0,0,F.fleet.rad(e)*.5+40));G.H.spd=0;G.H.gv.setScalar(0);G.H.q.setFromAxisAngle(C.V(0,1,0),Math.PI);if(!free){e.ov.set(0,0,0);e.off.set(0,420,0)}};
-     F.W.cd=0;F.duel.cancel();F.landed=null;for(let i=0;i<C.hz*1.5;i++){stay();C.tick(1)}e.hp=undefined;const h0=F.W.hits||0,m=F.fleet.maxHp(e);stay();G.S.lmbDown=G.S.lmb=true;C.tick(1);G.S.lmbDown=G.S.lmb=false;G.S.lmbUp=true;for(let i=0;i<C.hz*.7;i++){stay();C.tick(1)}
-     R[id]={swings:(F.W.hits||0)-h0,d:m-(e.hp??m),lane:Math.round(e.m.position.distanceTo(e.nom))};if(!free)e.off.set(0,0,0)}return R});
-  ok(t+'cios trafia widoczny statek po uniku, odrzucie i w dryfie (−3 HP)',Object.values(seen).every(x=>x.swings===1&&x.d===3&&x.lane>100),seen);
-  // 10b. odrzut nie zrywa combo: dwa prawdziwe cięcia pod rząd niszczą myśliwiec (jak przed zmianami), mimo że jego AI po trafieniu rzuca się do ucieczki
+     F.W.cd=0;F.duel.cancel();F.landed=null;for(let i=0;i<C.hz*1.5;i++){stay();C.tick(1)}e.hp=undefined;F.damage.reset(e);const h0=F.W.hits||0,m=F.damage.left(e);stay();G.S.lmbDown=G.S.lmb=true;C.tick(1);G.S.lmbDown=G.S.lmb=false;G.S.lmbUp=true;for(let i=0;i<C.hz*.7;i++){stay();C.tick(1)}
+     R[id]={swings:(F.W.hits||0)-h0,d:+(m-F.damage.left(e)).toFixed(6),lane:Math.round(e.m.position.distanceTo(e.nom))};if(!free)e.off.set(0,0,0)}return R});
+  ok(t+'cios trafia widoczny statek po uniku, odrzucie i w dryfie (2 punkty, frachtowiec w pancerz)',Object.values(seen).every(x=>x.swings===1&&x.d===2&&x.lane>100),seen);
+  // 10b. odrzut nie zrywa combo: cztery prawdziwe cięcia pod rząd niszczą myśliwiec (GODLIKE §2; dawniej dwa), mimo że jego AI po trafieniu rzuca się do ucieczki
   const combo=await ev(()=>{F.combat.reset();const e=C.ship('fighter');F.fleet.ensure(e);C.space();const hold=()=>{G.H.spd=0;G.H.gv.setScalar(0);G.S.hp=100};
      C.put(e,G.H.pos.clone().addScaledVector(G.fwd,62));e.hp=undefined;const m=F.fleet.maxHp(e),n0=e.nom.clone();const s0=F.combat.stats.hits,w0=F.W.hits||0;let off=0;
-     const keep=()=>{hold();const o=e.off.length();off=Math.max(off,o)};
+     const keep=()=>{hold();if(!e.free)off=Math.max(off,e.off.length())};
      // punkt trasy zamrożony przed bohaterem: off = odrzut + ucieczka
      const u=[];for(const k of ['cosmos','armada','eco','life']){const M=F[k];if(M?.update){const f=M.update;u.push([M,f]);M.update=function(...x){const r=f.apply(this,x);if(!(e.dead>0)){e.m.position.copy(n0)}return r}}}
-     for(let i=0;i<2;i++){C.tap();for(let j=0;j<C.hz*.55;j++){keep();C.tick(1)}}
+     for(let i=0;i<5&&!(e.dying>0||e.dead>0);i++){/* po trzecim cięciu silnik gaśnie i wrak dryfuje swobodnie: gracz dolatuje do niego */if(e.free)G.H.pos.copy(e.m.position).addScaledVector(G.fwd,-62);C.tap();for(let j=0;j<C.hz*.55;j++){keep();C.tick(1)}}
      for(const [M,f] of u)M.update=f;const r={swings:(F.W.hits||0)-w0,hits:F.combat.stats.hits-s0,lost:m-Math.max(0,e.hp??m),max:m,dead:!!(e.dying>0||e.dead>0||e.hp<=0),off:+off.toFixed(1)};return r});
-  ok(t+'odrzut nie zrywa combo: 2 cięcia = 2 trafienia, myśliwiec zniszczony',combo.swings===2&&combo.hits===2&&combo.dead&&combo.off>5&&combo.off<90,combo);
+  ok(t+'odrzut nie zrywa combo: każde cięcie trafia, myśliwiec zniszczony po 4–5',combo.swings>=4&&combo.swings<=5&&combo.hits===combo.swings&&combo.dead&&combo.off>5&&combo.off<90,combo);
   // 11. ślad promienia leży na siatce kadłuba, a wiązka obok bryły nie zostawia plamy w próżni
   const sc=await ev(()=>{C.space();const c=F.combat,e=C.ship('freighter');F.fleet.ensure(e);const at=G.H.pos.clone().add(C.V(0,0,-900));C.put(e,at);e.m.updateMatrixWorld(true);const box=new C.T.Box3().setFromObject(e.m.userData.hull||e.m),ctr=box.getCenter(C.V()).setY(box.min.y+.3*(box.max.y-box.min.y)),r=F.fleet.rad(e),dir=C.V(0,0,-1);G.S.t+=1;
     const on=c.scorch(e.m,ctr.clone().add(C.V(0,0,r)),dir,6);const m=new C.T.Matrix4(),p=C.V();let inBox=null;const n=c.heat.stats.made;if(on){c.heat.mesh.getMatrixAt((n-1)%72,m);p.setFromMatrixPosition(m);inBox=box.clone().expandByScalar(4).containsPoint(p)}

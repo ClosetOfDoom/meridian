@@ -40,7 +40,7 @@ try{
    const chief=z.people[0],cq=[];chief.rig.obj.traverse(o=>{if(o.isBone)cq.push(o.quaternion.clone())});step(10,60);let still=0;let k=0;chief.rig.obj.traverse(o=>{if(o.isBone)still=Math.max(still,2*Math.acos(Math.min(1,Math.abs(cq[k++].dot(o.quaternion)))))});out.chiefStill=+still.toFixed(4);
    // zabity mob: model wraca do puli
    const mob=alive.find(o=>o.hostile&&o.rig);out.mob=!!mob;
-   if(mob){const inst=mob.rig;mob.hp=1;H.pos.copy(mob.world);z.hit(mob.world,4,5);step(2,60);out.mobDead=mob.hp<=0;out.mobFreed=!inst.obj.parent&&mob.rig==null}
+   if(mob){const inst=mob.rig;mob.hp=1;H.pos.copy(mob.world);z.hit(mob.world,4,5);step(2,60);out.mobDead=mob.hp<=0;/* GODLIKE §3: ciało leży 14 s i dopiero potem znika */out.mobBody=!!inst.obj.parent;step(17*30,30);out.mobFreed=!inst.obj.parent&&mob.rig==null}
    return out},w);
   console.log(JSON.stringify(R));
   ok(R.world+': mieszkancy planety, straznik, moby i zwierzeta z Meshy',R.kinds.includes(NPC[R.world])&&R.kinds.includes('npc_guard')&&R.kinds.some(k=>k.startsWith('mob_'))&&R.kinds.includes('animal_grazer')&&!Object.values(NPC).some(n=>n!==NPC[R.world]&&R.kinds.includes(n)),R.kinds);
@@ -51,7 +51,7 @@ try{
   ok(R.world+': drzewa z Meshy wedlug klimatu ('+want.join(', ')+')',R.trees.length===want.length&&R.trees.every((t,i)=>t.v===R.treeV[want[i]]&&t.count>0),R.trees);
   ok(R.world+': idacy mieszkaniec rusza nogami',R.walkMoved>.5&&R.boneTurn>.02,{moved:R.walkMoved,turn:R.boneTurn});
   ok(R.world+': stojacy straznik bez animacji',R.chiefStill<.001,R.chiefStill);
-  ok(R.world+': zabity mob znika i model wraca do puli',R.mob&&R.mobDead&&R.mobFreed,R);
+  ok(R.world+': ciało zabitego moba leży, potem znika i model wraca do puli',R.mob&&R.mobDead&&R.mobBody&&R.mobFreed,R);
  }
  ok('0 bledow strony (takze przy zmianie planety)',s.errors.length===0,s.errors.slice(0,3));
  // bez plikow Meshy: postacie proceduralne
