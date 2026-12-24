@@ -6,6 +6,7 @@
    node test/godlike/reach/kontakt.cjs <url> [--hz 30,60,120] [--ataki tele,dive] [--n 3] [--pomiar] (--pomiar: tylko liczby, bez kryteriów) */
 const {open}=require('../../pantheon/lib.cjs'),{runner}=require('./lib.cjs');
 const opt=(k,d)=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:d},soft=process.argv.includes('--pomiar');
+const NEAR=37,DEEP=25; // j.: trafienie najdalej 5% długości (745) od siatki – ogon w zamachu przebywa 80 j. na podkrok prawdy; przenikanie liczone od 25 j. w głąb
 const TOL=4; // j.: płytsze muśnięcie wąsem lub kolcem (kula bohatera ma 7 j.) nie liczy się jako kontakt
 const HZ=opt('hz','30,60,120').split(',').map(Number),N=+opt('n',2),PLAN=[[1,'tele'],[2,'volley'],[2,'well'],[2,'tail'],[3,'tele'],[3,'dive'],[3,'nova']].filter(x=>!opt('ataki')||opt('ataki').split(',').includes(x[1])),HOW=['stoi','unik','przelot700','przelot1500'],RAM=!opt('ataki')||opt('ataki').includes('circle');
 exports.truth=()=>{
@@ -44,7 +45,7 @@ if(require.main===module)(async()=>{const {ok,end}=runner(),rows=[],errs=[];
      const aim=H.pos.clone(),ax=aim.clone().sub(b.pos).normalize(),lat=new T.Vector3().crossVectors(ax,new T.Vector3(0,1,0)).normalize().applyAxisAngle(ax,k*2.1);
      if(spd)H.pos.addScaledVector(lat,-spd*T0);
      const near=()=>{if(!e.hits)return null;let m=1e9,o=null;for(const c of e.hits.caps){const x=c.b1.clone().sub(c.a1),u=Math.max(0,Math.min(1,H.pos.clone().sub(c.a1).dot(x)/x.lengthSq())),d=c.a1.clone().addScaledVector(x,u).distanceTo(H.pos)-c.r;if(d<m){m=d;o=c.name||c.part+(c.i??"")}}const f=new T.Vector3(),u=new T.Vector3(),w=H.pos.clone().sub(b.pos).multiplyScalar(1/b.L);e.rig.headFrame(f,u);return [o,Math.round(m),'przód/góra/bok',+w.dot(f).toFixed(2),+w.dot(u).toFixed(2),+w.dot(f.cross(u)).toFixed(2)]};
-     let A=null,old=H.pos.clone(),t=0,mark=null,act=false,done=false,hits=0,minG=1e9,passes=0,maw=0,pw=[],inside=false,gapHit=null,types=[],where=null;
+     let A=null,old=H.pos.clone(),t=0,mark=null,act=false,done=false,hits=0,minG=1e9,passes=0,maw=0,pw=[],inside=false,gapHit=null,types=[],where=null,salvo=null;
      for(let i=0;i<9*hz;i++){
       if(spd)H.pos.addScaledVector(lat,spd*dt);if(mark===null&&e.fx.mark.visible)mark=t;G.keys.KeyY=how==='unik'&&mark!==null&&t-mark>=.45&&t-mark<.57;
       const hp=S.hp,inv=H.inv,st0=b.state,vis=b.g.visible;tick(1,hz);t+=dt;const st=b.state;
@@ -55,8 +56,10 @@ if(require.main===module)(async()=>{const {ok,end}=runner(),rows=[],errs=[];
       if(nr>b.L*1.2+H.pos.distanceTo(old))A=null;else if(vis&&A){const B=mesh(b);
        if(st0!=='ambush'){const n=Math.min(24,Math.max(1,Math.ceil(Math.max(old.distanceTo(H.pos),...B.J.map((q,i)=>q.distanceTo(A.J[i])))/25)));for(let q=1;q<=n;q++)gp=Math.min(gp,gap(A,B,q/n,old.clone().lerp(H.pos,q/n)))}
        A=B}else A=mesh(b);
-      if(strike){act=true;if(gp<minG&&gp<0)where=[st0,+b.t.toFixed(2),e.skin.uHide.value.toArray().map(x=>+x.toFixed(2)),e.attack&&[e.attack.on,e.attack.hit],near()];minG=Math.min(minG,gp)}else if(gp<=-10&&inv<=0&&!inside&&!hit){inside=true;st0==='well'?maw++:passes++;pw.push([st0+'>'+st,+b.t.toFixed(2),Math.round(gp),near()])}if(gp>10)inside=false;
+      if(strike){act=true;if(gp<minG&&gp<0)where=[st0,+b.t.toFixed(2),e.skin.uHide.value.toArray().map(x=>+x.toFixed(2)),e.attack&&[e.attack.on,e.attack.hit],near()];minG=Math.min(minG,gp)}else if(gp<=-25&&inv<=0&&!inside&&!hit){inside=true;st0==='well'?maw++:passes++;pw.push([st0+'>'+st,+b.t.toFixed(2),Math.round(gp),near()])}if(gp>10)inside=false;
       if(hit)gapHit=gp;old.copy(H.pos);
+      // salwa: pomiar trwa do chwili, gdy wszystkie jej pociski zgasły albo minęły gracza; następny atak (także kolejna salwa) to już inny pomiar
+      if(name==='volley'){salvo??=e.balls.length?[...e.balls]:null;if(salvo&&salvo.every(q=>!e.balls.includes(q)||q.v.dot(H.pos.clone().sub(q.o.position))<0))break;continue}
       if(t>1&&(st==='circle'||st==='recover'&&b.t>.6)&&!e.balls.length&&!(name==='dive'&&!act))break}
      // wir wciąga gracza między szczęki i dopiero wtedy zadaje 20: pobyt w paszczy to nie przenikanie, o ile kończy się trafieniem
      if(!hits)passes+=maw;G.keys.KeyY=false;return {hits,types,minG:+minG.toFixed(1),passes,gapHit:gapHit===null?null:+gapHit.toFixed(1),melee:act,where,pw}},[ph,name,how,hz,k]);
@@ -72,10 +75,11 @@ if(require.main===module)(async()=>{const {ok,end}=runner(),rows=[],errs=[];
  const melee=r=>r.melee&&['tele','dive','tail'].includes(r.name),sum=f=>rows.filter(f).length;
  console.log('atak      gracz        Hz    prób  trafień  kontakt bez trafienia  trafienie bez kontaktu  >1 trafienie  przenikanie poza atakiem');
  for(const [ph,name] of [...PLAN,...(RAM?[[1,'circle'],[2,'circle'],[3,'circle']]:[])])for(const how of [...HOW,'taran'])for(const hz of HZ){const q=rows.filter(r=>r.ph===ph&&r.name===name&&r.how===how&&r.hz===hz);if(!q.length)continue;const c=f=>String(q.filter(f).length).padEnd(8);
-  console.log((ph+' '+name).padEnd(10)+how.padEnd(13)+String(hz).padEnd(6)+c(()=>1)+c(r=>r.hits)+'   '+c(r=>melee(r)&&!r.hits&&r.minG<=-TOL)+'                '+c(r=>melee(r)&&r.hits&&r.minG>25)+'               '+c(r=>r.hits>1)+'     '+c(r=>r.passes)+'  '+[...new Set(q.flatMap(r=>r.types))].join(' ')+'  luka '+q.map(r=>r.minG>1e8?'-':r.minG).join('/'))}
+  console.log((ph+' '+name).padEnd(10)+how.padEnd(13)+String(hz).padEnd(6)+c(()=>1)+c(r=>r.hits)+'   '+c(r=>melee(r)&&!r.hits&&r.minG<=-TOL)+'                '+c(r=>melee(r)&&r.hits&&r.minG>NEAR)+'               '+c(r=>r.hits>1)+'     '+c(r=>r.passes)+'  '+[...new Set(q.flatMap(r=>r.types))].join(' ')+'  luka '+q.map(r=>r.minG>1e8?'-':r.minG).join('/'))}
  // po uniku bok głowy i cielsko tylko odpychają: tam kryterium to brak głębokiego przenikania, nie trafienie
- const S={graze:sum(r=>melee(r)&&r.how==='unik'&&!r.hits&&r.minG<=-25),ghost:sum(r=>melee(r)&&r.how!=='unik'&&!r.hits&&r.minG<=-TOL),phantom:sum(r=>melee(r)&&r.hits&&r.minG>25),multi:sum(r=>r.hits>1&&melee(r)&&r.name!=='tele'),pass:sum(r=>r.passes),melee:sum(melee),all:rows.length};
+ const S={graze:sum(r=>melee(r)&&r.how==='unik'&&!r.hits&&r.minG<=-DEEP),ghost:sum(r=>melee(r)&&r.how!=='unik'&&!r.hits&&r.minG<=-TOL),phantom:sum(r=>melee(r)&&r.hits&&r.minG>NEAR),multi:sum(r=>r.hits>1&&melee(r)&&r.name!=='tele'),pass:sum(r=>r.passes),melee:sum(melee),all:rows.length};
  console.log('RAZEM',JSON.stringify(S));
+ for(const r of rows)if(r.passes||melee(r)&&r.hits&&r.minG>NEAR)console.log('do sprawdzenia',JSON.stringify(r));
  if(!soft){ok(S.ghost===0,'widoczny kontakt w oknie ataku zawsze trafia (chybień '+S.ghost+'/'+S.melee+')');ok(S.graze===0,'po uniku ciało odpycha, nie przenika (> 25 j. w głąb: '+S.graze+')');ok(S.phantom===0,'żadnego trafienia bez widocznego kontaktu ('+S.phantom+')');ok(S.pass===0,'ciało nie przenika przez bohatera poza atakiem ('+S.pass+'/'+S.all+')');ok(S.multi===0,'jeden atak = najwyżej jedno trafienie ('+S.multi+')');
     ok(rows.filter(r=>r.how==='stoi').every(r=>r.hits),'stojący gracz trafiony zawsze ('+sum(r=>r.how==='stoi'&&r.hits)+'/'+sum(r=>r.how==='stoi')+')');
   const du=rows.filter(r=>r.how==='unik'&&r.name!=='well'&&!(r.ph===3&&r.name==='tele'));ok(du.every(r=>!r.hits),'unik Y ratuje ('+du.filter(r=>!r.hits).length+'/'+du.length+')')}
