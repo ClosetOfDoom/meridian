@@ -789,7 +789,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
 const KND=[['tree','Drzewo',20],['crystal','Kryształ',30],['mushroom','Grzyb',15],['boulder','Głaz',10],['pillar','Filar',25],['X','Rozbiórka',0]];
 F.kind=0;F.pt=0;F.tip='';F.tipT=0;const PCOST=150,MADE_R=4600;let madeN=0;
 addEventListener('keydown',e=>{if(S.mode!=='free'||e.repeat)return;const vb=e.code==='KeyB'&&W.wpn===3&&!F.talk&&!paused; // B = wariant bieżącej broni: moc (miecz), rekwizyt / Shift+B planeta (Stwórca)
-  if((e.code==='KeyC'&&!F.hover?.on||vb&&!e.shiftKey)&&!F.jcOn)F.kind=(F.kind+1)%KND.length;if(e.code==='KeyV'||vb&&e.shiftKey)F.pt=(F.pt+1)%F.unl.length});
+  if((e.code==='KeyC'&&(!F.hover?.on||W.wpn===3)||vb&&!e.shiftKey)&&!F.jcOn)F.kind=(F.kind+1)%KND.length;if(e.code==='KeyV'||vb&&e.shiftKey)F.pt=(F.pt+1)%F.unl.length});
 const tip=t=>{F.tip=t;F.tipT=2.6};
 function creatorRay(to){texInit();const d=T3.copy(to).sub(_mz),L=d.length();d.multiplyScalar(1/L);
   for(let i=0;i<46;i++){const t=Math.random()*L;emit(_mz.x+d.x*t+rnd(-3,3),_mz.y+d.y*t+rnd(-3,3),_mz.z+d.z*t+rnd(-3,3),d.x*rnd(200,900),d.y*rnd(200,900),d.z*rnd(200,900),rnd(.3,.6),rnd(2.5,5),i%2?0x7affc8:0xffffff,.5)}
@@ -1034,7 +1034,7 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   // SAGA2: w obrębie siedziby istoty i przy rdzeniach Echa zawis (spacja) wyhamowuje także spadanie: Orion wisi w polu ciążenia ZIELONEJ,
   // bez tego bohater spadał z prędkością dolotu i nie mógł porozmawiać (skrypt grający test/chronicle/granie.cjs krążył 300 s)
   // RING: zawis i hamowanie trzymają bohatera w każdym miejscu nad 350 j. (motion/hover.js); orbita, skok, start i czarne dziury bez zmian
-  _hold=false;_hold=F.hover.steady(dt,{alt:near&&nd<near.R*.2&&!unfinished(near)?Math.min(nd,nd+near.R*(near.size??1)-heightAt(near,T1.subVectors(H.pos,near.ctr).normalize())):nd,hole:nearBH&&dBH<nearBH.Rs*12,share:F.hover.on?orbitNow():0});
+  _hold=false;_hold=F.hover.steady(dt,{alt:F.hover.clear(near,nd,heightAt),hole:nearBH&&dBH<nearBH.Rs*12,share:F.hover.on?orbitNow():0});
   const slow=nearBH?lerp(.16,1,sm(nearBH.Rs*1.1,nearBH.Rs*4.5,dBH)):1;S.slow=slow;
   // The solar disc supplies lift on a powered ascent. Dive or hover cuts assistance.
   _climb=0;

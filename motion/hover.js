@@ -93,7 +93,7 @@ export function hover(G,F){
    pick(dt,H.spd<160);follow(dt);st.mode='BRAKE';
    if(H.spd<4&&H.gv.length()<6){S.hover=true;st.latch=true;st.since=0;st.shown++}
    return true}
-  st.entry=Math.max(0,st.entry-dt);pick(dt,st.entry>0&&!ref.o);follow(dt);
+  st.entry=Math.max(0,st.entry-dt);if(st.orbit>.35){if(ref.o)drop()}else{pick(dt,st.entry>0&&!ref.o);follow(dt)}
   const back=st.latch?0:Math.min(0,thr),fz=Math.max(0,thr)+back,fy=rise-sink;
   st.near=!!ref.o||!!F.nearB;
   tgt.copy(G.fwd).multiplyScalar(fz).addScaledVector(G.right,-str).addScaledVector(G.up,fy);
@@ -109,7 +109,9 @@ export function hover(G,F){
   if(st.on&&share>.35)return false;                       // świadomy dryf po orbicie
   if(hole)return st.on&&H.spd<1&&H.gv.lengthSq()<1;       // przy czarnej dziurze pęd zostaje: ucieczka wymaga dopalacza
   H.gv.multiplyScalar(Math.exp(-(st.braking?RULE.brakeGv:RULE.gv)*dt));if(H.gv.lengthSq()<.02)H.gv.set(0,0,0);return true}
+ // wysokość dla progu lądowania: liczona od promienia planety, ale nad płaskowyżem decyduje teren (inaczej zawis wisiał nad górami bez końca)
+ function clear(b,nd,heightAt){if(!b||!(nd<b.R*.2)||b.made&&b.birth<1)return nd;const c=nd+b.R*(b.size??1)-heightAt(b,d.subVectors(H.pos,b.ctr).normalize());return c<230?Math.min(c,nd):nd}
  function reset(){holds.clear();v.set(0,0,0);ref.o=ref.stay=null;ref.k=0;st.sp=null;st.latch=false;st.braking=false;st.mode='CRUISE'}
- return {drive,steady,space,hold,aim,release,reset,st,v,RULE,get mode(){return st.mode},get on(){return st.on||!!st.holding},get holding(){return st.holding},get ref(){return ref.o},
+ return {clear,drive,steady,space,hold,aim,release,reset,st,v,RULE,get mode(){return st.mode},get on(){return st.on||!!st.holding},get holding(){return st.holding},get ref(){return ref.o},
   held:o=>holds.get(o)||null,get speed(){return v.length()}}
 }
