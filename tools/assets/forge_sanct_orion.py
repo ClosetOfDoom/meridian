@@ -317,7 +317,7 @@ def build(lod, rects):
         b.push(rot((0, 1, 0), a))
         w = 1.0 if i % 2 else 1.7
         P = np.array([[[-w, -7.93, 139], [w, -7.93, 139]], [[-w, -7.93, 85], [w, -7.93, 85]]])
-        b.grid(P, 'gold', row=0, w=.5)
+        b.grid(P, 'gold', uvs=(P[..., 2] / 60 + i * .23, .86 + P[..., 0] / 60), w=.5)
         b.pop()
     # 2. podium opiekuna
     b.key = 'dais'
@@ -353,7 +353,8 @@ def build(lod, rects):
         b.push(move(lx, 0, lz) @ rot((0, 1, 0), a))
         for sx, c in ((-1, (1, .95, .85)), (1, (.55, .5, .45))):
             P = np.array([[[0, ly + .06, R], [0, ly + .06, R]], [[sx * w, ly + .06, 16 + w * .4], [0, ly + .06, 16]]])
-            b.grid(P if sx > 0 else P, 'gold', row=0, col=c, flip=(sx > 0), N=np.tile([0., 1., 0.], (2, 2, 1)) * (-1 if sx > 0 else 1), w=.6)
+            uv = (P[..., 2] / 60 + i * .23, .84 + P[..., 0] / 60)   # rysunek zlota wzdluz ramienia, bez rozciagania
+            b.grid(P, 'gold', uvs=uv, col=c, flip=(sx > 0), N=np.tile([0., 1., 0.], (2, 2, 1)) * (-1 if sx > 0 else 1), w=.6)
         b.pop()
     rim(lx, lz, 80, ly, b, gaps=((180, 27),), n=96)
     under(lx, lz, 80, ly, 105, 5, b, 56)

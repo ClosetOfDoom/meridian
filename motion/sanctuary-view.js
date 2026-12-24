@@ -10,13 +10,15 @@ const NOISE='float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5
 function materials(dir,lmUrl){
  const lm=lmUrl&&tex(lmUrl,false,false);if(lm)lm.channel=1;
  const std=(name,o)=>{const m=new T.MeshStandardMaterial({vertexColors:true,...o});m.name='sanct_'+name;
-  if(lm){m.aoMap=lm;m.aoMapIntensity=1;
+  if(lm){m.aoMap=lm;m.aoMapIntensity=1}
    m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <aomap_fragment>',`
 #ifdef USE_AOMAP
  vec2 lmS=texture2D(aoMap,vAoMapUv).rg;float ao=lmS.r*lmS.r*.35+lmS.r*.65,sunV=mix(.10,1.,smoothstep(.03,.95,lmS.g));
  reflectedLight.directDiffuse*=sunV*mix(.75,1.,ao)*.8;reflectedLight.directSpecular*=sunV*.5; // nisko stojące słońce: bez prześwietlonych wstawek w posadzce
  reflectedLight.indirectDiffuse*=ao*mix(vec3(.86,.9,1.12),vec3(1.12,1.04,.92),lmS.g);reflectedLight.indirectSpecular*=ao;
-#endif`)};m.customProgramCacheKey=()=>'sanct-lm1'}
+#endif
+ reflectedLight.directSpecular/=1.+max(reflectedLight.directSpecular.r,reflectedLight.directSpecular.g)*1.6;reflectedLight.indirectSpecular/=1.+max(reflectedLight.indirectSpecular.r,reflectedLight.indirectSpecular.g)*.9; // odblask słońca i nieba na złocie nasyca się łagodnie
+`)};m.customProgramCacheKey=()=>'sanct-lm4';
   return m};
  const nm=(f,k)=>({normalMap:tex(dir+f,false),normalScale:new T.Vector2(k,k)});
  const M={
