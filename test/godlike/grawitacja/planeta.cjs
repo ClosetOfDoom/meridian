@@ -33,7 +33,7 @@ const {start,report}=require('./lib.cjs'),T=report('planeta'),{ok}=T;
  ok(a.parts[1][0]<.02&&a.parts[0].length>=8&&a.parts[2]===a.parts[3],'siatka, rekwizyty, kolizje, chmury, znajdźki, stacja jadą razem',a.parts);
  ok(a.h===0&&a.finite&&!a.fresh,'teren bez zmian, brak NaN');
  // ————— ZIELONA: sanktuarium, strażnik, statki, lądujący gracz, strefa po zatrzymaniu —————
- const z=await p.evaluate(()=>{const g=F.grav,K=g.sky,o={},b=Q.P('ZIELONA');Q.setup(60,60);Q.face(b,2.2,Q.V(-.9,.2,.6));K.adopt();Q.solid=1;const q0=Q.parts(b),p0=b.ctr.clone(),W=F.beings.find(x=>x.sanct).sanct,n0=Q.V(0,1,0),f0=W.W.floor(n0);
+ const z=await p.evaluate(()=>{const g=F.grav,K=g.sky,o={},b=Q.P('ZIELONA');Q.setup(60,60);Q.face(b,2.2,Q.V(-.9,.2,.6));K.adopt();Q.solid=1;const q0=Q.parts(b),p0=b.ctr.clone(),W=F.beings.find(x=>x.sanct?.id==='orion').sanct,n0=Q.V(0,1,0),f0=W.W.floor(n0);
   Q.grab(b);for(let i=0;i<120;i++){B.mouse(-7,0);B.step(1)}
   // gracz podchodzi do lądowania, gdy planeta jeszcze dobiega
   B.up('KeyV');B.step(2);const v=K.moving.get(b)?.v.length();H.pos.copy(b.ctr).addScaledVector(Q.V(-.8,.5,.4).normalize(),b.R*1.35);B.step(1);const r0=H.pos.clone().sub(b.ctr),c0=b.ctr.clone();let zoneBad=0;for(let i=0;i<90&&K.moving.has(b);i++){B.step(1);if(F.life.zone&&K.moving.has(b))zoneBad++}

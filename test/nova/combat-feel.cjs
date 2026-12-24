@@ -58,8 +58,8 @@ const ok=(m,c,d)=>{n++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m+(c&&!proce
     const fu=F.fleet.update;F.fleet.update=function(...a){const r=fu.apply(this,a);if(!C.last)C.put(e,G.H.pos.clone().addScaledVector(G.fwd,34));return r};
     h0=ns.hitstops;C.last=null;C.tap();for(let i=0;i<C.hz&&!C.last;i++)C.tick(1);R.hit={ev:C.last,dhp:hp0-e.hp,cam:F.combat.kickOffset};C.tick(2);R.hit.cam=+F.combat.kickOffset.toFixed(3);C.sec(.8);R.hit.stops=ns.hitstops-h0;R.hit.camEnd=+F.combat.kickOffset.toFixed(4);F.fleet.update=fu;C.pin(null);return R});
   ok(t+'pudło: bez hitstopu, impulsu i liczb',real.miss.stops===0&&real.miss.kicks===0&&real.miss.nums===0,real.miss);
-  // GODLIKE §2: zwykłe cięcie = 2 punkty siły; transportowiec 8 HP = 18 punktów
-  ok(t+'trafienie: jeden hitstop, 2 punkty siły',real.hit.stops===1&&Math.abs(real.hit.dhp-2*8/18)<1e-6&&Math.abs(real.hit.ev?.dealt-2)<1e-6&&real.hit.ev.cls==='medium',real.hit);
+  // GODLIKE §2: zwykłe cięcie = 2 punkty siły; transportowiec 8 HP = 16,6 punktu (TOUGH)
+  ok(t+'trafienie: jeden hitstop, 2 punkty siły',real.hit.stops===1&&Math.abs(real.hit.dhp-2*8/16.6)<1e-6&&Math.abs(real.hit.ev?.dealt-2)<1e-6&&real.hit.ev.cls==='medium',real.hit);
   ok(t+'impuls kamery krótki',real.hit.cam>.01&&real.hit.camEnd<.01,real.hit);
 
   // 4. suwak wstrząsów = 0: kamera nieruchoma
