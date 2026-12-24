@@ -6,8 +6,8 @@
 // Kryteria: okno ≥ 0,60 s (reakcja wyboru ok. 0,35–0,45 s + zapas), różnica długości zapowiedzi między Hz ≤ 0,07 s (dwa kroki 30 Hz).
 // node test/pantheon/attacks.cjs <url> [fazy, np. 13] [atak]
 const {open}=require('./lib.cjs');
-const MIN=.6,TOL=.07,DMG={tele:32,volley:15,well:20,nova:18,dive:18};
-const PLAN=[[1,['tele']],[2,['tele','volley','well']],[3,['tele','volley','nova','dive']]];
+const MIN=.6,TOL=.07,DMG={tele:32,volley:15,well:20,nova:18,dive:18,tail:18};
+const PLAN=[[1,['tele']],[2,['tele','volley','well','tail']],[3,['tele','volley','nova','dive']]];
 (async()=>{let fail=0;const rows={},errs=[];
  const ok=(c,m)=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m)};
  const only=process.argv[3];for(const [ph,list] of PLAN){if(only&&!only.includes(ph))continue;const g=await open(process.argv[2]);
@@ -35,7 +35,7 @@ const PLAN=[[1,['tele']],[2,['tele','volley','well']],[3,['tele','volley','nova'
       else G.keys.KeyY=act&&t-mark<press+.12;
       const hp=S.hp;tick(1,hz);t+=1/hz;
       // koniec zapowiedzi: od tej chwili atak może trafić
-      if(live===null&&mark!==null&&({tele:b.state==='lunge',volley:b.state==='circle',well:b.t>=1,nova:b.t>=1.1,dive:b.state==='burst'})[name])live=t-mark;
+      if(live===null&&mark!==null&&({tele:b.state==='lunge',volley:b.state==='circle',well:b.t>=1,nova:b.t>=1.1,dive:b.state==='burst',tail:b.state==='lash'})[name])live=t-mark;
       if(b.state==='lunge')lunged=true;if(name==='tele'&&lunged&&b.state==='tele')break;
       if(S.hp<hp-.5){rs={live,hit:t-(mark??0),mark:mark??-1,dmg:Math.round(hp-S.hp),state:b.state};break}
       if((b.state==='recover'&&b.t>.3)||(name==='volley'?live!==null&&t-(mark||0)-live>1.75:b.state==='circle'))break;

@@ -6,7 +6,7 @@ export const HERO=8; // promień ciała bohatera (j.); model ma ok. 14 j. wysoko
 // przesunięcie środka względem osi kości w jej poprzecznej osi y, półoś y, półoś x. Ogon jest płaski, tułów leży obok kości.
 export const SECTION=[[.02,.03,.025],[-.01,.06,.03],[-.01,.13,.035],[.03,.16,.04],[-.02,.11,.04],[-.05,.075,.035],[-.01,.09,.07],[.04,.1,.07],[.065,.1,.045],[.08,.1,.04],[.07,.12,.06],[.03,.15,.11],[-.01,.15,.125],[-.045,.145,.13],[-.1,.16,.125],[-.05,.15,.145],[-.01,.15,.15],[-.015,.16,.155],[0,.17,.165]];
 // głowa w układzie patrzenia (przód, góra, bok) w długościach ciała: górna szczęka, żuchwa (opada z kątem rozwarcia), czaszka, policzki i boki żuchwy po obu stronach
-const JAW={up:[[.3,0],[.68,-.1],.115],low:[[.15,-.15],[.58,-.38],.1],skull:[[-.1,.08],[.3,-.01],.19],cheek:[[.1,-.03,.1],[.55,-.1,.09],.105],jowl:[[.15,-.17,.09],[.52,-.27,.09],.095]};
+const JAW={up:[[.3,0],[.68,-.1],.115],low:[[.15,-.15],[.58,-.38],.1],skull:[[-.1,.08],[.3,-.01],.19],cheek:[[.1,-.03,.1],[.56,-.09,.09],.13],jowl:[[.15,-.17,.1],[.52,-.27,.11],.105]};
 export const TAIL=8; // odcinki 0..TAIL-1 to ogon
 /* najmniejsza odległość punktu od odcinka [a,b], gdy wszystkie trzy przesuwają się liniowo w czasie klatki;
    podkroki ≤ połowa promienia. Zwraca ułamek klatki pierwszego kontaktu albo -1; out: normalna i głębokość w chwili kontaktu. */

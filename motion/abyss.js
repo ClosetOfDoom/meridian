@@ -110,7 +110,7 @@ export function breach(G,F,b,source,animate,finish){
  const plates=[];
  let age=0,phase=1,count=0,done=false,hit=false,away=0,pulse=0,chain=0,theta=0,jaw=0,shock=-1,shed=0,seeded=false,maw=0,charge=0,glow=0,snap=0,grow=0,lastHp=b.hp,ambN=0,bake=null,force=null,warned=false;
  const portal=V(),aDir=V(),lane=V();
- const DASH=300; // j.; połowa szerokości głowy to ok. 160 j., reszta to margines na skręt i falowanie
+ const DASH=340; // j.; połowa szerokości głowy to ok. 160 j., reszta to margines na skręt i falowanie; w zasadzce o 100 więcej, bo otwarta żuchwa sięga 400 j. w bok od toru
  let planeH=0,dodged=false,xHeld=false,dashTime=.32,firstCircle=true;
  const dash=V(),vel=V(),acc=V(),tmp=V(),tmp2=V(),lookV=V().copy(out).negate();
  // środek fali: głowa bossa rzutowana na namierzoną płaszczyznę (obraz = obszar trafienia)
@@ -135,7 +135,7 @@ export function breach(G,F,b,source,animate,finish){
   xHeld=down;
   if(dashTime<.32){
    const f=ease(dashTime/.32);dashTime+=dt;
-   H.pos.addScaledVector(dash,DASH*(ease(dashTime/.32)-f));
+   H.pos.addScaledVector(dash,(b.state==='ambush'||b.state==='burst'?DASH+100:DASH)*(ease(dashTime/.32)-f));
    burst(H.pos,2,34,.21,2,0xffc948)
   }
  }
@@ -555,7 +555,7 @@ export function breach(G,F,b,source,animate,finish){
    const past=Math.max(0,run-820-420);if(past>0)b.pos.addScaledVector(lane,past*past*.00028).addScaledVector(axis,-past*past*.00012);
    vel.subVectors(b.pos,prev).multiplyScalar(1/dt);if(vel.lengthSq()>1)lookV.copy(vel).normalize();
    sk.uHide.value.set(-1,rig?Math.max(0,(run-REACH*b.L)/rig.total):2);
-   wave=8+70*ease((t-.5)/.6);heave=6;stiff=.95;speed=5;headRate=16;jt=run<900?.32:-.2;
+   wave=8+70*ease((t-.5)/.6);heave=6;stiff=.95;speed=5;headRate=16;jt=run<900?.24:-.2;
    F.rift={pos:portal,r:420,k:1-ease((t-.7)/.5),swirl:2.4*(1-ease(t/1.1))};
    if(t>=1.2){sk.uHide.value.set(-1,2);F.rift=null;vel.setLength(1100);target.copy(H.pos);axis.subVectors(target,b.pos).normalize();from.copy(b.pos);enter('recover');b.t=.7;dest.copy(b.pos).addScaledVector(lookV,420)}
   }else if(st==='fall'){
