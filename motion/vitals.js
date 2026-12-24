@@ -62,15 +62,15 @@ export function vitals(G,F,X){
   if((losT-=dt)<=0){losT=.025;const e=pool[losI++%POOL];if(e.o&&!e.die){const p=D.posOf(e.k,e.o);e.seen=!p||!F.aim||F.aim.clear(camera.position,p,e.o,Math.max(3,radius(e.k,e.o)))}}
   const w=innerWidth,h=innerHeight;
   for(const e of pool){if(!e.o)continue;
-   if(e.die>0){e.die-=dt;e.h=0}else{const s=D.state(e.o),x=D.alive(e.o)?clamp(s.hp/s.hpMax,0,1):0;if(x<=0)e.die=.7;
+   if(e.die){if(e.die>0&&(e.die-=dt)<=0)e.die=-1;e.h=0}else{const s=D.state(e.o),x=D.alive(e.o)?clamp(s.hp/s.hpMax,0,1):0;if(x<=0)e.die=.7;
     if(x<e.h-1e-4)e.wait=.38;e.h=x;const am=s.shieldMax||s.armorMax,a=s.shieldMax?s.shield:s.armor;
     if(e.am!==am){e.am=am;e.arm.style.display=am?'block':'none';e.arm.className=s.shieldMax?'a s':'a'}if(am)scale(e.armI,'sA',e,a/am);
     const p=D.posOf(e.k,e.o);if(p)e.at.copy(p)}
    if(e.wait>0)e.wait-=dt;else if(e.trail>e.h)e.trail=Math.max(e.h,e.trail-dt*Math.max(.55,(e.trail-e.h)*2.4));else e.trail=e.h;
    scale(e.hp,'sH',e,e.h);scale(e.tr,'sT',e,e.trail);
    const r=radius(e.k,e.o);top.copy(e.at).addScaledVector(v.set(0,1,0).applyQuaternion(camera.quaternion),r*1.12+(e.k==='mob'?1:0));const dist=top.distanceTo(camera.position);v.copy(top).project(camera);
-   const on=v.z<1&&Math.abs(v.x)<1.02&&v.y>-1.02&&v.y<1.6,want=!hide&&opts.bars&&on&&e.seen&&!e.gone?(e.die>0?clamp(e.die*2.5,0,1):1):0;
-   fade(e,want,dt);if((e.gone||e.die<=0&&!D.alive(e.o))&&e.op<=0){e.o=null;continue}
+   const on=v.z<1&&Math.abs(v.x)<1.02&&v.y>-1.02&&v.y<1.6,want=!hide&&opts.bars&&on&&e.seen&&!e.gone?(e.die?clamp(e.die*2.5,0,1):1):0;
+   fade(e,want,dt);if((e.gone||e.die<0)&&e.op<=0){e.o=null;continue}
    if(e.op>0&&on){const ref=e.k==='mob'||e.k==='manta'?70:900,k=clamp(Math.pow(ref/Math.max(dist,1),.35),.62,1.25);
     e.el.style.transform='translate('+((v.x*.5+.5)*w).toFixed(1)+'px,'+Math.max(34,(.5-v.y*.5)*h-4).toFixed(1)+'px) translateY(-100%) scale('+k.toFixed(2)+')'}}
   marker(dt,hide,w,h);boss(dt)}
