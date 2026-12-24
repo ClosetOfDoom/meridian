@@ -9,10 +9,11 @@
      dps+dt obrażenia ciągłe podane wprost (amount = dps*dt), bez efektu trafienia przy każdej klatce
      hp     amount jest już w HP celu
    Tarcza (okręt-matka) wraca po REGEN s bez trafień, pancerz (frachtowiec) nie. Słaby punkt: rufa statku i głowa bestii dla pocisków. */
-export const TOUGH={fighter:9,cutter:9,wreck:9,transport:18,miner:18,freighter:20,mother:33.8,beast:18,manta:6,raid:9,hostile:6,passive:3,solid:29.8};
+export const TOUGH={fighter:9,cutter:9,wreck:9,transport:16.6,miner:16.6,freighter:20,mother:33.8,beast:18,manta:6,raid:9,hostile:6,passive:3,solid:29.8};
 export const ARMOR={freighter:9.8},SHIELD={mother:14};
 export const POWER={blade:2,heavy:3,bolt:1.2,arrow:2,arrowK:8,spirit:3,boss:24};
-const REGEN=8,WEAK=1.5,IDS=8,DISTANT={bolt:1,arrow:1};
+// mnożnik słabego punktu wg pocisku: trzy strzały w dysze (3 × 2,8) nie mogą zabić myśliwca (9), minimum to cztery
+const REGEN=8,WEAK={bolt:1.5,arrow:1.4},IDS=8,DISTANT={bolt:1,arrow:1};
 const VIA={blade:'blade',style:'blade',wave:'blade',bolt:'beam',beam:'beam',arrow:'arrow',spirit:'arrow',blast:'blast'};
 export function damageSystem(G,F,X){
  const {S}=G,recs=new WeakMap(),V=()=>new G.THREE.Vector3(),fw=V(),v1=V();let seq=1;
@@ -45,7 +46,7 @@ export function damageSystem(G,F,X){
   let pts=hp?amount/f:amount+1e-12; /* zaokrąglenia nie zostawiają celu z 1e-16 HP */
   res.o=o;res.kind=k;res.ok=true;res.dealt=res.armor=res.shield=res.resist=0;res.crit=res.killed=false;res.type='hit';
   if(o.invuln){res.type='immune';if(!cont)F.combat?.hit(k==='mob'||k==='manta'?'mob':k,o,pts,0,point||posOf(k,o),VIA[type]||type,{type:'immune'});return res}
-  if(!hp&&point&&DISTANT[type]&&weakAt(k,o,point)){pts*=WEAK;res.crit=true;res.type='weak'}
+  if(!hp&&point&&DISTANT[type]&&weakAt(k,o,point)){pts*=WEAK[type];res.crit=true;res.type='weak'}
   r.t=S.t;
   if(k==='ship'){
    if(!hp&&r.sh>0){res.shield=Math.min(r.sh,pts);r.sh-=res.shield;pts-=res.shield;res.type='shield'}
