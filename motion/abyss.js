@@ -111,7 +111,7 @@ export function breach(G,F,b,source,animate,finish){
  let age=0,phase=1,count=0,done=false,hit=false,away=0,pulse=0,chain=0,theta=0,jaw=0,shock=-1,shed=0,seeded=false,maw=0,charge=0,glow=0,snap=0,grow=0,lastHp=b.hp,ambN=0,bake=null,force=null,warned=false;
  const portal=V(),aDir=V(),lane=V();
  // Obrażenia po zmianie kontaktu: dawne punktowe sprawdzanie pomijało część ciosów, więc pojedynczy cios jest słabszy (było 32 / – / 18), a suma na walkę podobna.
- const DMG={bite:26,graze:10,burst:13,tail:14};
+ const DMG={bite:23,graze:9,burst:12,tail:12};
  const DASH=340; // j.; połowa szerokości głowy to ok. 160 j., reszta to margines na skręt i falowanie; w zasadzce o 100 więcej, bo otwarta żuchwa sięga 400 j. w bok od toru
  let planeH=0,dodged=false,xHeld=false,dashTime=.32,firstCircle=true;
  const dash=V(),vel=V(),acc=V(),tmp=V(),tmp2=V(),lookV=V().copy(out).negate();

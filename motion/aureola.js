@@ -113,6 +113,8 @@ export function aureola(G,F){
   const perfect=st.since<RULE.perfect,pt=h.applyMatrix4(fx.veil.matrixWorld),dr=V().subVectors(p1,p0).normalize();
   const res=onHurt(n,info.src||null,{...info,reflect:undefined,dir:dr,point:pt});if(res===false)return null;const reflect=perfect&&!!info.reflectable;if(reflect)st.count.reflect++;
   return {point:pt,reflect,rest:res===true?0:res,dir:reflect?aimBack(V(),pt,dr.clone().negate(),info.src):dr}}
+ // stały koszt osłaniania sojuszników (napad na osadę)
+ function tax(n){if(st.over)return;st.wait=RULE.regenWait;st.energy=Math.max(0,st.energy-n);if(st.energy<=0)collapse()}
  function covers(p){return st.dome&&dome.x>.35&&p.distanceTo(H.pos)<RULE.dome.r*dome.x}
  // kontrolowane załamanie: komórki wypadają, obręcz traci blask i spływa pod stopy; podniesie się znowu po RULE.back energii
  function collapse(){if(st.over)return;st.over=1;st.brk=.001;st.lock=RULE.lock;st.energy=0;st.count.overload++;st.active=st.up=st.dome=false;wob.v+=7;S.shake=Math.max(S.shake,.3);
@@ -228,7 +230,7 @@ export function aureola(G,F){
  // natychmiastowe odpuszczenie (rozmowa, dokowanie): F trzeba puścić i wcisnąć od nowa; ruch powrotny zostaje płynny
  function drop(why='?'){st.dropped=why;st.dome=st.up=st.active=st.want=false}
  function reset(){drop('reset');st.blade=null;st.energy=100;st.store=0;st.over=st.lock=st.stress=0;st.brk=0;u.uBreak.value=0;st.reqs.clear();st.side=1;for(const s of [lift,arc,open,plates,dome,rec,wob,arm])s.snap(0);dist.snap(1.05);grow.snap(1);fx.veil.visible=false;fx.waveOff();for(const h of u.uHit.value)h.w=0;st.last=null}
- return {pre,draw,pose,onHurt,intercept,covers,request,release,claims,pulse,throwRing,spend,drop,reset,collapse,st,fx,RULE,home,
+ return {pre,draw,pose,onHurt,intercept,covers,tax,request,release,claims,pulse,throwRing,spend,drop,reset,collapse,st,fx,RULE,home,
   get state(){return state()},get active(){return st.active||st.dome},get perfect(){return st.active&&st.since<RULE.perfect},get levitating(){return !!(st.up||st.blade||st.dome||asked()==='ASCENDANT_HALO')},
   get holds(){return st.want},get arc(){return arc.x},get open(){return open.x},get domeK(){return dome.x},
   // uniesienie modelu nad dysk (jednostki lokalne) i wpływ na kamerę

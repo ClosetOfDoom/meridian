@@ -524,7 +524,8 @@ export function habitat(b,G,F,ground){
   if(raid){
    const live=people.filter(o=>o.raid&&o.hp>0);
    raid.time-=dt;
-   raid.breach+=dt*live.filter(o=>Math.hypot(o.x,o.z-21)<12).length;
+   // Słoneczna Kopuła nad strażnikiem zatrzymuje ciosy; każdy napastnik kosztuje energię pierścienia
+   {const foes=live.filter(o=>!(o.stun>0)&&Math.hypot(o.x,o.z-21)<12).length;if(foes&&chief?.world&&F.aureola?.covers(chief.world))F.aureola.tax(foes*3*dt);else raid.breach+=dt*foes}
    text+='\nObrona · '+live.length+'/'+raid.total+'   '+Math.ceil(raid.time)+' s   Strażnik '+Math.max(0,Math.ceil(100-raid.breach*10))+'%';
    const failed=raid.breach>=10||raid.time<=0||S.over||F.landed!==b||F.life.trip||Math.hypot(local.x,local.z)>205;
    if(failed||live.length===0){
