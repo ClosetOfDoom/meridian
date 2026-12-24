@@ -1,6 +1,7 @@
 import {serpentRig} from './pantheon-serpent.js';
 import {skinAttributes,skinUniforms,skinChunk} from './pantheon-skin.js';
 import {debrisField,scuteRing,shockWall} from './abyss-fx.js';
+import {bodyHits,HERO,TAIL} from './abyss-hit.js';
 // Spotkanie z Lewiatanem (PANTHEON). Osobliwość gracza trafia naturalną czarną dziurę:
 // ZAPAŚĆ (destabilizacja i zanik) → PRZEBUDZENIE (rozdarcie przestrzeni, cień stwora za rozdarciem,
 // wynurzenie głowy, ciało podąża, opłata arenę) → trzy fazy walki.
@@ -13,7 +14,7 @@ import {debrisField,scuteRing,shockWall} from './abyss-fx.js';
 // REACH: odległość paszczy (wir, ładowanie) od stawu czaszki; SNOUT: zasięg kłów przy uniesionej głowie (szarża, zasadzka)
 export const EMERGE=7,SINK=1.6,REACH=.3,SNOUT=.42,LIFT=.13;
 // czasy zapowiedzi (s) – jedno miejsce dla gry i testów (test/pantheon/attacks.cjs)
-export const TELL={tele:[1.24,1.24,.95],volley:[1.24,1.24,.95],well:1,nova:1.1,dive:1.5,stalk:.75,lock:1};
+export const TELL={tele:[1.24,1.24,.95],volley:[1.24,1.24,.95],well:1,nova:1.1,dive:1.5,stalk:.75,lock:1,tail:1.6};
 export const DEATH=3.1;
 export function breach(G,F,b,source,animate,finish){
  const {THREE:T,H,S,scene,burst,SFX,hurt}=G;
@@ -109,6 +110,7 @@ export function breach(G,F,b,source,animate,finish){
  const plates=[];
  let age=0,phase=1,count=0,done=false,hit=false,away=0,pulse=0,chain=0,theta=0,jaw=0,shock=-1,shed=0,seeded=false,maw=0,charge=0,glow=0,snap=0,grow=0,lastHp=b.hp,ambN=0,bake=null,force=null,warned=false;
  const portal=V(),aDir=V(),lane=V();
+ const DASH=300; // j.; połowa szerokości głowy to ok. 160 j., reszta to margines na skręt i falowanie
  let planeH=0,dodged=false,xHeld=false,dashTime=.32,firstCircle=true;
  const dash=V(),vel=V(),acc=V(),tmp=V(),tmp2=V(),lookV=V().copy(out).negate();
  // środek fali: głowa bossa rzutowana na namierzoną płaszczyznę (obraz = obszar trafienia)
@@ -119,7 +121,10 @@ export function breach(G,F,b,source,animate,finish){
    dodged=true;dashTime=0;
    const lateral=V().crossVectors(axis,worldUp).normalize();
    if(lateral.lengthSq()<.5)lateral.copy(side);
+   // zasadzka: tor biegnie 85 j. przed graczem, więc unik idzie w poprzek toru i tej osi (inaczej z boku wpadał prosto w cielsko)
+   if(b.state==='ambush')lateral.crossVectors(axis,lane).normalize();
    if(b.state==='volley')dash.crossVectors(lateral,axis).normalize();
+   else if(b.state==='tail'){dash.crossVectors(axis,tmp.crossVectors(up,axis)).normalize();if(dash.dot(up)<0)dash.negate()} // w poprzek płaszczyzny zamachu
    else if(b.state==='nova')dash.copy(up);
    else {
     dash.copy(lateral);
@@ -130,11 +135,11 @@ export function breach(G,F,b,source,animate,finish){
   xHeld=down;
   if(dashTime<.32){
    const f=ease(dashTime/.32);dashTime+=dt;
-   H.pos.addScaledVector(dash,230*(ease(dashTime/.32)-f));
+   H.pos.addScaledVector(dash,DASH*(ease(dashTime/.32)-f));
    burst(H.pos,2,34,.21,2,0xffc948)
   }
  }
- const api={update,hit:damage,cancel:()=>close(b.hp<=0),open:false,source,rig,route,
+ const api={get hits(){return hits},get attack(){return attack},get last(){return last},get tailAt(){return TELL.tail+LASH*.45},update,hit:damage,cancel:()=>close(b.hp<=0),open:false,source,rig,route,
   force:n=>{force=n},field,wall,skin:sk,strike:()=>hit,get maw(){return maw},
   get phase(){return phase},get plates(){return plates},get shards(){return shards},get shock(){return shock},get balls(){return balls},
   timeline:{sink:SINK,emerge:EMERGE,sP,length},fx:{ghost,edge,tear:u,tearMesh:tear,vortex,mark,light}};
@@ -166,20 +171,29 @@ export function breach(G,F,b,source,animate,finish){
   if(!deep&&cOff.lengthSq()<1){cOff.set(0,0,0);camSide.set(0,0,0);return 0}
   p.add(cOff);return cOff.length()}; // zwraca długość odsunięcia: kamera walki dokłada obrót, żeby bohater został w kadrze
  const names={sink:'ZAPAŚĆ',tele:'SZARŻA  ·  Y UNIK W BOK',lunge:'KŁY',recover:'ODSŁONIĘTY  ·  ×2',
-  volley:'SALWA  ·  Y W GÓRĘ',well:'GRAWITACJA  ·  UCIEKAJ',nova:'ROZBŁYSK  ·  Y W GÓRĘ',dive:'ZANURZA SIĘ',ambush:'ZASADZKA  ·  Y UNIK W BOK',burst:'WYNURZENIE',fall:'KAMIENIEJE'};
+  volley:'SALWA  ·  Y W GÓRĘ',tail:'OGON  ·  Y UNIK W GÓRĘ',lash:'OGON',well:'GRAWITACJA  ·  UCIEKAJ',nova:'ROZBŁYSK  ·  Y W GÓRĘ',dive:'ZANURZA SIĘ',ambush:'ZASADZKA  ·  Y UNIK W BOK',burst:'WYNURZENIE',fall:'KAMIENIEJE'};
  const circleNames=['','OBSERWACJA','KRĄŻENIE','POŚCIG'];
  function pick(){
   // rotacja ataków zależna od fazy; licznik zerowany przy zmianie fazy
-  const seq=phase===1?['tele']:phase===2?['volley','well','tele']:['tele','dive','tele','volley','tele','nova','tele','volley'];
+  const seq=phase===1?['tele']:phase===2?['volley','well','tele','tail']:['tele','dive','tele','volley','tele','nova','tele','volley'];
   if(force){const f=force;force=null;return f}
-  const n=seq[count++%seq.length];return n==='dive'&&!rig?'nova':n;
+  const n=seq[count++%seq.length];return n==='dive'&&!rig?'nova':n==='tail'&&!rig?'tele':n;
  }
  function enter(state){
   b.state=state;b.t=0;
-  if(state==='tele'||state==='volley'||state==='nova'||state==='well'){
+  if(state==='circle')attack=null;
+  if(state==='tele'||state==='volley'||state==='nova'||state==='well'||state==='tail'){
    dodged=false;target.copy(H.pos);from.copy(b.pos);axis.copy(target).sub(from).normalize();
    end.copy(target).addScaledVector(axis,40);SFX.roar?.();
   }
+  if(state==='tele')arm('bite',32,c=>c.part==='mouth'||c.part==='head',c=>c.part==='body'),attack.altN=12;
+  if(state==='tail'){
+   arm('tail',18,c=>c.part==='tail'||c.i<=TAIL);
+   // tor przelotu 470 j. obok celu, po stronie, w którą bestia już leci; za celem jeszcze tyle, by nasada ogona znalazła się na wysokości gracza
+   tmp.crossVectors(up,axis).normalize();if(tmp.dot(vel)<0)tmp.negate();tmp2.copy(target).addScaledVector(tmp,470);lane2.copy(axis);
+   curve[0].copy(from);curve[3].copy(tmp2).addScaledVector(axis,rig.behind[ROOT]*.96).addScaledVector(tmp,60);curve[1].copy(from).lerp(tmp2,.45).addScaledVector(tmp,160);curve[2].copy(tmp2).addScaledVector(axis,120);whip.k=0;
+  }
+  if(state==='lash'){hit=false;SFX.dive?.();SFX.boom?.(.4)}
   if(state==='dive'){
    // wyrwa otwiera się przed głową, z dala od gracza
    from.copy(b.pos);dodged=true;hit=false;
@@ -196,7 +210,7 @@ export function breach(G,F,b,source,animate,finish){
   }
   if(state==='burst'){
    // tor przechodzi 85 j. przed graczem (w promieniu trafienia 118): cielsko pędzi pionowo tuż przed kamerą, nie przez nią
-   from.copy(portal).addScaledVector(axis,-REACH*b.L);b.pos.copy(from);b.g.visible=true;api.open=true;SFX.boom?.(1);SFX.dive?.();S.shake=Math.max(S.shake,.6);
+   from.copy(portal).addScaledVector(axis,-REACH*b.L);b.pos.copy(from);b.g.visible=true;api.open=true;hits?.reset();arm('body',18,dodged?c=>c.part==='head':c=>c.part!=='mouth');SFX.boom?.(1);SFX.dive?.();S.shake=Math.max(S.shake,.6);
    if(rig){rig.reset();const pts=[],n=40;for(let i=0;i<=n;i++)pts.push(from.clone().addScaledVector(axis,-(rig.total+700)*(1-i/n)));rig.seed(pts)}
    burst(portal,90,700,.9,9,0xc98bff);vel.copy(axis).multiplyScalar(1500);
   }
@@ -260,6 +274,53 @@ export function breach(G,F,b,source,animate,finish){
   for(let k=scutes.length-1;k>=0;k--){const q=scutes[k];if(q.gone)continue;q.gone=true;q.bone.remove(q.shell);chips(q.i,all?6:8,22);burst(rig.joint(q.i,tmp2),all?16:26,360,.7,6,0xb48cff);SFX.hit?.();if(!all)break}
  }
  let kickT=0;
+ // --- kontakt: jeden zapis na zapowiedziany atak; kapsuły z kości po pozie, zamiatane między klatkami (abyss-hit.js) ---
+ const hits=rig&&bodyHits(T,rig,b),LASH=.5,ROOT=9; // ROOT: staw, od którego ogon uderza
+ let aid=0,attack=null,biteT=9,last='';
+ const vis=c=>{const h=sk.uHide.value,f=c.i===undefined?0:(rig.behind[c.i]+rig.behind[c.i+1])*.5/rig.total;return f>=h.x&&f<=h.y};
+ // on: okno aktywne; parts: które części ciała ranią; alt: kontakt innej części w tym samym oknie (słabszy, to samo trafienie)
+ function arm(kind,n,parts,alt){attack={id:'lewiatan-'+(++aid),kind,n,parts,alt,on:false,hit:false}}
+ // odbity pocisk wraca do bestii i rani ją raz
+ const reflect=(o,speed=1150)=>()=>{if(!o.visible||o.back)return false;o.back=true;const q=balls.find(q=>q.o===o)||(balls.push({o,v:V(),age:0}),balls[balls.length-1]);q.back=true;q.age=0;q.v.subVectors(b.pos,o.position).setLength(speed);return true};
+ const cp=V(),cd=V(),hv=V();
+ // odrzut: prędkość gasnąca w ok. 0,6 s (droga ≈ v/4,5), poza H.gv: dryf w próżni prawie nie ma oporu i niósłby gracza bez końca
+ const push=V(),knock=(d,v)=>{push.addScaledVector(d,v).clampLength(0,620)};
+ // wypchnięcie ze stałego ciała; martwe pole paszczy po ugryzieniu i w wirze (gracz jest między szczękami)
+ const solid=c=>c.part!=='mouth'&&vis(c)&&!(c.part==='head'&&(biteT<.55||b.state==='well'||b.state==='lunge'))&&!(attack?.on&&!attack.hit&&(attack.parts(c)||attack.alt?.(c)));
+ function contacts(dt,st){
+  hits.step(jaw);biteT+=dt;
+  if(attack){attack.on=st==='lunge'||st==='burst'||st==='lash';
+   if(attack.on&&!attack.hit&&!S.over){
+    let n=attack.n,kind=attack.kind,q=hits.test(old,H.pos,HERO,dt,c=>vis(c)&&attack.parts(c));
+    if(!q&&attack.alt&&(q=hits.test(old,H.pos,HERO,dt,c=>vis(c)&&attack.alt(c)))){n=attack.altN;kind='body'}
+    if(q){
+     attack.hit=hit=true;last=kind+' '+(q.cap.name||q.cap.part+(q.cap.i??''))+' '+n;if(st==='lunge')biteT=0;
+     cp.copy(q.p);cd.copy(q.vel);const v=cd.length();if(v>1)cd.divideScalar(v);else cd.copy(q.n);hv.copy(q.n);
+     // reakcja: odrzut z ruchem ciała; sparowany cios odrzuca słabiej
+     const took=strike(n,{kind,dir:cd.clone(),point:cp.clone(),id:attack.id,blockable:true,reflectable:false});
+     knock(cd,(took?1:.35)*Math.min(520,220+v*.12));knock(hv,(took?1:.5)*160);S.shake=Math.max(S.shake,took?.7:.35);
+    }}}
+  bumpT=Math.max(0,bumpT-dt);if(S.over||F.landed)return;
+  let q=hits.test(old,H.pos,HERO,dt,solid);
+  if(q){
+   // punkt kontaktu niesiony ruchem powierzchni do końca klatki
+   const vn=q.vel.dot(q.n);
+   if(vn>1300){ // bardzo szybkie ciało (ogon w zamachu, wypad): bohater zsuwa się w bok, nie jest niesiony przez pół areny
+    cd.copy(q.vel).normalize();hv.copy(q.n).addScaledVector(cd,-cd.dot(q.n));if(hv.lengthSq()<.04)hv.copy(up).addScaledVector(cd,-cd.dot(up));hv.normalize();
+    for(let k=0;k<12&&hits.test(H.pos,H.pos,HERO,dt,solid,true);k++)H.pos.addScaledVector(hv,HERO*1.6);
+    knock(hv,240);return}
+   cp.copy(q.p).addScaledVector(q.n,HERO*1.05).addScaledVector(q.vel,dt*(1-q.u));H.pos.copy(cp);
+   const into=H.gv.dot(q.n);if(into<0)H.gv.addScaledVector(q.n,-into);if(vn>push.dot(q.n))knock(q.n,Math.min(420,vn)-push.dot(q.n));
+   if(G.fwd.dot(q.n)<0)H.spd*=Math.exp(-dt*9);
+   if(bumpT<=0){bumpT=.4;S.shake=Math.max(S.shake,.22);burst(cp,10,120,.35,3,0xb98cff);SFX.hit?.()}
+   for(let k=0;k<4&&(q=hits.test(H.pos,H.pos,HERO,dt,solid,true));k++)H.pos.copy(q.p).addScaledVector(q.n,HERO*1.05)
+  }
+  }
+ let bumpT=0;
+ // uderzenie ogonem: głowa przelatuje obok, odcinki 0..ROOT-1 zataczają łuk przez namierzony punkt
+ const curve=[V(),V(),V(),V()],lane2=V(),toT=V(),perp=V(),whip={n:ROOT,k:0,phi:0,lag:0,dir(i,o){const p=whip.phi+whip.lag*(ROOT-1-i)/ROOT;return o.copy(toT).multiplyScalar(Math.cos(p)).addScaledVector(perp,Math.sin(p))}};
+ const bez=(o,x)=>{const y=1-x;return o.copy(curve[0]).multiplyScalar(y*y*y).addScaledVector(curve[1],3*y*y*x).addScaledVector(curve[2],3*y*x*x).addScaledVector(curve[3],x*x*x)};
+ function aimWhip(){toT.subVectors(target,rig.at[ROOT]).normalize();perp.copy(lane2).negate().addScaledVector(toT,lane2.dot(toT)).normalize()}
  function armor(){
   if(!rig)return;grow=.001;lastHp=b.hp;
   let info=null;b.g.traverse(o=>{if(o.isSkinnedMesh)info=o.geometry.userData.pantheon});
@@ -279,10 +340,11 @@ export function breach(G,F,b,source,animate,finish){
   // z uniesionej paszczy prosto w namierzony punkt (dawniej równolegle do osi: salwa mijała cel górą o ok. 300 j.)
   mouth.copy(b.pos).addScaledVector(axis,b.L*REACH);axis.copy(target).sub(mouth).normalize();
   const right=V().crossVectors(axis,worldUp).normalize();if(right.lengthSq()<.5)right.copy(side);
+  const salvo={id:'lewiatan-'+(++aid),hit:false}; // cała salwa to jeden atak: drugi pocisk już nie rani
   for(let i=-phase;i<=phase;i++){
    const o=new T.Mesh(geo,mat),h=new T.Mesh(geo,halo);h.scale.setScalar(2);o.add(h);
    o.position.copy(mouth);scene.add(o);
-   balls.push({o,v:axis.clone().addScaledVector(right,i*.145).normalize().multiplyScalar(820),age:0})
+   balls.push({o,v:axis.clone().addScaledVector(right,i*.145).normalize().multiplyScalar(820),age:0,salvo})
   }
   SFX.boom?.(.55);
  }
@@ -290,7 +352,8 @@ export function breach(G,F,b,source,animate,finish){
   const x=a.clone().sub(old),d=z.clone().sub(H.pos).sub(x);
   return x.addScaledVector(d,Math.min(1,Math.max(0,-x.dot(d)/(d.lengthSq()||1)))).lengthSq()<r*r;
  }
- function strike(n){if(!F.slOn&&!S.over)hurt(n);burst(H.pos,24,110,.4,4,F.slOn?0xffcc44:0xff4780)}
+ // info: kontrakt G.hurt (rodzaj, kierunek, punkt, czy tarcza zasłania/odbija); zwraca true, gdy gracz stracił życie
+ function strike(n,info){const hp=S.hp;if(!F.slOn&&!S.over)hurt(n,(info?.from||b.pos).clone(),info);burst(H.pos,24,110,.4,4,F.slOn?0xffcc44:0xff4780);return S.hp<hp||S.over}
  // ruch głowy: tłumiona sprężyna z ograniczeniem przyspieszenia i prędkości (organiczne przyspieszanie)
  function steer(dt,w,vmax,amax=2600){
   const n=Math.max(1,Math.ceil(dt*120)),h=dt/n;
@@ -336,9 +399,11 @@ export function breach(G,F,b,source,animate,finish){
    if(phase===2)armor();else if(phase===3){shedScutes(1);S.shake=Math.max(S.shake,.8)}
    rig?.kick(up,phase===3?170:120);
   }
+  if(whip.k>0&&st!=='tail'&&st!=='lash')whip.k=Math.max(0,whip.k-dt*1.6);
   const wind=TELL.tele[phase-1];kickT=Math.max(0,kickT-dt);env.pull=null;env.shock1=0;env.vel.copy(vel);let glowTo=0;
-  mark.visible=st==='tele'||st==='volley'||(st==='nova'&&t<1.1)||(st==='well'&&t<1)||(st==='ambush'&&t-dt>=TELL.stalk);
+  mark.visible=st==='tele'||st==='tail'||st==='volley'||(st==='nova'&&t<1.1)||(st==='well'&&t<1)||(st==='ambush'&&t-dt>=TELL.stalk);
   evade(dt);
+  if(push.lengthSq()>1&&!S.over){H.pos.addScaledVector(push,dt*(1-Math.exp(-4.5*dt))/(4.5*dt));push.multiplyScalar(Math.exp(-4.5*dt))}else push.setScalar(0);
   let wave=80,heave=30,speed=2.4,coil=0,bank=0,headRate=7,stiff=.5,jt=-.12;
   lookV.lerp(tmp.subVectors(H.pos,b.pos).normalize(),1-Math.exp(-dt*3)).normalize();
   if(st==='sink'){
@@ -399,10 +464,20 @@ export function breach(G,F,b,source,animate,finish){
    const x=Math.pow(Math.min(1,t/.84),1.35),f=1-Math.pow(1-x,3);
    const x0=Math.pow(Math.min(1,Math.max(0,t-dt)/.84),1.35),f0=1-Math.pow(1-x0,3); // LIFT: czaszka idzie nad graczem, zamyka się na nim gardziel, nie podniebienie
    b.pos.lerpVectors(from,end,f);vel.copy(axis).multiplyScalar(300);
-   if(!hit&&touches(tmp2.copy(prev).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f0),tmp.copy(b.pos).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f),118)){hit=true;strike(32)}
+   if(!hits&&!hit&&touches(tmp2.copy(prev).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f0),tmp.copy(b.pos).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f),118)){hit=true;strike(32,{kind:'bite',dir:axis.clone(),point:H.pos.clone(),id:attack.id,blockable:true,reflectable:false})}
    lookV.copy(axis);wave=15;speed=4.7;headRate=14;stiff=.9;
    jt=x<.62?.3:-.36;glowTo=.4;charge=1;if(x>=.62&&snap>-1){snap=-2;rig?.kick(axis,130);S.shake=Math.max(S.shake,.35)}
    if(t>=.85){if(chain>0&&!hit){chain--;enter('tele')}else enter('recover')}
+  }else if(st==='tail'){
+   // głowa przelatuje obok gracza (gracz pod namiarem widzi przelot i odwiedziony ogon), ciało idzie za nią po tym samym torze
+   const x=Math.min(1,t/TELL.tail),e=x*x*(3-2*x)*.55+x*.45;bez(b.pos,e);vel.subVectors(b.pos,prev).multiplyScalar(1/dt);if(vel.lengthSq()>1)lookV.copy(vel).normalize();
+   wave=30;heave=12;stiff=.9;speed=3;headRate=10;glowTo=.6;charge=x;jt=-.1;aimWhip();
+   whip.k=ease((x-.62)/.3);whip.phi=1.5+.75*ease((x-.62)/.38);whip.lag=.25;
+   if(t>=TELL.tail){enter('lash');dest.copy(b.pos).addScaledVector(vel,.3)}
+  }else if(st==='lash'){
+   const x=Math.min(1,t/LASH);steer(dt,2.2,900,3200);lookV.lerp(tmp.subVectors(H.pos,b.pos).normalize(),1-Math.exp(-dt*4)).normalize();
+   if(x<.5)aimWhip();whip.k=1;whip.phi=2.25-3.6*Math.pow(x,1.45);whip.lag=.25+.75*Math.sin(Math.PI*x);wave=20;heave=8;stiff=.9;speed=3;S.shake=Math.max(S.shake,.18);
+   if(t>=LASH){axis.subVectors(target,b.pos).normalize();from.copy(b.pos);enter('recover');b.t=.7}
   }else if(st==='recover'){
    // okno kontry: głowa cofa się powoli, opada, paszcza bezwładna
    if(rig&&t<.7){rig.retract(1900*(1-t/.7)*dt);vel.setScalar(0);dest.copy(b.pos).addScaledVector(up,-230).addScaledVector(axis,-160);snap=0}
@@ -436,11 +511,11 @@ export function breach(G,F,b,source,animate,finish){
    const e1=V().crossVectors(lookV,worldUp).normalize();if(e1.lengthSq()<.5)e1.copy(side);const e2=V().crossVectors(lookV,e1);
    for(let i=shards.length-1;i>=0;i--){
     const q=shards[i];q.a+=dt*1.5;q.r=Math.max(140,q.r-dt*70);
-    q.o.position.copy(mouth).addScaledVector(e1,Math.cos(q.a)*q.r).addScaledVector(e2,Math.sin(q.a)*q.r);q.o.rotation.x+=dt*4;
-    if(q.o.position.distanceTo(H.pos)<62){strike(8);scene.remove(q.o);shards.splice(i,1)}
+    q.p0=(q.p0||V()).copy(q.o.position);const fresh=!q.live;q.live=true;q.o.position.copy(mouth).addScaledVector(e1,Math.cos(q.a)*q.r).addScaledVector(e2,Math.sin(q.a)*q.r);q.o.rotation.x+=dt*4;
+    if(touches(fresh?q.o.position:q.p0,q.o.position,62)){strike(8,{kind:'projectile',from:q.o.position,dir:tmp2.subVectors(H.pos,q.o.position).normalize().clone(),point:q.o.position.clone(),id:'lewiatan-odlamek-'+(++aid),blockable:true,reflectable:true,reflect:reflect(q.o)});if(!q.o.back)scene.remove(q.o);shards.splice(i,1);last='projectile 8'}
    }
    if(t>=3.4){
-    if(mouth.distanceTo(H.pos)<260)strike(20);
+    if(mouth.distanceTo(H.pos)<260){tmp2.subVectors(H.pos,mouth).normalize();const took=strike(20,{kind:'gravity',from:mouth,dir:tmp2.clone(),point:mouth.clone(),id:'lewiatan-'+(++aid),blockable:false,reflectable:false});last='gravity 20';knock(tmp2,took?460:180);burst(mouth,60,620,.6,8,0xb46bff);S.shake=Math.max(S.shake,.5)}
     for(const q of shards)scene.remove(q.o);shards.length=0;
     F.rift=null;target.copy(H.pos);axis.subVectors(target,b.pos).normalize();enter('recover');
    }
@@ -455,7 +530,7 @@ export function breach(G,F,b,source,animate,finish){
     env.shock0=r0;env.shock1=shock;
     if(r0===0){rig?.kick(up,-150);rig?.kick(side,120);burst(b.pos,120,900,1,14,0xff9050);S.shake=Math.max(S.shake,.6);SFX.boom?.(1)}
     tmp.subVectors(H.pos,from);const h=tmp.dot(up)-planeH;tmp.subVectors(H.pos,b.pos);const d=tmp.addScaledVector(up,-tmp.dot(up)).length();
-    if(!hit&&Math.abs(h)<140&&d>=r0-60&&d<=shock+60){hit=true;strike(18)}
+    if(!hit&&Math.abs(h)<140&&d>=r0-60&&d<=shock+60){hit=true;last='aoe 18';const took=strike(18,{kind:'aoe',from:b.pos,dir:tmp2.copy(tmp).normalize().clone(),point:H.pos.clone(),id:'lewiatan-'+(++aid),blockable:true,reflectable:false});knock(tmp2,took?480:180)}
    }
    if(t>=2.6){target.copy(H.pos);axis.subVectors(target,b.pos).normalize();shock=-1;enter('recover')}
   }else if(st==='dive'){
@@ -479,7 +554,6 @@ export function breach(G,F,b,source,animate,finish){
    // po minięciu gracza tor zakręca ku orbicie, więc grzbiet kreśli łuk nad głową
    const past=Math.max(0,run-820-420);if(past>0)b.pos.addScaledVector(lane,past*past*.00028).addScaledVector(axis,-past*past*.00012);
    vel.subVectors(b.pos,prev).multiplyScalar(1/dt);if(vel.lengthSq()>1)lookV.copy(vel).normalize();
-   if(!hit&&touches(tmp2.copy(prev).addScaledVector(axis,REACH*b.L),tmp.copy(b.pos).addScaledVector(axis,REACH*b.L),118)){hit=true;strike(18)}
    sk.uHide.value.set(-1,rig?Math.max(0,(run-REACH*b.L)/rig.total):2);
    wave=8+70*ease((t-.5)/.6);heave=6;stiff=.95;speed=5;headRate=16;jt=run<900?.32:-.2;
    F.rift={pos:portal,r:420,k:1-ease((t-.7)/.5),swirl:2.4*(1-ease(t/1.1))};
@@ -505,20 +579,26 @@ export function breach(G,F,b,source,animate,finish){
   }else tear.visible=false;
   for(let i=balls.length-1;i>=0;i--){
    const q=balls[i],p=q.o.position,a=p.clone();p.addScaledVector(q.v,dt);q.age+=dt;
-   const contact=touches(a,p,42);if(contact)strike(15);
+   (q.p0??=V()).copy(a);
+   if(q.back){if(b.g.visible&&p.distanceTo(b.pos)<b.L*.3||q.age>4){if(q.age<=4){damage(3,p.clone());burst(p,30,260,.5,5,0xffe9a0);SFX.boom?.(.3)}scene.remove(q.o);balls.splice(i,1)}else if(b.g.visible)q.v.lerp(tmp.subVectors(b.pos,p).setLength(q.v.length()),1-Math.exp(-dt*5));continue}
+   const contact=touches(a,p,42);
+   if(contact&&!q.salvo.hit){q.salvo.hit=true;last='projectile 15';const d=q.v.clone().normalize();if(strike(15,{kind:'projectile',from:a,dir:d,point:p.clone(),id:q.salvo.id,blockable:true,reflectable:true,reflect:reflect(q.o)}))knock(d,240)}
+   if(q.back)continue;
    if(contact||q.age>5){scene.remove(q.o);balls.splice(i,1)}
   }
-  old.copy(H.pos);
-  if(st==='lunge'||mark.visible)b.fwdv.copy(axis);else b.fwdv.lerp(lookV,1-Math.exp(-dt*4)).normalize();
+  if(st==='lunge'||mark.visible&&st!=='tail')b.fwdv.copy(axis);else b.fwdv.lerp(lookV,1-Math.exp(-dt*4)).normalize();
   b.sc=api.open?1:0;
   // przechył głowy proporcjonalny do przyspieszenia poprzecznego
-  if(st!=='lunge'&&st!=='emerge'&&st!=='burst'&&st!=='dive'&&vel.lengthSq()>1){tmp.crossVectors(vel,up).normalize();bank+=Math.max(-.5,Math.min(.5,-acc.dot(tmp)/1800))}
+  if(st!=='lunge'&&st!=='emerge'&&st!=='burst'&&st!=='dive'&&st!=='tail'&&vel.lengthSq()>1){tmp.crossVectors(vel,up).normalize();bank+=Math.max(-.5,Math.min(.5,-acc.dot(tmp)/1800))}
   jaw=T.MathUtils.damp(jaw,jt,st==='lunge'||st==='burst'||(st==='circle'&&snap%1<.5)?18:7,dt);sk.uJaw.value=jaw;
   sk.uFinT.value+=dt*(3.2+vel.length()/260+(phase===3?2:0));sk.uFinA.value=st==='sink'?0:(phase===3?1.4:.9)*(1-sk.uStone.value);
   if(st!=='sink'&&b.g.visible&&!bake){
-   if(rig){if(st!=='emerge')rig.push(b.pos);rig.pose(dt,{look:lookV,wave,heave,speed,coil,bank,headRate,stiff})}
+   if(rig){if(st!=='emerge')rig.push(b.pos);rig.pose(dt,{look:lookV,wave,heave,speed,coil,bank,headRate,stiff,whip:whip.k>0?whip:null})}
    else{b.g.position.copy(b.pos);b.g.lookAt(b.pos.clone().add(b.fwdv));if(b.mx)animate(b,dt)}
   }
+  // kontakt dopiero po pozie: kapsuły leżą na tych samych kościach, które widać w tej klatce
+  if(hits){if(b.g.visible&&!bake&&st!=='sink'&&st!=='ambush')contacts(dt,st);else hits.reset()}
+  old.copy(H.pos);
   // skóra: fala ładowania, pęknięcia fazy III
   glow+=(glowTo-glow)*(1-Math.exp(-dt*(glowTo>glow?6:11)));maw=Math.max(0,maw-dt*1.6);
   sk.uCharge.value=Math.max(0,Math.min(1,charge));sk.uGlow.value=glow;sk.uGlowC.value.setHex(phase===1?0x7440ff:phase===2?0xff2468:0xff6418);
@@ -535,6 +615,7 @@ export function breach(G,F,b,source,animate,finish){
   if(mark.visible){
    if(st==='nova'){novaPlane(mark.position);mark.lookAt(tmp.copy(mark.position).add(up));mark.scale.setScalar(80+900*ease(t/1.1));mark.material.color.set(0xff5a2a)}
    else if(st==='ambush'){const k=ease((t-TELL.stalk)/TELL.lock);mark.position.copy(portal).addScaledVector(aDir,260);mark.lookAt(tmp.copy(mark.position).add(aDir));mark.scale.setScalar(70+300*(1-k));mark.material.color.set(0xff4a6a)}
+   else if(st==='tail'){const k=ease(t/TELL.tail);mark.position.copy(target);mark.lookAt(tmp.copy(target).add(up));mark.scale.setScalar(110+330*(1-k));mark.material.color.set(0x59d8ff)}
    else if(st==='well'){mark.position.copy(mouth);mark.lookAt(H.pos);mark.scale.setScalar(260);mark.material.color.set(0xb46bff)}
    else{
     mark.position.copy(from).lerp(target,.6);mark.lookAt(target);
