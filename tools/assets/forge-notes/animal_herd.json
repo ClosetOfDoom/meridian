@@ -1,0 +1,11 @@
+{
+ "skrypt": "tools/assets/forge_herd.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "zmiany": [
+  "body0 = dorosly (animal_grazer z FORGE bez zmian geometrii)",
+  "body1 = mlode: guzki zamiast rogow, wieksza glowa i uszy, krotszy pysk, smukly tulow (w grze skala 0.62)",
+  "body2 = przywodca: dlugie rozlozyste rogi, grzywa ze 131 kosmykow, ciezszy przod (w grze skala 1.12)",
+  "wspolny szkielet 25 kosci, klipy walk/run/idle i tekstura oryginalu"
+ ],
+ "orientacja": "jak w oryginale",
+ "integracja": "motion/cast.js (VARIANTS), motion/habitat.js (castKind)"
+}

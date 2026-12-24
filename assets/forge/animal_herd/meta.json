@@ -1,0 +1,277 @@
+{
+ "nazwa": "animal_herd",
+ "zrodlo": {
+  "plik": "assets/forge/animal_grazer/animal_grazer.glb",
+  "KB": 334.2,
+  "trojkaty": 7000,
+  "wierzcholki": 6895,
+  "materialy": 1,
+  "tekstury": [
+   "webp 1024x1024 141.9 KB"
+  ],
+  "kosci": 25,
+  "klipy": [
+   "idle",
+   "run",
+   "walk"
+  ]
+ },
+ "zrodloBlend": null,
+ "zmiany": [
+  "body0 = dorosly (animal_grazer z FORGE bez zmian geometrii)",
+  "body1 = mlode: guzki zamiast rogow, wieksza glowa i uszy, krotszy pysk, smukly tulow (w grze skala 0.62)",
+  "body2 = przywodca: dlugie rozlozyste rogi, grzywa ze 131 kosmykow, ciezszy przod (w grze skala 1.12)",
+  "wspolny szkielet 25 kosci, klipy walk/run/idle i tekstura oryginalu"
+ ],
+ "skrypt": "tools/assets/forge_herd.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "poziomyLOD": [
+  {
+   "plik": "animal_herd.glb",
+   "KB": 611.6,
+   "trojkaty": 24275,
+   "wierzcholki": 22676,
+   "tekstury": [
+    "webp 1024x1024 137.1 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+   ],
+   "bbox": [
+    32234,
+    65534,
+    65534
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   20554,
+   62006,
+   65534
+  ],
+  "obwiedniaNowa": [
+   32234,
+   65534,
+   65534
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "jak w oryginale",
+ "kosci": {
+  "oryginal": [
+   "Root",
+   "Pelvis",
+   "Spine",
+   "Chest",
+   "Neck1",
+   "Neck2",
+   "Head",
+   "UpperArm_L",
+   "Forearm_L",
+   "CannonF_L",
+   "HoofF_L",
+   "UpperArm_R",
+   "Forearm_R",
+   "CannonF_R",
+   "HoofF_R",
+   "Tail1",
+   "Tail2",
+   "Thigh_L",
+   "Shin_L",
+   "CannonH_L",
+   "HoofH_L",
+   "Thigh_R",
+   "Shin_R",
+   "CannonH_R",
+   "HoofH_R"
+  ],
+  "nowe": [
+   "Root",
+   "Pelvis",
+   "Spine",
+   "Chest",
+   "Neck1",
+   "Neck2",
+   "Head",
+   "UpperArm_L",
+   "Forearm_L",
+   "CannonF_L",
+   "HoofF_L",
+   "UpperArm_R",
+   "Forearm_R",
+   "CannonF_R",
+   "HoofF_R",
+   "Tail1",
+   "Tail2",
+   "Thigh_L",
+   "Shin_L",
+   "CannonH_L",
+   "HoofH_L",
+   "Thigh_R",
+   "Shin_R",
+   "CannonH_R",
+   "HoofH_R",
+   "Root",
+   "Pelvis",
+   "Spine",
+   "Chest",
+   "Neck1",
+   "Neck2",
+   "Head",
+   "UpperArm_L",
+   "Forearm_L",
+   "CannonF_L",
+   "HoofF_L",
+   "UpperArm_R",
+   "Forearm_R",
+   "CannonF_R",
+   "HoofF_R",
+   "Tail1",
+   "Tail2",
+   "Thigh_L",
+   "Shin_L",
+   "CannonH_L",
+   "HoofH_L",
+   "Thigh_R",
+   "Shin_R",
+   "CannonH_R",
+   "HoofH_R",
+   "Root",
+   "Pelvis",
+   "Spine",
+   "Chest",
+   "Neck1",
+   "Neck2",
+   "Head",
+   "UpperArm_L",
+   "Forearm_L",
+   "CannonF_L",
+   "HoofF_L",
+   "UpperArm_R",
+   "Forearm_R",
+   "CannonF_R",
+   "HoofF_R",
+   "Tail1",
+   "Tail2",
+   "Thigh_L",
+   "Shin_L",
+   "CannonH_L",
+   "HoofH_L",
+   "Thigh_R",
+   "Shin_R",
+   "CannonH_R",
+   "HoofH_R"
+  ],
+  "zgodne": false,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [
+   {
+    "nazwa": "idle",
+    "s": 4
+   },
+   {
+    "nazwa": "run",
+    "s": 0.4
+   },
+   {
+    "nazwa": "walk",
+    "s": 0.6
+   }
+  ],
+  "nowe": [
+   {
+    "nazwa": "idle",
+    "s": 4
+   },
+   {
+    "nazwa": "run",
+    "s": 0.4
+   },
+   {
+    "nazwa": "walk",
+    "s": 0.6
+   }
+  ],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "Material_0",
+   "metal": 0,
+   "szorstkosc": 0.800000011920929,
+   "mapy": [
+    "base"
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 334.2,
+  "nowyKB": 611.6,
+  "zmianaProc": 83,
+  "wszystkieGlbKB": 611.6
+ },
+ "optymalizacja": {
+  "zrodlo": "animal_herd_raw.glb",
+  "zrodloKB": 1530.8,
+  "meshopt": true,
+  "kwantyzacja": true,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "animal_herd.glb",
+    "KB": 611.6,
+    "trojkaty": 24275,
+    "wierzcholki": 22676
+   }
+  ],
+  "zrodloTrojkaty": 24275,
+  "zrodloWierzcholki": 22834
+ },
+ "walidacja": [
+  {
+   "plik": "animal_herd.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 24275,
+   "msWczytania": 173.4,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok wagi skory body0",
+    "ok wagi skory body1",
+    "ok wagi skory body2",
+    "ok obwiednia",
+    "ok klip walk obecny",
+    "ok klip run obecny",
+    "ok klip idle obecny",
+    "ok klip idle poprawny",
+    "ok odtwarzanie idle",
+    "ok klip run poprawny",
+    "ok odtwarzanie run",
+    "ok klip walk poprawny",
+    "ok odtwarzanie walk",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: postac cast.js (walk+run, wysokosc)",
+    "ok kosci zgodne z oryginalem",
+    "ok poza spoczynkowa zgodna",
+    "ok warianty: siatka bazowa body0 i co najmniej 3 siatki",
+    "ok skala i orientacja (obwiednia)",
+    "ok klipy zgodne z oryginalem",
+    "ok poza klipu idle zgodna",
+    "ok poza klipu run zgodna",
+    "ok poza klipu walk zgodna"
+   ]
+  }
+ ],
+ "integracja": "motion/cast.js (VARIANTS), motion/habitat.js (castKind)"
+}

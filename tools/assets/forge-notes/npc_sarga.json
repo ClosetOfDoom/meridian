@@ -1,0 +1,11 @@
+{
+ "skrypt": "tools/assets/forge_villager.py --kind sarga (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "zmiany": [
+  "body0 = oryginal Meshy bez zmian geometrii",
+  "body1: krepy tragarz z nosidlem i dzbanami",
+  "body2: starszyzna, kolpak z tarcza slonca, narzuta",
+  "wspolny szkielet, klipy i jedna tekstura 1024x1152"
+ ],
+ "orientacja": "jak w oryginale",
+ "integracja": "motion/cast.js (VARIANTS), motion/habitat.js (castKind)"
+}
