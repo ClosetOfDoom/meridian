@@ -76,6 +76,8 @@ export function duel(G,F,{strike,nova,salvo}){
   // Anulowany cios nie moze trafic: usuwamy zakolejkowane trafienie tego modulu i niewystrzelona Nova/salwe.
   if(W.pq?.some(q=>q.duel)){W.pq=W.pq.filter(q=>!q.duel);W.sc=0}
   if(focus){W.swing=0;if(S.clip?.n==='Sun_Focus')S.clip=null}
+  // przerwany cios (zmiana broni, skok, blink): poza wraca od razu do ruchu (motion/kinetic-moves.js: Recover), a nie po końcu klipu
+  else if(/^Sun_/.test(S.clip?.n||'')){W.swing=0;S.clip=null}
   focus=null;buffer=null;owner=false;step=remaining=0;W.cK=0;W.cmbT=0;
   label.style.display='none'
  }

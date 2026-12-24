@@ -51,3 +51,9 @@ Uruchamianie jak wyżej, z jednym wyjątkiem: testy zapisują zrzuty do podfolde
 | pantheon/sheet.cjs (GPU) | narzędzie: arkusz klatek prawdziwej walki (kamera gry i boczna), opcje w nagłówku pliku |
 | fizyka/celestial.mjs | bez przeglądarki: `motion/celestial.js` – zgodność między Hz, orbity, ucieczka, moment pędu, prędkość graniczna, przechwyt; reguła asysty |
 | fizyka/lot.cjs | w grze: orbita w zawisie, brak pola poza 3,3 R, 12 000 j./s w planety i czarne dziury przy 20/30/60/120 Hz, asysta grawitacyjna |
+
+## Ruch bohatera (test/kinetic)
+Uruchamianie: `node test/kinetic/<test>.cjs http://127.0.0.1:4173/` (zmienne jak wyżej). `scenes.cjs` to wspólne scenariusze (postój, ruszanie, hamowanie, zwroty, skok, start, lądowania, wyjście z wody, zmiana broni, cięcia, Solar Step), używane przez oba pliki poniżej.
+- `transitions.cjs`: ciągłość pozy w przejściach przy 30/60/120 Hz. `pop` = największy skok kości względem jej własnego ruchu (stopnie na klatkę), `mpop` = to samo dla obrotu modelu, `hip` = skok bioder (cm), `under` = najniższa kostka nad gruntem (cm), `foot` = udział klatek ze stopą w kontakcie po przejściu, `ctrl` = czas do zmiany prędkości (s). Limity: `transitions-limits.json`. `--report` tylko wypisuje, `--only a,b` zawęża.
+- `audit.cjs URL katalog [sceny]`: arkusze klatek (kamera gry / bok / przód, 1x i 0,25x) do oceny okiem; `KW`/`KH` = rozmiar klatki.
+- `slip`, `turns`, `strafe`, `bank`, `cape`: poślizg stóp, start/hamowanie/zawrót, chód bojowy, przechył w locie, peleryna.

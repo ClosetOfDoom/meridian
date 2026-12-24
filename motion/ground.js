@@ -25,7 +25,7 @@ export function groundLayer(mixer,clips,cal){
     if(weight===0){if(playing)reset();return}
     if(!playing){
       for(const k of list){const a=A[k];if(!a)continue;a.reset();a.setLoop(T.LoopRepeat,Infinity);a.clampWhenFinished=false;a.setEffectiveWeight(0).play();a.paused=!loop.has(k)}
-      playing=true;wasAir=st.air;landT=-1;if(st.fresh&&!st.swim){landT=0;A.Land.time=0}
+      playing=true;wasAir=st.air;landT=-1;if(!st.snap&&st.fresh&&!st.swim){landT=0;A.Land.time=0}
     }
     const scale=st.scale||4.6,sp=st.speed;
     if(wasAir&&!st.air&&!st.swim){landT=0;A.Land.time=0}
@@ -43,7 +43,9 @@ export function groundLayer(mixer,clips,cal){
       g.Coil=1;
     }else{
       g.Stand=1-mv;g.Walk=gw.Walk;g.Run=gw.Run;g.Sprint=gw.Sprint;
-      if(landT>=0){const lk=Math.sin(Math.min(1,landT/DUR.Land)*Math.PI);const f=.15+.85*lk;for(const k of ['Stand','Walk','Run','Sprint'])g[k]*=1-f;g.Land=f}
+      if(landT>=0){const lk=Math.sin(Math.min(1,landT/DUR.Land)*Math.PI);
+        // głębokość przysiadu wg prędkości lądowania (landK .16..1); w ruchu nogi biegną dalej, przysiad tylko tłumi krok
+        const f=(.15+.85*lk)*(.3+.7*(st.land??1))*(1-.6*mv);for(const k of ['Stand','Walk','Run','Sprint'])g[k]*=1-f;g.Land=f}
     }
     // wspólna faza = postawienie lewej stopy; długość cyklu z kalibracji (ważona udziałami chodu) => stopy nie ślizgają się
     const dir=st.back?-1:1;
@@ -56,7 +58,7 @@ export function groundLayer(mixer,clips,cal){
     if(g.Fall){const a=A.Fall;if(w.Fall<.05)a.time=0;else a.time=Math.min(a.time+dt,DUR.Fall-.001)}
     if(landT>=0)A.Land.time=Math.min(landT,DUR.Land-.001);
     for(const k of ['Rise','Fall'])if(!g[k]&&w[k]<.02)A[k].time=0;
-    let sum=0;
+    let sum=0;if(st.snap)total=0; // zmiana stanu: wagi od razu, wygładza motion/kinetic-blend.js
     for(const k of list){if(!A[k])continue;w[k]=!total?g[k]:damp(w[k],g[k],k==='Land'||k==='Rise'||k==='Coil'?30:14,dt);sum+=w[k]}
     total=sum||1;
     for(const k of list)if(A[k])A[k].setEffectiveWeight(weight*w[k]/total);
