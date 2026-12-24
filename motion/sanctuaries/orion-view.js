@@ -17,7 +17,7 @@ function mapTexture(kind){
  const pts=kind===0?ORION.s.map(s=>[h-s[0]*30,h-(s[1]-1.6)*30,s[2]*6,s[3]]):Array.from({length:6+kind},(_,i)=>[h+Math.cos(i*1.9+kind)*h*(.25+.4*r()),h+Math.sin(i*1.9+kind)*h*(.25+.4*r()),4+3*r(),'#bcd6ff']);
  const ln=kind===0?ORION.l:pts.slice(1).map((_,i)=>[i,i+1]);x.strokeStyle='rgba(170,205,255,.85)';x.lineWidth=2.5;for(const [i,j] of ln){x.beginPath();x.moveTo(pts[i][0],pts[i][1]);x.lineTo(pts[j][0],pts[j][1]);x.stroke()}
  pts.forEach((p,i)=>dot(p[0],p[1],p[2]*(kind===0&&i>1&&i<5?1.35:1),kind===0&&i>1&&i<5?'#ffe6a0':p[3]));
- const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.userData.own=true;return t}
 
 function materials(dir,lm){
  const {std,nm,map}=surfaces(dir,lm);

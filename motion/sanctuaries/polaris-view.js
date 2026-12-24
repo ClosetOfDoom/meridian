@@ -92,7 +92,7 @@ export function polarisView({G,F,s,root,time}){
   sound:{noise:[[170,.6,.055],[520,3,.014],[1500,6,.004]],drone:[[55,.032],[82.4,.022],[82.75,.02]],every:[5.5,8],notes:[523.3,784,1046.5],bell:[[1,.022],[2.76,.007],[5.4,.002]]},
   // po namierzeniu kursu wiatr cichnie na kilka sekund
   hush:({ev})=>ev<20?1-.92*sm(ev,0,.6)*(1-sm(ev,5.5,9)):1,
-  motes:{n:560,box:[620,120,560],at:[20,-46,100],col:[.86,.94,1],wind:9},beacon:{col:0xbfe0ff,at:[A.x,A.y,A.z]},
+  motes:{n:560,box:[620,120,560],at:[20,-46,100],col:[.86,.94,1],wind:9},
   // białe futro nie prześwietla się w słońcu ani we własnej poświacie
   guardian(m){m.traverse(o=>{if(o.isMesh&&o.material?.color){o.material.color.setRGB(.50,.54,.62);o.material.emissiveIntensity=.07}})},
   show(d){const n=d<6500;trails.visible=aur.visible=n;ray.visible=n;halo.visible=d<2600},
@@ -106,3 +106,4 @@ export function polarisView({G,F,s,root,time}){
     // kompas błądzi, dopóki nikt nie wskaże mu gwiazdy
     jit=Math.max(0,jit-dt*.7);const w=1-on;yaw+=dt*(.35*Math.sin(S.t*.31)+7*jit*Math.sin(S.t*19));const e=Math.atan2(Math.sin(course-yaw),Math.cos(course-yaw));yaw+=e*on*(1-Math.exp(-dt*2.5));rule.rotation.set(-.06*w*Math.sin(S.t*.9),yaw,0,'YXZ');ring.rotation.z=.05*w*Math.sin(S.t*.7);
     shipL.rotation.z=Math.sin(S.t*.8)*.09;shipL.rotation.x=Math.sin(S.t*.63)*.06;shipM.color.lerpColors(cold,warm,lit).multiplyScalar(1+.2*pulse);shipGl.material.opacity=.75*lit;shipGl.scale.setScalar(46+30*pulse)}}}}
+polarisView.beacon={col:0xbfe0ff,at:[0,254,-78]};

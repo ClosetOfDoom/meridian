@@ -97,45 +97,6 @@ def tex_silver(n=512):
 
 
 # ————————————————————————— narzedzia —————————————————————————
-def facet(P):
-    """siatka -> plaskie scianki: kazdy wewnetrzny wiersz i kolumna podwojone, normalna na czworokat (zdegenerowane paski wypadaja przy eksporcie)."""
-    P = np.asarray(P, float); nv, nu = P.shape[0] - 1, P.shape[1] - 1
-    a, b, c, d = P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]
-    N = np.cross(c - a, d - b); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
-    iv = np.repeat(np.arange(nv + 1), 2)[1:-1]; iu = np.repeat(np.arange(nu + 1), 2)[1:-1]
-    qv = np.repeat(np.arange(nv), 2); qu = np.repeat(np.arange(nu), 2)
-    return P[iv][:, iu], N[qv][:, qu]
-
-
-def fgrid(b, P, mat, out, **k):
-    """scianki; out: punkt wewnetrzny, od ktorego normalne maja odchodzic."""
-    Q, N = facet(P)
-    m = np.abs(N).sum(2) > .1
-    b.grid(Q, mat, N=N, flip=(((Q[m] - np.asarray(out, float)) * N[m]).sum(1)).mean() < 0, **k)
-
-
-def corners(f):
-    n = len(f['R']); a = np.arange(n + 1) * 2 * math.pi / n; R = np.array(f['R'] + f['R'][:1])
-    return np.stack([f['x'] + R * np.sin(a), f['z'] + R * np.cos(a)], -1)
-
-
-def outline(f, sub):
-    c = corners(f)
-    return np.concatenate([c[i] + (c[i + 1] - c[i]) * np.arange(sub)[:, None] / sub for i in range(len(c) - 1)] + [c[-1:]])
-
-
-def up(P):
-    return np.tile([0., 1., 0.], P.shape[:2] + (1,))
-
-
-def top_of(b, f, mat='ice', col=ICE, tile=64, nr=3):
-    """gorna plaszczyzna kry: UV z polozenia, wiec bez szwow miedzy krami."""
-    q = outline(f, 4 if b.lod == 0 else 1); c = np.array([f['x'], f['z']])
-    p = c + (q[None] - c) * np.linspace(1, 0.002, nr + 1)[:, None, None]
-    P = np.stack([p[..., 0], np.full(p.shape[:2], float(f['y'])), p[..., 1]], -1)
-    b.grid(P, mat, uvs=(P[..., 0] / tile, P[..., 2] / tile), N=up(P), col=col, var=.12)
-
-
 def cliff(b, f, seed):
     """lod pod kra: pekniety prog i klin schodzacy w dol, ten sam obrys co bryla kolizji (ROCK)."""
     q = outline(f, (4, 2, 1)[b.lod]); c = np.array([f['x'], f['z']]); n = len(q) - 1
@@ -186,27 +147,6 @@ def drift(b, x, z, y, rx, rz, h, yaw=0, seed=0, n=18, nr=4):
     b.grid(P, 'snow', uvs=(X / 26, Z / 26), col=SNOW, var=.05, wrap=True, w=.8)
     # brzeg: kanal B w dol, material gry rozsypuje go w ziarno
     b.C[-1][:, 2] = np.clip(b.C[-1][:, 0] * (.52 + .52 * np.repeat(np.clip((1 - t[:, 0]) * 2.4, 0, 1), m + 1)), 0, 1)
-
-
-def slab(b, c, h, yaw, seed, taper=0.0, tilt=None, jag=.06, tile=22):
-    """nieregularna plyta lupka: osmiobok, plaskie scianki, gorna plaszczyzna dokladnie na c.y + h.y."""
-    r = np.random.default_rng(seed); hx, hy, hz = h
-    k = min(hx, hz) * .34; s = lambda: k * r.uniform(.3, 1)
-    q = np.array([(hx - s(), hz), (hx, hz - s()), (hx, -hz + s()), (hx - s(), -hz), (-hx + s(), -hz), (-hx, -hz + s()), (-hx, hz - s()), (-hx + s(), hz)])
-    q = np.concatenate([q, q[:1]]); M = move(*c) @ rot((0, 1, 0), yaw)
-    if tilt is not None:
-        M = M @ rot(*tilt)
-    b.push(M)
-    e = 1 - jag * r.uniform(.2, 1, (9, 1)); e[-1] = e[0]
-    t = 1 - taper
-    ring = lambda s, y: np.stack([(q * s)[:, 0], np.full(9, float(y)), (q * s)[:, 1]], -1)
-    P = np.array([ring(e, -hy), ring(1.0, -hy * .2), ring(1 - taper * .55, hy * .55), ring(t, hy - min(.25, hy * .3)), ring(t * .985, hy)])
-    if b.lod:
-        P = P[[0, 4]] if b.lod == 2 else P[[0, 2, 4]]
-    fgrid(b, P, 'slate', (0, 0, 0), col=SLATE, tile=tile, var=.16)
-    T = np.array([ring(t * .985, hy), ring(.002, hy)])
-    b.grid(T, 'slate', uvs=(T[..., 0] / tile + seed * .31, T[..., 2] / tile), N=up(T), col=SLATE, var=.16)
-    b.pop()
 
 
 def crystal(b, x, z, y, r, h, lean, az, seed, n=6):

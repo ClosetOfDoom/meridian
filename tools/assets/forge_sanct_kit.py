@@ -292,6 +292,24 @@ class Mesh:
         s.n += n * 4
 
 
+    def raw(s, P, N, UV, LM, F, mat, size, col=(1, 1, 1), var=.1, w=1.0):
+        """gotowa siatka trojkatow z wlasnym rozwinieciem LM (0..1) w jednym prostokacie mapy swiatla o rozmiarze size."""
+        T = s.T[-1]
+        P = np.asarray(P, float) @ T[:3, :3].T + T[:3, 3]
+        N = np.asarray(N, float) @ T[:3, :3].T
+        N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+        k = s.key + ':R' + str(s.cnt.setdefault(s.key + 'R', 0))
+        s.cnt[s.key + 'R'] += 1
+        s.rects.setdefault(k, [size[0], size[1], w * s.w])
+        s.used.append(k)
+        if mat not in s.mats:
+            s.mats.append(mat)
+        f = 1 + var * noise3(P, .035, 3) + var * .6 * noise3(P, .16, 5)
+        s.P.append(P); s.N.append(N); s.UV.append(np.asarray(UV, float)); s.L.append((k, np.asarray(LM, float)))
+        s.C.append(np.clip(np.asarray(col, float)[None] * f[:, None], 0, 1))
+        F = np.asarray(F); s.F.append(np.concatenate([F, F[:, 2:3]], 1) + s.n); s.M.append(np.full(len(F), s.mats.index(mat)))
+        s.n += len(P)
+
 def rot(ax, deg):
     a = deg * RAD
     x, y, z = np.asarray(ax, float) / np.linalg.norm(ax)
@@ -305,6 +323,67 @@ def move(x, y, z):
     M = np.eye(4)
     M[:3, 3] = (x, y, z)
     return M
+
+
+# --- plaskie scianki, kry (podloga floe) i nieregularne plyty
+def facet(P):
+    """siatka -> plaskie scianki: kazdy wewnetrzny wiersz i kolumna podwojone, normalna na czworokat (zdegenerowane paski wypadaja przy eksporcie)."""
+    P = np.asarray(P, float); nv, nu = P.shape[0] - 1, P.shape[1] - 1
+    a, b, c, d = P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]
+    N = np.cross(c - a, d - b); N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-9)
+    iv = np.repeat(np.arange(nv + 1), 2)[1:-1]; iu = np.repeat(np.arange(nu + 1), 2)[1:-1]
+    qv = np.repeat(np.arange(nv), 2); qu = np.repeat(np.arange(nu), 2)
+    return P[iv][:, iu], N[qv][:, qu]
+
+
+def fgrid(b, P, mat, out, **k):
+    """scianki; out: punkt wewnetrzny, od ktorego normalne maja odchodzic."""
+    Q, N = facet(P)
+    m = np.abs(N).sum(2) > .1
+    b.grid(Q, mat, N=N, flip=(((Q[m] - np.asarray(out, float)) * N[m]).sum(1)).mean() < 0, **k)
+
+
+def corners(f):
+    n = len(f['R']); a = np.arange(n + 1) * 2 * math.pi / n; R = np.array(f['R'] + f['R'][:1])
+    return np.stack([f['x'] + R * np.sin(a), f['z'] + R * np.cos(a)], -1)
+
+
+def outline(f, sub):
+    c = corners(f)
+    return np.concatenate([c[i] + (c[i + 1] - c[i]) * np.arange(sub)[:, None] / sub for i in range(len(c) - 1)] + [c[-1:]])
+
+
+def up(P):
+    return np.tile([0., 1., 0.], P.shape[:2] + (1,))
+
+
+def top_of(b, f, mat='ice', col=(.80, .92, 1), tile=64, nr=3):
+    """gorna plaszczyzna kry: UV z polozenia, wiec bez szwow miedzy krami."""
+    q = outline(f, 4 if b.lod == 0 else 1); c = np.array([f['x'], f['z']])
+    p = c + (q[None] - c) * np.linspace(1, 0.002, nr + 1)[:, None, None]
+    P = np.stack([p[..., 0], np.full(p.shape[:2], float(f['y'])), p[..., 1]], -1)
+    b.grid(P, mat, uvs=(P[..., 0] / tile, P[..., 2] / tile), N=up(P), col=col, var=.12)
+
+
+def slab(b, c, h, yaw, seed, taper=0.0, tilt=None, jag=.06, tile=22, mat='slate', col=(.86, .90, 1)):
+    """nieregularna plyta kamienia: osmiobok, plaskie scianki, gorna plaszczyzna dokladnie na c.y + h.y."""
+    r = np.random.default_rng(seed); hx, hy, hz = h
+    k = min(hx, hz) * .34; s = lambda: k * r.uniform(.3, 1)
+    q = np.array([(hx - s(), hz), (hx, hz - s()), (hx, -hz + s()), (hx - s(), -hz), (-hx + s(), -hz), (-hx, -hz + s()), (-hx, hz - s()), (-hx + s(), hz)])
+    q = np.concatenate([q, q[:1]]); M = move(*c) @ rot((0, 1, 0), yaw)
+    if tilt is not None:
+        M = M @ rot(*tilt)
+    b.push(M)
+    e = 1 - jag * r.uniform(.2, 1, (9, 1)); e[-1] = e[0]
+    t = 1 - taper
+    ring = lambda s, y: np.stack([(q * s)[:, 0], np.full(9, float(y)), (q * s)[:, 1]], -1)
+    P = np.array([ring(e, -hy), ring(1.0, -hy * .2), ring(1 - taper * .55, hy * .55), ring(t, hy - min(.25, hy * .3)), ring(t * .985, hy)])
+    if b.lod:
+        P = P[[0, 4]] if b.lod == 2 else P[[0, 2, 4]]
+    fgrid(b, P, mat, (0, 0, 0), col=col, tile=tile, var=.16)
+    T = np.array([ring(t * .985, hy), ring(.002, hy)])
+    b.grid(T, mat, uvs=(T[..., 0] / tile + seed * .31, T[..., 2] / tile), N=up(T), col=col, var=.16)
+    b.pop()
 
 
 def pack(rects, size, pad=3):
