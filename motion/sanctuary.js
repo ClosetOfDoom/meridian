@@ -1,6 +1,7 @@
 import * as T from 'three';
 import orion from './sanctuaries/orion.js';
 import polaris from './sanctuaries/polaris.js';
+import leo from './sanctuaries/leo.js';
 import {sanctView} from './sanctuary-view.js';
 import {titleClear} from './title-clear.js';
 /* SANKTUARIA strażników konstelacji: miejsce, na którym można stanąć (lądowanie, chód, kolizje, rozmowa, sekret, zapis).
@@ -14,9 +15,9 @@ import {titleClear} from './title-clear.js';
    Nowe sanktuarium: układ motion/sanctuaries/<id>.js (podłogi, bryły, strefy, sekret, teksty; sam JSON), wygląd ruchomych części
    motion/sanctuaries/<id>-view.js (wpis w VIEWS w sanctuary-view.js), skrypt tools/assets/forge_sanct_<id>.py i wpis w LAYOUTS.
    Id = id istoty z BEINGS. Ten plik nie zna żadnego konkretnego miejsca. */
-export const LAYOUTS={orion,polaris};
+export const LAYOUTS={orion,polaris,leo};
 const RW=1e5,OFF=-400,HERO=5,REACH=1.2,RAD=Math.PI/180,V=(...a)=>new T.Vector3(...a),{clamp,smoothstep:sm}=T.MathUtils;
-const TOPS=new Set(['arch','pedestal','horn','cheek','rail','stela']);
+const TOPS=new Set(['arch','pedestal','horn','cheek','rail','stela','seat']);
 
 /* kra: wielokąt gwiaździsty wokół środka; R = promienie wierzchołków co 360/N stopni od azymutu 0. Zwraca promień prostej krawędzi w kierunku (dx,dz) */
 export function rim(f){
