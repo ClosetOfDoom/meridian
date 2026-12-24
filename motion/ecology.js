@@ -43,7 +43,7 @@ export function ecology(G,F,FS){
   cv.fw.copy(cv.p1).sub(cv.p0).normalize().multiplyScalar(cv.dir);lookQ(cv.q,cv.fw)}
  function convoyCtl(cv,u,dt=1/60){
   const f=u.form,m=u.m;t1.copy(f);t1.x+=Math.sin(t*.45+f.x)*30;t1.y+=Math.sin(t*.37+f.z)*22;t1.applyQuaternion(cv.q).add(cv.pos);
-  m.position.copy(t1);m.quaternion.slerp(cv.q,fk(.1,dt));
+  F.sanct?.detour(t1,cv.fw,u.hr);m.position.copy(t1);m.quaternion.slerp(cv.q,fk(.1,dt));
   m.visible=!(u.dead>0)&&m.position.distanceTo(H.pos)<VIS}
  function stepConvoy(cv,dt){
   if(cv.dwell>0){cv.dwell-=dt;return}
@@ -58,7 +58,7 @@ export function ecology(G,F,FS){
    offs.forEach(f=>{const u=mk('fighter',null,f,'fighter',{pirate:1,respawn:1e9});u.ctl=dt=>raidCtl(r,u,dt);u.dead=1e9;u.m.visible=false;r.units.push(u)});
    raids.push(r)}}
  function raidCtl(r,u,dt=1/60){
-  const m=u.m;t1.copy(u.form).applyQuaternion(r.q).add(r.pos);m.position.copy(t1);m.quaternion.slerp(r.q,fk(.12,dt));
+  const m=u.m;t1.copy(u.form).applyQuaternion(r.q).add(r.pos);F.sanct?.detour(t1,r.fw,u.hr);m.position.copy(t1);m.quaternion.slerp(r.q,fk(.12,dt));
   m.visible=!(u.dead>0)&&m.position.distanceTo(H.pos)<VIS}
  const alive=list=>list.filter(u=>!(u.dead>0)&&!(u.dying>0)&&!u.gone);
  const cripCargo=cv=>cv.units.find(u=>u.crip&&u.type!=='fighter'&&!(u.dead>0)&&!(u.dying>0)&&!u.gone)||null;

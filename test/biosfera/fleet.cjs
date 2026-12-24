@@ -99,13 +99,15 @@ try{
  const start=G.H.pos.clone(),row=[];
  for(const [i,e] of all.entries()){
    const q=e.m.position.clone(),hp=F.fleet.maxHp(e);e.m.position.set(12300,22000,800);
-   for(let j=0;j<hp;j++)check(F.shotHit(e.m.position,1),'ship hit '+i+'/'+j);
+   // GODLIKE §2: liczba trafień Błyskiem z punktów siły (kadłub + pancerz + tarcza), a nie z HP
+   const need=Math.ceil(F.damage.left(e)/F.damage.POWER.bolt-1e-6);/* eskorta przywołana na pomoc potrafi stanąć w tym samym punkcie i przejąć pocisk: schodzi z pola */const miss=[];let j=0;for(;j<60&&!(e.dying>0);j++){for(const k of F.ships.filter(x=>x.eph&&x!==e))F.fleet.dispose(k);for(const k of [...F.ships,...F.derel])if(k!==e&&k.m.position.distanceTo(e.m.position)<F.fleet.rad(k)*1.2+5)k.m.position.x+=9000;const l=F.damage.left(e);check(F.shotHit(e.m.position,1),'ship hit '+i+'/'+j);if(!(e.dying>0)&&F.damage.left(e)>=l)miss.push(F.aim.hit.kind+' '+(F.aim.hit.o?.type||F.aim.hit.o?.name||F.aim.hit.i))}
+   check(j>=Math.min(5,need*.6)&&j<=need+2,'liczba trafień '+e.type+' '+j+'/'+need+' '+miss);
    check(e.dying>0,'hull '+i+' '+e.type+' hp'+e.hp+'/'+e.max+' near:'+[...F.ships,...F.derel].filter(x=>x!==e&&F.fleet.available(x)&&x.m.position.distanceTo(e.m.position)<F.fleet.rad(x)*1.1).map(x=>[x.type,x.faction,x.eph,all.indexOf(x),x.hp,x.dying,x.dead,x.m.position.toArray().map(Math.round)].join('|')));F.killShip(e);check(F.kills===n+i+1,'double reward');
    e.m.position.copy(q);row.push(e.type);for(const k of F.ships.filter(x=>x.eph))F.fleet.dispose(k)
  }
  tick(91,60);check(all.every(e=>!e.m.visible),'visible');
  for(const e of all)e.dead=.02;
- tick(4,60);check(all.every(e=>e.m.visible&&!e.dying&&!e.suck&&e.hp===undefined),'restore');
+ tick(4,60);check(all.every(e=>e.m.visible&&!e.dying&&!e.suck&&e.hp===undefined),'restore '+JSON.stringify(all.filter(e=>!(e.m.visible&&!e.dying&&!e.suck&&e.hp===undefined)).map(e=>[e.type,e.m.visible,e.dying,e.suck,e.hp,e.lastSrc,e.dead,e.cos?.kind])));
  const cnt={};for(const t of row)cnt[t]=(cnt[t]||0)+1;return [all.length,cnt,F.kills-n]
  });
  if(errors.length)throw Error(errors.join(','));console.log('PASS')

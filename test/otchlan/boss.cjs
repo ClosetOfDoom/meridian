@@ -96,7 +96,7 @@ try{
  until(()=>b.state==='recover');
  check(hz===60?S.hp===hp:S.hp<hp,'avoid');
  function shoot(){F.shotHit(b.pos,2)}
- shoot();check(b.hp===82,'double');
+ const hp0=b.hp;shoot();check(Math.abs(hp0-b.hp-2*F.damage.POWER.bolt)<1e-6,'double '+hp0);
  if(hz===30){F.respawn();check(!F.boss&&F.bhs.includes(src)&&src.g.visible,'reset');return [30,metrics,'small / dash / reset']}
  for(let i=0;i<17;i++)shoot();
  until(()=>b.state==='volley');check(b.encounter.phase===2,'phase2');

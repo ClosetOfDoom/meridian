@@ -115,8 +115,8 @@ export function style(G,F,X){
   const dir=V().copy(t.p).sub(H.pos).normalize(),land=V().copy(t.p).addScaledVector(dir,t.r+16);
   const from0=H.pos.clone();for(let i=0;i<4;i++)ghost(V().lerpVectors(H.pos,land,i/4),H.q);
   burst(H.pos,30,240,.6,5,0xffc83a);place(land);face(dir.clone().negate());burst(land,30,260,.5,5,0xffffff);st.lastEclipse={land:land.clone(),target:t.p.clone(),from:from0};
-  st.counter=0;st.count.eclipse++;
-  if(!attack('East',()=>{const c=V().copy(land).addScaledVector(dir,t.r*.5+10);aoe(c,t.r+60,5*mul());burst(c,34,320,.4,4,0xffe9a0);flash(.18,'#ffe7a0')}))return false;
+  st.counter=0;st.count.eclipse++;const bonus=F.aureola?.spend()||1;
+  if(!attack('East',()=>{const c=V().copy(land).addScaledVector(dir,t.r*.5+10);aoe(c,t.r+60,5*mul()*bonus);burst(c,34,320,.4,4,0xffe9a0);flash(.18,'#ffe7a0')}))return false;
   say('☾ ZAĆMIENIE');return true
  }
 
@@ -211,6 +211,6 @@ export function style(G,F,X){
  }
  function cancel(){seq.length=0;st.desc=null;st.parry=0}
  function reset(){cancel();air.length=0;kb.length=0;for(const g of ghosts.splice(0)){scene.remove(g.m);g.m.material.dispose()}st.chain=0;st.last=-9;st.counter=0;st.stepCd=st.stepInv=st.parryCd=0;st.hang=0}
- return {tick,lmb,onHurt,strike,mul,lvl,solarStep,parry,descent,ascend,aerial,eclipse,airTarget,cancel,reset,st,
+ return {targets,damage,launch,aoe,tick,lmb,onHurt,strike,mul,lvl,solarStep,parry,descent,ascend,aerial,eclipse,airTarget,cancel,reset,st,
   bladeColor:()=>X.bladeParts.core?.material.emissive.getHex(),get chain(){return st.chain},get counter(){return st.counter},get active(){return !!st.desc}}
 }

@@ -15,6 +15,7 @@ body.playing #tc{display:block}
 #tc .b.c{background:#8fe6ffd9}
 #tc .b.s{width:46px;height:46px;font-size:12px}
 #tc .b.hide{display:none}
+#tc .b.m{border-width:3px;font-size:10px}
 @media (max-height:420px){#tc .b.l{width:68px!important;height:68px!important}}
 `;document.head.appendChild(css);
 const root=document.createElement('div');root.id='tc';document.body.appendChild(root);
@@ -40,10 +41,15 @@ function btn(txt,cls,pos,size,down,up){const b=document.createElement('div');b.c
   let id=null;b.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;try{b.setPointerCapture(id)}catch(_){}b.classList.add('on');down&&down(b);e.preventDefault();e.stopPropagation()});
   for(const ev of ['pointerup','pointercancel'])b.addEventListener(ev,e=>{if(e.pointerId!==id)return;id=null;b.classList.remove('on');up&&up(b)});root.appendChild(b);return b}
 const tap=c=>()=>{KEY(c,true);setTimeout(()=>KEY(c,false),60)};
-btn('ATAK','l','right:22px;bottom:22px',92,()=>{const S=SG();S.lmb=true;S.lmbDown=true;KEY('KeyF',true)},()=>{const S=SG();S.lmb=false;S.lmbUp=true;KEY('KeyF',false)});
+btn('ATAK','l','right:22px;bottom:22px',92,()=>{const S=SG();S.lmb=true;S.lmbDown=true;if(S.mode!=='free')KEY('KeyF',true)},()=>{const S=SG();S.lmb=false;S.lmbUp=true;KEY('KeyF',false)});
 btn('CELUJ','l c','right:128px;bottom:20px',70,()=>{SG().aim=true},()=>{SG().aim=false});
 btn('SKOK','l','right:22px;bottom:128px',70,tap('Space'));
 btn('DOPAL.','l c','right:106px;bottom:104px',64,()=>KEY('ShiftLeft',true),()=>KEY('ShiftLeft',false));
+// TARCZA trzymana: obok pojawiają się RZUT (F+PPM) i KOPUŁA (F+Q). Można je dotknąć drugim palcem albo zsunąć na nie kciuk bez puszczania tarczy
+const ringThrow=()=>{SG().aim=true},ringDome=tap('KeyQ');let sub=[];
+const bS=btn('TARCZA','l c','right:178px;bottom:100px',60,()=>{KEY('KeyF',true);for(const x of sub)x.b.classList.remove('hide')},()=>{KEY('KeyF',false);for(const x of sub){x.b.classList.add('hide');x.b.classList.remove('on');x.in=false}});
+sub=[{b:btn('RZUT','s m','right:206px;bottom:174px',50,ringThrow),go:ringThrow},{b:btn('KOPUŁA','s c m','right:250px;bottom:118px',54,ringDome),go:ringDome}].map(x=>({...x,in:false}));for(const x of sub)x.b.classList.add('hide');
+bS.addEventListener('pointermove',e=>{if(!bS.classList.contains('on'))return;for(const x of sub){const r=x.b.getBoundingClientRect(),hit=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)<r.width/2+6;if(hit&&!x.in)x.go();if(hit!==x.in){x.in=hit;x.b.classList.toggle('on',hit)}}});
 btn('BROŃ','s','right:22px;top:96px',46,tap('KeyR'));
 btn('☀ Q','s c','right:76px;top:96px',46,tap('KeyQ'));
 btn('E','s','right:130px;top:96px',46,tap('KeyE'));

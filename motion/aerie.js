@@ -52,7 +52,7 @@ export function aerie(G,F,b,group,frame){
   const time=G.S.t;let status='';
   player.copy(G.H.pos).applyMatrix4(inverse.copy(frame).invert());
   for(const o of actors){
-   if(o.hp<=0)continue;
+   if(o.hp<=0){F.deaths?.manta(o,dt,frame,b);continue}
    const {i,m}=o,a=o.phase+time*(.21+.017*i),r=91+i*19;
    local.set(Math.sin(a)*r,46+14*Math.sin(2*a)+i*4,Math.cos(a)*r);
    if(!o.ready){m.position.copy(local);o.ready=true}
@@ -78,7 +78,7 @@ export function aerie(G,F,b,group,frame){
     if(o.mode==='dive'){
      local.copy(o.goal);speed=102;
      if(m.position.distanceTo(local)<3||o.t>1.8){
-      if(d<14&&!G.S.over&&!F.slOn)G.hurt(8);
+      if(d<14&&!G.S.over&&!F.slOn)G.hurt(8,m.getWorldPosition(new G.THREE.Vector3()),{kind:'body',id:o});
       o.mode='circle';o.cool=4.8+i;o.t=0
      }
     }
@@ -104,10 +104,10 @@ export function aerie(G,F,b,group,frame){
   }
   return status
  }
- function harm(o,dmg){
+ function harm(o,dmg,dir=null){
   if(!o.hostile||o.hp<=0)return false;
   const h0=o.hp;o.hp-=dmg;F.combat?.mobHit(o,dmg,h0);G.burst(o.world,5,45,.28,1.4,0xff9a4f);
-  if(o.hp<=0){o.m.visible=false;region.skyDead.add(o.i);F.res+=10;G.burst(o.world,19,66,.65,1.8,0x68dbff)}
+  if(o.hp<=0){if(!F.deaths?.fall(o,dir,frame))o.m.visible=false;region.skyDead.add(o.i);F.res+=10;G.burst(o.world,19,66,.65,1.8,0x68dbff)}
   return true
  }
  return {actors,update,harm,dispose(){release();bodyG.dispose();wingG.dispose();tailG.dispose()}}

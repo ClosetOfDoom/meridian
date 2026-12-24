@@ -82,14 +82,14 @@ try{
    T$.pin(e,()=>tp);meridianProbe.step(3,hz);
    const c=T$.counter();
    // parada za pozno (po oknie) nie dziala
-   T$.key('KeyF');meridianProbe.step(Math.round(.5*hz),hz);G.H.inv=0;const hpL=G.S.hp;G.hurt(15);out.late=hpL-G.S.hp;
+   T$.key('KeyF');T$.key('KeyF',false); /* krótkie naciśnięcie: przytrzymane F podnosi tarczę Aureoli (test/godlike/ring/tarcza.cjs) */ meridianProbe.step(Math.round(.5*hz),hz);G.H.inv=0;const hpL=G.S.hp;G.hurt(15);out.late=hpL-G.S.hp;
    // przed parada: czekamy cooldown
    G.H.inv=0;F.style.st.parryCd=0;F.style.st.chain=0;
-   T$.key('KeyF');meridianProbe.step(Math.round(.08*hz),hz);
+   T$.key('KeyF');T$.key('KeyF',false);meridianProbe.step(Math.round(.08*hz),hz);
    const hp=G.S.hp,n0=c.n;G.hurt(30);
    out.parryDmg=hp-G.S.hp;out.counter=F.style.st.counterKind;out.reflect=c.n-n0;out.chain=F.style.chain;
    // kontra: LPM w oknie przenosi za cel i trafia dokladnie raz
-   T$.release();e.hp=undefined;const hpE=F.fleet.hp?F.fleet.hp(e):null;T$.pin(e,()=>tp);
+   T$.release();e.hp=undefined;e.dying=0;e.dead=0;e.rew=false;/* odbicie parady niszczy myśliwiec; do kontry potrzebny jest żywy cel */const hpE=F.fleet.hp?F.fleet.hp(e):null;T$.pin(e,()=>tp);
    F.W.cd=0;const before=G.H.pos.clone(),n1=c.n,ec0=F.style.st.count.eclipse;
    T$.click(hz);meridianProbe.step(Math.round(.7*hz),hz);
    const toT=tp.clone().sub(before).normalize(),rel=G.H.pos.clone().sub(tp);

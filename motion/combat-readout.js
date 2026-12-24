@@ -7,9 +7,9 @@ import {setText} from './dom.js';
 export const MAX=6,MERGE=.55,LIFE=.95;
 const STYLE={
  hit:['#fff4d6','',1],strong:['#ffd25a','',1.28],kill:['#ffb938','ZNISZCZONY',1.4],
- resist:['#9db4cc','ODPORNOŚĆ',.9],armor:['#8fc4ff','PANCERZ',.95],break:['#d8ecff','PANCERZ PĘKŁ',1.2],
- weak:['#ff8a2a','SŁABY PUNKT ×2',1.3],immune:['#9aa3b5','ODPORNY',.85]};
-const RANK={immune:0,resist:1,armor:1,hit:2,strong:3,weak:4,break:5,kill:6};
+ resist:['#9db4cc','ODPORNOŚĆ',.9],armor:['#8fc4ff','PANCERZ',.95],shield:['#7fe3ff','TARCZA',.95],break:['#d8ecff','PANCERZ PĘKŁ',1.2],
+ weak:['#ff8a2a','SŁABY PUNKT',1.3],immune:['#9aa3b5','ODPORNY',.85]};
+const RANK={immune:0,resist:1,armor:1,shield:1,hit:2,strong:3,weak:4,break:5,kill:6};
 export const fmt=n=>{const r=Math.round(n*10)/10;return r<=0&&n>0?'<0,1':String(r).replace('.',',')};
 export function readout(G,F){
  const {S,H,camera}=G,root=document.createElement('div');root.id='cmbt';
@@ -29,6 +29,7 @@ export function readout(G,F){
  const v=new T.Vector3(),st={shown:0,merged:0,evicted:0,maxVisible:0};
  const op=(e,x)=>{x=x<.01?0:+x.toFixed(2);if(e.op!==x){e.op=x;e.el.style.opacity=x}};
  function hit(o,p,n,{type='hit',killed=false,strong=false,stagger=false,pct=0}={}){
+  if(F.vitals&&!F.vitals.opts.nums)return; // przełącznik „Liczby obrażeń” w panelu P/O
   let k=killed?'kill':type==='hit'&&strong?'strong':type;
   let e=pool.find(e=>e.o===o&&e.t<MERGE&&(e.type==='immune')===(k==='immune')&&!(e.type==='kill'));
   if(e){e.v+=n;st.merged++;if(RANK[k]<RANK[e.type])k=e.type}

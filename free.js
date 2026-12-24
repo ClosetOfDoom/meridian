@@ -1,4 +1,5 @@
 import {steering,measured} from './motion/footwork.js';
+import {damageSystem} from './motion/damage.js';import {aiming} from './motion/aim.js';import {deaths} from './motion/deaths.js';import {vitals} from './motion/vitals.js';
 import {dominion} from './motion/dominion.js';
 import {settlements} from './motion/settlement.js';
 import {echoes} from './motion/echoes.js';
@@ -11,8 +12,12 @@ import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
 import {beastHits,hitView} from './motion/abyss-hit.js';
 import {remains} from './motion/abyss-legacy.js';
-import {integrate,sweep,entry as enterBall,hit as sweepHit,DRAG,DRAG_MEGA} from './motion/celestial.js';
+import {integrate,orbitShare,circularSpeed,sweep,entry as enterBall,hit as sweepHit,DRAG,DRAG_MEGA} from './motion/celestial.js';
 import {slingshot} from './motion/slingshot.js';
+import {hover} from './motion/hover.js';
+import {talkStage} from './motion/talk.js';
+import {aureola} from './motion/aureola.js';
+import {rig} from './motion/rig.js';
 import {radii,accel as bhAccel,debris,LENS_FRAG} from './motion/pantheon-holes.js';
 import {duel,bladeCharge} from './motion/duel.js';
 import {style} from './motion/style.js';
@@ -50,6 +55,7 @@ import {storyAct1} from './motion/story-act1.js';
 import {hints} from './motion/hints.js';
 import {saga} from './motion/saga.js';
 import {refugees,refugeeArrived,gratitude,legacy,legacyStep,legacyRestore,legacyDestroyedKind} from './motion/consequences.js';
+import {sanctuaries,LAYOUTS} from './motion/sanctuary.js';
 
 export function init(G){
 const {THREE,scene,camera,composer,H,S,keys,fwd,up,right,T1,T2,T3,rnd,clamp,lerp,fbm,heroRoot,ring,emit,burst,flash,msg,hurt,SFX,planets2,seals,shots,lock,gl,$}=G;
@@ -75,7 +81,7 @@ const defs=[
   {n:'PIASKOWA',R:4800*STORY_K,seg:[448,280],c:sk([-13000,-400,-5000]),pal:DESERT,seed:3,g:120,atm:0xffc27a,rock:'#6b3a22',snow:'#ffd9a0',cloud:'#ffd8a8'}];
 defs.push(...frontier());
 const AMP=.03,FRQ=2.2;
-function tH(b,d,raw){if(b.eco){const h=elevation(b,d,fbm);return raw?h:Math.max(h,b.sea)}const o=b.o,n=fbm(d.x*FRQ+o,d.y*FRQ+o,d.z*FRQ+o,5);
+function tH(b,d,raw){if(b.sanct)return b.heightAt(d)/b.R-1;if(b.eco){const h=elevation(b,d,fbm);return raw?h:Math.max(h,b.sea)}const o=b.o,n=fbm(d.x*FRQ+o,d.y*FRQ+o,d.z*FRQ+o,5);
   const mm=sm(.02,.3,fbm(d.x*1.1+o*.3,d.y*1.1,d.z*1.1+o,2)),rg=1-Math.abs(fbm(d.x*3.4+o,d.y*3.4+o*.5,d.z*3.4,3)*2.4);
   let h=n*AMP+mm*Math.max(0,rg)*Math.max(0,rg)*AMP*2.4;h+=fbm(d.x*14+o,d.y*14,d.z*14+o,2)*AMP*.12;
   if(!raw&&b.sea!==undefined&&h<b.sea)h=b.sea;return h}
@@ -131,18 +137,18 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
     vertexShader:'varying vec3 vN,vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
     fragmentShader:'uniform vec3 col;uniform float uF;varying vec3 vN,vV;void main(){float f=pow(max(0.,1.-abs(dot(normalize(vN),normalize(vV)))),3.)*uF;gl_FragColor=vec4(col*f*.9,f);}'}));
   mesh.add(atm);b.atmM=atm;
-  if(b.cloud){const cl=new THREE.Mesh(new THREE.SphereGeometry(R*1.115,96,64),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{birth:{value:1},uT:{value:0},uC:{value:new THREE.Color(b.cloud)},uO:{value:o},uCut:b.cutU,uF:{value:1}},
+  if(b.cloud){const cl=new THREE.Mesh(new THREE.SphereGeometry(R*1.115,96,64),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{birth:{value:1},uT:{value:0},uC:{value:new THREE.Color(b.cloud)},uO:{value:o},uCut:b.cutU,uHole:{value:new THREE.Vector4()},uF:{value:1}},
     vertexShader:'varying vec3 vP,vW;void main(){vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:`uniform float uT,uO,uF,birth;uniform vec3 uC;uniform vec4 uCut;varying vec3 vP,vW;
+    fragmentShader:`uniform float uT,uO,uF,birth;uniform vec3 uC;uniform vec4 uCut,uHole;varying vec3 vP,vW;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;vec3 q=normalize(vP)*3.2+vec3(uO,uT*.02,0.);float n=vn(q)*.55+vn(q*2.1)*.3+vn(q*4.4)*.15;float a=smoothstep(.6,.76,n);a=floor(a*3.+.5)/3.;gl_FragColor=vec4(uC*(.8+.2*a),a*.5*uF*birth);}`}));
+void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;vec3 q=normalize(vP)*3.2+vec3(uO,uT*.02,0.);float n=vn(q)*.55+vn(q*2.1)*.3+vn(q*4.4)*.15;float a=smoothstep(.6,.76,n);if(uHole.w>0.)a*=smoothstep(uHole.w*.75,uHole.w*1.5,distance(vW,uHole.xyz)*(.8+.5*n));a=floor(a*3.+.5)/3.;gl_FragColor=vec4(uC*(.8+.2*a),a*.5*uF*birth);}`}));
     cl.renderOrder=1;mesh.add(cl);b.cl=cl}
   mesh.position.set(...b.c);scene.add(mesh);b.mesh=mesh;b.ctr=V(...b.c);return b}
 defs.forEach(mkP);
 F.planets=defs;F.orbits=F.orbits||orbits(G,defs);F.cosmos=F.cosmos||cosmos(G,F);F.tH=tH;F.heightAt=heightAt;
 // dno pod stopami przy brzegu (siatka planety rysuje dno na 85% głębokości): bohater brodzi zamiast stać na tafli
-F.floorAt=(b,d)=>{const h=heightAt(b,d);if(b.sea===undefined)return h;const r=tH(b,d,true);return r<b.sea?Math.min(h,b.R*(1+b.sea-(b.sea-r)*.85)):h};
+F.floorAt=(b,d)=>{if(b.sanct)return b.floor(d);const h=heightAt(b,d);if(b.sea===undefined)return h;const r=tH(b,d,true);return r<b.sea?Math.min(h,b.R*(1+b.sea-(b.sea-r)*.85)):h};
 
 /* --- czarne dziury --- */
 const diskMat=(inner,outer,bright)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uI:{value:inner/outer},uB:{value:bright}},
@@ -220,7 +226,7 @@ function sunUpdate(dt,on){const S2=SUN;S2.k=lerp(S2.k,on?1:0,clamp(dt*(on?4:3),0
   for(let i=SPR.bolts.length-1;i>=0;i--){const b=SPR.bolts[i];b.t+=dt;const tp=b.tg.p,live=b.tg.k==='b'?beastOK(b.tg.o):b.tg.o.m.visible;
     if(live){T3.copy(tp).sub(b.s.position);const d=T3.length();T3.multiplyScalar(1/Math.max(d,1));b.v.lerp(T3.multiplyScalar(1900),clamp(dt*6,0,1));
       const rad=b.tg.k==='b'?b.tg.o.L*.3+20:b.tg.o.m.scale.x*1.1+20;
-      if(d<rad){if(b.tg.k==='b')hitBeast(b.tg.o,b.tg.o.boss?1.1:2.4,b.s.position);else hitShip(b.tg.o,3,b.s.position,'arrow');burst(b.s.position,16,220,.5,6,0xffd070);b.t=99}}
+      if(d<rad){F.damage.apply(b.tg.o,{amount:b.tg.k==='b'&&b.tg.o.boss?1.1:F.damage.POWER.spirit,type:'spirit',point:b.s.position});burst(b.s.position,16,220,.5,6,0xffd070);b.t=99}}
     b.s.position.addScaledVector(b.v,dt);emit(b.s.position.x,b.s.position.y,b.s.position.z,rnd(-30,30),rnd(-30,30),rnd(-30,30),.25,.65*gs,0xffc450,.8);
     if(b.t>2.6){scene.remove(b.s);b.s.material.dispose();SPR.bolts.splice(i,1)}}}
 F.SPR=SPR;const SPR_I=14;
@@ -250,8 +256,8 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
     if(!be.angry){be.trust=Math.min(1,(be.trust||0)+dt/6);be.mats.forEach(m=>m.emissiveIntensity=lerp(m.emissiveIntensity,.5+be.trust,dt*3));
       if(be.state==='tele'||be.state==='lunge'){be.state='circle';be.t=0}
       if(be.trust>=1){be.state='tamed';be.t=0;SFX.win();flash(.3,'#e8d0ff');burst(be.pos,80,260,1.2,10,0xe8d0ff);return}}
-    else if(!be.boss){be.stun=Math.max(be.stun||0,.6);be.hp-=dt*.9;if(Math.random()<.7)burst(T0.copy(be.pos).add(T1.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(be.L*.3)),1,40,.7,7,0xff8a2a);
-      if(be.hp<=0){beastDie(be);return}}}
+    else if(!be.boss){be.stun=Math.max(be.stun||0,.6);F.damage.apply(be,{dps:.9,dt,hp:true,type:'light'});if(Math.random()<.7)burst(T0.copy(be.pos).add(T1.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(be.L*.3)),1,40,.7,7,0xff8a2a);
+      if(be.hp<=0)return}}
   else if(!be.angry&&be.trust>0)be.trust=Math.max(0,be.trust-dt*.12);
   if((be.stun||0)>0){be.stun-=dt;be.mats.forEach(m=>m.emissiveIntensity=.8+Math.sin(S.t*40)*.5);be.g.position.copy(be.pos);if(be.off)be.g.position.add(be.off);return}
   if(be.state==='dead'){be.dead-=dt;if(be.dead<=0){be.hp=be.max;be.state='hidden';be.sc=0;be.g.visible=false}return}
@@ -300,16 +306,16 @@ function tamedUpdate(be,dt){be.sc=lerp(be.sc,.62,dt*1.5);const L=be.L*.62;
   be.mats.forEach(m=>m.emissiveIntensity=lerp(m.emissiveIntensity,.55+Math.sin(S.t*2)*.15,dt*3));
   S.hp=Math.min(100,S.hp+2.2*dt);be.lamp=true;
   lanternLight.position.copy(be.pos).addScaledVector(be.fwdv,be.L*.3);lanternLight.intensity=lerp(lanternLight.intensity,3.2,dt*2)}
-function beastDie(be){if(be.boss){F.memory.record('boss_defeated',{id:be.fin?'serce_pustki':'pierwotny'});be.state='dead';be.g.visible=false;scene.remove(be.g);const i=beasts.indexOf(be);if(i>=0)beasts.splice(i,1);F.boss=null;$('boss').style.display='none';F.res+=700;if(be.fin)setTimeout(victory,1800);burst(be.pos,300,900,2,30,0xff3aa0);burst(be.pos,200,700,1.8,22,0xffd070);burst(be.pos,120,500,1.5,16,0xffffff);flash(.7,'#ffd0f0');S.shake=1.4;SFX.win&&SFX.win();return}F.res+=60;be.state='dead';be.dead=50;be.g.visible=false;burst(be.pos,160,420,1.6,16,0xff3aa0);burst(be.pos,100,300,1.4,12,0x9a4aff);flash(.4,'#ff6ad0');S.shake=.8;SFX.win();msg('Bestia pokonana','Wróci, gdy wszystko ucichnie')}
+function beastDie(be){if(be.boss){F.memory.record('boss_defeated',{id:be.fin?'serce_pustki':'pierwotny'});be.state='dead';be.stun=0;F.deaths.beast(be);const i=beasts.indexOf(be);if(i>=0)beasts.splice(i,1);F.boss=null;$('boss').style.display='none';F.res+=700;if(be.fin)setTimeout(victory,1800);burst(be.pos,300,900,2,30,0xff3aa0);burst(be.pos,200,700,1.8,22,0xffd070);burst(be.pos,120,500,1.5,16,0xffffff);flash(.7,'#ffd0f0');S.shake=1.4;SFX.win&&SFX.win();return}F.res+=60;be.state='dead';be.dead=50;be.stun=0;F.deaths.beast(be);burst(be.pos,160,420,1.6,16,0xff3aa0);burst(be.pos,100,300,1.4,12,0x9a4aff);flash(.4,'#ff6ad0');S.shake=.8;SFX.win();msg('Bestia pokonana','Wróci, gdy wszystko ucichnie')}
 
 /* --- fizyka --- */
-function respawn(){const fell=F.saga&&S.mode==='free'?H.pos.clone():null;F.echoes?.stop();F.stellar?.reset();F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1;if(fell)F.saga.respawn(fell)}
+function respawn(){const fell=F.saga&&S.mode==='free'?H.pos.clone():null;F.echoes?.stop();F.stellar?.reset();F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1;F.hover?.reset();F.aureola?.reset();if(fell)F.saga.respawn(fell)}
 F.respawn=respawn;respawn();
 function land(b,dir){const vel=T1.copy(fwd).multiplyScalar(H.spd).add(H.gv),vin=-vel.dot(dir);F.landVel=(F.landV_??=V()).copy(vel).addScaledVector(dir,vin); // pęd styczny dla motion/footwork.js
   F.windup=0;F.impact=Math.max(0,vin);F.gy=undefined;F.depart=null;F.lift=0;F.megaT=0;F.megaFly=false;F.landed=b;F.lq=(F.lq||new THREE.Quaternion()).copy(H.q);F.lb=0;F.lp=(F.lp||V()).copy(H.pos);H.spd=0;H.gv.set(0,0,0);S.hover=false;ring.visible=false;
   F.hd=(F.hd||V()).copy(fwd).addScaledVector(dir,-fwd.dot(dir));if(F.hd.lengthSq()<.01)F.hd.set(0,1,0).cross(dir);if(F.hd.lengthSq()<.01)F.hd.set(1,0,0);F.hd.normalize();
   F.ja=0;F.jv=0;F.spHeld=!!keys.Space;F.jcOn=false;
-  if(vin>330){hurt(22);burst(H.pos,50,200,.9,7,0xffd070);flash(.2,'#ffd070');S.shake=.8}
+  if(vin>330){hurt(22,null,{kind:'gravity',blockable:false});burst(H.pos,50,200,.9,7,0xffd070);flash(.2,'#ffd070');S.shake=.8}
   F.settle=.42;S.shake=Math.max(S.shake,Math.min(.46,Math.max(0,vin)*.002));
   msg(vin>190?'Twarde lądowanie':'Lądowanie',b.n);burst(H.pos,Math.round(6+clamp(vin/6,0,45)),Math.max(12,vin*.44),.45,2,b.atm)}
 function takeoff(){const b=F.landed;if(!b)return;const n=V().copy(H.pos).sub(b.ctr).normalize();
@@ -348,7 +354,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   let dep=-1;if(b.sea!==undefined)dep=(b.sea-tH(b,n,true))*b.R;
   const swm=dep>3.2,wasSw=F.swim>0;
   const charging=F.jcOn&&F.jc>=.2&&!F.swim;
-  let sp=(swm?(run?46:28):(run?50:keys.ControlLeft?17:32)*(S.aim?.65:1))*(charging?.25:1)*(S.spdMul||1)*Math.pow(S.grow||1,.6);
+  let sp=(swm?(run?46:28):(run?50:keys.ControlLeft?17:32)*(S.aim?.65:F.aureola?.holds?.6:1))*(charging?.25:1)*(S.spdMul||1)*Math.pow(S.grow||1,.6);
   const mv=_mv.set(0,0,0).addScaledVector(F.hd,f).addScaledVector(rt,s);const moving=!charging&&mv.lengthSq()>.01;
   sp=steer(F,G,b,n,mv,sp,dt,swm,charging,moving);
   const wading=F.life.zone?.stream(H.pos);
@@ -361,6 +367,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
       const dn=dx*n.x+dy*n.y+dz*n.z;if(dn>hh2*.85||dn<-6)continue;
       const tx=dx-n.x*dn,ty=dy-n.y*dn,tz=dz-n.z*dn,l=Math.hypot(tx,ty,tz);
       if(l<rr){const k=(rr-l)/Math.max(l,1e-4);H.pos.x+=tx*k;H.pos.y+=ty*k;H.pos.z+=tz*k}}}
+  if(F.sanct?.walk(start))return; // SANKTUARIUM: ściany, stopnie, zejście z krawędzi (motion/sanctuary.js)
   // skok / mega skok (przytrzymaj SPACJĘ)
   const spc=!!keys.Space;
   if(spc&&!F.spHeld){F.spHeld=true;if(F.ja<.05){F.jcOn=true;F.jc=0}}
@@ -369,7 +376,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   if(F.jcOn){if(spc)F.jc=Math.min(F.jc+dt,1.6);else{F.jcOn=false;const jc=F.jc;releaseJump();if(jc>=.2)return}}
   F.jv-=b.g*dt;F.ja+=F.jv*dt;if(F.ja<0){F.ja=0;F.jv=0}
   const d=_d.copy(H.pos).sub(b.ctr).normalize();
-  let hh=heightAt(b,d);{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=heightAt(b,T1);if(h2>hh)hh=h2}}
+  let hh=heightAt(b,d);{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=b.sanct?4:0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=heightAt(b,T1);if(h2>hh)hh=h2}}
   if(F.gy===undefined||F.gb!==b||F.ja>.5)F.gy=hh;else F.gy=hh>F.gy?hh:lerp(F.gy,hh,clamp(dt*14,0,1));F.gb=b;hh=F.gy;
   H.pos.copy(b.ctr).addScaledVector(d,hh+1.1+F.ja);
   F.hd.addScaledVector(d,-F.hd.dot(d)).normalize();const X=_p1.copy(d).cross(F.hd);
@@ -413,7 +420,7 @@ function chooseMeridianWeapon(next){
   if(bowG){bowG.g.visible=false;if(bowG.userData)bowG.userData.rel=0}
   if(bhP)bhP.g.visible=false;
 }
-addEventListener('wheel',e=>{if(S.mode!=='free'||!S.running||paused||e.ctrlKey||S.over)return;const n=performance.now();if(n-(W._wh||0)<130)return;W._wh=n;chooseMeridianWeapon((W.wpn+(e.deltaY>0?1:3))%4);SFX.swap&&SFX.swap()},{passive:true});
+addEventListener('wheel',e=>{if(S.mode!=='free'||!S.running||paused||e.ctrlKey||S.over)return;const n=performance.now();if(n-(W._wh||0)<130)return;W._wh=n;if(F.aim.wheel(e.deltaY))return;chooseMeridianWeapon((W.wpn+(e.deltaY>0?1:3))%4);SFX.swap&&SFX.swap()},{passive:true});
 addEventListener('keydown',e=>{if(S.mode!=='free'||e.repeat)return;if(e.code==='KeyB'&&W.wpn===2&&!W.ch&&!W.lz&&!F.talk&&!paused){const cap=F.kills>=8?3:F.kills>=3?2:1;W.tier=(W.tier+1)%cap;msg(['KORONA','PROTUBERANCJA','SUPERNOWA'][W.tier],cap===3?'B • przełącz moc':'Kolejny poziom po '+(cap===1?3:8)+' statkach')}
   if(e.code==='KeyH')F.helpOn=!F.helpOn;if(e.code==='KeyR')chooseMeridianWeapon((W.wpn+1)%4);if(/^Digit[1-4]$/.test(e.code))chooseMeridianWeapon(Number(e.code.slice(5))-1)});
 let hand=null;
@@ -469,39 +476,14 @@ function bladeUpdate(dt){findHand();if(!blade)return;
 }
 // pomocnicze
 function muzzle(o){if(hand){hand.getWorldPosition(o);if(o.distanceToSquared(H.pos)>2500)o.copy(H.pos)}else o.copy(H.pos).addScaledVector(fwd,8)}
-// Keep the identity of the intersected object for the ship HUD, never steer toward its centre.
-const sightRay=V(),sightDelta=V();
-F.sightline=()=>{
- camera.getWorldDirection(sightRay);
- const eye=camera.position;
- let best=4200;
- lock.p=null;lock.kind='';
- const near=Math.max(.1,sightDelta.subVectors(H.pos,eye).dot(sightRay));
- function offer(p,r,kind){
-  if(!p||kind==='peace')return;
-  const along=sightDelta.subVectors(p,eye).dot(sightRay);
-  if(along<=near)return;
-  const q=r*r-sightDelta.lengthSq()+along*along;
-  if(q<0)return;
-  const depth=along-Math.sqrt(q);
-  if(depth<=near||depth>=best)return;
-  best=depth;lock.p=p;lock.kind=kind
- }
- F.lockT(offer);
- for(const a of G.A)if(a.alive)offer(a.p,a.s,'ast');
- F.solids?.each((o,c,r)=>offer(c,r,'solid'));
- const zone=F.life?.zone;
- if(zone?.root.visible)for(const o of zone.people)if(!o.person&&o.hp>0)offer(o.world,6*(o.sc||1),'local');
- lock.depth=lock.p?best:Infinity
-};
-function aimDir(o,from,range=1400){
- camera.getWorldDirection(_cd);
- _ap.copy(camera.position).addScaledVector(_cd,Math.min(range,lock.depth??Infinity));
- return o.copy(_ap).sub(from).normalize()
-}
+// GODLIKE/COMBAT: jeden punkt celowania dla wszystkich broni (motion/aim.js)
+F.sightline=()=>F.aim.solve();
+function aimDir(o,from,range=1400){return F.aim.dir(o,from,range)}
 const beastOK=be=>be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5;
 // COMBAT2: obrażenia liczy hitBeastRaw (bez zmian), F.combat dostaje wynik i pokazuje reakcję
-function hitBeast(be,dmg,p){F.combat?.preBeast(be);const r=hitBeastRaw(be,dmg,p);F.combat?.beastHit(be,dmg,p,W.lz?'beam':W.swing>0||waves.length?'blade':'arrow');return r}
+// GODLIKE/COMBAT: hitBeast/hitShip przyjmują obrażenia w HP celu (moce specjalne) i idą przez F.damage; zwykłe bronie wołają F.damage.apply w punktach
+function hitBeast(be,dmg,p){return F.damage.apply(be,{amount:dmg,hp:true,point:p,type:W.lz?'beam':W.swing>0||waves.length?'blade':'arrow'})}
+function beastRaw(be,dmg,p,crit,f,via){F.combat?.preBeast(be);hitBeastRaw(be,dmg,p);F.combat?.beastHit(be,dmg,p,via,f,crit)}
 function hitBeastRaw(be,dmg,p){if(be.encounter)return be.encounter.hit(dmg,p);be.hp-=dmg;be.angry=true;be.trust=0;((W.swing>0||S.t-(W.lastHit||-9)<.4)?SFX.swordHit():SFX.hit());burst(p,22,200,.6,6,0xff3aa0);if(W.swing>0||S.t-(W.lastHit||-9)<.4){burst(p,18,320,.35,3,0xffffff);burst(p,10,260,.5,5,0xffd070)}S.shake=Math.max(S.shake,.2);
   if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}if(be.hp<=0)beastDie(be)}
 const sunFire=bladeCharge();
@@ -510,8 +492,10 @@ const nova=novaBlade(G,F);F.nova=nova;F.vfx=nova.vfx;
 F.sampleBlade=dt=>{sunFire(blade,W.cK,S.t);nova.sample(dt,blade)};
 const swings=[],waves=[];window.__WV=waves;
 // NOVA: te same trafienia i obrażenia; dodatkowo zbiera punkty kontaktu z materiałem (do 2 efektów na cios, jeden hitstop)
-function meleeHit(c,dir,reach,dmg){const fx=[];const ss=new Set();F.solids.area(c,reach,dmg,ss);if(ss.size)fx.push(['metal',c.clone()]);if(F.life.hit(c,reach,dmg*1.6,dir))fx.push(['flesh',c.clone()]);const rk=meleeRocks(c,dir,reach);if(rk)fx.push(['rock',rk]);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2)){if(hitShip(e,dmg*1.5,e.m.position,'blade'))fx.push([e.type==='mother'?'shield':'metal',e.m.position.clone().addScaledVector(_p1.copy(H.pos).sub(e.m.position).normalize(),FS.rad(e)*.55),F.combat?.stopFor('ship',e,reach/58)])}}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p);fx.push(['flesh',p.clone(),F.combat?.stopFor('beast',be,reach/58)])}}
+function meleeHit(c,dir,reach,dmg){const fx=[];const ss=new Set();const id=F.damage.newId();F.solids.area(c,reach,dmg,ss,o=>F.damage.scale('solid',o));if(ss.size)fx.push(['metal',c.clone()]);if(F.life.hit(c,reach,dmg,dir,null,{type:'blade',id})|hitSky(c,reach,dmg,dir,{type:'blade',id}))fx.push(['flesh',c.clone()]);const rk=meleeRocks(c,dir,reach);if(rk)fx.push(['rock',rk]);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2)){if(F.damage.apply(e,{amount:dmg,type:'blade',point:e.m.position,dir,id}))fx.push([e.type==='mother'?'shield':'metal',e.m.position.clone().addScaledVector(_p1.copy(H.pos).sub(e.m.position).normalize(),FS.rad(e)*.55),F.combat?.stopFor('ship',e,reach/58)])}}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);F.damage.apply(be,{amount:dmg,type:'blade',point:p,dir,id});fx.push(['flesh',p.clone(),F.combat?.stopFor('beast',be,reach/58)])}}
   for(let i=0;i<Math.min(2,fx.length);i++)nova.contact(fx[i][0],fx[i][1],dir,{stop:i===0,sec:Math.max(...fx.map(f=>f[2]||0))||undefined,power:Math.max(1,reach/58)});return fx}
+// płaszczki w zasięgu ostrza albo fali (dawniej żadne cięcie ich nie dotykało)
+function hitSky(p,r,dmg,dir,opt,hp=false){const z=F.life.zone;let n=0;if(z?.root.visible)for(const o of z.sky.actors)if(o.hostile&&o.hp>0&&o.world.distanceTo(p)<r+7&&F.damage.apply(o,{amount:dmg,hp,type:opt.type,id:opt.id,dir}))n++;return n}
 function meleeRocks(c,dir,reach){const A=G.A;let hit=null;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive)continue;const v=_p1.copy(o.p).sub(c),d=v.length();if(d<reach+o.s*1.05+30&&(d<o.s||v.dot(dir)/Math.max(d,1)>.1)){if(!hit)hit=o.p.clone().addScaledVector(_p2.copy(H.pos).sub(o.p).normalize(),o.s*.8);G.astBreak(i,0)}}
   F.orbits?.hitJunk(T3.copy(c).addScaledVector(dir,reach*.4),reach+20);return hit}
 const SLASH={n:'Sun_Dawn',from:0,dur:.62,ts:1,hits:[.31],k:1,tl:-.78};
@@ -575,7 +559,8 @@ function wavesUpdate(dt){
     for(const sp of sparks.slice()){if(sp.ph!==0||w.hit.has(sp))continue;const rc=sp.rc||sp.r;if(rc<14||sp.fragment)continue;if(p.distanceTo(sp.g.position)<rc+reach){w.hit.add(sp);splitBH(sp,w)}}
     {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+reach)G.astBreak(k,0)}F.orbits?.hitJunk(p,reach)}
     for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);hitBeast(be,7,be.pos)}}
-    F.life.hit(p,reach,9,null,w.hit);F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
+    if(!w.hit.has(F.sanct)&&F.sanct?.area(p,reach))w.hit.add(F.sanct);
+    F.life.hit(p,reach,9,null,w.hit);hitSky(p,reach,9,w.dir,{type:'wave',id:w.id??=F.damage.newId()},true);F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
     for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh||w.hit.has(b))continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
       if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();w.hit.add(b);
         // NOVA: płaszczyzna cięcia przez miejsce trafienia fali (nie zawsze przez środek); kontakt i pęknięcie startują z punktu wejścia
@@ -687,9 +672,8 @@ const ships=[],derel=[];
 const tgtsShips=()=>ships.concat(derel);
 const FS=shipSystem(G,F,{ships,derel,defs,bhs,undock:()=>undock(),qProg:()=>qProg()});F.fleet=FS;
 const available=e=>FS.available(e);
-function hitShip(e,dmg,p,kind,src){const h0=e.hp??FS.maxHp(FS.ensure(e)),r=FS.hit(e,dmg,p,kind,src);if(r&&(src||'player')==='player')F.combat?.shipHit(e,dmg,h0,p||e.m.position,kind);return r}
+function hitShip(e,dmg,p,kind,src){return !!F.damage.apply(e,{amount:dmg,hp:true,point:p||null,type:kind||'energy',source:src||'player'})}
 F.kills=0;F.quest=null;F.killShip=(e)=>FS.kill(e,false);
-function killShip(e,sucked){FS.kill(e,sucked)}
 function grantTitan(b){TITAN_PK();S.stk=Math.min(3,(S.stk||0)+1);S.buffs.titan=60;S.buffs.light=Math.max(S.buffs.light||0,60);S.hp=100;F.sl=100;
   SFX.win&&SFX.win()}
 const _asv=V(),_aM=new THREE.Matrix4(),_aT=new THREE.Matrix4(),_aMi=new THREE.Matrix4(),_aq=new THREE.Quaternion(),_az=V(0,0,1),_ad1=V(),_ad2=V(),_ad3=V(),_ac=V();
@@ -739,12 +723,12 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
         dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
       if(boss?.encounter?.open&&F.shot.near(prev,p,boss.pos)<boss.L*.34+rc*s.g.scale.x){
-        hitBeast(boss,s.big?7:2,p);dropSpk(s);sparks.splice(i,1);F.lens=null;continue
+        F.damage.apply(boss,{amount:s.big?7:F.damage.POWER.arrow+s.k*4,hp:true,type:'arrow',point:p});dropSpk(s);sparks.splice(i,1);F.lens=null;continue
       }
     }
     if(s.big){
       if(F.life.zone?.root.visible)for(const o of F.life.zone.sky.actors)if(o.hostile&&o.hp>0&&p.distanceTo(o.world)<rc*s.g.scale.x*1.4)F.life.zone.sky.harm(o,9);
-      for(const be of beasts)if(!be.encounter&&beastOK(be)&&F.shot.near(prev,p,be.pos)<rc*1.5+be.L*.3){hitBeast(be,99,be.pos);s.absorbed+=.5}
+      for(const be of beasts)if(!be.encounter&&beastOK(be)&&F.shot.near(prev,p,be.pos)<rc*1.5+be.L*.3&&F.damage.apply(be,{amount:99,hp:true,type:'arrow',point:be.pos,id:s.id??=F.damage.newId()}))s.absorbed+=.5
       if(!s.captured){ // także w ostatnim kroku lotu
         const d=p.clone().sub(prev),L=d.length();d.normalize();
         let best=Infinity,b=null,grounded=0;
@@ -770,14 +754,15 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
       if(!hit&&!s.boss){for(const g of sparks){if(g.big&&g.ph===0&&!g.boss&&g!==s&&g.t>1.2&&p.distanceTo(g.g.position)<(g.rc||g.r)*1.05){g.boss=true;g.life=0;summonBoss(g.g.position,g.rc||g.r);hit=true;break}}
         }
       if(!hit)for(const b of defs){if(unfinished(b)||b.cutT>0)continue;T1.copy(p).sub(b.ctr);const L=T1.length();if(L<b.R*1.06&&L<heightAt(b,T1.normalize())+4){hit=true;break}}
-      if(!hit)for(const be of beasts)if(beastOK(be)&&p.distanceTo(be.pos)<be.L*.3+10+r){hit=true;break}
-      if(!hit){
+            if(!hit){
         const d=p.clone().sub(prev),L=d.length();d.normalize();
         let best=L+1,consume=null,source=null;
+        const strike=(o,q)=>{p.copy(prev).addScaledVector(d,best);F.damage.apply(o,{amount:F.damage.POWER.arrow+s.k*F.damage.POWER.arrowK,type:'arrow',point:p.clone(),dir:d})}; // GODLIKE/COMBAT: strzała rani przez F.damage, już nie kasuje celu
         const offer=(c,R,fn)=>{const t=entry(prev,d,c,R+Math.min(32,r));if(t<=L&&t<best){consume=fn;source=c;best=t}};
-        F.solids.each((o,c,R)=>offer(c,R,()=>F.solids.hit(o,99,c)));
-        for(const e of tgtsShips())if(e.m.visible&&e!==F.dock&&!(e.dying>0)&&!(e.suck>0))offer(e.m.position,FS.rad(e)*1.1,()=>{killShip(e,true)});
-        {const sky=F.life.zone?.sky;if(F.life.zone?.root.visible)for(const o of sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>sky.harm(o,9))}
+        F.solids.each((o,c,R)=>offer(c,R,()=>strike(o,c)));
+        for(const e of tgtsShips())if(e.m.visible&&e!==F.dock&&!(e.dying>0)&&!(e.suck>0))offer(e.m.position,FS.rad(e)*1.1,()=>strike(e));
+        for(const be of beasts)if(!be.encounter&&beastOK(be))offer(be.pos,be.L*.3,()=>strike(be)); // rana w chwili trafienia: dawny wybuch po 0,8 s chybiał bestię, która zdążyła odlecieć
+        {const sky=F.life.zone?.sky;if(F.life.zone?.root.visible)for(const o of sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>strike(o));if(F.life.zone?.root.visible)for(const o of F.life.zone.people)if(!o.person&&o.hp>0&&o.world)offer(o.world,4.5*(o.sc||1),()=>strike(o));const w=F.aim.cast(prev,d,L+.01,0,null,false);if(w&&w.t<best&&w.kind!=='solid')offer(w.point.clone(),.01,()=>{})}
         if(G.A)for(let k2=0;k2<G.AN;k2++){const a=G.A[k2];if(a.alive)offer(a.p,a.s,()=>{a.alive=false})}
         if(consume){p.copy(prev).addScaledVector(d,best);for(let j=0;j<20;j++){
            const v=source.clone().add(V(rnd(-12,12),rnd(-12,12),rnd(-12,12))),dv=p.clone().sub(v).multiplyScalar(5);
@@ -797,7 +782,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
 const KND=[['tree','Drzewo',20],['crystal','Kryształ',30],['mushroom','Grzyb',15],['boulder','Głaz',10],['pillar','Filar',25],['X','Rozbiórka',0]];
 F.kind=0;F.pt=0;F.tip='';F.tipT=0;const PCOST=150,MADE_R=4600;let madeN=0;
 addEventListener('keydown',e=>{if(S.mode!=='free'||e.repeat)return;const vb=e.code==='KeyB'&&W.wpn===3&&!F.talk&&!paused; // B = wariant bieżącej broni: moc (miecz), rekwizyt / Shift+B planeta (Stwórca)
-  if((e.code==='KeyC'||vb&&!e.shiftKey)&&!F.jcOn)F.kind=(F.kind+1)%KND.length;if(e.code==='KeyV'||vb&&e.shiftKey)F.pt=(F.pt+1)%F.unl.length});
+  if((e.code==='KeyC'&&(!F.hover?.on||W.wpn===3)||vb&&!e.shiftKey)&&!F.jcOn)F.kind=(F.kind+1)%KND.length;if(e.code==='KeyV'||vb&&e.shiftKey)F.pt=(F.pt+1)%F.unl.length});
 const tip=t=>{F.tip=t;F.tipT=2.6};
 function creatorRay(to){texInit();const d=T3.copy(to).sub(_mz),L=d.length();d.multiplyScalar(1/L);
   for(let i=0;i<46;i++){const t=Math.random()*L;emit(_mz.x+d.x*t+rnd(-3,3),_mz.y+d.y*t+rnd(-3,3),_mz.z+d.z*t+rnd(-3,3),d.x*rnd(200,900),d.y*rnd(200,900),d.z*rnd(200,900),rnd(.3,.6),rnd(2.5,5),i%2?0x7affc8:0xffffff,.5)}
@@ -819,6 +804,7 @@ function creatorFire(){F.evCreate=S.t+1e-6;aimDir(_ad,_mz);camera.getWorldDirect
   if(F.res<PCOST){tip('Za mało materii: '+PCOST+' — zdobywaj ją czarną dziurą, pochłaniając planety');return}
   const pos=V().copy(camera.position).addScaledVector(_cd,MADE_R*3.1);
   for(const b of defs){if(b.absT>0)continue;if(pos.distanceTo(b.ctr)<b.R+MADE_R+500){tip('Za blisko innej planety');return}}
+  if(F.sanct?.blocks(pos,MADE_R)){tip('Sanktuarium odpycha nowy świat');return}
   F.res-=PCOST;creatorRay(pos);const ty=F.unl[F.pt%F.unl.length];const nb=makePlanet(pos,ty);
   nb.memId='M'+nb.seed+'_'+Math.round(F.memory.time);F.memory.record('planet_created',{id:nb.memId,planet:nb.memId,x:{pos:pos.toArray().map(Math.round),type:ty}});nb.legacyApplied=0}
 // Cosmic Bolt — Solar Ray (motion/helios.js)
@@ -987,7 +973,7 @@ function cleaveUpdate(dt){for(const b of defs){if(!(b.cutT>0)||b.absT>0)continue
     b.absT=1;b.absS=null;b.absPh=2;b.absK=1;b.absWait=75;b.absTo=null;b.absP=null;healCut(b,true);b.cutT=1e-6;m.quaternion.identity();m.scale.setScalar(1);b.grp.quaternion.identity();b.grp.scale.setScalar(1);m.visible=false;b.grp.visible=false;F.res+=Math.round(b.R/10);chronPlanetGone(b,'cleave');
     if(b.made){scene.remove(m,b.grp);const ix=propGroups.indexOf(b.grp);if(ix>=0)propGroups.splice(ix,1);const di=defs.indexOf(b);if(di>=0)defs.splice(di,1)}}}}
 F.spWant=false;
-addEventListener('keydown',e=>{if(S.mode==='free'&&!e.repeat&&e.code==='KeyQ')F.spWant=!F.spWant});
+addEventListener('keydown',e=>{if(S.mode==='free'&&!e.repeat&&e.code==='KeyQ'&&!F.aureola?.claims('KeyQ'))F.spWant=!F.spWant});
 function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
   if(F.slLock||S.over)F.spWant=false;
   const want=!!F.spWant&&F.sl>3&&!S.over;F.slOn=want;
@@ -997,6 +983,11 @@ function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
 const _ga=[0,0,0],_orb=new Float64Array(6),_last=V(),_seg=V();
 // Pole działające na lot gracza (celestial.js woła je w każdym podkroku ≤ 1/120 s): planety do 3,3 R, wsparcie startu, czarne dziury.
 let _hold=false,_climb=0;
+const _on=new Float64Array(8);
+// udział orbity w bieżącym ruchu (0..1): zawis nie hamuje kogoś, kto świadomie dryfuje po orbicie
+function orbitNow(){if(H.gv.lengthSq()<900)return 0;flightField(H.pos.x,H.pos.y,H.pos.z,_on);if(!(_on[7]>0))return 0;
+  const x=H.pos.x-_on[4],y=H.pos.y-_on[5],z=H.pos.z-_on[6],r=Math.hypot(x,y,z)||1,vr=(H.gv.x*x+H.gv.y*y+H.gv.z*z)/r;
+  return orbitShare(Math.sqrt(Math.max(0,H.gv.lengthSq()-vr*vr)),circularSpeed(_on[7],r),_on[3])}
 function flightField(x,y,z,o){
   o.fill(0);let nd=1e9,near=null,top=0;
   for(const b of defs){
@@ -1009,6 +1000,7 @@ function flightField(x,y,z,o){
   }
   for(const b of bhs){const g=bhAccel(b,x,y,z,_ga);if(g){o[0]+=_ga[0];o[1]+=_ga[1];o[2]+=_ga[2];if(g>top){top=g;o[4]=b.ctr.x;o[5]=b.ctr.y;o[6]=b.ctr.z;o[7]=g}}}
   o[3]=near&&!unfinished(near)?air(near,nd):0;
+  F.sanct?.field(x,y,z,o,_hold);
 }
 F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow);F.dominion.update(dt);F.osady.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);FS.showSeen();combat(dt);FS.hideSeen();F.boss?.encounter?.update(dt);F.hitView?.();cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
@@ -1030,15 +1022,14 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
    T1.copy(b.ctr).sub(H.pos);const d=T1.length(),R=b.R*(b.size??1);
    if(d-R<nd){nd=d-R;near=b}
   }
-  F.near=near;F.alt=nd;
+  F.near=near;F.alt=nd;F.sanct?.nearest();
   if(F.megaFly){if(near&&nd>near.R*.125+60){F.megaFly=false;flash(.25,'#ffe9a0');burst(H.pos,40,200,.8,7,0xffffff);S.shake=Math.max(S.shake,.5)}else if(F.megaT<=0&&H.gv.length()<60)F.megaFly=false}
   // A settled solar ring holds position against planetary gravity.
   // Leave jumps, descent, existing momentum and black-hole forces intact.
   // SAGA2: w obrębie siedziby istoty i przy rdzeniach Echa zawis (spacja) wyhamowuje także spadanie: Orion wisi w polu ciążenia ZIELONEJ,
   // bez tego bohater spadał z prędkością dolotu i nie mógł porozmawiać (skrypt grający test/chronicle/granie.cjs krążył 300 s)
-  const nest=S.hover&&F.megaT<=0&&!F.depart&&!F.lift&&nd>350&&(F.echoes.active?.live||F.beings.some(b=>b.g.position.distanceToSquared(H.pos)<(b.d.h*6)**2));
-  if(nest)H.gv.multiplyScalar(Math.exp(-3.2*dt));
-  _hold=nest||S.hover&&H.spd<1&&H.gv.lengthSq()<1&&F.megaT<=0&&!F.depart&&!F.lift&&nd>350;
+  // RING: zawis i hamowanie trzymają bohatera w każdym miejscu nad 350 j. (motion/hover.js); orbita, skok, start i czarne dziury bez zmian
+  _hold=false;_hold=F.hover.steady(dt,{alt:F.hover.clear(near,nd,heightAt),hole:nearBH&&dBH<nearBH.Rs*12,share:F.hover.on?orbitNow():0});
   const slow=nearBH?lerp(.16,1,sm(nearBH.Rs*1.1,nearBH.Rs*4.5,dBH)):1;S.slow=slow;
   // The solar disc supplies lift on a powered ascent. Dive or hover cuts assistance.
   _climb=0;
@@ -1064,6 +1055,7 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   const moved=_seg.subVectors(H.pos,_last).length(),swept=F.sweepOk&&moved<Math.max(500,dt*(H.spd+H.gv.length()+300)*2);
   F.sweepOk=true;
   F.lift=Math.max(0,(F.lift||0)-dt);
+  if(F.sanct?.flight(dt,_last,swept))return;
   for(const b of defs){
    if(b.cutT>0||b.absT>0)continue;
    // szybki lot: jeśli odcinek ruchu przeciął planetę, wracamy do punktu wejścia i tam następuje kontakt
@@ -1103,39 +1095,22 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   LUNGE.step();
 };
 const _bs=()=>{for(const be of beasts)if(F.landed)beastUpdate(be,.016)};
-F.shotHit=(p,r,prev=p)=>{
- const ray=p.clone().sub(prev),len=ray.length();if(len)ray.divideScalar(len);
- let best=Infinity,fn=null;
- function offer(pos,radius,callback){
-  const u=len?entry(prev,ray,pos,radius+r):(p.distanceTo(pos)<=radius+r?0:Infinity);
-  if(u<=len&&u<best){best=u;fn=callback}
- }
- for(const be of beasts)if(be.encounter?.open){
-  offer(be.pos,be.L*.32,q=>hitBeast(be,1,q));
-  for(const name of ['Spine05','Spine10','Spine15','Spine20','Spine23']){
-   const bone=be.g.getObjectByName(name);if(bone)offer(bone.getWorldPosition(V()),be.L*.145,q=>hitBeast(be,1,q))
-  }
- }
- F.solids.each((o,c,r)=>offer(c,r,q=>F.solids.hit(o,1,q)));
- for(const e of tgtsShips())if(available(e))offer(e.m.position,FS.rad(e)*.93,q=>hitShip(e,1,q,'beam'));
- const zone=F.life.zone;
- if(zone?.root.visible){
-  for(const o of zone.sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>zone.sky.harm(o,1));
-  for(const o of zone.people)if(o.hostile&&o.world&&o.hp>0)offer(o.world,6,()=>zone.hit(o.world,0,1))
- }
- if(fn){const point=prev.clone().addScaledVector(ray,best);fn(point);return true}
-  for(const b of defs){if(unfinished(b)||b.cutT>0)continue;T1.copy(p).sub(b.ctr);const d=T1.length();if(d<b.R*1.06){const hh=heightAt(b,T1.normalize());if(d<hh+1){burst(p,16,120,.6,5,b.atm);return true}}}
-  for(const b of bhs)if(p.distanceTo(b.ctr)<b.Rs*1.05)return true;
-  for(const be of beasts){if(be.encounter||be.state==='hidden'||be.state==='dead'||be.state==='tamed'||be.sc<.5)continue;
-    const head=T1.copy(be.fwdv).multiplyScalar(be.L*.3).add(be.pos);
-    if(p.distanceTo(head)<be.L*.2+r||p.distanceTo(be.pos)<be.L*.28+r){F.combat?.preBeast(be);be.hp--;be.angry=true;be.trust=0;SFX.hit();burst(p,22,200,.6,6,0xff3aa0);S.shake=Math.max(S.shake,.2);
-      if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}
-      if(be.hp<=0)beastDie(be);F.combat?.beastHit(be,1,p.clone(),'arrow');return true}}
-  return false};
+// GODLIKE/COMBAT: pocisk sprawdza cały odcinek lotu w tym samym rozwiązaniu co celownik (F.aim.cast); amount w punktach (motion/damage.js)
+const _shD=V();
+F.shotHit=(p,r,prev=p,amount=F.damage.POWER.bolt,type='bolt',id=0)=>{
+ _shD.subVectors(p,prev);const len=_shD.length();if(len)_shD.divideScalar(len);else _shD.set(0,0,1);
+ const h=F.aim.cast(prev,_shD,Math.max(len,.01),r);const q=h?h.point.clone():p;
+ if(F.sanct?.strike(prev,q,r))return true; // osłona sanktuarium zatrzymuje pocisk tylko wtedy, gdy stoi przed trafionym celem
+ if(!h)return false;const o=h.o,k=h.kind;if(p!==prev)p.copy(q);
+ if(k==='rock')G.astBreak(h.i,0);
+ else if(k==='hole');
+ else if(k==='planet'||k==='wall'||k==='structure'){burst(q,16,120,.6,5,k==='planet'&&o?o.atm:0xffc48a);if(k==='structure')F.structure.hit(q,6,.8*amount,{core:6})}
+ else F.damage.apply(o,{amount,type,point:q,dir:_shD,id});
+ return true};
 F.lockT=test=>{
-  for(const e of tgtsShips())if(available(e)&&!e.noLock)test(e.m.position,FS.rad(e)*.82,'ship');
-  for(const o of F.life?.zone?.sky.actors||[])if(o.hostile&&o.hp>0&&o.m.visible&&F.life.zone.root.visible)test(o.world,8,'hunter');
-  for(const be of beasts)if(be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5)test(be.pos,be.L*.3,be.angry?'head':'peace')};
+  for(const e of tgtsShips())if(available(e)&&!e.noLock)test(e.m.position,FS.rad(e)*.9,'ship',e);
+  for(const o of F.life?.zone?.sky.actors||[])if(o.hostile&&o.hp>0&&o.m.visible&&F.life.zone.root.visible)test(o.world,8,'hunter',o);
+  for(const be of beasts)if(be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5)test(be.pos,be.L*.3,be.angry||be.boss?'head':'peace',be)};
 
 /* --- HUD: markery, podpowiedzi --- */
 const hud=$('hud'),box=document.createElement('div');box.style.cssText='position:absolute;inset:0;pointer-events:none';hud.appendChild(box);
@@ -1288,6 +1263,7 @@ function qMat(col,em,ei){return new THREE.MeshToonMaterial({color:col,gradientMa
 function glowMat(col){return new THREE.MeshBasicMaterial({color:col})}
 function buildQuarters(be){const d=be.d,h=d.h,R=h*1.25,tint=new THREE.Color(d.tint),Q=new THREE.Group();be.q=Q;be.g.add(Q);
   const add=(geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;Q.add(m);return m};
+  be.R=R;const own=LAYOUTS[d.id];if(!own){
   const rock=qMat(0x4a4660),top=qMat(tint.clone().multiplyScalar(.55).getHex(),tint.getHex(),.18);
   add(new THREE.CylinderGeometry(R,R*.93,h*.06,28),top,0,-h*.03,0);
   add(new THREE.ConeGeometry(R*.93,R*.9,18),rock,0,-h*.06-R*.45,0,Math.PI);
@@ -1309,8 +1285,8 @@ function buildQuarters(be){const d=be.d,h=d.h,R=h*1.25,tint=new THREE.Color(d.ti
   else if(id==='leo'){for(let i=0;i<3;i++)add(new THREE.CylinderGeometry(h*(.7-i*.18),h*(.76-i*.18),h*.16,14),qMat(0x8a6a3a),0,h*(.08+i*.16),bk);add(new THREE.CylinderGeometry(h*.012,h*.012,h*.8,6),rock,0,h*.9,bk);add(new THREE.BoxGeometry(h*.35,h*.22,h*.01),qMat(0xe0a030,0xffb040,.3),h*.18,h*1.15,bk)}
   else if(id==='crux'){const pp=[[0,1],[0,-1],[1,0],[-1,0]];for(const[x,z]of pp){add(new THREE.CylinderGeometry(h*.05,h*.07,h*(.7+(x?0:.3)),8),rock,x*h*.5,h*.4,z*h*.5+bk);add(new THREE.SphereGeometry(h*.06,10,8),glowMat(0xbcd8ff),x*h*.5,h*(.8+(x?0:.3)),z*h*.5+bk)}}
   else if(id==='polaris'){add(new THREE.CylinderGeometry(h*.2,h*.32,h*1.3,10),qMat(0xe8e8f0),0,h*.65,bk-h*.2);add(new THREE.SphereGeometry(h*.2,14,10),glowMat(0xffffff),0,h*1.45,bk-h*.2);be.beacon=1}
-  Q.traverse(o=>{if(o.isMesh)o.frustumCulled=true});
-  const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:gtex,color:tint,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.35}));sg.material.opacity=.14;sg.scale.setScalar(R*2.4);sg.position.y=h*.3;Q.add(sg);be.R=R;const ssp=be.c.sps&&be.c.sps[d.star];if(ssp){ssp.scale.setScalar(R*1.5);ssp.material.opacity=.35}}
+  Q.traverse(o=>{if(o.isMesh)o.frustumCulled=true})}
+  const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:gtex,color:tint,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.35}));sg.material.opacity=own?.05:.14;sg.scale.setScalar(R*2.4);sg.position.y=h*.3;Q.add(sg);const ssp=be.c.sps&&be.c.sps[d.star];if(ssp){ssp.scale.setScalar(R*1.5);ssp.material.opacity=own?0:.35}}
 const beingG=new THREE.Group();scene.add(beingG);F.beings=[];
 for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
   const g=new THREE.Group();g.position.copy(c.pts[d.star]);scene.add(g);
@@ -1323,41 +1299,56 @@ for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
   gl.load(d.id==='orion'?'assets/forge/b_orion/b_orion.glb':'assets/living/b_'+d.id+'.glb',gt=>{const m=gt.scene;be.actor=perform(gt);m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.emissive=new THREE.Color(d.tint);o.material.emissiveMap=o.material.map||null;o.material.emissiveIntensity=.22}}});
     const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(V()),ct=bb.getCenter(V());m.position.sub(ct);m.position.y+=sz.y*.5;const w=new THREE.Group();w.add(m);w.scale.setScalar(d.h/sz.y);pv.add(w);be.m=w;aura.scale.setScalar(d.h*1.5);aura.material.opacity=.25},undefined,e=>console.error(d.id,e));
   if(be.lifted)g.quaternion.setFromUnitVectors(V(0,1,0),be.lifted.up);else g.lookAt(0,g.position.y,0)}
+// SANKTUARIUM (motion/sanctuary.js): miejsce strażnika, po którym się chodzi
+F.sanct=sanctuaries(G,F,{land,sparks:()=>sparks,fizzle:s=>{sparkBoom(s);dropSpk(s);const i=sparks.indexOf(s);if(i>=0)sparks.splice(i,1)},
+  beam:()=>{const z=W.lz,m=F.solar?.beam;if(!z?.len||!m?.visible)return null;const d=V(1,0,0).applyQuaternion(m.quaternion).multiplyScalar(z.len/2);return [m.position.clone().sub(d),m.position.clone().add(d)]},bark:(b,t)=>{if(b.bub&&!F.talk){b.bub.innerHTML='<span class="n">'+b.d.name.split(',')[0]+'</span>'+t;b.bubT=5}},
+  mark:(name,pos,s)=>{const o={R:260,consumed:false},m={o,el:mk(0,'#ffe08a'),pos,name};targets.push(m);return m}});
 
 // ===== ROZMOWY: dymki, głosy, drzewka dialogowe =====
 (()=>{const st=document.createElement('style');st.textContent=`
-#dlg{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);width:min(880px,94vw);z-index:25;display:none;font-family:inherit;color:#fff}
+/* RING: napis filmowy przy dolnej krawędzi; kadr (motion/talk.js) liczy wolną część ekranu z wysokości .box */
+#dlg{position:fixed;left:0;right:0;bottom:0;z-index:25;display:none;font-family:inherit;color:#fff}
 #dlg.on{display:block}
-#dlg .box{background:linear-gradient(180deg,#1b1240ee,#0c0820f2);border:4px solid #000;box-shadow:8px 8px 0 #000,0 0 0 2px #ffc92877 inset;padding:16px 22px 14px;border-radius:6px}
-#dlg .nm{font-size:22px;color:#ffc928;-webkit-text-stroke:3px #000;paint-order:stroke fill;letter-spacing:.04em}
-#dlg .ti{font-size:13px;color:#b9a8ff;margin:-2px 0 8px;letter-spacing:.14em;text-transform:uppercase}
-#dlg .hq{font-size:14px;color:#9fe6ff;font-style:italic;min-height:18px;margin-bottom:6px}
-#dlg .tx{font-size:19px;line-height:1.4;min-height:78px;text-shadow:1px 1px 0 #000}
-#dlg .op{display:flex;flex-direction:column;gap:7px;margin-top:10px}
-#dlg .op div{cursor:pointer;background:#ffc928;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000;padding:8px 14px;font-size:16px;transform:rotate(-.4deg)}
+#dlg .box{--m:max(28px,calc((100vw - 1160px)/2));position:relative;background:linear-gradient(180deg,#0c082000,#0c0820c8 20px,#0c0820ee 60%,#0c0820f7);padding:20px var(--m) calc(14px + env(safe-area-inset-bottom,0px))}
+#dlg .hd{display:flex;align-items:baseline;gap:14px;white-space:nowrap}
+#dlg .nm{font-size:20px;color:#ffc928;-webkit-text-stroke:3px #000;paint-order:stroke fill;letter-spacing:.03em}
+#dlg .ti{font-size:12px;color:#c6b8ff;letter-spacing:.12em;text-transform:uppercase}
+#dlg .hq{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:14px;color:#9fe6ff;font-style:italic}
+#dlg .tx{font-size:20px;line-height:1.36;margin-top:3px;text-shadow:0 1px 3px #000,1px 1px 0 #000}
+#dlg .op{display:grid;grid-template-columns:repeat(var(--c,1),minmax(0,1fr));gap:8px 10px;margin-top:9px}
+#dlg .op div{cursor:pointer;display:flex;align-items:center;background:#ffc928;color:#000;border:2px solid #000;box-shadow:3px 3px 0 #000;padding:6px 10px;font-size:15px;line-height:1.2}
 #dlg .op div:hover{background:#fff1a8}
-#dlg .op b{display:inline-block;background:#000;color:#ffc928;width:24px;text-align:center;margin-right:10px}
-#dlg .hint{font-size:11px;color:#9a8ed0;margin-top:8px;text-align:right}
+#dlg .op b{flex:none;background:#000;color:#ffc928;width:22px;line-height:20px;text-align:center;margin-right:9px}
+#dlg .hint{position:absolute;right:var(--m);bottom:100%;font-size:11px;color:#d5ccff;text-shadow:0 1px 2px #000,0 0 4px #000}
+/* w rozmowie zostają cel zadania i komunikaty (małe, w rogu, nie na twarzy); reszta HUD wraca po niej */
+body.talking #hud>*:not(#msg){opacity:0!important;transition:opacity .25s}
+body.talking #msg{left:max(20px,2.2vw);right:auto;top:9%;max-width:30vw;text-align:left;font-size:clamp(13px,1.5vw,22px);-webkit-text-stroke:2px #000;transform:none}body.talking #msg small{font-size:.62em;margin-top:3px;letter-spacing:.08em}
 .bub{position:fixed;z-index:20;max-width:300px;padding:9px 14px;background:#fffbe8;color:#111;border:3px solid #000;border-radius:14px;font-size:15px;line-height:1.3;box-shadow:4px 4px 0 #000;pointer-events:none;opacity:0;transition:opacity .25s;transform:translate(-50%,-100%)}
 .bub::after{content:'';position:absolute;left:50%;bottom:-14px;margin-left:-8px;border:8px solid transparent;border-top:12px solid #000}
 .bub.h{background:#d6f4ff}
 .bub .n{display:block;font-size:11px;letter-spacing:.12em;color:#8a5a00;margin-bottom:2px;text-transform:uppercase}
 .bub.on{opacity:1}
-@media (max-width:760px),(max-height:520px){#dlg{bottom:1.5vh}#dlg .box{padding:10px 14px}#dlg .nm{font-size:18px}#dlg .tx{font-size:15px;min-height:56px}#dlg .op div{padding:10px 12px;font-size:14px}#dlg .hint{display:none}.bub{max-width:210px;font-size:13px;padding:7px 10px}}
+@media (max-width:760px),(max-height:520px){#dlg .box{--m:max(16px,env(safe-area-inset-left,0px));padding-top:12px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#dlg .hd{gap:9px}#dlg .nm{font-size:15px}#dlg .ti{font-size:10px}#dlg .hq{font-size:12px}#dlg .tx{font-size:14px;line-height:1.28;margin-top:1px}#dlg .op{gap:6px 7px;margin-top:6px}#dlg .op div{padding:6px 8px;font-size:12.5px;line-height:1.15;min-height:36px;box-sizing:border-box}#dlg .op b{width:19px;line-height:18px;margin-right:7px}#dlg .hint{display:none}.bub{max-width:210px;font-size:13px;padding:7px 10px}}
 `;document.head.appendChild(st)})();
-const dlgEl=document.createElement('div');dlgEl.id='dlg';dlgEl.innerHTML='<div class="box"><div class="nm"></div><div class="ti"></div><div class="hq"></div><div class="tx"></div><div class="op"></div><div class="hint">klawisze 1–5 wybór · spacja pomija pisanie · Esc / T kończy</div></div>';document.body.appendChild(dlgEl);
+const dlgEl=document.createElement('div');dlgEl.id='dlg';dlgEl.innerHTML='<div class="box"><div class="hd"><div class="nm"></div><div class="ti"></div><div class="hq"></div></div><div class="tx"></div><div class="op"></div><div class="hint">klawisze 1–5 wybór · spacja pomija pisanie · Esc / T kończy</div></div>';document.body.appendChild(dlgEl);
 const dq=s=>dlgEl.querySelector(s);
+// RING: okno od razu ma docelową wysokość (pełny tekst i odpowiedzi), więc kadr i napis nie skaczą w trakcie pisania
+function dlgCols(n){return innerWidth<620?1:n<=3?Math.max(1,n):n===4?2:3}
+function dlgOps(n,pick){const op=dq('.op');op.innerHTML='';op.style.setProperty('--c',dlgCols(n.o.length));n.o.forEach((o,k)=>{const d=document.createElement('div');d.innerHTML='<b>'+(k+1)+'</b><span>'+o[0]+'</span>';if(pick)d.onclick=()=>pick(k);op.appendChild(d)})}
+function dlgFit(n){const tx=dq('.tx'),op=dq('.op');tx.style.minHeight=op.style.minHeight='';tx.textContent=n.t;dlgOps(n);const a=tx.offsetHeight,b=op.offsetHeight;tx.style.minHeight=a+'px';op.style.minHeight=b+'px';tx.textContent='';op.innerHTML=''}
+let dlgTop=null,dlgTopT=0;const dlgBoxTop=()=>{const t=performance.now();if(dlgTop===null||t-dlgTopT>200){dlgTopT=t;dlgTop=dq('.box').getBoundingClientRect().top}return dlgTop};
+addEventListener('resize',()=>{dlgTop=null;if(!curNode)return;const live=dq('.tx').textContent;dlgFit(curNode.n);dq('.tx').textContent=live;if(typed)dlgOps(curNode.n,choose)});
 const bubLayer=document.createElement('div');document.body.appendChild(bubLayer);
 const heroBub=document.createElement('div');heroBub.className='bub h';bubLayer.appendChild(heroBub);let heroBubT=0;
 function say(txt,t){heroBub.innerHTML='<span class="n">Meridian</span>'+txt;heroBub.classList.add('on');heroBubT=t||3}
 F.talk=null;F.say=say;
 const vAud={};function playVoice(id){try{const a=vAud[id]||(vAud[id]=new Audio('assets/voice/'+id+'.mp3'));a.muted=!G.AU.on;a.volume=F.vol.v;{const b=F.beings.find(x=>x.d.id===id);if(b?.g)window.__MS?.spatial?.voice(a,b.g.getWorldPosition(V()))}a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
 let typeTm=null,curNode=null,typed=false;
-function showNode(b,key,heroLine){const D=DLG[b.d.id];if(!D)return;const n=D.tree[key];curNode={b,key,n};
+function showNode(b,key,heroLine){const D=DLG[b.d.id];if(!D)return;const n=D.tree[key];curNode={b,key,n,line:heroLine};
   dq('.hq').textContent=heroLine?'„'+heroLine+'”':'';
-  dq('.op').innerHTML='';typed=false;const tx=dq('.tx');tx.textContent='';let i=0;const full=n.t;clearInterval(typeTm);
+  dlgFit(n);dlgTop=null;typed=false;const tx=dq('.tx');let i=0;const full=n.t;clearInterval(typeTm);
   typeTm=setInterval(()=>{i+=2;tx.textContent=full.slice(0,i);if(i>=full.length)finishType()},26);
-  function finishType(){clearInterval(typeTm);tx.textContent=full;typed=true;const op=dq('.op');op.innerHTML='';n.o.forEach((o,k)=>{const d=document.createElement('div');d.innerHTML='<b>'+(k+1)+'</b>'+o[0];d.onclick=()=>choose(k);op.appendChild(d)})}
+  function finishType(){clearInterval(typeTm);tx.textContent=full;typed=true;dlgOps(n,choose)}
   curNode.finish=finishType;SFX.shot&&0}
 function choose(k){if(!curNode||!typed)return;const {b,n}=curNode,o=n.o[k];if(!o)return;
   if(o[2]){b.seen=b.seen||{};const sk=curNode.key+'#'+k;if(!b.seen[sk]){b.seen[sk]=1;b.rep+=o[2];if(b.rep>=3&&!b.ally){b.ally=true;setTimeout(()=>{msg('SOJUSZNIK',b.d.name);SFX.win&&SFX.win();flash(.25,'#ffe7a0')},700)}}}
@@ -1402,8 +1393,9 @@ function questNode(b){const D=DLG[b.d.id],q=F.quest,nm=b.d.name.split(',')[0],sh
 const SHOP=[['Naprawa pancerza (pełne HP)',60,()=>{S.hp=100}],['Zapas światła (Stellar Light na 40 s)',80,()=>{F.sl=100;S.buffs.light=Math.max(S.buffs.light||0,40)}]];
 function shopNode(b,res){const D=DLG[b.d.id];D.tree.__shop={t:(res||'Hehe, dobry klient! Materii masz '+Math.floor(F.res)+'. Co biorę dla ciebie z ładowni?'),o:[[SHOP[0][0]+' — '+SHOP[0][1],'__buy0',0],[SHOP[1][0]+' — '+SHOP[1][1],'__buy1',0],['Wystarczy, dziękuję.','__q',0]]};return '__shop'}
 function buyItem(b,i){const it=SHOP[i];if(F.res<it[1])return 'Ho ho, brakuje ci materii — masz '+Math.floor(F.res)+', a trzeba '+it[1]+'. Wróć z pełniejszymi kieszeniami.';F.res-=it[1];it[2]();SFX.seal&&SFX.seal();F.save();return 'Umowa stoi! Zostało ci '+Math.floor(F.res)+' materii. Czego jeszcze?'}
+const introOff=()=>{if(/POROZMAWIAJ/i.test($('msg').textContent))msg(null)}; // RING: tytuł strażnika nie zostaje na jego twarzy
 function openTalk(b){if(F.saga?.being(b))return;if(F.story.wantsTalk(b.d.id)){const c=F.story.onEvent('talk',{who:b.d.id});if(c.length){playVoice(b.d.id);b.greeted=true;if(b.bub)b.bub.classList.remove('on');chron(c);return}}
-  if(!DLG[b.d.id])return;F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,b.ally?questNode(b):'start','');b.greeted=true;playVoice(b.d.id);if(b.bub)b.bub.classList.remove('on')}
+  if(!DLG[b.d.id])return;introOff();F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,b.ally?questNode(b):'start','');b.greeted=true;playVoice(b.d.id);if(b.bub)b.bub.classList.remove('on')}
 function closeTalk(){F.talk=null;dlgEl.classList.remove('on');clearInterval(typeTm);curNode=null}
 /* --- CHRONICLE: polecenia fabuły, konsekwencje, obserwatory pamięci --- */
 function chron(cmds){for(const c of cmds||[])switch(c.type){
@@ -1426,7 +1418,7 @@ function storyDialog(c){
   if(c.who==='orion'){b=F.beings.find(x=>x.d.id==='orion');if(!b)return;Object.assign(DLG.orion.tree,c.tree)}
   else{DLG[c.who]={greet:'',barks:[],tree:c.tree};
     b=F.storyNpc[c.who]||(F.storyNpc[c.who]={d:{id:c.who},rep:0,ally:false,met:true,seen:{},virt:true});b.d.name=c.name;b.d.title=c.title}
-  F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,c.node,'')}
+  introOff();F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,c.node,'')}
 F.chron=chron;F.storyDialog=storyDialog;F.DLG=DLG;
 function nearChief(){const z=F.life.zone,ch=z?.people?.[0];return !!(F.landed&&F.landed.eco&&z?.site&&ch?.world&&ch.world.distanceTo(H.pos)<19)}
 function siteKey(){return F.landed.n+'/'+F.life.zone.site.id}
@@ -1483,6 +1475,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyT'&&S.mode==='free'&&nearChief()){const site=siteKey(),g=gratitude(F.memory,site);F.gratNow=g;g.dlg.tree.start.o.unshift(...hint.wardenTasks());storyDialog({who:'chronicle_warden_'+site.replace('/','_'),name:g.warden,title:'Straż osady · '+g.planet+' '+(+site.split('/')[1]+1),node:'start',tree:g.dlg.tree});e.stopImmediatePropagation()}
   else if(e.code==='KeyT'&&S.mode==='free'&&nearRefugee()){const r=F.refugee.r;storyDialog({who:'chronicle_refugee',name:r.speaker.name,title:r.speaker.title,node:'start',tree:r.dlg.tree});e.stopImmediatePropagation()}
   else if(e.code==='KeyT'&&S.mode==='free'&&F.saga?.talk())e.stopImmediatePropagation()
+  else if(e.code==='KeyT'&&!e.repeat&&S.mode==='free'&&!paused&&!S.over&&F.sanct.use())e.stopImmediatePropagation()
   // T = jeden klawisz interakcji: także cumowanie i odlot (E działa jak dotąd)
   else if(e.code==='KeyT'&&!e.repeat&&S.mode==='free'&&!paused&&!S.over&&(F.dock||F.canDock&&!F.landed)){if(F.dock)undock();else tryDock();e.stopImmediatePropagation()}},true);
 const _bp=new THREE.Vector3();
@@ -1491,7 +1484,7 @@ function beingsUpdate(dt){let near=null;
   if(heroBubT>0){heroBubT-=dt;if(heroBubT<=0)heroBub.classList.remove('on');else projTo(heroBub,H.pos,22)}
 
   for(const b of F.beings){const g=b.g,dd=H.pos.distanceTo(g.position);
-    b.pv.position.y=b.d.h*.03;
+    b.pv.position.y=b.sanct?b.sanct.foot:b.d.h*.03; // w sanktuarium stopy stoją na posadzce podium
     if(b.m&&b.actor){
       const offset=H.pos.clone().sub(g.position).applyQuaternion(g.quaternion.clone().invert());
       const target=dd<b.d.h*7?Math.atan2(offset.x,offset.z)+(b.snub?Math.PI:0):0; // saga: strażnik odwrócony plecami
@@ -1501,8 +1494,8 @@ function beingsUpdate(dt){let near=null;
       const pitch=Math.atan2(offset.y-b.d.h*.79,Math.max(1,Math.hypot(offset.x,offset.z)));
       b.actor.npc(dt,dd/b.d.h,F.talk===b||b.bubT>0,delta*.57,pitch)
     }
-    b.aura.material.opacity=sm(.38,1.9,camera.position.distanceTo(b.g.position)/b.d.h)*(b.m?.28:.7)*(b.snub?.2:1)*(.85+.15*Math.sin(S.t*1.3+b.d.h));
-    if(dd<Math.max(b.d.h*2.2,170)&&(!near||dd<near.dd))near={b,dd}}
+    b.aura.material.opacity=sm(.38,1.9,camera.position.distanceTo(b.g.position)/b.d.h)*(b.m?.28:.7)*(b.snub?.2:1)*(b.sanct?.2:1)*(.85+.15*Math.sin(S.t*1.3+b.d.h));
+    if(dd<(F.sanct.talkR(b)||Math.max(b.d.h*2.2,170))&&(!near||dd<near.dd))near={b,dd}}
   for(const b of F.beings){if(!b.bub){b.bub=document.createElement('div');b.bub.className='bub';bubLayer.appendChild(b.bub);b.bubT=0;b.barkT=6+Math.random()*8}
     const D=DLG[b.d.id],isNear=near&&near.b===b&&!F.talk;
     if(isNear){b.barkT-=dt;if(!b.greeted){b.greeted=true;b.greetNow=1;playVoice(b.d.id);b.bub.innerHTML='<span class="n">'+b.d.name.split(',')[0]+'</span>'+D.greet;b.bubT=5.5}
@@ -1510,7 +1503,7 @@ function beingsUpdate(dt){let near=null;
     if(b.bubT>0){b.bubT-=dt;if(!isNear&&b.bubT>1.2)b.bubT=1.2}
     if(b.bubT>0&&!F.talk){b.bub.classList.add('on');projTo(b.bub,b.g.position,b.d.h*1.25)}else b.bub.classList.remove('on')}
   const nb=near?near.b:null;
-  if(nb&&F.nearB!==nb){if(!nb.met)msg(nb.d.name,nb.d.title+' · [T] porozmawiaj');else msg(nb.d.name,'[T] porozmawiaj')}
+  if(nb&&F.nearB!==nb&&!F.talk){if(!nb.met)msg(nb.d.name,nb.d.title+' · [T] porozmawiaj');else msg(nb.d.name,'[T] porozmawiaj')}
   F.nearB=nb}
 
 /* --- cel gry i finał --- */
@@ -1525,7 +1518,7 @@ function goalUpdate(dt){if(!F.loaded)loadSave();F.posT=(F.posT||0)+dt;if(F.posT>
   {const so=F.storyObj||F.consObj;if(so&&F.finale!==1&&!(F.quest&&!F.quest.done))t='★ '+so.text}
   setText(goalEl,t);goalEl.style.display=t&&!F.talk?'block':'none';
   if(!F.finale&&n>=N&&N>0&&!S.over){finT+=dt;if(finT<.05){msg('KONSTELACJE STOJĄ ZA TOBĄ','Pustka wyczuła zjednoczone światło…');SFX.win&&SFX.win();flash(.4,'#ffe7a0')}
-    if(finT>5&&beastTpl&&!F.boss){F.finale=1;const fw=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).setY(0).normalize();const p=H.pos.clone().addScaledVector(fw,1100);summonBoss(p,900);if(F.boss){F.boss.fin=true;F.boss.nm='SERCE PUSTKI';F.boss.hp=F.boss.max=4200}msg('SERCE PUSTKI','Ostatnia bitwa o światło')}}}
+    if(finT>5&&beastTpl&&!F.boss){F.finale=1;const fw=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion).setY(0).normalize();const p=H.pos.clone().addScaledVector(fw,1100);summonBoss(p,900);if(F.boss){F.boss.fin=true;F.boss.nm='SERCE PUSTKI';F.boss.hp=F.boss.max=320}msg('SERCE PUSTKI','Ostatnia bitwa o światło')}}}
 function victory(){F.finale=2;S.won=true;F.save();const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:150;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(120,90,30,.9),rgba(10,8,30,.96));color:#fff6dc;font-family:Playfair Display,Georgia,serif;text-align:center;opacity:0;transition:opacity 2s';
   d.innerHTML='<div style="font-size:15px;letter-spacing:.4em;color:#ffcf5a">ŁAMACZ ŚWIATÓW</div><div style="font-size:64px;font-weight:900;margin:10px 0;text-shadow:0 4px 0 #000">ŚWIATŁO WRÓCIŁO</div><div style="max-width:620px;font-size:20px;line-height:1.5">Serce Pustki pękło, a uwięzione gwiazdy popłynęły z powrotem na swoje miejsca. Dziewięć konstelacji znów świeci, a nad Zmierzchowym Południkiem wstaje słońce, którego imię nosisz.</div><div style="margin-top:26px;font:700 14px Inter,sans-serif;letter-spacing:.2em;color:#ffcf5a;cursor:pointer;border:2px solid #ffcf5a;border-radius:10px;padding:8px 18px">KONTYNUUJ LOT</div>';
   document.body.appendChild(d);requestAnimationFrame(()=>d.style.opacity=1);d.lastChild.onclick=()=>{d.style.opacity=0;setTimeout(()=>d.remove(),2000)};
@@ -1561,16 +1554,17 @@ function capturePos(){
   if(best&&bd<6){const rel=H.pos.clone().sub(best.ctr).divideScalar(best.R).toArray();const pos={layout:LAYOUT,pl:best.n,rel,q};
     if(F.landed===best){T1.copy(H.pos).sub(best.ctr);const L=T1.length();pos.h=L-heightAt(best,T1.multiplyScalar(1/L));pos.landed=true}return pos}
   return {layout:LAYOUT,abs:H.pos.toArray(),q}}
-F.capturePos=capturePos;
+F.capturePos=()=>{const p=capturePos();return p&&F.sanct?F.sanct.capture(p):p};
 F.restorePos=function(pos){
   if(!pos||pos.layout===undefined&&!pos.abs&&!pos.rel)return false;let p;
   if(pos.pl){const b=defs.find(x=>x.n===pos.pl&&!x.made);if(!b)return false;p=b.ctr.clone().add(V(...pos.rel).multiplyScalar(b.R));
     if(pos.landed){T1.copy(p).sub(b.ctr);const L=T1.length();T1.multiplyScalar(1/L);p.copy(b.ctr).addScaledVector(T1,heightAt(b,T1)+Math.max(2.5,pos.h||0)+1)}}
   else if(pos.abs)p=remapAbs(pos.abs,pos.layout||1);else return false;
   if(!p.toArray().every(Number.isFinite))return false;
-  clearPlanets(p);H.pos.copy(p);H.gv.set(0,0,0);H.spd=0;H.boost=0;F.landed=null;
-  if(Array.isArray(pos.q)&&pos.q.length===4&&pos.q.every(Number.isFinite))H.q.fromArray(pos.q).normalize();return true};
-F.save=function(){if(!F.loaded||F.saveLocked)return;try{const o={v:SAVE_VERSION,layout:LAYOUT,t:Date.now(),fin:F.finale===2?2:0,res:Math.floor(F.res),unl:F.unl,perk:!!F.perkUrsa,vol:F.vol,b:{},pos:capturePos()};
+  clearPlanets(p);const sb=F.sanct?.settle(p,pos);H.pos.copy(p);H.gv.set(0,0,0);H.spd=0;H.boost=0;F.landed=null;
+  if(Array.isArray(pos.q)&&pos.q.length===4&&pos.q.every(Number.isFinite))H.q.fromArray(pos.q).normalize();
+  if(sb){fwd.set(0,0,1).applyQuaternion(H.q);land(sb,V().subVectors(p,sb.ctr).normalize())}return true};
+F.save=function(){if(!F.loaded||F.saveLocked)return;try{const o={v:SAVE_VERSION,layout:LAYOUT,t:Date.now(),fin:F.finale===2?2:0,res:Math.floor(F.res),unl:F.unl,perk:!!F.perkUrsa,vol:F.vol,b:{},pos:F.capturePos()};
   for(const b of F.beings)o.b[b.d.id]={rep:b.rep,ally:b.ally,met:b.met,qd:b.qd||0,seen:b.seen||{}};
   const q=F.quest;if(q)o.q={id:q.b.d.id,type:q.type,need:q.need,n:q.type==='kill'?Math.min(F.kills-q.k0,q.need):q.n,got:q.got||[],done:q.done};
   o.dominion=F.dominion.save();o.echoes=F.echoes.save();o.memory=F.memory.save();o.story=F.story.save();if(F.structure?.save)o.struct=F.structure.save();if(F.saga)o.saga=F.saga.save();o.osady=F.osady.save();localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){if(!saveWarned){saveWarned=true;msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu')}}};
@@ -1625,7 +1619,7 @@ function sectorUpdate(dt){beingsUpdate(dt);goalUpdate(dt);
     s.u+=s.v*dt*(.9+.25*Math.sin(S.t*.2+s.ph));
     pathAt(s.c,s.u+700,_pp,_tn);_sa.crossVectors(_tn,_upw);if(_sa.lengthSq()<1e-4)_sa.set(1,0,0);_sa.normalize();_sb.crossVectors(_sa,_tn).normalize();
     const w1=Math.sin(S.t*.27+s.ph)*420+Math.sin(S.t*.61+s.ph2)*140,w2=Math.cos(S.t*.21+s.ph2)*300+Math.sin(S.t*.53+s.ph)*110;
-    _sc.copy(_pp).addScaledVector(_sa,w1).addScaledVector(_sb,w2);
+    _sc.copy(_pp).addScaledVector(_sa,w1).addScaledVector(_sb,w2);F.sanct?.detour(_sc,_tn,(s.hr||230)+300);
     _sv.copy(_sc).sub(s.pos);const dist=_sv.length();_sv.multiplyScalar(1/Math.max(dist,1));
     _sv.multiplyScalar(s.v*(.95+clamp(dist/1500,0,.6)));s.vel.lerp(_sv,1-Math.exp(-dt*.9));s.pos.addScaledVector(s.vel,dt);
     s.m.position.copy(s.pos);s.m.position.y+=Math.sin(S.t*.8+s.ph)*5;
@@ -1689,29 +1683,15 @@ function skyUpdate(){stime.value=S.t;
  atmosphere()
 }
 F.sky=skyUpdate;
-// kamera dialogowa: przy rozmowie ujęcie na rozmówcę (zza ramienia przy olbrzymie, z boku na obie postacie przy bliskim NPC); wejście i wyjście płynne
-let talkK=0,talkSide=0,talkHas=false;const _tf=V(),_tm=V(),_th=V(),_tu=V(),_tsd=V(),_tdir=V(),_tpos=V(),_tch=V(),_tq=new THREE.Quaternion(),_tmx=new THREE.Matrix4(),_tlast=V();
-function talkFocus(b){if(!b)return false;if(F.saga?.focus(b,_tf)){_tu.set(0,1,0);return true}
+// RING: kamera i stabilizacja rozmowy w motion/talk.js; tutaj tylko punkt twarzy rozmówcy (wspólny z _tq)
+const _tq=new THREE.Quaternion();
+function talkFocus(b,_tf,_tu){if(!b)return false;if(F.saga?.focus(b,_tf)){_tu.set(0,1,0);return true}
  if(b.g){b.g.updateMatrixWorld(true);b.g.getWorldPosition(_tf);_tu.set(0,1,0).applyQuaternion(b.g.getWorldQuaternion(_tq));_tf.addScaledVector(_tu,(b.d.h||2)*.55);return true}
  const z=F.life?.zone,ch=z?.people?.[0];if(b.virt&&nearChief()&&ch?.world){_tf.copy(ch.world).addScaledVector(_tu.subVectors(H.pos,F.landed.ctr).normalize(),2.6);return true}
  const rf=b.virt&&nearRefugee();if(rf){let best=null,bd=1e9;for(const u of rf.cv.units){if(u.dead>0)continue;const d=u.m.position.distanceTo(H.pos);if(d<bd){bd=d;best=u}}if(best){_tf.copy(best.m.position);return true}}
  return false}
-function talkCam(cam,dt){
- const on=!!F.talk&&talkFocus(F.talk);if(on){_tlast.copy(_tf);talkHas=true}
- talkK+=((on?1:0)-talkK)*(1-Math.exp(-(on?3.5:4.5)*Math.min(.1,dt||0)));if(!on&&talkK<.003){talkK=0;talkSide=0;return}if(!talkHas)return;
- const gk=heroRoot.scale.x/(G.hscale||1),b=F.landed;
- if(b)_th.subVectors(H.pos,b.ctr).normalize();else _th.set(0,1,0).applyQuaternion(cam.quaternion);
- _tch.copy(H.pos).addScaledVector(_th,2.4*gk);
- _tdir.subVectors(_tlast,_tch);const D=_tdir.length();if(D<1e-3)return;_tdir.divideScalar(D);
- _tsd.crossVectors(_tdir,_th);if(_tsd.lengthSq()<1e-6)_tsd.set(1,0,0);_tsd.normalize();
- if(!talkSide)talkSide=_tsd.dot(_tpos.subVectors(cam.position,_tch))>=0?1:-1;_tsd.multiplyScalar(talkSide);
- let look;
- if(D<40*gk){_tm.copy(_tch).add(_tlast).multiplyScalar(.5);_tpos.copy(_tm).addScaledVector(_tsd,Math.max(11*gk,D*1.15)).addScaledVector(_th,2.5*gk).addScaledVector(_tdir,-D*.15);look=_tm}
- else{_tpos.copy(_tch).addScaledVector(_tdir,-15*gk).addScaledVector(_th,3.5*gk).addScaledVector(_tsd,8.5*gk);look=_tlast}
- const k=talkK*talkK*(3-2*talkK);
- _tmx.lookAt(_tpos,look,_th);_tq.setFromRotationMatrix(_tmx);
- cam.position.lerp(_tpos,k);cam.quaternion.slerp(_tq,k)}
-F.talkCamK=()=>talkK;
+F.stage=talkStage(G,F,{focus:talkFocus,close:closeTalk,say,info:()=>curNode&&{id:curNode.n,speaking:!typed,line:!!curNode.line},boxTop:dlgBoxTop});
+F.talkCamK=()=>F.stage.k;
 // kamera walki z bossem: łagodny obrót w stronę głowy Lewiatana, z wagą dobraną tak, by bohater został w kadrze (|NDC|<=.75)
 let bossK=0;const _kbl=V(),_kbq=new THREE.Quaternion(),_kbq0=new THREE.Quaternion(),_kbmx=new THREE.Matrix4(),_kbu=V(),_kbh=V();
 function bossCam(cam,dt){
@@ -1725,7 +1705,7 @@ function bossCam(cam,dt){
 F.bossCamK=()=>bossK;
 // etykiety celów: zasłonięte przez planetę pod bohaterem i nakładające się na bliższe – ukryte
 const _mko=new THREE.Vector3(),_mkv=new THREE.Vector3();
-function mkHidden(t,camP){const b=F.landed||F.near;if(!b||b===t.o)return false;_mkv.copy(t.pos).sub(camP);const L=_mkv.length();if(L<1)return false;_mkv.divideScalar(L);_mko.copy(b.ctr).sub(camP);const tc=_mko.dot(_mkv);if(tc<0||tc>L)return false;return _mko.lengthSq()-tc*tc<b.R*b.R*.995}
+function mkHidden(t,camP){const b=F.landed||F.near;if(!b||b===t.o||b.sanct)return false;_mkv.copy(t.pos).sub(camP);const L=_mkv.length();if(L<1)return false;_mkv.divideScalar(L);_mko.copy(b.ctr).sub(camP);const tc=_mko.dot(_mkv);if(tc<0||tc>L)return false;return _mko.lengthSq()-tc*tc<b.R*b.R*.995}
 // Rozsuwanie etykiet: najpierw cele widoczne w kadrze (bliższe wygrywają), potem krawędziowe: najwyżej 3 najbliższe,
 // bez nakładania na inne etykiety i na stałe elementy HUD (blok broni, podpowiedź, panel osady, pasek celu)
 const _mkList=[],_mkBox=[];let _mkWT=0;
@@ -1739,12 +1719,12 @@ function mkDeclutter(ts){_mkList.length=0;const now=performance.now(),re=now-_mk
   for(let j=0;j<i&&!hit;j++){const u=_mkList[j];if((u._on||u._edge)&&mkHit(t,u._sx,u._sy,u._w,u._h))hit=true}
   if(hit){t.el.style.opacity=0;t._on=t._edge=false}else if(t._edge)edge++}}
 F.clipCamera=(cam,dt)=>{
- talkCam(cam,dt);bossCam(cam,dt);
+ F.stage.view(cam,dt);bossCam(cam,dt);
  const b=F.landed||F.near;if(!b||unfinished(b)||b.cutT>0)return;
  const n=V().subVectors(cam.position,b.ctr),d=n.length();if(d>b.R*1.16)return;
  n.normalize();const low=heightAt(b,n)+3;
  if(d<low)cam.position.addScaledVector(n,low-d);
- camBuildings(cam,b,dt);if(F.landed&&!F.talk)keepHeroInFrame(cam)
+ camBuildings(cam,b,dt);F.sanct?.camera(cam,dt);if(F.landed&&!F.talk)keepHeroInFrame(cam)
 };
 // kamera podniesiona nad wzniesienie (przycięcie terenu/budynków) bez zmiany orientacji gubiła bohatera pod dolną krawędzią: pochyl w dół o brakujący kąt
 const _kf=new THREE.Vector3(),_kq=new THREE.Quaternion(),_kx=new THREE.Vector3(1,0,0);
@@ -1869,7 +1849,7 @@ let wpEl=null;
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none';F.shot.hud(W)}}
-F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.sling=slingshot(G,F);F.echoes=echoes(G,F);F.dominion=dominion(G,F);F.osady=settlements(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
+F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.sling=slingshot(G,F);F.targetsNear=()=>tgtsShips();F.shipRad=e=>FS.rad(e);F.hover=hover(G,F);F.rig=rig(G);F.aureola=aureola(G,F);F.echoes=echoes(G,F);F.dominion=dominion(G,F);F.osady=settlements(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
 F.armada=armada(G,F,ships,derel,box);F.eco=ecology(G,F,FS);
 // CHRONICLE: pamięć świata i akt I (docs/INTEGRATION-CHRONICLE.md); musi istnieć przed pierwszym loadSave()
 F.memory=worldMemory();
@@ -1885,7 +1865,11 @@ const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070
 F.solids=solids(G,F,tgtsShips,shipBlast);
 F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area
 // COMBAT2: reakcje mas, przerwanie ataku, impuls kamery, liczby obrażeń, odłamki i ślady cieplne (motion/combat-feel.js)
+F.damage=damageSystem(G,F,{FS,beastOK:be=>be.encounter?be.state!=='dead':beastOK(be),beastRaw,beastDie});F.deaths=deaths(G,F);
+F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unfinished,heightAt,ret:$('ret')});
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
+{const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt)}}
+F.vitals=vitals(G,F,{ships:tgtsShips,beasts,beastOK,FS,panel:mute});{const hud0=F.hud;F.hud=dt=>{hud0(dt);F.aim.update(dt);F.vitals.update(dt)};const post=F.post;F.post=dt=>{post(dt);F.deaths.update(dt)}}
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{

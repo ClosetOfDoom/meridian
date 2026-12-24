@@ -11,6 +11,7 @@ export function hints(G,F,{nearChief,nearRefugee}){
   if(nearChief())return ['strażnik osady','warden'];
   if(nearRefugee())return ['konwój ocalałych','refugee'];
   const sg=F.saga?.talk(true);if(sg)return ['rozmowa · '+sg,'saga'];
+  const sn=F.sanct?.use(true);if(sn)return [sn,'sanct'];
   if(F.canDock&&!F.landed)return ['zacumuj do statku','dock'];
   return null}
  function text(dt){
@@ -20,7 +21,7 @@ export function hints(G,F,{nearChief,nearRefugee}){
   if(t)row.push(cap('T',t[0],'#8fe6ff'));
   if(b){
    // start: trzy pierwsze lądowania, przy pomocy (H) i gdy gracz długo stoi
-   if(!F.dock&&(start()||shown<=3&&landT<7))row.push(cap('E','start z planety'));
+   if(!F.dock&&(start()||shown<=3&&landT<7))row.push(cap('E',b.sanct?'odlot z sanktuarium':'start z planety'));
   }else if(!F.dock&&F.near&&F.alt<250&&F.alt>0&&H.spd<420&&!F.depart)row.push(cap('SPACJA','zawis · opadnij, aby wylądować'));
   let out=row.join('&emsp;');
   if(!b&&!F.dock&&F.near&&F.alt<F.near.R*.8&&!F.near.eco)out='<span style="opacity:.85">'+F.near.n+' · wysokość '+Math.round(F.alt)+(F.air?' · '+F.air.layer:'')+'</span>'+(out?'<br>'+out:'');
@@ -38,8 +39,8 @@ export function hints(G,F,{nearChief,nearRefugee}){
  // pasek pomocy: na starcie jedna linia, pełna lista pod H
  const line=a=>a.map(([k,t])=>'<b>'+k+'</b> '+t).join(' · ');
  const BRIEF=line([['WASD','ruch'],['MYSZ','kamera'],['LPM','atak (przytrzymaj: ładowanie)'],['PPM','celuj'],['SPACJA','skok / zawis'],['SHIFT','bieg / dopalacz'],['T','interakcja'],['M','mapa'],['H','wszystkie klawisze']]);
- const FULL=[['Ruch',[['WASD','ruch'],['SHIFT','bieg / dopalacz'],['SPACJA','skok (przytrzymaj: mega skok), w locie zawis'],['E','start z planety'],['TAB','mrugnięcie na orbitę']]],
-  ['Walka',[['LPM','atak, przytrzymaj: ładowanie'],['PPM','celuj'],['KÓŁKO, R, 1–4','broń'],['B','wariant broni'],['X','krok słoneczny'],['F','parowanie'],['G','wzniesienie'],['Z','zejście Heliosa'],['Q','Duch Słońca'],['Y','unik przed Lewiatanem']]],
+ const FULL=[['Ruch',[['WASD','ruch'],['SHIFT','bieg / dopalacz'],['SPACJA','skok (przytrzymaj: mega skok), w locie zawis'],['WASD w zawisie','ruch precyzyjny; SPACJA przytrzymana w górę, C w dół'],['S w locie','hamowanie'],['E','start z planety'],['TAB','mrugnięcie na orbitę']]],
+  ['Walka',[['LPM','atak, przytrzymaj: ładowanie'],['PPM','celuj'],['KÓŁKO, R, 1–4','broń'],['B','wariant broni'],['X','krok słoneczny'],['F','parowanie; przytrzymaj: tarcza Aureoli'],['F + LPM','impuls z tarczy'],['F + PPM','rzut pierścieniem'],['F + Q','Słoneczna Kopuła'],['G','wzniesienie'],['Z','zejście Heliosa'],['Q','Duch Słońca'],['Y','unik przed Lewiatanem']]],
   ['Świat',[['T','rozmowa, zadania i obrona osady, cumowanie'],['M','mapa i podróż'],['J','następna planeta'],['K','następna osada'],['N','przewiń czas'],['P','pauza, grafika, dźwięk'],['F8','wycisz']]]].map(([n,a])=>'<i style="color:#8fe6ff;font-style:normal">'+n+'</i>　'+line(a)).join('<br>');
  const help=()=>F.helpOn?FULL:BRIEF;
  return {text,stellar,help,interact,wardenTasks,start,cap}

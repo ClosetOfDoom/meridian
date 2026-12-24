@@ -113,7 +113,7 @@ try{
  await run(()=>{
  const hp=G.S.hp;tick(119,60);check(G.S.hp<hp,'no damage');
  const d=mob.m.position;move(d.x,0,d.z);F.spWant=true;tick(106,60);check(mob.tame,'no friend '+mob.trust);
- const e=z.sky.actors.find(o=>o.hostile);if(e){for(let i=0;i<4;i++)F.shotHit(e.world,1);check(e.hp<=0,'cannot shoot')}
+ const e=z.sky.actors.find(o=>o.hostile);if(e){let n=0;while(e.hp>0&&n<20){F.shotHit(e.world,1);n++}check(e.hp<=0&&n>=4&&n<=8,'cannot shoot '+n)}
  return ['pacified',mob.mode,G.S.hp,z.site.skyDead.size]
  });await save('friend');
  if(errors.length)throw Error(errors.join(','));console.log('PASS')

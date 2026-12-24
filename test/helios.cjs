@@ -123,7 +123,10 @@ async function launch(browser,normal=false){
  const sp2=fire();const e={vel:new T.Vector3(),spin:0,m:new T.Group(),suck:0,dying:0,dead:0};
  e.m.scale.setScalar(13);e.m.position.copy(sp2.g.position).addScaledVector(sp2.v,.042);
  F.derel.push(e);step(6);F.derel.pop();
- const ship=sp2.micro&&!e.m.visible;
+ // GODLIKE §2: mała strzała rani statek (dawniej kasowała każdy), a dobija dopiero osłabiony
+ const left=F.damage.left(e),hurt=sp2.micro&&e.m.visible&&Math.abs(left-7)<1e-6 /* atrapa bez typu = kuter 9 punktów, strzała 2 */;
+ step(60);const sp3=fire();e.hp=.2;e.m.position.copy(sp3.g.position).addScaledVector(sp3.v,.042);F.derel.push(e);step(6);F.derel.pop();
+ const ship=hurt&&(e.dying>0||e.dead>0||!e.m.visible);
  step(60);w.wpn=2;F.kills=8;const cycle=[];
  for(let i=0;i<3;i++){dispatchEvent(new KeyboardEvent('keydown',{code:'KeyB'}));cycle.push(w.tier)}
  F.cp=.26;step(40);dispatchEvent(new KeyboardEvent('keydown',{code:'KeyB'}));dispatchEvent(new KeyboardEvent('keydown',{code:'KeyB'}));S.aim=true;S.lmbDown=S.lmb=true;w.cd=0;step(60);S.lmb=false;S.lmbUp=true;step(4);
