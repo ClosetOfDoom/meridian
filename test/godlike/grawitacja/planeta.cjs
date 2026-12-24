@@ -22,13 +22,13 @@ const {start,report}=require('./lib.cjs'),T=report('planeta'),{ok}=T;
  // ————— wejście, poziomy —————
  const a=await p.evaluate(()=>{const g=F.grav,o={};Q.setup(60,40);const b=Q.P('LODOWA');Q.face(b);B.down('KeyV');Q.run(1.4);o.lv3=[g.level,!!g.slots[0],g.sky.busy];B.up('KeyV');Q.run(.5);
   Q.setup(60,60);Q.face(b);g.sky.adopt();const p0=b.ctr.clone(),e0=F.aureola.st.energy;o.lv=g.level;B.down('KeyV');Q.run(.5);o.cast=[g.slots[0]?.b.kind,b.ctr.distanceTo(p0),F.aureola.st.energy===e0];B.up('KeyV');Q.run(.6);o.cancel=[b.ctr.distanceTo(p0),g.sky.busy,F.aureola.st.energy];
-  F.aureola.st.energy=100;const q0=Q.parts(b),h0=F.heightAt(b,Q.V(.3,.8,.52).normalize());Q.grab(b);o.paid=F.aureola.st.energy;Q.wheel(-1);Q.wheel(-1);for(let i=0;i<150;i++){B.mouse(9,2);B.step(1)}o.held=[!!g.slots[0],+(b.ctr.distanceTo(p0)/b.R).toFixed(2)];B.up('KeyV');o.rest=Q.wait();
+  F.aureola.st.energy=100;const q0=Q.parts(b),h0=F.heightAt(b,Q.V(.3,.8,.52).normalize());Q.grab(b);o.paid=F.aureola.st.energy;o.cost=g.sky.costOf(g.sky.massOf(b)).grab;Q.wheel(-1);Q.wheel(-1);for(let i=0;i<150;i++){B.mouse(9,2);B.step(1)}o.held=[!!g.slots[0],+(b.ctr.distanceTo(p0)/b.R).toFixed(2)];B.up('KeyV');o.rest=Q.wait();
   const q1=Q.parts(b);o.parts=[Object.keys(q0),Q.far(q0,q1),q0.npk,q1.npk];o.moved=b.ctr.distanceTo(p0);o.off=b.off.distanceTo(b.ctr.clone().sub(p0));o.h=F.heightAt(b,Q.V(.3,.8,.52).normalize())-h0;o.idle=Q.idle();o.finite=Q.finite();
   o.fresh=F.fleet.all().filter(e=>!Number.isFinite(e.m.position.x)).length;return o});
  ok(a.lv3[0]===3&&!a.lv3[1]&&!a.lv3[2],'poziom III nie rusza planety',a.lv3);
  ok(a.lv===4&&a.cast[0]==='planet'&&a.cast[1]===0&&a.cast[2],'oplatanie nie rusza planety i nic nie kosztuje',a.cast);
  ok(a.cancel[0]===0&&!a.cancel[1]&&a.cancel[2]>99,'puszczenie w trakcie oplatania: bezpieczne anulowanie',a.cancel);
- ok(a.held[0]&&a.held[1]>.15&&a.paid<80&&a.paid>60,'chwyt niesie planetę za celownikiem',{...a.held,paid:a.paid});
+ ok(a.held[0]&&a.held[1]>.15&&a.cost>15&&a.paid<=100-a.cost&&a.paid>99-a.cost,'chwyt niesie planetę za celownikiem',{...a.held,paid:a.paid});
  ok(a.moved>2000&&a.off<1e-6&&a.rest<11&&a.idle,'odłożona planeta staje w nowym miejscu',{moved:Math.round(a.moved),rest:a.rest});
  ok(a.parts[1][0]<.02&&a.parts[0].length>=8&&a.parts[2]===a.parts[3],'siatka, rekwizyty, kolizje, chmury, znajdźki, stacja jadą razem',a.parts);
  ok(a.h===0&&a.finite&&!a.fresh,'teren bez zmian, brak NaN');

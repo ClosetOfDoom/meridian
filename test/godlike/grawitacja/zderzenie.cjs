@@ -21,12 +21,13 @@ const {start,report}=require('./lib.cjs'),T=report('zderzenie'),{ok}=T;
  // ————— prawdziwe sterowanie: ZIELONA i LODOWA —————
  const a=await p.evaluate(()=>{const g=F.grav,K=g.sky,o={},x=Q.P('LODOWA'),y=Q.P('ZIELONA');Q.setup(60,60);Q.pair(x,y);Q.both(x,y);o.iv=[!!g.slots[0],!!g.slots[1],g.st.note];B.up('KeyV');Q.wait();Q.clean();
   Q.setup(60,95);o.lv=g.level;Q.pair(x,y);let cl=0,gone=0;const c0=F.cleave;F.cleave=function(...z){cl++;return c0.apply(this,z)};const rec=F.memory.record.bind(F.memory);F.memory.record=(k,d)=>{if(k==='planet_destroyed')gone++;return rec(k,d)};
-  Q.both(x,y);o.two=[g.slots[0]?.b.o.n,g.slots[1]?.b.o.n,Math.round(F.aureola.st.energy)];const e0=F.aureola.st.energy;Q.click(2);o.smash=[g.slots[0]?.mode,Math.round(e0-F.aureola.st.energy)];let n=0,bad=0;while(!K.st.last?.kind&&n++<900){B.step(1);if(!Number.isFinite(x.ctr.x+y.ctr.x))bad++}o.t=+(n/60).toFixed(1);o.last=K.st.last;o.hits=K.st.count.hit;o.fx=K.fx.active;
+  Q.both(x,y);o.two=[g.slots[0]?.b.o.n,g.slots[1]?.b.o.n,Math.round(F.aureola.st.energy)];Q.run(1.5);const gp=()=>x.ctr.distanceTo(y.ctr)/(x.R+y.R),pr=()=>K.pred(g.slots[0].b,g.slots[1].b).x,g0=gp(),x0=pr();for(let i=0;i<4;i++)Q.wheel(-1);Q.run(4.5);o.span=[+g0.toFixed(2),+gp().toFixed(2),+x0.toFixed(2),+pr().toFixed(2)];const e0=F.aureola.st.energy;Q.click(2);o.smash=[g.slots[0]?.mode,Math.round(e0-F.aureola.st.energy)];let n=0,bad=0;while(!K.st.last?.kind&&n++<900){B.step(1);if(!Number.isFinite(x.ctr.x+y.ctr.x))bad++}o.t=+(n/60).toFixed(1);o.last=K.st.last;o.hits=K.st.count.hit;o.fx=K.fx.active;
   B.up('KeyV');Q.run(8);o.cl=cl;o.cut=[x.absPh,y.absPh,x.absT>0,y.absT>0];o.hit2=K.st.count.hit;o.gone=gone;Q.run(4);o.gone2=gone;o.bad=bad;o.slots=[!!g.slots[0],!!g.slots[1]];o.cd=K.st.cd>150;F.cleave=c0;F.memory.record=rec;o.note=K.canSmash({o:x},{o:y});
   // powrót: planety wracają w wolne miejsca, całe
   for(const b of [x,y])if(b.absT>0)b.absWait=.5;Q.run(12);o.back=[x,y].map(b=>[b.absT>0,b.cutT>0,b.mesh.visible,+b.mesh.position.distanceTo(b.ctr).toFixed(3),+b.grp.position.distanceTo(b.off||Q.V()).toFixed(3),K.legal(b,b.ctr.clone())]);o.fin=Q.finite();o.pos=[S.hp,F.landed];Q.clean();return o});
  ok(a.iv[0]&&!a.iv[1]&&/poziom V/.test(a.iv[2]),'poziom IV: druga planeta niedostępna',a.iv);
- ok(a.lv===5&&a.two[0]==='LODOWA'&&a.two[1]==='ZIELONA'&&a.smash[0]==='smash'&&a.smash[1]>=28,'poziom V: V, PPM, PPM, koszt finału',{two:a.two,s:a.smash});
+ ok(a.lv===5&&a.two[0]==='LODOWA'&&a.two[1]==='ZIELONA'&&a.smash[0]==='smash'&&a.smash[1]>=25&&a.two[2]>25,'poziom V: V, PPM, PPM, koszt finału',{two:a.two,s:a.smash});
+ ok(a.span[0]>1.2&&a.span[1]>a.span[0]+.2&&a.span[3]>a.span[2]*1.2,'para stoi po bokach, kółko rozstawia i zwiększa siłę zderzenia',a.span);
  ok(a.last&&a.hits===1&&a.hit2===1&&!a.bad&&a.t<10,'jedno zderzenie, jeden skutek',{...a.last,t:a.t});
  ok(a.cl===(a.last.kind==='catastrophic'?2:a.last.kind==='major'?1:0)&&a.gone===a.cl&&a.gone2===a.cl,'rozpad istniejącą animacją, wpis do pamięci świata raz na planetę',{cl:a.cl,cut:a.cut,gone:a.gone});
  ok(!a.slots[0]&&!a.slots[1]&&a.cd&&/NIEBO/.test(a.note)&&a.fx>=3,'ręce wolne, długi odpoczynek przed następnym',{cd:a.cd,n:a.note});

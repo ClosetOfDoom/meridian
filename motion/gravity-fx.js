@@ -46,16 +46,16 @@ void main(){if(vU>1.5)discard;float s2=vS.x*vS.x,odd=mod(floor(vI+.5),2.);
  float fade=smoothstep(0.,.015,vU)*(1.-smoothstep(.90,1.,vU));
  float al=uAlpha*fade;gl_FragColor=vec4(o*al*(1.+head*1.2),clamp(core*.55+glow*.38,0.,.7)*al);}`;
 const SH_V=`varying vec3 vP,vN,vV;void main(){vP=position;vec4 m=modelMatrix*vec4(position,1.);vN=normalize(mat3(modelMatrix)*normal);vV=normalize(cameraPosition-m.xyz);gl_Position=projectionMatrix*viewMatrix*m;}`;
-const SH_F=`uniform float uT,uAlpha,uTen,uCharge;uniform vec3 uDirW;varying vec3 vP,vN,vV;${NOISE}
+const SH_F=`uniform float uBig,uT,uAlpha,uTen,uCharge;uniform vec3 uDirW;varying vec3 vP,vN,vV;${NOISE}
 void main(){float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.4),ax=dot(vN,uDirW);
- float n=vn(vP*3.1+vec3(0.,0.,uT*.35)),n2=vn(vP*7.3-uT*.5);
+ float f=1.+2.4*uBig,n=vn(vP*3.1*f+vec3(0.,0.,uT*.35)),n2=vn(vP*7.3*f-uT*.5);
  // linie pola: pasma w poprzek kierunku siły, płyną zgodnie z nią i zagęszczają się na czole
- float b=sin((ax*(9.+4.*uTen)+n*2.6)-uT*(4.+3.*uTen)),ln=smoothstep(.80,.985,b),front=smoothstep(.1,1.,ax);
+ float b=sin((ax*(9.+4.*uTen)*(1.+2.2*uBig)+n*2.6)-uT*(4.+3.*uTen)),ln=smoothstep(.80+.10*uBig,.985,b)*(1.-.45*uBig),front=smoothstep(.1,1.,ax);
  vec3 gold=vec3(1.,.44,.07),ice=vec3(.09,.34,1.),hot=vec3(1.,.15,.04);vec3 g=mix(gold,hot,smoothstep(.6,1.,uTen)*.8);
  vec3 c=ice*fr*(.42+.45*n2)+g*ln*(.30+.55*fr+.25*front)+g*front*fr*.6+vec3(1.,.86,.55)*uCharge*(.10+fr*1.1)*(.5+.5*n2);
  float cr=smoothstep(.60,.74,n2)*smoothstep(.35,.0,abs(n-.5));c+=g*cr*.10*(1.+uTen);
  // pole przyciemnia skałę pod spodem, więc pasma są czytelne także na jasnym kamieniu
- gl_FragColor=vec4(c*uAlpha,clamp(.34+.22*fr+.25*ln-.25*uCharge,0.,.75)*uAlpha);}`;
+ gl_FragColor=vec4(c*uAlpha,clamp(.34-.24*uBig+.22*fr+.25*ln-.25*uCharge,0.,.75)*uAlpha);}`;
 const BB_V=`uniform float uS;varying vec2 v;void main(){v=position.xy;vec4 m=viewMatrix*vec4(modelMatrix[3].xyz,1.);m.xy+=position.xy*uS;gl_Position=projectionMatrix*m;}`;
 const PALM_F=`uniform float uT,uAlpha;varying vec2 v;void main(){float r=length(v);if(r>1.)discard;float a=atan(v.y,v.x);
  float ray=pow(.5+.5*cos(a*6.+uT*1.3),18.)*exp(-r*3.4)+pow(.5+.5*cos(a*4.-uT*.8),40.)*exp(-r*2.1);float ring=exp(-pow((r-.52-.03*sin(uT*5.))*24.,2.))*(.45+.55*step(.35,fract(a*1.9099+uT*.6)));
@@ -96,7 +96,7 @@ export function gravityFx(G){
  const mesh=(geo,mat,order)=>{const m=new T.Mesh(geo,mat);m.frustumCulled=false;m.renderOrder=order;m.visible=false;root.add(m);return m};
  const mkGrip=()=>{
   const u={uA:{value:V()},uB:{value:V()},uC:{value:V()},uR:{value:10},uT:time,uK:{value:0},uTen:{value:0},uMode:{value:0},uW:{value:.5},uRear:{value:0},uAlpha:{value:0},uDir:{value:1},uCharge:{value:0},uUn:{value:1}};
-  const s={uT:time,uAlpha:{value:0},uTen:u.uTen,uCharge:u.uCharge,uDirW:{value:V(0,0,1)}},p={uT:time,uAlpha:{value:0},uS:{value:3}};
+  const s={uT:time,uBig:{value:0},uAlpha:{value:0},uTen:u.uTen,uCharge:u.uCharge,uDirW:{value:V(0,0,1)}},p={uT:time,uAlpha:{value:0},uS:{value:3}};
   const strands=mesh(strandGeo,new T.ShaderMaterial({uniforms:u,vertexShader:STR_V,fragmentShader:STR_F,...over}),7),shell=mesh(shellGeo,new T.ShaderMaterial({uniforms:s,vertexShader:SH_V,fragmentShader:SH_F,...over,side:T.FrontSide}),6),
    palm=mesh(quad,new T.ShaderMaterial({uniforms:p,vertexShader:BB_V,fragmentShader:PALM_F,...add,depthTest:false}),8);
   strands.name='GravStrands';shell.name='GravShell';palm.name='GravPalm';return {u,s,p,strands,shell,palm}};
@@ -114,7 +114,7 @@ export function gravityFx(G){
  function grip(i,{A,B,C,R,k,ten=0,mode=0,dir=1,force=null,alpha=1,charge=0,shell=1,width=.62,hand=1,rear=0,strand=1}){
   const g=grips[i],u=g.u;u.uA.value.copy(A);u.uB.value.copy(B);u.uC.value.copy(C);u.uR.value=R;u.uUn.value=R>800?60/R:1;u.uK.value=k;u.uTen.value=ten;u.uMode.value=mode;u.uDir.value=dir;u.uAlpha.value=alpha*strand;u.uCharge.value=charge;u.uW.value=width;u.uRear.value=rear;
   g.strands.visible=alpha*strand>.01&&k>.005;
-  g.shell.visible=shell*alpha>.01;if(g.shell.visible){g.shell.position.copy(B);g.shell.scale.setScalar(R*1.16);g.s.uAlpha.value=shell*alpha;if(force)g.s.uDirW.value.copy(force)}
+  g.shell.visible=shell*alpha>.01;if(g.shell.visible){g.shell.position.copy(B);g.shell.scale.setScalar(R*1.16);g.s.uBig.value=R>800?1:0;g.s.uAlpha.value=shell*alpha;if(force)g.s.uDirW.value.copy(force)}
   g.palm.visible=hand*alpha>.01;if(g.palm.visible){g.palm.position.copy(A);g.p.uAlpha.value=alpha*hand;g.p.uS.value=3.1+1.1*ten+1.6*charge}}
  function hide(i){const g=grips[i];g.strands.visible=g.shell.visible=g.palm.visible=false}
  /* przewidywany tor: n punktów w pathPts, koniec = pierścień uderzenia o promieniu r */

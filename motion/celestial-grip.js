@@ -1,6 +1,6 @@
 // CIAŁA NIEBIESKIE (F.grav, poziomy IV i V): chwyt, przesuwanie, odkładanie i zderzanie planet.
 //  IV  jedna planeta: V przytrzymane na planecie, gdy nic mniejszego nie jest na celowniku; kółko bliżej / dalej; LPM wyrzut z orbity; puszczenie V = odłożenie
-//  V   dwie planety: PPM chwyta drugą, PPM z dwiema = zderzenie; LPM może posłać planetę w inną planetę albo w czarną dziurę
+//  V   dwie planety: PPM chwyta drugą, kółko rozstawia parę (dłuższy rozbieg = silniejsze zderzenie), PPM z dwiema = zderzenie; LPM może posłać planetę w inną planetę albo w czarną dziurę
 // Planeta NIE jest bryłą fizyki. Ruch to przesunięcie (bez obrotu, więc kierunek od środka i współrzędne powierzchni zostają te same) środka b.ctr
 // razem ze wszystkim, co gra trzyma w układzie świata: shift(). Przesunięcie od układu fabularnego pamięta b.off; zapis niesie tylko b.off.
 // Strefa osady (motion/habitat.js) ma macierze pieczone w świecie, dlatego powstaje dopiero na planecie, która stoi (haczyk w motion/frontier.js),
@@ -9,10 +9,10 @@ import * as T from 'three';
 import {seek} from './gravity-grip.js';
 import {impactFx} from './celestial-fx.js';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
-export const SKY={R0:16800,air:1.16,gap:1200,far:110000,reach:4.6,near:.6,mass:[2.2,40],speed:8000,force:2600,cast:1.1,step:1/120,cool:180,vE:11000,smash:30,
- dist:[1.7,6],strength:{LODOWA:.7,PIASKOWA:.85,ZIELONA:1}};
+export const SKY={R0:16800,air:1.16,gap:1200,far:110000,reach:4.6,near:.6,mass:[2.2,40],speed:8000,force:2600,cast:1.1,step:1/120,cool:180,vE:11000,smash:25,
+ dist:[1.7,6],span:[1.22,2.6,1.35],strength:{LODOWA:.7,PIASKOWA:.85,ZIELONA:1}};
 export const massOf=b=>Math.pow(b.R*(b.size??1)/SKY.R0,3)*(b.n==='LODOWA'?.6:b.n==='PIASKOWA'?1.1:1);
-export const costOf=m=>({grab:18+10*Math.cbrt(m),hold:3+2*Math.cbrt(m),fling:12+4*Math.cbrt(m)});
+export const costOf=m=>({grab:14+6*Math.cbrt(m),hold:1.2+.9*Math.cbrt(m),fling:12+4*Math.cbrt(m)});
 /* Wynik zderzenia: stosunek mas (4µ/M), prędkość względna do prędkości wiązania pary, kąt uderzenia (sin = parametr zderzenia / suma promieni), wytrzymałość składu.
    x < 0,5 rany powierzchni · < 1 częściowe rozbicie · < 1,7 rozpad lżejszej · dalej rozpad obu; skośne uderzenie tylko ociera; mała stworzona planeta wolno wchodzi w dużą */
 export function outcomeOf({m1,m2,r1,r2,v,sin=0,k=1,small=false}){
@@ -79,7 +79,7 @@ export function celestial(G,F,X){
   for(const base of [p,home(b,_h).clone()])for(let k=0;k<=24;k++)for(let i=0;i<26;i++){const y=1-2*(i+.5)/26,r=Math.sqrt(1-y*y),w=rad(b)*k*.5;out.set(Math.cos(i*g)*r,y,Math.sin(i*g)*r).multiplyScalar(w).add(base);if(legal(b,out))return out}
   return home(b,out)}
  /* ruch do p przez jedną klatkę: tylko legalne miejsce albo mniej nielegalne niż dotąd; zwraca faktyczny krok w b0 */
- function move(b,p,v,skip){_p.copy(p);const w=fit(b,_p,skip);if(w>=1&&w>=clash(b,b.ctr,skip,false)){v?.multiplyScalar(.5);return 0}
+ let slid=0;function move(b,p,v,skip){_p.copy(p);const w=fit(b,_p,skip);slid=_p.distanceTo(p);if(w>=1&&w>=clash(b,b.ctr,skip,false)){v?.multiplyScalar(.5);return 0}
   // część prędkości skierowana w przeszkodę znika, więc planeta ześlizguje się po granicy
   if(v){a.subVectors(_p,p);const l=a.length();if(l>1){a.multiplyScalar(1/l);const k=v.dot(a);if(k<0)v.addScaledVector(a,-k)}}
   b0.subVectors(_p,b.ctr);const L=b0.length();shift(b,b0);return L}
@@ -96,20 +96,27 @@ export function celestial(G,F,X){
  const ray=()=>cd.set(0,0,-1).applyQuaternion(camera.quaternion);
  function hitT(p,r){a.subVectors(p,camera.position);const k=a.dot(cd),h=k*k-a.lengthSq()+r*r;return k>0&&h>0?k-Math.sqrt(h):-1}
  function pick(skip){ray();let best=null,bt=1e9;for(const b of F.planets){if(b===skip||b.absT>0||b.cutT>0)continue;const t=hitT(b.ctr,rad(b)*1.03);if(t<0||t>=bt)continue;bt=t;best=b}
-  if(!best||alt(best)>best.R*SKY.reach)return null;return {kind:'planet',o:best,p:best.ctr,r:rad(best),d:bt}}
+  st.far=!!best&&alt(best)>best.R*SKY.reach;if(!best||st.far)return null;return {kind:'planet',o:best,p:best.ctr,r:rad(best),d:bt}}
  const body=b=>({kind:'planet',o:b,p:b.ctr,v:V(),r:rad(b),m:massOf(b)});
- function begin(s){const b=s.b.o;b.grip=1;a.subVectors(b.ctr,H.pos);s.dist=a.length()/rad(b);s.rel=a.clone().normalize().applyQuaternion(q.copy(camera.quaternion).invert());s.cast=SKY.cast;s.paid=false;st.count.grab++;moving.set(b,{b,v:s.b.v,mode:'held',t:0,m:s.b.m,s});}
+ function begin(s){const b=s.b.o;b.grip=1;a.subVectors(b.ctr,H.pos);s.dist=a.length()/rad(b);s.rel=a.clone().normalize().applyQuaternion(q.copy(camera.quaternion).invert());s.cast=SKY.cast;s.paid=false;s.wedge=0;st.count.grab++;moving.set(b,{b,v:s.b.v,mode:'held',t:0,m:s.b.m,s});}
  const vmaxOf=m=>SKY.speed/Math.pow(m,.08),amaxOf=m=>SKY.force/Math.pow(m,.15),wOf=m=>1.15/Math.pow(m,.06);
  /* cel trzymanej planety: kierunek z chwili chwytu niesiony przez kamerę, odległość w promieniach planety */
- function anchor(s,out){return out.copy(s.rel).applyQuaternion(camera.quaternion).multiplyScalar(s.dist*s.b.r).add(H.pos)}
+ // dwie planety stają po bokach kadru, w rozstawie span (krotność sumy promieni)
+ let span=SKY.span[2];const mate=s=>{for(const m of moving.values())if(m.s&&m.s!==s&&m.s.k>=1&&m.s.mode==='hold')return m.s;return null};
+ function anchor(s,out){const o=s.k>=1&&s.mode==='hold'?mate(s):null;
+  if(o){if(s.mate!==o){if(o.mate!==s){span=SKY.span[2];s.lr=a.subVectors(s.b.p,o.b.p).dot(b0.set(1,0,0).applyQuaternion(camera.quaternion))>=0?1:-1;o.lr=-s.lr}s.mate=o}
+   const w=(s.b.r+o.b.r)*span*.5,D=Math.max((s.dist*s.b.r+o.dist*o.b.r)*.5,(w+Math.max(s.b.r,o.b.r))*1.5);out.set(s.lr*w,D*.06,-D).applyQuaternion(camera.quaternion).add(H.pos);
+   // jedna oparta o obce ciało: druga ustępuje, więc rozstaw pozostaje osiągalny
+   if(o.wedge>.01)out.addScaledVector(a.set(o.lr*w,D*.06,-D).applyQuaternion(camera.quaternion).add(H.pos).sub(o.b.p),-.9*o.wedge);return out}
+  s.mate=null;return out.copy(s.rel).applyQuaternion(camera.quaternion).multiplyScalar(s.dist*s.b.r).add(H.pos)}
  // zwraca powód zerwania albo ''
  function hold(s,dt){const b=s.b.o,m=moving.get(b);if(!m||m.s!==s||!whole(b))return 'planeta stracona';
   if(s.k<1){s.k=Math.min(1,s.k+dt/s.cast);s.ten=.2+.5*s.k;if(s.k<1)return '';const no=lock(b);if(no){say(no,1.8);return 'chroniona'}if(!X.pay(costOf(s.b.m).grab)){X.poor();return 'energia'}s.paid=true;anchor(s,s.pt);tone(52,38,1.1,'sine',.24);tone(160,70,.6,'triangle',.1);S.shake=Math.max(S.shake,.32);say((b.n||'PLANETA')+' ROZWIĄZANA Z ORBITY',2.2)}
   if(s.mode==='smash')return '';
   if(!X.drain(costOf(s.b.m).hold*dt)){say('ENERGIA WYCZERPANA');return 'energia'}
-  anchor(s,_q);const B=s.b;_p.copy(b.ctr);seek(_p,B.v,_q,null,wOf(B.m),amaxOf(B.m),dt,vmaxOf(B.m));m.t+=dt;move(b,_p.clone(),B.v,null);B.r=rad(b);
+  anchor(s,_q);const B=s.b;_p.copy(b.ctr);seek(_p,B.v,_q,null,wOf(B.m),amaxOf(B.m),dt,vmaxOf(B.m));m.t+=dt;move(b,_p.clone(),B.v,null);s.wedge+=((slid>1?1:0)-s.wedge)*(1-Math.exp(-3*dt));B.r=rad(b);
   const lag=b.ctr.distanceTo(_q)/B.r;s.ten+=(clamp(.18+lag*.35+B.v.length()/vmaxOf(B.m)*.4,0,.95)-s.ten)*(1-Math.exp(-4*dt));return ''}
- const wheel=(s,k)=>{s.dist=clamp(s.dist+k*.25,SKY.dist[0],SKY.dist[1])};
+ const wheel=(s,k)=>{if(s.mate){span=clamp(span+k*.05,SKY.span[0],SKY.span[1]);return}s.dist=clamp(s.dist+k*.25,SKY.dist[0],SKY.dist[1])};
  function rest(b){const m=moving.get(b);if(!m)return;moving.delete(b);b.grip=0;b.mine=false;st.count.moved++;if(!m.quiet&&F.loaded)F.save?.()}
  // odłożenie: dobieg z hamowaniem, potem planeta stoi w nowym miejscu
  function let0(B){const m=moving.get(B.o);if(!m)return;if(m.s&&!m.s.paid){moving.delete(m.b);m.b.grip=0;return}m.mode='coast';m.t=0;m.s=null;m.v.clampLength(0,2600)}

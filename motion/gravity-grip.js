@@ -289,7 +289,7 @@ export function gravity(G,F){
  addEventListener('wheel',ev=>{if(!st.key||S.mode!=='free'||ev.ctrlKey)return;ev.stopImmediatePropagation();const i=slots[0]?0:1,s=slots[i],k=ev.deltaY>0?-1:1;
   if(s){if(s.mode!=='hold'||s.k<1)return;if(planet(s)){for(const x of slots)if(x)sky.wheel(x,k);return}s.dist=Math.min(RULE.dist.max,s.dist+k*RULE.dist.step);if(s.dist<RULE.dist.min){s.dist=RULE.dist.min;toShield(i)}}else if(L)L.rest=clamp(L.rest+k*50,80,640)},{capture:true,passive:true});
  function press(){st.key=true;st.t=0;st.wpn=F.W.wpn;st.ctl=false;st.inc=incoming();if(steal())return;if(A.holds)return;
-  const t=pick()||(level()>3&&flightOk()?sky.pick():null);if(t){if(t.kind==='planet')grab(t);else if(t.kind==='rock'||t.kind==='junk')grab(t);else rope(t)}else if(shield.length){st.ctl=true;halo(true)}else say('CHWYT · wyceluj w skałę albo wroga',1.1)}
+  const t=pick()||(level()>3&&flightOk()?sky.pick():null);if(t){if(t.kind==='planet')grab(t);else if(t.kind==='rock'||t.kind==='junk')grab(t);else rope(t)}else if(shield.length){st.ctl=true;halo(true)}else say(level()>3&&sky.st.far?'PLANETA ZA DALEKO · podleć bliżej':'CHWYT · wyceluj w skałę albo wroga',1.1)}
  function lift(){if(!st.key)return;st.key=false;const tap=st.t<RULE.tap;st.ctl=false;
   if(L){if(tap&&L.cls==='small'){L.auto=true;return}if(tap&&L.kind==='ship'&&L.cls==='mid'){const vel=L.o.free?L.o.vl:L.o.ov;vel.addScaledVector(a.subVectors(H.pos,L.p).normalize(),420/Math.sqrt(L.m))}letGo()}
   for(const i of [0,1]){const s=slots[i];if(!s||s.mode!=='hold'||s.wind>=0)continue;if(tap&&!planet(s)&&s.b.m<=1.8){s.tug=true;continue}release(i)}}
@@ -307,7 +307,7 @@ export function gravity(G,F){
   if(A.holds)return;
   if(st.key&&(busy()||st.ctl)){
    if(S.lmbDown){if(held())fling(slots[0]&&slots[0].wind<0?0:1);else if(L)hurl();else fromShield()}S.lmbDown=S.lmb=false;F.W.ch=false;
-   if(S.aim){S.aim=false;if(slots[0]&&slots[1])startSmash();else if(planet(held()||null)){if(level()<5)say('DRUGA PLANETA · potrzebny poziom V',1.8);else{const t=sky.pick(held().b.o);if(t)grab(t,slots[0]?1:0);else say('DRUGA PLANETA · naceluj i PPM',1.4)}}
+   if(S.aim){S.aim=false;if(slots[0]&&slots[1])startSmash();else if(planet(held()||null)){if(level()<5)say('DRUGA PLANETA · potrzebny poziom V',1.8);else{const t=sky.pick(held().b.o);if(t)grab(t,slots[0]?1:0);else say(sky.st.far?'PLANETA ZA DALEKO · podleć bliżej':'DRUGA PLANETA · naceluj i PPM',1.4)}}
    else if(held()&&flightOk()){const t=pick({foes:false});if(t)grab(t,slots[0]?1:0);else say('DRUGA SKAŁA · naceluj i PPM',1.2)}}}
   else if(S.lmbDown&&st.charge>=8&&F.W.wpn===0){st.cut={k:useCharge(),t:1.3};st.count.cut++;say('CIĘCIE PĘDEM');F.vfx?.flash(H.pos,{size:16,life:.2,color:0xffe0a0,prio:2})}}
  function fromShield(){if(!shield.length)return;aimPoint(0);let j=0,bk=-2;shield.forEach((x,i)=>{const k=a.subVectors(x.b.p,H.pos).normalize().dot(cd);if(k>bk){bk=k;j=i}});const x=shield[j];if(!pay(costOf(x.b.m).fling)){say(POOR);return}shield.splice(j,1);const k=st.charge>=8?useCharge():0;velocity(x.b,k,x.b.v);shoot(x.b,k);st.fling=.42;st.flingSide=1}
@@ -357,7 +357,7 @@ export function gravity(G,F){
     const ch=br?st.stealK*Math.exp(-s.brakeT*1.6):Math.max(s.charge,st.charge/100*.6),out=B.v.dot(a.subVectors(B.p,H.pos))>20;
     show(i,{B:B.p,R:B.r*1.03,k:s.k,ten:s.mode==='smash'?.9:s.ten,dir:br?-1:s.wind>=0||out?1:-1,force:s.force,charge:ch,shell:sm(.7,1,s.k)});swirl(B.p,B.r,dt,br?-3:1);
     if(br&&F.vfx)for(let j=0;j<Math.min(6,Math.ceil(200*dt));j++){a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(B.r).add(B.p);d.subVectors(hands[i],a).multiplyScalar(2.4);F.vfx.add.emit(a.x,a.y,a.z,d.x,d.y,d.z,.4,2.4,.6,1,.78,.35,.9,0,2.6)}
-    if(!path&&s.k>=1&&s.mode==='hold'&&st.key){path=true;if(planet(s))skyPath(B);else preview(B,Math.max(s.charge,st.charge/100),.95,dt)}continue}
+    if(!path&&s.k>=1&&s.mode==='hold'&&st.key&&!(planet(s)&&slots[0]&&slots[1])){path=true;if(planet(s))skyPath(B);else preview(B,Math.max(s.charge,st.charge/100),.95,dt)}continue}
    if(g){g.t-=dt;if(g.t<=0){ghost[i]=null;fx.hide(i)}else{const k=g.t/g.t0;if(g.live){ // rzucona skała niesie ze sobą rozżarzoną powłokę, sploty zostają przy dłoni i gasną
      if(!g.live.o.grip){ghost[i]=null;fx.hide(i);continue}g.p.copy(g.live.p);const q0=clamp(1-(g.t0-g.t)/.22,0,1);force.copy(g.live.v).normalize();bow(hands[i],g.p,g.side,0);show(i,{B:g.p,R:g.r*1.02,rear:.96*(1-q0),dir:1,strand:q0,hand:q0,force,ten:.75,charge:.35+.4*k,shell:sm(0,.35,k)});continue}
     bow(hands[i],g.p,g.side,g.ten);show(i,{B:g.p,R:g.r,rear:.9*(1-k),ten:g.ten,mode:g.mode,dir:-1,alpha:k,shell:k*.7,hand:k})}continue}
@@ -370,12 +370,12 @@ export function gravity(G,F){
   hud()}
  function skyPath(B){const p=sky.preview(B.o,fx.pathPts,PATH);fx.setPath(p.n,.9,p.hit,p.end,p.t&&p.t.kind==='planet'?p.t.o.R:B.r,camera.position)}
  // pył wciągany z powierzchni po spirali
- function swirl(p,r,dt,k){if(!F.vfx||!(Math.random()<dt*46))return;a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();b.crossVectors(a,G.up).normalize();const R=r*(1.15+.35*Math.random()),gold=Math.random()<.5;F.vfx.add.emit(p.x+a.x*R,p.y+a.y*R,p.z+a.z*R,b.x*r*1.7*k,b.y*r*1.7*k,b.z*r*1.7*k,.7,Math.max(.7,r*.055),.2,gold?1:.45,.76,gold?.35:1,.85,0,2.2,-a.x*r*1.4,-a.y*r*1.4,-a.z*r*1.4,.4)}
+ function swirl(p,r,dt,k){if(!F.vfx||!(Math.random()<dt*46))return;a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();b.crossVectors(a,G.up).normalize();const R=r*(1.15+.35*Math.random()),gold=Math.random()<.5;F.vfx.add.emit(p.x+a.x*R,p.y+a.y*R,p.z+a.z*R,b.x*r*1.7*k,b.y*r*1.7*k,b.z*r*1.7*k,.7,Math.max(.7,r*(r>800?.022:.055)),.2,gold?1:.45,.76,gold?.35:1,.85,0,2.2,-a.x*r*1.4,-a.y*r*1.4,-a.z*r*1.4,.4)}
  let el=null,shown='';const soft=x=>'<span style="opacity:.82;font-weight:600">'+x+'</span>',HELP={small:'LPM ciśnij · puść V: uwolnij',mid:'mysz zmienia tor · LPM ciśnij',large:'lecisz do celu · puść V: uwolnij',boss:'odsłonięte miejsce związane',support:'ciągnij, aż puści'};
  function hud(){if(!el){const h=document.getElementById('hud');if(!h)return;el=document.createElement('div');el.id='gravHud';el.setAttribute('role','status');el.style.cssText='position:absolute;left:50%;bottom:21%;transform:translateX(-50%);max-width:94vw;text-align:center;color:#ffe9ac;font:700 clamp(11px,1.05vw,15px) system-ui;letter-spacing:.06em;text-shadow:0 0 9px #ff9a2a,0 1px 3px #000;pointer-events:none;display:none;padding:5px 14px;border-radius:12px;background:#0a0a1e8c';h.append(el)}
   let t='';const add=x=>{t+=(t?'<br>':'')+x},s=held(),touch=!!window.__TOUCH;
   if(st.noteT>0)add(st.note);else if(st.inc&&st.inc.t<2.4)add(st.inc.t<RULE.steal.window?'<span style="color:#fff3c8">'+(touch?'CHWYT':'V')+' · ZATRZYMAJ SKAŁĘ</span>':'<span style="color:#ff9a6a">SKAŁA NADLATUJE</span>');
-  if(st.key&&!touch){if(planet(s))add(soft(slots[0]&&slots[1]?(sky.canSmash(slots[0].b,slots[1].b)||'PPM zderz światy · '+SKYN[sky.pred(slots[0].b,slots[1].b).kind])+' · puść V: odłóż':'LPM wyrzuć z orbity · '+(level()>4?'PPM druga planeta · ':'')+'kółko dalej / bliżej · puść V: odłóż'));else if(s)add(soft(slots[0]&&slots[1]?'LPM rzut · PPM zderz obie · puść V: odłóż':'LPM rzut · PPM druga skała · kółko bliżej, do końca: pancerz · puść V: odłóż'));else if(L&&L.k>=1)add(soft(HELP[L.cls]));else if(st.ctl)add(soft('LPM rzut skałą z pancerza · Z rozpuść'))}
+  if(st.key&&!touch){if(planet(s))add(soft(slots[0]&&slots[1]?(sky.canSmash(slots[0].b,slots[1].b)||'PPM zderz światy · '+SKYN[sky.pred(slots[0].b,slots[1].b).kind]+' · kółko rozstaw: siła')+' · puść V: odłóż':'LPM wyrzuć z orbity · '+(level()>4?'PPM druga planeta · ':'')+'kółko dalej / bliżej · puść V: odłóż'));else if(s)add(soft(slots[0]&&slots[1]?'LPM rzut · PPM zderz obie · puść V: odłóż':'LPM rzut · PPM druga skała · kółko bliżej, do końca: pancerz · puść V: odłóż'));else if(L&&L.k>=1)add(soft(HELP[L.cls]));else if(st.ctl)add(soft('LPM rzut skałą z pancerza · Z rozpuść'))}
   if(st.charge>=8&&!s)add('<span style="color:#ffd070">PĘD '+Math.round(st.charge/5)*5+'</span> '+soft(touch?'DOPAL. zryw · ATAK cięcie · TARCZA osłona':'Shift zryw · LPM cięcie · F tarcza · F+LPM fala'));
   if(t!==shown){shown=t;el.innerHTML=t;el.style.display=t?'block':'none'}}
  // ————— podpięcie bez dodatkowych linii w game.js: pre / pose / draw / reset aureoli i F.post —————
