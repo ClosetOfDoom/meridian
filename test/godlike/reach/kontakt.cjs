@@ -6,7 +6,7 @@
    node test/godlike/reach/kontakt.cjs <url> [--hz 30,60,120] [--ataki tele,dive] [--n 3] [--pomiar] (--pomiar: tylko liczby, bez kryteriów) */
 const {open}=require('../../pantheon/lib.cjs'),{runner}=require('./lib.cjs');
 const opt=(k,d)=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:d},soft=process.argv.includes('--pomiar');
-const NEAR=37,DEEP=25; // j.: trafienie najdalej 5% długości (745) od siatki – ogon w zamachu przebywa 80 j. na podkrok prawdy; przenikanie liczone od 25 j. w głąb
+const NEAR=37,DEEP=25; // j.: trafienie najdalej 5% długości (745) od siatki – ogon w zamachu przebywa do 20 j. na podkrok prawdy; przenikanie liczone od 25 j. w głąb
 const TOL=4; // j.: płytsze muśnięcie wąsem lub kolcem (kula bohatera ma 7 j.) nie liczy się jako kontakt
 const HZ=opt('hz','30,60,120').split(',').map(Number),N=+opt('n',2),PLAN=[[1,'tele'],[2,'volley'],[2,'well'],[2,'tail'],[3,'tele'],[3,'dive'],[3,'nova']].filter(x=>!opt('ataki')||opt('ataki').split(',').includes(x[1])),HOW=['stoi','unik','przelot700','przelot1500'],RAM=!opt('ataki')||opt('ataki').includes('circle');
 exports.truth=()=>{
@@ -54,7 +54,7 @@ if(require.main===module)(async()=>{const {ok,end}=runner(),rows=[],errs=[];
       const strike=['lunge','burst','lash'].includes(st)||['lunge','burst','lash'].includes(st0);
       let gp=1e9,nr=1e9;if(b.g.visible)for(let j=0;j<20;j++)nr=Math.min(nr,e.rig.joint(j).distanceTo(H.pos));
       if(nr>b.L*1.2+H.pos.distanceTo(old))A=null;else if(vis&&A){const B=mesh(b);
-       if(st0!=='ambush'){const n=Math.min(24,Math.max(1,Math.ceil(Math.max(old.distanceTo(H.pos),...B.J.map((q,i)=>q.distanceTo(A.J[i])))/25)));for(let q=1;q<=n;q++)gp=Math.min(gp,gap(A,B,q/n,old.clone().lerp(H.pos,q/n)))}
+       if(st0!=='ambush'){const n=Math.min(96,Math.max(1,Math.ceil(Math.max(old.distanceTo(H.pos),...B.J.map((q,i)=>q.distanceTo(A.J[i])))/12)));for(let q=1;q<=n;q++)gp=Math.min(gp,gap(A,B,q/n,old.clone().lerp(H.pos,q/n)))}
        A=B}else A=mesh(b);
       if(strike){act=true;if(gp<minG&&gp<0)where=[st0,+b.t.toFixed(2),e.skin.uHide.value.toArray().map(x=>+x.toFixed(2)),e.attack&&[e.attack.on,e.attack.hit],near()];minG=Math.min(minG,gp)}else if(gp<=-25&&inv<=0&&!inside&&!hit){inside=true;st0==='well'?maw++:passes++;pw.push([st0+'>'+st,+b.t.toFixed(2),Math.round(gp),near()])}if(gp>10)inside=false;
       if(hit)gapHit=gp;old.copy(H.pos);

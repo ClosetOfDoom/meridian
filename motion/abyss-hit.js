@@ -6,7 +6,8 @@ export const HERO=8; // promień ciała bohatera (j.); model ma ok. 14 j. wysoko
 // przesunięcie środka względem osi kości w jej poprzecznej osi y, półoś y, półoś x. Ogon jest płaski, tułów leży obok kości.
 export const SECTION=[[.02,.03,.025],[-.01,.06,.03],[-.01,.13,.035],[.03,.16,.04],[-.02,.11,.04],[-.05,.075,.035],[-.01,.09,.07],[.04,.1,.07],[.065,.1,.045],[.08,.1,.04],[.07,.12,.06],[.03,.15,.11],[-.01,.15,.125],[-.045,.145,.13],[-.1,.16,.125],[-.05,.15,.145],[-.01,.15,.15],[-.015,.16,.155],[0,.17,.165]];
 // głowa w układzie patrzenia (przód, góra, bok) w długościach ciała: górna szczęka, żuchwa (opada z kątem rozwarcia), czaszka, policzki i boki żuchwy po obu stronach
-const JAW={up:[[.3,0],[.68,-.1],.115],low:[[.15,-.15],[.58,-.38],.1],skull:[[-.1,.08],[.3,-.01],.19],cheek:[[.1,-.03,.1],[.56,-.09,.09],.13],jowl:[[.15,-.17,.1],[.52,-.27,.11],.105]};
+const JAW={up:[[.3,0],[.68,-.1],.115],low:[[.15,-.15],[.58,-.38],.1],skull:[[-.1,.08],[.3,-.01],.19],cheek:[[.1,-.03,.1],[.56,-.09,.09],.13],jowl:[[.15,-.17,.1],[.52,-.27,.11],.105],
+ chin:[[.2,-.2,.06],[.52,-.33,.08],.09]}; // spód brody; po uniku tylko odpycha, jak policzki
 export const TAIL=8; // odcinki 0..TAIL-1 to ogon
 /* najmniejsza odległość punktu od odcinka [a,b], gdy wszystkie trzy przesuwają się liniowo w czasie klatki;
    podkroki ≤ połowa promienia. Zwraca ułamek klatki pierwszego kontaktu albo -1; out: normalna i głębokość w chwili kontaktu. */
@@ -28,7 +29,7 @@ export function bodyHits(T,rig,b){
  const head=(name,q)=>{const c={part:'head',name,q,r:q[2]*b.L,a0:V(),b0:V(),a1:V(),b1:V()};caps.push(c);return c};
  const up=head('up',JAW.up),low=head('low',JAW.low),skull=head('skull',JAW.skull),mouth={part:'mouth',r:110,a0:V(),b0:V(),a1:V(),b1:V()};
  caps.push(mouth);let ready=false;
- const pair=(name,q)=>[1,-1].map(s=>head(name,[[q[0][0],q[0][1],s*q[0][2]],[q[1][0],q[1][1],s*q[1][2]],q[2]])),cheeks=pair('cheek',JAW.cheek),jowls=pair('jowl',JAW.jowl),w=V();
+ const pair=(name,q)=>[1,-1].map(s=>head(name,[[q[0][0],q[0][1],s*q[0][2]],[q[1][0],q[1][1],s*q[1][2]],q[2]])),cheeks=pair('cheek',JAW.cheek),jowls=pair('jowl',JAW.jowl),chins=pair('chin',JAW.chin),w=V();
  const at=(o,q,fall=0)=>o.copy(b.pos).addScaledVector(f,q[0]*L()).addScaledVector(u,(q[1]-fall)*L()).addScaledVector(w,(q[2]||0)*L());
  // cur = pozycje po pozie; prev = z poprzedniej klatki. reset() po przeskoku ciała (wynurzenie z wyrwy)
  function step(jaw=0){
@@ -37,7 +38,7 @@ export function bodyHits(T,rig,b){
   for(let i=0;i<19;i++){ax.subVectors(J1[i+1],J1[i]).normalize();Y[i].setFromMatrixColumn(rig.bone[i].matrixWorld,0);Y[i].addScaledVector(ax,-Y[i].dot(ax)).normalize();xv.copy(Y[i]);Y[i].crossVectors(ax,xv)}
   for(const c of caps)if(c.i!==undefined){c.a1.copy(J1[c.i]).addScaledVector(Y[c.i],c.o);c.b1.copy(J1[c.i+1]).addScaledVector(Y[c.i],c.o)}
   rig.headFrame(f,u);w.crossVectors(f,u);const open=jaw*.5; // jaw < 0 zamyka szczęki
-  for(const c of [up,skull,...cheeks]){at(c.a1,c.q[0]);at(c.b1,c.q[1])}for(const c of jowls){at(c.a1,c.q[0],open*.3);at(c.b1,c.q[1],open*.9)}at(low.a1,JAW.low[0],open*.3);at(low.b1,JAW.low[1],open);
+  for(const c of [up,skull,...cheeks]){at(c.a1,c.q[0]);at(c.b1,c.q[1])}for(const c of [...jowls,...chins]){at(c.a1,c.q[0],open*.3);at(c.b1,c.q[1],open*.9)}at(low.a1,JAW.low[0],open*.3);at(low.b1,JAW.low[1],open);
   at(mouth.a1,[.3,-.12],open*.2);at(mouth.b1,[.5,-.22],open*.5);
   if(!ready){ready=true;for(const c of caps){c.a0.copy(c.a1);c.b0.copy(c.b1)}}}
  const res={cap:null,u:2,n:V(),p:V(),d:0,vel:V()};
@@ -80,7 +81,7 @@ export function hitView(G,F){
  const {THREE:T,scene,H,S}=G,N=4000,pos=new Float32Array(N*3),col=new Float32Array(N*3),g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(pos,3).setUsage(T.DynamicDrawUsage));g.setAttribute('color',new T.BufferAttribute(col,3).setUsage(T.DynamicDrawUsage));
  const m=new T.LineSegments(g,new T.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.95,depthTest:false,depthWrite:false}));m.frustumCulled=false;m.renderOrder=999;m.visible=false;scene.add(m);
- const box=document.createElement('div');box.style.cssText='position:absolute;left:12px;bottom:70px;font:12px/1.45 monospace;color:#fff;background:#000a;padding:6px 9px;white-space:pre;pointer-events:none;display:none';document.getElementById('hud')?.appendChild(box);
+ const box=document.createElement('div');box.style.cssText='position:absolute;left:460px;bottom:110px;font:12px/1.45 monospace;color:#fff;background:#000a;padding:6px 9px;white-space:pre;pointer-events:none;display:none';document.getElementById('hud')?.appendChild(box);
  let n=0;const c=new T.Color(),a=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),p=new T.Vector3(),q=new T.Vector3(),ax=new T.Vector3();
  const line=(x,y)=>{if(n+2>N)return;for(const v of [x,y]){v.toArray(pos,n*3);c.toArray(col,n*3);n++}};
  const ring=(o,r,x,y)=>{for(let i=0;i<=16;i++){q.copy(o).addScaledVector(x,Math.cos(i*Math.PI/8)*r).addScaledVector(y,Math.sin(i*Math.PI/8)*r);if(i)line(p,q);p.copy(q)}};
