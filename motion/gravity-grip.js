@@ -152,7 +152,7 @@ export function gravity(G,F){
   burst(B.p,24,150+B.r*3,.5,3,0xffb040);S.shake=Math.max(S.shake,Math.min(.4,.16+.05*Math.sqrt(B.m)));SFX.boom?.(.35+.12*Math.sqrt(B.m));tone(260,60,.4,'triangle',.16)}
  // jedyne miejsce, w którym skała rani: wspólny system obrażeń (F.damage), a bez niego dotychczasowe trafienie statku / bestii (nagroda gracza)
  function wound(t,dmg,p,dir,hid){if(t.kind==='ship'&&guarded(t.o))return false;
-  if(F.damage?.apply)F.damage.apply(t.o,{amount:dmg,type:'blast',source:'player',dir:dir.clone(),point:p.clone(),id:hid});else F.style.damage(t,t.kind==='ship'?dmg/1.5:dmg);F.style.strike(1);return true}
+  if(F.damage?.apply)F.damage.apply(t.o,{amount:dmg,hp:true,type:'blast',source:'player',dir:dir.clone(),point:p.clone(),id:hid});else F.style.damage(t,t.kind==='ship'?dmg/1.5:dmg);F.style.strike(1);return true}
  function stepFly(dt){if(!flying.length)return;const foes=F.style.targets(5200);
   for(let j=flying.length-1;j>=0;j--){const f=flying[j];if(!f)continue;const B=f.b;f.t+=dt;if(!alive(B)){free0(B);flying.splice(j,1);continue}
    const m=Math.max(1,Math.ceil(dt/RULE.step-1e-6)),h=dt/m;let gone=false;
