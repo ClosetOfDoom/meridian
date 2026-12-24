@@ -54,6 +54,20 @@ void main(){float id=h1(vM.xz*7.3+vM.y);float up=clamp(vM.y,0.,1.);float fr0=uOp
  vec3 hot=ramp(uStress);vec3 c=mix(vec3(.2,.5,1.),hot,.35+.5*(1.-up))*line*(.10+.34*fr+.05*sin(uT*1.4+id*6.));c+=hot*(fr*.16+exp(-max(vY,0.)*9.)*.55);c+=hot*vis*(1.-smoothstep(0.,.35,fr0))*(line+.25);
  for(int i=0;i<${HITS};i++){vec4 h=uHitW[i];if(h.w==0.)continue;float ag=abs(h.w);float d=acos(clamp(dot(normalize(vM),h.xyz),-1.,1.)),f=d-ag*1.5;c+=vec3(.7,.88,1.)*exp(-f*f*30.)*exp(-ag*2.2)*(line*3.2+.5*id);}
  gl_FragColor=vec4(c*vis,vis*(.03+.08*fr));}`;
+// fala uderzeniowa impulsu: wycinek kuli (pół kąta 60°, tyle co zasięg rażenia) biegnie przed tarczą; te same sześciokąty co membrana,
+// od osi ku brzegowi biegną pierścienie, a komórki wypadają kolejno, aż fala się rozpada
+export const WAVES=4;
+const WAVE_V=`attribute vec2 polar;varying vec2 vP;varying vec3 vN,vV;void main(){vP=polar;vec4 m=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*position);vV=normalize(-m.xyz);gl_Position=projectionMatrix*m;}`;
+const WAVE_F=`uniform float uAge,uAmp,uK,uSeed;varying vec2 vP;varying vec3 vN,vV;${NOISE}
+vec4 hexa(vec2 p){const vec2 s=vec2(1.,1.7320508);vec4 c=floor(vec4(p,p-vec2(.5,1.))/s.xyxy)+.5;vec4 h=vec4(p-c.xy*s,p-(c.zw+.5)*s);return dot(h.xy,h.xy)<dot(h.zw,h.zw)?vec4(h.xy,c.xy):vec4(h.zw,c.zw+.5);}
+float hd(vec2 p){p=abs(p);return max(dot(p,vec2(.5,.8660254)),p.x);}
+void main(){vec4 h=hexa(vP*uK);vec2 cc=vP-h.xy/uK;float r=length(vP),rc=length(cc),e=hd(h.xy),id=h1(h.zw+uSeed);if(rc>1.-.12*id)discard;
+ float keep=smoothstep(uAge-.10,uAge+.02,.30+.62*id+.22*rc);if(keep<.004)discard;
+ float aa=fwidth(e)*1.3,line=smoothstep(.5-.05-aa,.5-.02,e),in2=smoothstep(.05+aa,.0,abs(e-.33));
+ float f=rc-uAge*1.5,ring=exp(-f*f*110.)+.4*exp(-pow(rc-uAge*.95+.08,2.)*160.),rim=smoothstep(.62,.98,rc);
+ float fr=pow(1.-abs(dot(normalize(vN),normalize(vV))),1.6);vec3 gold=vec3(1.,.56,.12),hot=vec3(1.,.74,.34),cool=vec3(.24,.52,1.);
+ vec3 c=mix(cool,gold,.35+.65*rc)*line*(.05+.26*rim+.06*fr);c+=mix(gold,hot,uAmp)*ring*(line*.62+in2*.20+.03*id);c+=gold*rim*.018;
+ float k=uAmp*keep*(1.-smoothstep(.62,1.,uAge));gl_FragColor=vec4(min(c,vec3(.8))*k,k*(.02+.05*rim+.05*ring));}`;
 const premul={transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,blendEquation:T.AddEquation,toneMapped:false};
 export function ringFx(G){
  const {ring,heroRoot}=G,grow={value:0},u={uHit:{value:Array.from({length:HITS},()=>new T.Vector4())},uT:{value:0},uOpen:{value:0},uStress:{value:0},uStore:{value:0},uBreak:{value:0},uFlash:{value:0}};
@@ -82,9 +96,19 @@ export function ringFx(G){
   for(let i=0;i<n;i+=3){a.copy(keep[i]).add(keep[i+1]).add(keep[i+2]).divideScalar(3);for(let j=0;j<3;j++){keep[i+j].y=Math.max(0,keep[i+j].y);keep[i+j].toArray(pos,(i+j)*3);a.toArray(mid,(i+j)*3);bar[(i+j)*3+j]=1}}
   g.dispose();const q=new T.BufferGeometry();q.setAttribute('position',new T.BufferAttribute(pos,3));q.setAttribute('normal',new T.BufferAttribute(pos.slice(),3));q.setAttribute('mid',new T.BufferAttribute(mid,3));q.setAttribute('bary',new T.BufferAttribute(bar,3));
   dome=new T.Mesh(q,new T.ShaderMaterial({uniforms:{uHitW:{value:Array.from({length:HITS},()=>new T.Vector4())},uT:u.uT,uOpen:{value:0},uStress:u.uStress,uBreak:{value:0}},vertexShader:DOME_V,fragmentShader:DOME_F,...premul}));dome.name='SolarDome';dome.visible=false;dome.frustumCulled=false;dome.renderOrder=6;G.scene.add(dome);return dome}
+ // pula fal: siatki powstają raz, w grze tylko się je przestawia
+ const waves=[],axZ=new T.Vector3(0,0,1);let wh=0;
+ function capGeometry(){const NR=14,NA=48,p=[],pl=[],ix=[];for(let i=0;i<=NR;i++)for(let j=0;j<=NA;j++){const r=i/NR,t=r*Math.PI/3,a=j/NA*Math.PI*2;p.push(Math.sin(t)*Math.cos(a),Math.sin(t)*Math.sin(a),Math.cos(t));pl.push(r*Math.cos(a),r*Math.sin(a));if(i<NR&&j<NA){const k=i*(NA+1)+j;ix.push(k,k+NA+1,k+1,k+1,k+NA+1,k+NA+2)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('polar',new T.Float32BufferAttribute(pl,2));g.setIndex(ix);return g}
+ {const g=capGeometry();for(let i=0;i<WAVES;i++){const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{uAge:{value:0},uAmp:{value:0},uK:{value:7},uSeed:{value:i*1.7}},vertexShader:WAVE_V,fragmentShader:WAVE_F,...premul}));m.name='AureolaWave';m.visible=false;m.frustumCulled=false;m.renderOrder=7;G.scene.add(m);waves.push({m,t:0,dur:1,wait:0,r0:1,r1:1,on:false})}}
+ // s: zmagazynowana energia 0..1; zasięg fali = zasięg rażenia, większa energia = dalej, jaśniej, dłużej, a od połowy magazynu druga fala za pierwszą
+ function shock(at,n,r0,reach,s){const one=(k,wait,amp)=>{const w=waves[wh];wh=(wh+1)%WAVES;w.on=true;w.t=0;w.wait=wait;w.dur=.5+.45*s;w.r0=r0;w.r1=reach*k;w.amp=amp;w.m.visible=false;w.m.position.copy(at);w.m.quaternion.setFromUnitVectors(axZ,n);w.m.material.uniforms.uK.value=6+5*s;w.m.material.uniforms.uSeed.value=wh*1.7};
+  one(1,0,.55+.45*s);if(s>.5)one(.78,.16,.2+.3*s)}
+ function waveTick(dt){for(const w of waves){if(!w.on)continue;if(w.wait>0){w.wait-=dt;continue}w.t+=dt;const k=w.t/w.dur;if(k>=1){w.on=false;w.m.visible=false;continue}w.m.visible=true;w.m.scale.setScalar(w.r0+(w.r1-w.r0)*(1-Math.pow(1-k,2.1)));w.m.material.uniforms.uAge.value=k;w.m.material.uniforms.uAmp.value=w.amp}}
+ function waveOff(){for(const w of waves){w.on=false;w.m.visible=false}}
  let head=0,dh=0;
  function hit(x,y,amp){const l=Math.hypot(x,y);if(l>.86){x*=.86/l;y*=.86/l}u.uHit.value[head].set(x,y,0,amp);head=(head+1)%HITS}
  function domeHit(iq,w){if(!dome)return;const d=o.position.copy(w).applyQuaternion(iq);dome.material.uniforms.uHitW.value[dh].set(d.x,d.y,d.z,.001);dh=(dh+1)%HITS}
- function tick(dt){u.uT.value+=dt;for(const h of u.uHit.value)if(h.w>0){h.z+=dt;if(h.z>1.9)h.w=0}if(dome)for(const h of dome.material.uniforms.uHitW.value)if(h.w>0){h.w+=dt;if(h.w>1.9)h.w=0}u.uFlash.value*=Math.exp(-6*dt)}
- return {u,grow,metal,plates,setPlates,veil,hit,domeHit,tick,get dome(){return dome||makeDome()},get domeMade(){return !!dome},live:()=>u.uHit.value.filter(h=>h.w>0).length}
+ function tick(dt){waveTick(dt);u.uT.value+=dt;for(const h of u.uHit.value)if(h.w>0){h.z+=dt;if(h.z>1.9)h.w=0}if(dome)for(const h of dome.material.uniforms.uHitW.value)if(h.w>0){h.w+=dt;if(h.w>1.9)h.w=0}u.uFlash.value*=Math.exp(-6*dt)}
+ return {u,grow,metal,plates,setPlates,veil,hit,domeHit,tick,shock,waves,waveOff,get dome(){return dome||makeDome()},get domeMade(){return !!dome},live:()=>u.uHit.value.filter(h=>h.w>0).length}
 }

@@ -6,7 +6,7 @@
 import * as T from 'three';
 export const SHOT={ // az: 0 = zza pleców bohatera, 90 = z boku, 180 = zza pleców rozmówcy; pm: punkt obrotu bohater(0)–rozmówca(1); L: na kogo patrzy
  near:{npc:{az:31,r:13.5,h:3.4,pm:0,L:.72},hero:{az:146,r:12.5,h:3.2,pm:.9,L:.16},both:{az:76,r:15,h:2.4,pm:.5,L:.5}},
- far:{npc:{az:30,r:17.6,h:3.6,pm:0,L:1},hero:{az:104,r:12.5,h:1.9,pm:0,L:0},both:{az:42,r:25,h:5,pm:0,L:.8}}};
+ far:{npc:{az:30,r:17.6,h:3.6,pm:0,L:1},hero:{az:104,r:10.5,h:1.5,pm:0,L:0},both:{az:42,r:25,h:5,pm:0,L:.93}}};
 const MOVE=['KeyW','KeyA','KeyS','KeyD','KeyC','Space','ShiftLeft','ShiftRight','ControlLeft','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 export function talkStage(G,F,X){
  const {H,S,keys}=G,V=()=>new T.Vector3(),clamp=T.MathUtils.clamp,sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -14,13 +14,23 @@ export function talkStage(G,F,X){
  const q=new T.Quaternion(),q2=new T.Quaternion(),m=new T.Matrix4(),ray=new T.Raycaster();
  const st={who:null,has:false,k:0,side:0,t:0,lost:0,held:false,lineT:0,key:null,shot:'npc',ends:{},spd0:0,gx:0,gy:0,gest:0,clip:1,clipT:0,clipTo:1,yaw:0,pitch:0,hw:0,seenT:0};
  const P={az:0,r:0,h:0,pm:0,L:0},Pv={az:0,r:0,h:0,pm:0,L:0};let mesh=null,meshOf=null;
- const owner='talk';
+ const owner='talk',INSET=.065,body={at:-9,lo:0,hi:0,n:0,of:null},tmp3=V(),veil=shipVeil(F);
  const bandOf=b=>{const h=b.d.h||8;return {lo:.8*h+10,hi:Math.max(1.55*h,70)}};
+ // prawdziwa sylwetka olbrzyma (lew leży, łabędź ma skrzydła): próbka wierzchołków po kościach względem b.g, odświeżana raz na sekundę
+ const CAP=360,pts=new Float32Array(CAP*3);
+ function sample(b){
+  if(body.of===b&&Math.abs(S.t-body.at)<1)return;body.of=b;body.at=S.t;body.n=0;const ms=[];b.m?.traverse(o=>{if(o.isMesh&&o.getVertexPosition)ms.push(o)});if(!ms.length)return;b.m.updateMatrixWorld(true);
+  const per=Math.floor(CAP/ms.length);for(const o of ms){const n=o.geometry.attributes.position.count,s=Math.max(1,Math.ceil(n/per));for(let i=0;i<n&&body.n<CAP;i+=s)o.getVertexPosition(i,tmp3).applyMatrix4(o.matrixWorld).sub(b.g.position).toArray(pts,3*body.n++)}}
+ // kąty czubka i dołu sylwetki widziane z pos; fw = poziomy kierunek do rozmówcy
+ function span(b,pos,fw){sample(b);let lo=9,hi=-9;tmp3.subVectors(b.g.position,pos);const bx=tmp3.x,by=tmp3.y,bz=tmp3.z;
+  for(let i=0;i<body.n;i++){tmp3.set(bx+pts[3*i],by+pts[3*i+1],bz+pts[3*i+2]);const l=tmp3.dot(fw),a=l>1?Math.atan(tmp3.dot(nUp)/l):0;if(a<lo)lo=a;if(a>hi)hi=a}
+  if(!(hi>lo)){tmp3.set(bx,by,bz);const l=Math.max(1,tmp3.dot(fw)),y=tmp3.dot(nUp);lo=Math.atan(y/l);hi=Math.atan((y+(b.d.h||8))/l)}
+  body.lo=lo;body.hi=hi}
  // twarz rozmówcy w świecie; false = rozmówca bez ciała (głos) albo już go nie ma
  function focus(b){if(!X.focus(b,fTry,uTry)||!Number.isFinite(fTry.x+fTry.y+fTry.z+uTry.x+uTry.y+uTry.z))return false;face.copy(fTry);nUp.copy(uTry);return true}
  const flying=()=>!F.landed&&!F.dock&&!F.life?.trip;
  function begin(b){
-  st.who=b;st.t=0;st.lost=0;st.lineT=0;st.key=null;st.has=focus(b);st.side=0;st.clip=st.clipTo=1;meshOf=null;st.gx=st.gy=0;prev.copy(H.pos);
+  st.who=b;document.body.classList.add('talking');st.t=0;st.lost=0;st.lineT=0;st.key=null;st.has=focus(b);st.side=0;st.clip=st.clipTo=1;meshOf=null;st.gx=st.gy=0;prev.copy(H.pos);
   S.lmb=S.lmbDown=S.lmbUp=false;S.aim=false;F.duel?.cancel?.();F.aureola?.drop?.('talk');
   st.held=false;if(flying()){st.held=true;F.hover.hold({owner,target:st.has&&b.g?b.g:st.has&&b.virt?()=>focus(b)?face:null:null});cur.copy(F.hover.held(owner).off);place(b)}
  }
@@ -31,7 +41,7 @@ export function talkStage(G,F,X){
   if(!hit(H.pos,pos.copy(b.g.position).add(tmp),b))goal.copy(tmp)
  }
  function end(why){
-  if(!st.who)return;st.ends[why]=(st.ends[why]||0)+1;st.who=null;F.hover.release(owner);st.held=false;
+  if(!st.who)return;st.ends[why]=(st.ends[why]||0)+1;st.who=null;document.body.classList.remove('talking');F.hover.release(owner);st.held=false;
   if(!flying())return;S.hover=true
  }
  // przerwanie z zewnątrz: okno rozmowy zamyka gra (closeTalk), stan fabuły zostaje taki jak po Esc
@@ -75,10 +85,11 @@ export function talkStage(G,F,X){
  function meshes(b){if(meshOf===b&&mesh)return mesh;meshOf=b;mesh=[];const add=o=>{if(!o.visible)return;if(o.isMesh&&!o.isSkinnedMesh&&o.material&&!o.material.transparent&&o.geometry?.attributes?.position)mesh.push(o);for(const c of o.children)if(c!==b.pv||!b.m)add(c);else for(const k of b.pv.children)if(k!==b.m)add(k)};
   if(b.g)add(b.g);for(const o of F.stageMeshes?.(b)||[])add(o);return mesh}
  function hit(a,z,b){tmp2.subVectors(z,a);const L=tmp2.length();if(L<1e-3)return 0;ray.set(a,tmp2.divideScalar(L));ray.near=0;ray.far=L;const h=ray.intersectObjects(meshes(b),false)[0];return h?h.distance:0}
- const tmp2=V();
+ const tmp2=V(),aimW=V(),b0far=near=>!near&&aimW.lengthSq()>.5;
+ const first0=()=>!st.side||!(st.bt>0);
  function view(cam,dt){
   const b=F.talk,on=!!b&&b===st.who&&focus(b);if(on)last.copy(face);
-  dt=Math.min(.1,dt||0);st.k+=((on?1:0)-st.k)*(1-Math.exp(-(on?3.5:4.5)*dt));if(!on&&st.k<.003){st.k=0;st.side=0;return}
+  dt=Math.min(.1,dt||0);veil.step(cam,on?b:null,last,H.pos,dt);st.k+=((on?1:0)-st.k)*(1-Math.exp(-(on?3.5:4.5)*dt));if(!on&&st.k<.003){st.k=0;st.side=0;if(cam.view?.enabled)cam.clearViewOffset();return}
   if(!on&&!st.has&&!st.side)return;
   const gk=G.heroRoot.scale.x/(G.hscale||1),pl=F.landed;
   if(pl)up.subVectors(H.pos,pl.ctr).normalize();else if(on&&b.g)up.copy(nUp);else if(!st.side)up.set(0,1,0).applyQuaternion(cam.quaternion);
@@ -86,6 +97,9 @@ export function talkStage(G,F,X){
   dir.subVectors(last,chest);const D=dir.length();if(D<1e-3)return;dir.divideScalar(D);
   side.crossVectors(dir,up);if(side.lengthSq()<1e-6)side.set(1,0,0);side.normalize();
   const first=!st.side;if(first)st.side=side.dot(tmp.subVectors(cam.position,chest))>=0?1:-1;side.multiplyScalar(st.side);
+  // wolna część ekranu: od paska celu do górnej krawędzi okna dialogu; oś kamery trafia w jej środek (setViewOffset, bez pochylania)
+  if(on){const bt=clamp((X.boxTop?.()??innerHeight)/innerHeight,.3,1);st.bt=first0()?bt:st.bt+(bt-st.bt)*(1-Math.exp(-6*dt))}
+  const half=(st.bt-INSET)*Math.tan(cam.fov*Math.PI/360);
   const near=D<40*gk,kind=on?speaker(dt):st.shot;st.shot=kind;const s=SHOT[near?'near':'far'][kind];
   const to={az:s.az,r:s.r*gk,h:s.h*gk,pm:s.pm,L:s.L};
   if(near&&kind==='both')to.r=Math.max(to.r,D*1.05+6*gk);
@@ -96,16 +110,20 @@ export function talkStage(G,F,X){
   pv.copy(chest).addScaledVector(dir,P.pm*D);
   pos.copy(pv).addScaledVector(dir,-Math.cos(az)*R).addScaledVector(side,Math.sin(az)*R).addScaledVector(up,P.h+st.gy*R);
   // obrót spojrzenia po kącie, nie po odcinku: przy odległym olbrzymie bohater nie ucieka z kadru w połowie przejścia
-  const fit=b?.g&&!near?clamp((b.d.h||8)/D,0,1.2):0;tmp.copy(last);if(b?.g)tmp.addScaledVector(nUp,-.05*(b.d.h||0));
-  look.subVectors(head,pos).normalize();tmp.sub(pos).normalize();
+  look.copy(near?head:chest).addScaledVector(up,near?-.9*gk:.5*gk).sub(pos).normalize();tmp.subVectors(last,pos);
+  if(on&&b.g&&!near){ // olbrzym: cała sylwetka w wolnej części, a gdy się nie mieści, od czubka głowy w dół
+   tmp.addScaledVector(nUp,-tmp.dot(nUp));const l=Math.max(1,tmp.length());span(b,pos,tmp2.copy(tmp).divideScalar(l));const {lo,hi}=body,w=Math.atan(half*.9);
+   st.pt=hi-lo<=2*w?(hi+lo)/2:hi-w;st.pa=st.pa===undefined||first?st.pt:st.pa+(st.pt-st.pa)*(1-Math.exp(-5*dt));tmp.divideScalar(l).multiplyScalar(Math.cos(st.pa)).addScaledVector(nUp,Math.sin(st.pa));aimW.copy(tmp)}
+  else if(!on&&b0far(near))tmp.copy(aimW);
+  tmp.normalize();
   {const L=near?P.L:P.L*(1-sm(44,88,P.az)),an=Math.acos(clamp(look.dot(tmp),-1,1)),sn=Math.sin(an);if(sn>1e-3){const x=Math.sin((1-L)*an)/sn,y=Math.sin(L*an)/sn;look.multiplyScalar(x).addScaledVector(tmp,y)}}
   look.multiplyScalar(50).add(pos);
   // zasłona: skróć ramię do 88% drogi do przeszkody
   if((st.clipT-=dt)<=0&&b){st.clipT=.1;const h=hit(pv,pos,b),L=pv.distanceTo(pos);st.clipTo=h?clamp(h*.88/L,.25,1):1}
   st.clip+=(st.clipTo-st.clip)*(1-Math.exp(-(st.clipTo<st.clip?14:3)*dt));if(st.clip<.995)pos.sub(pv).multiplyScalar(st.clip).add(pv);
   m.lookAt(pos,look,up);q.setFromRotationMatrix(m);
-  q.multiply(q2.setFromAxisAngle(tmp.set(1,0,0),-.105*(1-sm(.4,.75,fit)))); // napisy zajmują dół: postacie wyżej w kadrze
-  const k=st.k*st.k*(3-2*st.k);cam.position.lerp(pos,k);cam.quaternion.slerp(q,k)
+  const k=st.k*st.k*(3-2*st.k),off=(1-INSET-st.bt)/2*innerHeight*k;st.off=off;
+  cam.setViewOffset(innerWidth,innerHeight,0,off,innerWidth,innerHeight);cam.position.lerp(pos,k);cam.quaternion.slerp(q,k)
  }
  // ————— mowa ciała bohatera —————
  function pose(dt,rig){
@@ -123,7 +141,26 @@ export function talkStage(G,F,X){
    rig.aim('RightArm','RightForeArm',-.34,-.92,.2,g*.5);rig.aim('RightForeArm','RightHand',-.25+.1*a,-.28+.12*c,.92,g*.5)}
   else rig.turn('Spine1',1,0,0,.02*Math.sin(t*1.5),w)
  }
- return {pre,post,view,pose,onHurt,interrupt,st,P,face,get k(){return st.k},get active(){return !!st.who},
+ return {pre,post,view,pose,onHurt,interrupt,st,P,face,veil,get k(){return st.k},get active(){return !!st.who},
   // gest rozmówcy na planecie (motion/cast.js): mówi / słucha
   get gesture(){return F.talk?(X.info()?.speaking?'talk':'listen'):null}}
+}
+// Statki między kamerą a rozmówcą (albo bohaterem) zanikają na czas rozmowy. Ruch, kolizje i widoczność w grze (m.visible) bez zmian:
+// kadłub dostaje własne kopie materiałów z przezroczystością, a po przelocie wracają oryginały.
+export function shipVeil(F){
+ const live=new Map(),cache=new WeakMap(),a=new T.Vector3(),c=new T.Vector3(),mid=new T.Vector3();
+ function build(e){let r=cache.get(e);if(r&&r.src===e.m)return r;r={src:e.m,k:1,parts:[],last:e.m.position.clone(),v:0};cache.set(e,r);return r}
+ function wrap(r){r.parts.length=0;r.copies??=new Map();r.src.traverse(o=>{if(!o.material)return;const src=o.material,one=m=>{let x=r.copies.get(m);if(!x){x=m.clone();x.onBeforeCompile=m.onBeforeCompile;x.customProgramCacheKey=m.customProgramCacheKey;x.transparent=true;r.copies.set(m,x)}x.userData.op=m.opacity;return x};
+  const solid=o.isMesh&&!o.isSprite;if(!solid){r.parts.push({o,mask:o.layers.mask});return}
+  const mat=Array.isArray(src)?src.map(one):one(src);o.material=mat;r.parts.push({o,src,mat,mask:o.layers.mask})})}
+ function apply(r){for(const p of r.parts){if(p.mat&&p.o.material===p.mat)for(const m of Array.isArray(p.mat)?p.mat:[p.mat])m.opacity=m.userData.op*r.k;p.o.layers.mask=r.k<(p.mat?.02:.5)?0:p.mask}}
+ function unwrap(r){for(const p of r.parts){if(p.mat&&p.o.material===p.mat)p.o.material=p.src;p.o.layers.mask=p.mask}r.parts.length=0}
+ // stożek od kamery do celu: na jego końcu promień sylwetki; pad wyprzedza szybki statek, żeby zniknął przed wejściem w kadr
+ function blocks(cam,p,R,pos,r){a.subVectors(p,cam);const L=a.length();if(L<1)return false;a.divideScalar(L);c.subVectors(pos,cam);const t=c.dot(a);if(t<-r||t>L-R*.5)return false;const d=Math.sqrt(Math.max(0,c.lengthSq()-t*t));return d<r+R*Math.max(0,t)/L}
+ function step(cam,b,face,hero,dt){
+  if(b){const h=b.g?b.d.h||8:4;mid.copy(face);for(const e of F.targetsNear?.()||[]){if(!e.m?.visible)continue;const r=F.shipRad?.(e)??40,p=e.m.position;if(p.distanceTo(cam.position)>4000||p.distanceTo(face)<r*.6)continue;
+   const x=build(e);if(dt>0){x.v=Math.min(600,x.last.distanceTo(p)/dt);x.last.copy(p)}const rr=r*1.1+x.v*.3;
+   if(blocks(cam.position,mid,h*.55,p,rr)||blocks(cam.position,hero,6,p,rr))x.hold=.25;if(x.hold>0&&!live.has(e)){wrap(x);live.set(e,x)}}}
+  for(const [e,x] of live){x.hold=b?(x.hold||0)-dt:0;x.k+=((x.hold>0?0:1)-x.k)*(1-Math.exp(-(x.hold>0?11:5)*dt));if(x.k>.985&&!(x.hold>0)){x.k=1;unwrap(x);live.delete(e)}else apply(x)}}
+ return {step,live}
 }
