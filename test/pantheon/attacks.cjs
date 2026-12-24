@@ -6,7 +6,7 @@
 // Kryteria: okno ≥ 0,60 s (reakcja wyboru ok. 0,35–0,45 s + zapas), różnica długości zapowiedzi między Hz ≤ 0,07 s (dwa kroki 30 Hz).
 // node test/pantheon/attacks.cjs <url> [fazy, np. 13] [atak]
 const {open}=require('./lib.cjs');
-const MIN=.6,TOL=.07,DMG={tele:32,volley:15,well:20,nova:18,dive:18,tail:18};
+const MIN=.6,TOL=.07,DMG={tele:26,volley:15,well:20,nova:18,dive:13,tail:14};
 const PLAN=[[1,['tele']],[2,['tele','volley','well','tail']],[3,['tele','volley','nova','dive']]];
 (async()=>{let fail=0;const rows={},errs=[];
  const ok=(c,m)=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m)};

@@ -12,7 +12,7 @@ const opt=(k,d)=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i
     H.pos.addScaledVector(v,dt);
     if(e.fx.mark.visible){if(mark===null){mark=t;press=rnd()<pr?.35+rnd()*.45:null}}else mark=null;
     G.keys.KeyY=mark!==null&&press!==null&&t-mark>=press&&t-mark<press+.12;
-    S.hp=100;const st=b.state;tick(1,hz);t+=dt;if(S.hp<99.5){const d=100-S.hp;sum+=d;n++;const id=(e.last||st)+'';by[st]=(by[st]||0)+Math.round(d)}
+    S.hp=100;const st=b.state;tick(1,hz);t+=dt;if(S.hp<99.5){const d=100-S.hp;sum+=d;n++;const id=(st+' '+(b.encounter.last||''))+'';by[id]=(by[id]||0)+Math.round(d)}
     acc+=1.2*dt;if(acc>=1&&e.open){acc=0;e.hit(1,b.pos.clone())}}
    return {t:+t.toFixed(1),sum:Math.round(sum),n,by}},[k,pr,HZ]))}finally{await g.close()}}
   const m=f=>rows.reduce((s,r)=>s+f(r),0)/N,by={};for(const r of rows)for(const s in r.by)by[s]=(by[s]||0)+r.by[s]/N;

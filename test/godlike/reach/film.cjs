@@ -26,10 +26,13 @@ const [,,url,what,out,sheet]=process.argv,FPS=30;
    await p.evaluate(()=>{F.leviathan.qaFight(1);G.H.inv=0;G.S.hp=100;window.home=G.H.pos.clone()});
    for(let i=0;i<FPS*4;i++)await frame();
    // I: stoi i obrywa; II: unik Y
-   await p.evaluate(()=>{window.want=0;F.boss.encounter.force('tele')});
-   for(let i=0;i<FPS*22;i++){const st=await p.evaluate(()=>[F.boss?.state,F.boss?.t,window.want,G.S.hp]);
-    if(st[0]==='recover'&&st[1]<.06)await p.evaluate(()=>{want++;F.boss.encounter.force('tele')});
-    if(st[2]%2===1&&st[0]==='tele'&&st[1]>.75){await p.keyboard.down('y')}else await p.keyboard.up('y');await frame()}
+   // [atak, unik]: szarża stojąc i z unikiem, potem faza II: ogon stojąc i z unikiem, na koniec parada tuż przed szczękami
+   for(const [name,dodge,hp] of [['tele',0],['tele',1],['tail',0,50],['tail',1],['tele',2]]){
+    await p.evaluate(([n,hp])=>{G.S.hp=100;G.H.inv=0;if(hp)F.boss.hp=hp;F.boss.encounter.force(n)},[name,hp]);let on=false,after=0;
+    for(let i=0;i<FPS*14;i++){const [st,t]=await p.evaluate(()=>[F.boss?.state,F.boss?.t]);if(st===name&&t<.2)on=true;
+     if(on&&dodge===1&&st===name&&t>.6&&t<.75)await p.keyboard.down('y');else await p.keyboard.up('y');
+     if(on&&dodge===2&&st==='lunge'&&t>.2&&t<.3)await p.keyboard.down('f');else await p.keyboard.up('f');
+     await frame();if(on&&st!==name&&++after>FPS*1.6)break}}
   }
   ff.stdin.end();await new Promise(r=>ff.on('close',r));
   if(sheet){const N=16,pick=Array.from({length:N},(_,i)=>keep[Math.min(keep.length-1,Math.round((i+.5)*keep.length/N))]);

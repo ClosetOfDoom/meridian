@@ -110,6 +110,8 @@ export function breach(G,F,b,source,animate,finish){
  const plates=[];
  let age=0,phase=1,count=0,done=false,hit=false,away=0,pulse=0,chain=0,theta=0,jaw=0,shock=-1,shed=0,seeded=false,maw=0,charge=0,glow=0,snap=0,grow=0,lastHp=b.hp,ambN=0,bake=null,force=null,warned=false;
  const portal=V(),aDir=V(),lane=V();
+ // Obrażenia po zmianie kontaktu: dawne punktowe sprawdzanie pomijało część ciosów, więc pojedynczy cios jest słabszy (było 32 / – / 18), a suma na walkę podobna.
+ const DMG={bite:26,graze:10,burst:13,tail:14};
  const DASH=340; // j.; połowa szerokości głowy to ok. 160 j., reszta to margines na skręt i falowanie; w zasadzce o 100 więcej, bo otwarta żuchwa sięga 400 j. w bok od toru
  let planeH=0,dodged=false,xHeld=false,dashTime=.32,firstCircle=true;
  const dash=V(),vel=V(),acc=V(),tmp=V(),tmp2=V(),lookV=V().copy(out).negate();
@@ -139,7 +141,7 @@ export function breach(G,F,b,source,animate,finish){
    burst(H.pos,2,34,.21,2,0xffc948)
   }
  }
- const api={get hits(){return hits},get attack(){return attack},get last(){return last},get tailAt(){return TELL.tail+LASH*.45},update,hit:damage,cancel:()=>close(b.hp<=0),open:false,source,rig,route,
+ const api={get hits(){return hits},get attack(){return attack},get last(){return last},get dodged(){return dodged},get aim(){return target},get tailAt(){return TELL.tail+LASH*.45},update,hit:damage,cancel:()=>close(b.hp<=0),open:false,source,rig,route,
   force:n=>{force=n},field,wall,skin:sk,strike:()=>hit,get maw(){return maw},
   get phase(){return phase},get plates(){return plates},get shards(){return shards},get shock(){return shock},get balls(){return balls},
   timeline:{sink:SINK,emerge:EMERGE,sP,length},fx:{ghost,edge,tear:u,tearMesh:tear,vortex,mark,light}};
@@ -186,9 +188,10 @@ export function breach(G,F,b,source,animate,finish){
    dodged=false;target.copy(H.pos);from.copy(b.pos);axis.copy(target).sub(from).normalize();
    end.copy(target).addScaledVector(axis,40);SFX.roar?.();
   }
-  if(state==='tele')arm('bite',32,c=>c.part==='mouth'||c.part==='head',c=>c.part==='body'),attack.altN=12;
+  // po wykonanym uniku ranią tylko szczęki i pysk; policzki, żuchwa i cielsko jedynie odpychają (inaczej draśnięcie bokiem głowy karałoby udany unik)
+  if(state==='tele')arm('bite',DMG.bite,c=>c.part==='mouth'||(dodged?c.name==='up':c.part==='head'),c=>!dodged&&c.part==='body'),attack.altN=DMG.graze;
   if(state==='tail'){
-   arm('tail',18,c=>c.part==='tail'||c.i<=TAIL);
+   arm('tail',DMG.tail,c=>c.part==='tail'||c.i<=TAIL);
    // tor przelotu 470 j. obok celu, po stronie, w którą bestia już leci; za celem jeszcze tyle, by nasada ogona znalazła się na wysokości gracza
    tmp.crossVectors(up,axis).normalize();if(tmp.dot(vel)<0)tmp.negate();tmp2.copy(target).addScaledVector(tmp,470);lane2.copy(axis);
    curve[0].copy(from);curve[3].copy(tmp2).addScaledVector(axis,rig.behind[ROOT]*.96).addScaledVector(tmp,60);curve[1].copy(from).lerp(tmp2,.45).addScaledVector(tmp,160);curve[2].copy(tmp2).addScaledVector(axis,120);whip.k=0;
@@ -210,7 +213,7 @@ export function breach(G,F,b,source,animate,finish){
   }
   if(state==='burst'){
    // tor przechodzi 85 j. przed graczem (w promieniu trafienia 118): cielsko pędzi pionowo tuż przed kamerą, nie przez nią
-   from.copy(portal).addScaledVector(axis,-REACH*b.L);b.pos.copy(from);b.g.visible=true;api.open=true;hits?.reset();arm('body',18,dodged?c=>c.part==='head':c=>c.part!=='mouth');SFX.boom?.(1);SFX.dive?.();S.shake=Math.max(S.shake,.6);
+   from.copy(portal).addScaledVector(axis,-REACH*b.L);b.pos.copy(from);b.g.visible=true;api.open=true;hits?.reset();arm('body',DMG.burst,dodged?c=>c.name==='up'||c.name==='skull':c=>c.part!=='mouth');SFX.boom?.(1);SFX.dive?.();S.shake=Math.max(S.shake,.6);
    if(rig){rig.reset();const pts=[],n=40;for(let i=0;i<=n;i++)pts.push(from.clone().addScaledVector(axis,-(rig.total+700)*(1-i/n)));rig.seed(pts)}
    burst(portal,90,700,.9,9,0xc98bff);vel.copy(axis).multiplyScalar(1500);
   }
@@ -286,7 +289,7 @@ export function breach(G,F,b,source,animate,finish){
  // odrzut: prędkość gasnąca w ok. 0,6 s (droga ≈ v/4,5), poza H.gv: dryf w próżni prawie nie ma oporu i niósłby gracza bez końca
  const push=V(),knock=(d,v)=>{push.addScaledVector(d,v).clampLength(0,620)};
  // wypchnięcie ze stałego ciała; martwe pole paszczy po ugryzieniu i w wirze (gracz jest między szczękami)
- const solid=c=>c.part!=='mouth'&&vis(c)&&!(c.part==='head'&&(biteT<.55||b.state==='well'||b.state==='lunge'))&&!(attack?.on&&!attack.hit&&(attack.parts(c)||attack.alt?.(c)));
+ const solid=c=>c.part!=='mouth'&&vis(c)&&!(c.part==='head'&&(biteT<.55||b.state==='well'||b.state==='lunge'&&!dodged))&&!(attack?.on&&!attack.hit&&(attack.parts(c)||attack.alt?.(c)));
  function contacts(dt,st){
   hits.step(jaw);biteT+=dt;
   if(attack){attack.on=st==='lunge'||st==='burst'||st==='lash';
@@ -464,7 +467,7 @@ export function breach(G,F,b,source,animate,finish){
    const x=Math.pow(Math.min(1,t/.84),1.35),f=1-Math.pow(1-x,3);
    const x0=Math.pow(Math.min(1,Math.max(0,t-dt)/.84),1.35),f0=1-Math.pow(1-x0,3); // LIFT: czaszka idzie nad graczem, zamyka się na nim gardziel, nie podniebienie
    b.pos.lerpVectors(from,end,f);vel.copy(axis).multiplyScalar(300);
-   if(!hits&&!hit&&touches(tmp2.copy(prev).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f0),tmp.copy(b.pos).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f),118)){hit=true;strike(32,{kind:'bite',dir:axis.clone(),point:H.pos.clone(),id:attack.id,blockable:true,reflectable:false})}
+   if(!hits&&!hit&&touches(tmp2.copy(prev).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f0),tmp.copy(b.pos).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f),118)){hit=true;strike(DMG.bite,{kind:'bite',dir:axis.clone(),point:H.pos.clone(),id:attack.id,blockable:true,reflectable:false})}
    lookV.copy(axis);wave=15;speed=4.7;headRate=14;stiff=.9;
    jt=x<.62?.3:-.36;glowTo=.4;charge=1;if(x>=.62&&snap>-1){snap=-2;rig?.kick(axis,130);S.shake=Math.max(S.shake,.35)}
    if(t>=.85){if(chain>0&&!hit){chain--;enter('tele')}else enter('recover')}
