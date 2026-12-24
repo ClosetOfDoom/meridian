@@ -8,6 +8,7 @@ import {CON} from './sectors.js';
 import {starflight} from './motion/starflight.js';
 import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
+import {remains} from './motion/abyss-legacy.js';
 import {radii,accel as bhAccel,debris,LENS_FRAG} from './motion/pantheon-holes.js';
 import {duel,bladeCharge} from './motion/duel.js';
 import {style} from './motion/style.js';
@@ -615,7 +616,7 @@ function abyssHit(a,p,r){
  be.boss=be.angry=true;be.pos.copy(src.ctr);F.boss=be;
  be.encounter=breach(G,F,be,src,leviathan,win=>{
    be.state='dead';scene.remove(be.g);beasts.splice(beasts.indexOf(be),1);F.boss=null;$('boss').style.display='none';
-   if(win){F.res+=700;burst(be.pos,180,780,1.8,14,0xffbc55);SFX.win?.();msg('Otchłań ucichła','+700 materii');F.memory.record('boss_defeated',{id:'leviathan'});chron(F.story.onEvent('boss_defeated',{id:'leviathan'}))}
+   if(win){F.res+=700;burst(be.pos,180,780,1.8,14,0xffbc55);SFX.win?.();msg('Otchłań ucichła','+700 materii');F.memory.record('boss_defeated',{id:'leviathan',x:be.encounter?.legacy||{hole:src.n,pos:src.ctr.toArray()}});chron(F.story.onEvent('boss_defeated',{id:'leviathan'}))}
  });
  chron(F.story.onEvent('boss_spawned',{id:'leviathan'}));
  return true
@@ -1385,7 +1386,8 @@ function storyTarget(tg){if(!tg)return null;
   return null}
 function chronSnap(){F._domPrev=F.dominion.save();F._echoPrev=F.echoes.save();F._killPrev=F.kills|0;F._rescPrev=F.eco.convoys.map(c=>c.rescued);F._pdmgPrev=F.eco.convoys.map(pdmgOf);F._echoRun=null;F._nearChief=false}
 const pdmgOf=cv=>cv.units.reduce((s,u)=>s+(u.pDmg||0),0);
-function chronWatch(){const M=F.memory;
+F.remains=remains(G,F,{bhs,tpl:()=>beastTpl,clone:skClone,msg,mark:(name,pos)=>{let t=targets.find(x=>x.name===name);if(!t){t={o:{R:260},el:mk(0,'#c9a8ff'),pos:pos.clone(),name,sec:true,keep:true};targets.push(t)}t.pos.copy(pos)},unmark:name=>{const i=targets.findIndex(x=>x.name===name);if(i>=0){targets[i].el.remove();targets.splice(i,1)}}});
+function chronWatch(){const M=F.memory;F.remains.update(M);
   const d=F.dominion.save();for(const e of diffDominion(F._domPrev,d))M.record(e.kind,e.data);F._domPrev=d;
   const ec=F.echoes.save();for(const x of diffEchoes(F._echoPrev,ec)){M.record(x.kind,x.data);chron(F.story.onEvent('echo_found',{i:x.data.x.echo}))}F._echoPrev=ec;
   const run=F.echoes.active?F.echoes.active.i:null;if(F._echoRun!=null&&run==null&&!(ec[F._echoRun]>0))chron(F.story.onEvent('echo_failed',{i:F._echoRun}));F._echoRun=run;

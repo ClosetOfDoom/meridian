@@ -79,7 +79,7 @@ const auroraMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side
   vertexShader:`attribute vec2 uv2;varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec2 vU;uniform float uT;
   float h(float x){return fract(sin(x*127.1)*43758.5);}float n(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
-  void main(){float u=vU.x,v=vU.y;float rays=.55+.45*n(u*60.+uT*.4)*n(u*23.-uT*.3);float fade=smoothstep(0.,.08,v)*pow(1.-v,1.4);float edge=smoothstep(0.,.1,u)*smoothstep(1.,.9,u);
+  void main(){float u=vU.x,v=vU.y;float rays=.55+.45*n(u*60.+uT*.4)*n(u*23.-uT*.3);float fade=smoothstep(0.,.08,v)*pow(max(0.,1.-v),1.4);float edge=smoothstep(0.,.1,u)*smoothstep(1.,.9,u);
    vec3 c=mix(vec3(.1,1.,.55),vec3(.55,.3,1.),smoothstep(.2,.9,v+.15*sin(u*6.+uT*.2)));gl_FragColor=vec4(c*rays*fade*edge*.5,1.);}`});
 function mkAurora(c0,span,y0,h,seed){const NU=140,NV=14,pos=[],uv=[],idx=[];
   for(let i=0;i<=NU;i++){const u=i/NU,ang=c0+(u-.5)*span,wob=Math.sin(u*7+seed)*.06+Math.sin(u*17+seed*2)*.025,r=9800;

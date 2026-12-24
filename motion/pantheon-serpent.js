@@ -57,8 +57,13 @@ export function serpentRig(T,b,frame){
  const pos=bone.map(()=>V()),want=bone.map(()=>V()),world=bone.map(Q),filtered=bone.map(Q);
  const c=V(),t=V(),lat=V(),ver=V(),dir=V(),prev=V(),tmp=Q(),turn=Q(),headRot=Q(),look=Q(),roll=Q();
  const restAxis=rest[N].clone().sub(rest[N-1]).normalize(),neck=V(),normal=V(),oldDir=V(),last=V(),ref=V(),headF=V();
- const lift=Q().setFromAxisAngle(X,-.24);
+ // czaszka jest wymodelowana ze zwieszonym pyskiem (oĹ› szczÄ™k ok. 45Â° poniĹĽej +Z): uniesienie kieruje paszczÄ™ na cel
+ const lift=Q().setFromAxisAngle(X,-.72);
  let clock=0,first=true,ready=false,bank=0;
+ // impulsy: zaburzenie krzywizny biegnące od głowy do ogona (trafienie, kłapnięcie, odrzut); pula 5 slotów
+ const kicks=Array.from({length:5},()=>({d:V(),a:0,t:9})),KV=2300,KW=260;let kickN=0;
+ function kick(dirW,amp){const k=kicks[kickN++%kicks.length];k.d.copy(dirW).normalize();k.a=amp;k.t=0}
+ function reset(){first=true;ready=false;for(const k of kicks)k.t=9}
  // opts: wave (amplituda fali bocznej w jednostkach świata), heave (pionowa), speed (rad/s fazy),
  // look (kierunek głowy), bank (przechył głowy, rad), stiff (0..1 tłumi falę przy karku),
  // drag (0..1 opóźnienie ogona), maxBend (rad między segmentami), coil (0..1 skręt w S przed atakiem)
@@ -67,6 +72,7 @@ export function serpentRig(T,b,frame){
   const amp=o.wave??0,heave=o.heave??0,drag=o.drag??1,maxBend=o.maxBend??.62,coil=o.coil??0;
   pos[N].copy(b.pos);
   prev.copy(o.look).negate();
+  for(const k of kicks)k.t+=dt;
   for(let i=N-1;i>=0;i--){
    const u=behind[i],f=u/total;
    sample(u,c,t);
@@ -76,8 +82,9 @@ export function serpentRig(T,b,frame){
    const ph=u*.0048-clock;
    const A=amp*(.28+.72*f)*env;
    c.addScaledVector(lat,A*Math.sin(ph)+coil*.12*total*Math.sin(f*Math.PI*2.1)*(1-f*.5)).addScaledVector(ver,heave*(.3+.7*f)*Math.sin(.5*ph+1.3));
+   for(const k of kicks)if(k.t<1.8){const q=(u-KV*k.t)/KW,e=Math.exp(-q*q)*Math.exp(-k.t*.9)*(.45+.9*f);if(e>.004)c.addScaledVector(k.d,k.a*e)}
    if(first||!ready)want[i].copy(c);
-   else want[i].lerp(c,1-Math.exp(-dt*(40-22*f*drag)));
+   else want[i].lerp(c,1-Math.exp(-dt*(34-26*f*drag)));
    dir.subVectors(want[i],pos[i+1]);
    if(dir.lengthSq()<1e-9)dir.copy(t).negate();
    dir.normalize();
@@ -127,7 +134,7 @@ export function serpentRig(T,b,frame){
   b.pos.copy(rP);
  }
  const jp=V();
- return {seed,push,pose,sample,retract,total,bone,N,
+ return {seed,push,pose,sample,retract,kick,reset,total,bone,N,
   joint:(i,out=jp)=>bone[i].getWorldPosition(out),
   headDir:()=>headF};
 }
