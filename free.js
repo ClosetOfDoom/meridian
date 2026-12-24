@@ -52,6 +52,7 @@ import {storyAct1} from './motion/story-act1.js';
 import {hints} from './motion/hints.js';
 import {saga} from './motion/saga.js';
 import {refugees,refugeeArrived,gratitude,legacy,legacyStep,legacyRestore,legacyDestroyedKind} from './motion/consequences.js';
+import {sanctuaries,LAYOUTS} from './motion/sanctuary.js';
 
 export function init(G){
 const {THREE,scene,camera,composer,H,S,keys,fwd,up,right,T1,T2,T3,rnd,clamp,lerp,fbm,heroRoot,ring,emit,burst,flash,msg,hurt,SFX,planets2,seals,shots,lock,gl,$}=G;
@@ -77,7 +78,7 @@ const defs=[
   {n:'PIASKOWA',R:4800*STORY_K,seg:[448,280],c:sk([-13000,-400,-5000]),pal:DESERT,seed:3,g:120,atm:0xffc27a,rock:'#6b3a22',snow:'#ffd9a0',cloud:'#ffd8a8'}];
 defs.push(...frontier());
 const AMP=.03,FRQ=2.2;
-function tH(b,d,raw){if(b.eco){const h=elevation(b,d,fbm);return raw?h:Math.max(h,b.sea)}const o=b.o,n=fbm(d.x*FRQ+o,d.y*FRQ+o,d.z*FRQ+o,5);
+function tH(b,d,raw){if(b.sanct)return b.heightAt(d)/b.R-1;if(b.eco){const h=elevation(b,d,fbm);return raw?h:Math.max(h,b.sea)}const o=b.o,n=fbm(d.x*FRQ+o,d.y*FRQ+o,d.z*FRQ+o,5);
   const mm=sm(.02,.3,fbm(d.x*1.1+o*.3,d.y*1.1,d.z*1.1+o,2)),rg=1-Math.abs(fbm(d.x*3.4+o,d.y*3.4+o*.5,d.z*3.4,3)*2.4);
   let h=n*AMP+mm*Math.max(0,rg)*Math.max(0,rg)*AMP*2.4;h+=fbm(d.x*14+o,d.y*14,d.z*14+o,2)*AMP*.12;
   if(!raw&&b.sea!==undefined&&h<b.sea)h=b.sea;return h}
@@ -133,18 +134,18 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
     vertexShader:'varying vec3 vN,vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
     fragmentShader:'uniform vec3 col;uniform float uF;varying vec3 vN,vV;void main(){float f=pow(max(0.,1.-abs(dot(normalize(vN),normalize(vV)))),3.)*uF;gl_FragColor=vec4(col*f*.9,f);}'}));
   mesh.add(atm);b.atmM=atm;
-  if(b.cloud){const cl=new THREE.Mesh(new THREE.SphereGeometry(R*1.115,96,64),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{birth:{value:1},uT:{value:0},uC:{value:new THREE.Color(b.cloud)},uO:{value:o},uCut:b.cutU,uF:{value:1}},
+  if(b.cloud){const cl=new THREE.Mesh(new THREE.SphereGeometry(R*1.115,96,64),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{birth:{value:1},uT:{value:0},uC:{value:new THREE.Color(b.cloud)},uO:{value:o},uCut:b.cutU,uHole:{value:new THREE.Vector4()},uF:{value:1}},
     vertexShader:'varying vec3 vP,vW;void main(){vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:`uniform float uT,uO,uF,birth;uniform vec3 uC;uniform vec4 uCut;varying vec3 vP,vW;
+    fragmentShader:`uniform float uT,uO,uF,birth;uniform vec3 uC;uniform vec4 uCut,uHole;varying vec3 vP,vW;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;vec3 q=normalize(vP)*3.2+vec3(uO,uT*.02,0.);float n=vn(q)*.55+vn(q*2.1)*.3+vn(q*4.4)*.15;float a=smoothstep(.6,.76,n);a=floor(a*3.+.5)/3.;gl_FragColor=vec4(uC*(.8+.2*a),a*.5*uF*birth);}`}));
+void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;vec3 q=normalize(vP)*3.2+vec3(uO,uT*.02,0.);float n=vn(q)*.55+vn(q*2.1)*.3+vn(q*4.4)*.15;float a=smoothstep(.6,.76,n);if(uHole.w>0.)a*=smoothstep(uHole.w*.75,uHole.w*1.5,distance(vW,uHole.xyz)*(.8+.5*n));a=floor(a*3.+.5)/3.;gl_FragColor=vec4(uC*(.8+.2*a),a*.5*uF*birth);}`}));
     cl.renderOrder=1;mesh.add(cl);b.cl=cl}
   mesh.position.set(...b.c);scene.add(mesh);b.mesh=mesh;b.ctr=V(...b.c);return b}
 defs.forEach(mkP);
 F.planets=defs;F.orbits=F.orbits||orbits(G,defs);F.cosmos=F.cosmos||cosmos(G,F);F.tH=tH;F.heightAt=heightAt;
 // dno pod stopami przy brzegu (siatka planety rysuje dno na 85% głębokości): bohater brodzi zamiast stać na tafli
-F.floorAt=(b,d)=>{const h=heightAt(b,d);if(b.sea===undefined)return h;const r=tH(b,d,true);return r<b.sea?Math.min(h,b.R*(1+b.sea-(b.sea-r)*.85)):h};
+F.floorAt=(b,d)=>{if(b.sanct)return b.floor(d);const h=heightAt(b,d);if(b.sea===undefined)return h;const r=tH(b,d,true);return r<b.sea?Math.min(h,b.R*(1+b.sea-(b.sea-r)*.85)):h};
 
 /* --- czarne dziury --- */
 const diskMat=(inner,outer,bright)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uI:{value:inner/outer},uB:{value:bright}},
@@ -358,6 +359,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
       const dn=dx*n.x+dy*n.y+dz*n.z;if(dn>hh2*.85||dn<-6)continue;
       const tx=dx-n.x*dn,ty=dy-n.y*dn,tz=dz-n.z*dn,l=Math.hypot(tx,ty,tz);
       if(l<rr){const k=(rr-l)/Math.max(l,1e-4);H.pos.x+=tx*k;H.pos.y+=ty*k;H.pos.z+=tz*k}}}
+  if(F.sanct?.walk(start))return; // SANKTUARIUM: ściany, stopnie, zejście z krawędzi (motion/sanctuary.js)
   // skok / mega skok (przytrzymaj SPACJĘ)
   const spc=!!keys.Space;
   if(spc&&!F.spHeld){F.spHeld=true;if(F.ja<.05){F.jcOn=true;F.jc=0}}
@@ -366,7 +368,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   if(F.jcOn){if(spc)F.jc=Math.min(F.jc+dt,1.6);else{F.jcOn=false;const jc=F.jc;releaseJump();if(jc>=.2)return}}
   F.jv-=b.g*dt;F.ja+=F.jv*dt;if(F.ja<0){F.ja=0;F.jv=0}
   const d=_d.copy(H.pos).sub(b.ctr).normalize();
-  let hh=heightAt(b,d);{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=heightAt(b,T1);if(h2>hh)hh=h2}}
+  let hh=heightAt(b,d);{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=b.sanct?4:0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=heightAt(b,T1);if(h2>hh)hh=h2}}
   if(F.gy===undefined||F.gb!==b||F.ja>.5)F.gy=hh;else F.gy=hh>F.gy?hh:lerp(F.gy,hh,clamp(dt*14,0,1));F.gb=b;hh=F.gy;
   H.pos.copy(b.ctr).addScaledVector(d,hh+1.1+F.ja);
   F.hd.addScaledVector(d,-F.hd.dot(d)).normalize();const X=_p1.copy(d).cross(F.hd);
@@ -572,6 +574,7 @@ function wavesUpdate(dt){
     for(const sp of sparks.slice()){if(sp.ph!==0||w.hit.has(sp))continue;const rc=sp.rc||sp.r;if(rc<14||sp.fragment)continue;if(p.distanceTo(sp.g.position)<rc+reach){w.hit.add(sp);splitBH(sp,w)}}
     {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+reach)G.astBreak(k,0)}F.orbits?.hitJunk(p,reach)}
     for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);hitBeast(be,7,be.pos)}}
+    if(!w.hit.has(F.sanct)&&F.sanct?.area(p,reach))w.hit.add(F.sanct);
     F.life.hit(p,reach,9,null,w.hit);F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
     for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh||w.hit.has(b))continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
       if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();w.hit.add(b);
@@ -811,6 +814,7 @@ function creatorFire(){F.evCreate=S.t+1e-6;aimDir(_ad,_mz);camera.getWorldDirect
   if(F.res<PCOST){tip('Za mało materii: '+PCOST+' — zdobywaj ją czarną dziurą, pochłaniając planety');return}
   const pos=V().copy(camera.position).addScaledVector(_cd,MADE_R*3.1);
   for(const b of defs){if(b.absT>0)continue;if(pos.distanceTo(b.ctr)<b.R+MADE_R+500){tip('Za blisko innej planety');return}}
+  if(F.sanct?.blocks(pos,MADE_R)){tip('Sanktuarium odpycha nowy świat');return}
   F.res-=PCOST;creatorRay(pos);const ty=F.unl[F.pt%F.unl.length];const nb=makePlanet(pos,ty);
   nb.memId='M'+nb.seed+'_'+Math.round(F.memory.time);F.memory.record('planet_created',{id:nb.memId,planet:nb.memId,x:{pos:pos.toArray().map(Math.round),type:ty}});nb.legacyApplied=0}
 // Cosmic Bolt — Solar Ray (motion/helios.js)
@@ -1006,6 +1010,7 @@ function flightField(x,y,z,o){
   }
   for(const b of bhs){const g=bhAccel(b,x,y,z,_ga);if(g){o[0]+=_ga[0];o[1]+=_ga[1];o[2]+=_ga[2];if(g>top){top=g;o[4]=b.ctr.x;o[5]=b.ctr.y;o[6]=b.ctr.z;o[7]=g}}}
   o[3]=near&&!unfinished(near)?air(near,nd):0;
+  F.sanct?.field(x,y,z,o,_hold);
 }
 F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow);F.dominion.update(dt);F.osady.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);FS.showSeen();combat(dt);FS.hideSeen();F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
@@ -1027,7 +1032,7 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
    T1.copy(b.ctr).sub(H.pos);const d=T1.length(),R=b.R*(b.size??1);
    if(d-R<nd){nd=d-R;near=b}
   }
-  F.near=near;F.alt=nd;
+  F.near=near;F.alt=nd;F.sanct?.nearest();
   if(F.megaFly){if(near&&nd>near.R*.125+60){F.megaFly=false;flash(.25,'#ffe9a0');burst(H.pos,40,200,.8,7,0xffffff);S.shake=Math.max(S.shake,.5)}else if(F.megaT<=0&&H.gv.length()<60)F.megaFly=false}
   // A settled solar ring holds position against planetary gravity.
   // Leave jumps, descent, existing momentum and black-hole forces intact.
@@ -1060,6 +1065,7 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   const moved=_seg.subVectors(H.pos,_last).length(),swept=F.sweepOk&&moved<Math.max(500,dt*(H.spd+H.gv.length()+300)*2);
   F.sweepOk=true;
   F.lift=Math.max(0,(F.lift||0)-dt);
+  if(F.sanct?.flight(dt,_last,swept))return;
   for(const b of defs){
    if(b.cutT>0||b.absT>0)continue;
    // szybki lot: jeśli odcinek ruchu przeciął planetę, wracamy do punktu wejścia i tam następuje kontakt
@@ -1119,6 +1125,7 @@ F.shotHit=(p,r,prev=p)=>{
   for(const o of zone.people)if(o.hostile&&o.world&&o.hp>0)offer(o.world,6,()=>zone.hit(o.world,0,1))
  }
  if(fn){const point=prev.clone().addScaledVector(ray,best);fn(point);return true}
+  if(F.sanct?.strike(prev,p,r))return true;
   for(const b of defs){if(unfinished(b)||b.cutT>0)continue;T1.copy(p).sub(b.ctr);const d=T1.length();if(d<b.R*1.06){const hh=heightAt(b,T1.normalize());if(d<hh+1){burst(p,16,120,.6,5,b.atm);return true}}}
   for(const b of bhs)if(p.distanceTo(b.ctr)<b.Rs*1.05)return true;
   for(const be of beasts){if(be.encounter||be.state==='hidden'||be.state==='dead'||be.state==='tamed'||be.sc<.5)continue;
@@ -1283,6 +1290,7 @@ function qMat(col,em,ei){return new THREE.MeshToonMaterial({color:col,gradientMa
 function glowMat(col){return new THREE.MeshBasicMaterial({color:col})}
 function buildQuarters(be){const d=be.d,h=d.h,R=h*1.25,tint=new THREE.Color(d.tint),Q=new THREE.Group();be.q=Q;be.g.add(Q);
   const add=(geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(rx)m.rotation.x=rx;if(ry)m.rotation.y=ry;if(rz)m.rotation.z=rz;Q.add(m);return m};
+  be.R=R;const own=LAYOUTS[d.id];if(!own){
   const rock=qMat(0x4a4660),top=qMat(tint.clone().multiplyScalar(.55).getHex(),tint.getHex(),.18);
   add(new THREE.CylinderGeometry(R,R*.93,h*.06,28),top,0,-h*.03,0);
   add(new THREE.ConeGeometry(R*.93,R*.9,18),rock,0,-h*.06-R*.45,0,Math.PI);
@@ -1304,8 +1312,8 @@ function buildQuarters(be){const d=be.d,h=d.h,R=h*1.25,tint=new THREE.Color(d.ti
   else if(id==='leo'){for(let i=0;i<3;i++)add(new THREE.CylinderGeometry(h*(.7-i*.18),h*(.76-i*.18),h*.16,14),qMat(0x8a6a3a),0,h*(.08+i*.16),bk);add(new THREE.CylinderGeometry(h*.012,h*.012,h*.8,6),rock,0,h*.9,bk);add(new THREE.BoxGeometry(h*.35,h*.22,h*.01),qMat(0xe0a030,0xffb040,.3),h*.18,h*1.15,bk)}
   else if(id==='crux'){const pp=[[0,1],[0,-1],[1,0],[-1,0]];for(const[x,z]of pp){add(new THREE.CylinderGeometry(h*.05,h*.07,h*(.7+(x?0:.3)),8),rock,x*h*.5,h*.4,z*h*.5+bk);add(new THREE.SphereGeometry(h*.06,10,8),glowMat(0xbcd8ff),x*h*.5,h*(.8+(x?0:.3)),z*h*.5+bk)}}
   else if(id==='polaris'){add(new THREE.CylinderGeometry(h*.2,h*.32,h*1.3,10),qMat(0xe8e8f0),0,h*.65,bk-h*.2);add(new THREE.SphereGeometry(h*.2,14,10),glowMat(0xffffff),0,h*1.45,bk-h*.2);be.beacon=1}
-  Q.traverse(o=>{if(o.isMesh)o.frustumCulled=true});
-  const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:gtex,color:tint,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.35}));sg.material.opacity=.14;sg.scale.setScalar(R*2.4);sg.position.y=h*.3;Q.add(sg);be.R=R;const ssp=be.c.sps&&be.c.sps[d.star];if(ssp){ssp.scale.setScalar(R*1.5);ssp.material.opacity=.35}}
+  Q.traverse(o=>{if(o.isMesh)o.frustumCulled=true})}
+  const sg=new THREE.Sprite(new THREE.SpriteMaterial({map:gtex,color:tint,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.35}));sg.material.opacity=own?.05:.14;sg.scale.setScalar(R*2.4);sg.position.y=h*.3;Q.add(sg);const ssp=be.c.sps&&be.c.sps[d.star];if(ssp){ssp.scale.setScalar(R*1.5);ssp.material.opacity=own?0:.35}}
 const beingG=new THREE.Group();scene.add(beingG);F.beings=[];
 for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
   const g=new THREE.Group();g.position.copy(c.pts[d.star]);scene.add(g);
@@ -1318,6 +1326,10 @@ for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
   gl.load(d.id==='orion'?'assets/forge/b_orion/b_orion.glb':'assets/living/b_'+d.id+'.glb',gt=>{const m=gt.scene;be.actor=perform(gt);m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.emissive=new THREE.Color(d.tint);o.material.emissiveMap=o.material.map||null;o.material.emissiveIntensity=.22}}});
     const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(V()),ct=bb.getCenter(V());m.position.sub(ct);m.position.y+=sz.y*.5;const w=new THREE.Group();w.add(m);w.scale.setScalar(d.h/sz.y);pv.add(w);be.m=w;aura.scale.setScalar(d.h*1.5);aura.material.opacity=.25},undefined,e=>console.error(d.id,e));
   if(be.lifted)g.quaternion.setFromUnitVectors(V(0,1,0),be.lifted.up);else g.lookAt(0,g.position.y,0)}
+// SANKTUARIUM (motion/sanctuary.js): miejsce strażnika, po którym się chodzi
+F.sanct=sanctuaries(G,F,{land,sparks:()=>sparks,fizzle:s=>{sparkBoom(s);dropSpk(s);const i=sparks.indexOf(s);if(i>=0)sparks.splice(i,1)},
+  beam:()=>{const z=W.lz,m=F.solar?.beam;if(!z?.len||!m?.visible)return null;const d=V(1,0,0).applyQuaternion(m.quaternion).multiplyScalar(z.len/2);return [m.position.clone().sub(d),m.position.clone().add(d)]},bark:(b,t)=>{if(b.bub&&!F.talk){b.bub.innerHTML='<span class="n">'+b.d.name.split(',')[0]+'</span>'+t;b.bubT=5}},
+  mark:(name,pos,s)=>{const o={R:260,consumed:false},m={o,el:mk(0,'#ffe08a'),pos,name};targets.push(m);return m}});
 
 // ===== ROZMOWY: dymki, głosy, drzewka dialogowe =====
 (()=>{const st=document.createElement('style');st.textContent=`
@@ -1490,6 +1502,7 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyT'&&S.mode==='free'&&nearChief()){const site=siteKey(),g=gratitude(F.memory,site);F.gratNow=g;g.dlg.tree.start.o.unshift(...hint.wardenTasks());storyDialog({who:'chronicle_warden_'+site.replace('/','_'),name:g.warden,title:'Straż osady · '+g.planet+' '+(+site.split('/')[1]+1),node:'start',tree:g.dlg.tree});e.stopImmediatePropagation()}
   else if(e.code==='KeyT'&&S.mode==='free'&&nearRefugee()){const r=F.refugee.r;storyDialog({who:'chronicle_refugee',name:r.speaker.name,title:r.speaker.title,node:'start',tree:r.dlg.tree});e.stopImmediatePropagation()}
   else if(e.code==='KeyT'&&S.mode==='free'&&F.saga?.talk())e.stopImmediatePropagation()
+  else if(e.code==='KeyT'&&!e.repeat&&S.mode==='free'&&!paused&&!S.over&&F.sanct.use())e.stopImmediatePropagation()
   // T = jeden klawisz interakcji: także cumowanie i odlot (E działa jak dotąd)
   else if(e.code==='KeyT'&&!e.repeat&&S.mode==='free'&&!paused&&!S.over&&(F.dock||F.canDock&&!F.landed)){if(F.dock)undock();else tryDock();e.stopImmediatePropagation()}},true);
 const _bp=new THREE.Vector3();
@@ -1498,7 +1511,7 @@ function beingsUpdate(dt){let near=null;
   if(heroBubT>0){heroBubT-=dt;if(heroBubT<=0)heroBub.classList.remove('on');else projTo(heroBub,H.pos,22)}
 
   for(const b of F.beings){const g=b.g,dd=H.pos.distanceTo(g.position);
-    b.pv.position.y=b.d.h*.03;
+    b.pv.position.y=b.sanct?b.sanct.foot:b.d.h*.03; // w sanktuarium stopy stoją na posadzce podium
     if(b.m&&b.actor){
       const offset=H.pos.clone().sub(g.position).applyQuaternion(g.quaternion.clone().invert());
       const target=dd<b.d.h*7?Math.atan2(offset.x,offset.z)+(b.snub?Math.PI:0):0; // saga: strażnik odwrócony plecami
@@ -1508,8 +1521,8 @@ function beingsUpdate(dt){let near=null;
       const pitch=Math.atan2(offset.y-b.d.h*.79,Math.max(1,Math.hypot(offset.x,offset.z)));
       b.actor.npc(dt,dd/b.d.h,F.talk===b||b.bubT>0,delta*.57,pitch)
     }
-    b.aura.material.opacity=sm(.38,1.9,camera.position.distanceTo(b.g.position)/b.d.h)*(b.m?.28:.7)*(b.snub?.2:1)*(.85+.15*Math.sin(S.t*1.3+b.d.h));
-    if(dd<Math.max(b.d.h*2.2,170)&&(!near||dd<near.dd))near={b,dd}}
+    b.aura.material.opacity=sm(.38,1.9,camera.position.distanceTo(b.g.position)/b.d.h)*(b.m?.28:.7)*(b.snub?.2:1)*(b.sanct?.2:1)*(.85+.15*Math.sin(S.t*1.3+b.d.h));
+    if(dd<(F.sanct.talkR(b)||Math.max(b.d.h*2.2,170))&&(!near||dd<near.dd))near={b,dd}}
   for(const b of F.beings){if(!b.bub){b.bub=document.createElement('div');b.bub.className='bub';bubLayer.appendChild(b.bub);b.bubT=0;b.barkT=6+Math.random()*8}
     const D=DLG[b.d.id],isNear=near&&near.b===b&&!F.talk;
     if(isNear){b.barkT-=dt;if(!b.greeted){b.greeted=true;b.greetNow=1;playVoice(b.d.id);b.bub.innerHTML='<span class="n">'+b.d.name.split(',')[0]+'</span>'+D.greet;b.bubT=5.5}
@@ -1568,16 +1581,17 @@ function capturePos(){
   if(best&&bd<6){const rel=H.pos.clone().sub(best.ctr).divideScalar(best.R).toArray();const pos={layout:LAYOUT,pl:best.n,rel,q};
     if(F.landed===best){T1.copy(H.pos).sub(best.ctr);const L=T1.length();pos.h=L-heightAt(best,T1.multiplyScalar(1/L));pos.landed=true}return pos}
   return {layout:LAYOUT,abs:H.pos.toArray(),q}}
-F.capturePos=capturePos;
+F.capturePos=()=>{const p=capturePos();return p&&F.sanct?F.sanct.capture(p):p};
 F.restorePos=function(pos){
   if(!pos||pos.layout===undefined&&!pos.abs&&!pos.rel)return false;let p;
   if(pos.pl){const b=defs.find(x=>x.n===pos.pl&&!x.made);if(!b)return false;p=b.ctr.clone().add(V(...pos.rel).multiplyScalar(b.R));
     if(pos.landed){T1.copy(p).sub(b.ctr);const L=T1.length();T1.multiplyScalar(1/L);p.copy(b.ctr).addScaledVector(T1,heightAt(b,T1)+Math.max(2.5,pos.h||0)+1)}}
   else if(pos.abs)p=remapAbs(pos.abs,pos.layout||1);else return false;
   if(!p.toArray().every(Number.isFinite))return false;
-  clearPlanets(p);H.pos.copy(p);H.gv.set(0,0,0);H.spd=0;H.boost=0;F.landed=null;
-  if(Array.isArray(pos.q)&&pos.q.length===4&&pos.q.every(Number.isFinite))H.q.fromArray(pos.q).normalize();return true};
-F.save=function(){if(!F.loaded||F.saveLocked)return;try{const o={v:SAVE_VERSION,layout:LAYOUT,t:Date.now(),fin:F.finale===2?2:0,res:Math.floor(F.res),unl:F.unl,perk:!!F.perkUrsa,vol:F.vol,b:{},pos:capturePos()};
+  clearPlanets(p);const sb=F.sanct?.settle(p,pos);H.pos.copy(p);H.gv.set(0,0,0);H.spd=0;H.boost=0;F.landed=null;
+  if(Array.isArray(pos.q)&&pos.q.length===4&&pos.q.every(Number.isFinite))H.q.fromArray(pos.q).normalize();
+  if(sb){fwd.set(0,0,1).applyQuaternion(H.q);land(sb,V().subVectors(p,sb.ctr).normalize())}return true};
+F.save=function(){if(!F.loaded||F.saveLocked)return;try{const o={v:SAVE_VERSION,layout:LAYOUT,t:Date.now(),fin:F.finale===2?2:0,res:Math.floor(F.res),unl:F.unl,perk:!!F.perkUrsa,vol:F.vol,b:{},pos:F.capturePos()};
   for(const b of F.beings)o.b[b.d.id]={rep:b.rep,ally:b.ally,met:b.met,qd:b.qd||0,seen:b.seen||{}};
   const q=F.quest;if(q)o.q={id:q.b.d.id,type:q.type,need:q.need,n:q.type==='kill'?Math.min(F.kills-q.k0,q.need):q.n,got:q.got||[],done:q.done};
   o.dominion=F.dominion.save();o.echoes=F.echoes.save();o.memory=F.memory.save();o.story=F.story.save();if(F.structure?.save)o.struct=F.structure.save();if(F.saga)o.saga=F.saga.save();o.osady=F.osady.save();localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){if(!saveWarned){saveWarned=true;msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu')}}};
@@ -1632,7 +1646,7 @@ function sectorUpdate(dt){beingsUpdate(dt);goalUpdate(dt);
     s.u+=s.v*dt*(.9+.25*Math.sin(S.t*.2+s.ph));
     pathAt(s.c,s.u+700,_pp,_tn);_sa.crossVectors(_tn,_upw);if(_sa.lengthSq()<1e-4)_sa.set(1,0,0);_sa.normalize();_sb.crossVectors(_sa,_tn).normalize();
     const w1=Math.sin(S.t*.27+s.ph)*420+Math.sin(S.t*.61+s.ph2)*140,w2=Math.cos(S.t*.21+s.ph2)*300+Math.sin(S.t*.53+s.ph)*110;
-    _sc.copy(_pp).addScaledVector(_sa,w1).addScaledVector(_sb,w2);
+    _sc.copy(_pp).addScaledVector(_sa,w1).addScaledVector(_sb,w2);F.sanct?.detour(_sc,_tn,(s.hr||230)+300);
     _sv.copy(_sc).sub(s.pos);const dist=_sv.length();_sv.multiplyScalar(1/Math.max(dist,1));
     _sv.multiplyScalar(s.v*(.95+clamp(dist/1500,0,.6)));s.vel.lerp(_sv,1-Math.exp(-dt*.9));s.pos.addScaledVector(s.vel,dt);
     s.m.position.copy(s.pos);s.m.position.y+=Math.sin(S.t*.8+s.ph)*5;
@@ -1718,7 +1732,7 @@ function bossCam(cam,dt){
 F.bossCamK=()=>bossK;
 // etykiety celów: zasłonięte przez planetę pod bohaterem i nakładające się na bliższe – ukryte
 const _mko=new THREE.Vector3(),_mkv=new THREE.Vector3();
-function mkHidden(t,camP){const b=F.landed||F.near;if(!b||b===t.o)return false;_mkv.copy(t.pos).sub(camP);const L=_mkv.length();if(L<1)return false;_mkv.divideScalar(L);_mko.copy(b.ctr).sub(camP);const tc=_mko.dot(_mkv);if(tc<0||tc>L)return false;return _mko.lengthSq()-tc*tc<b.R*b.R*.995}
+function mkHidden(t,camP){const b=F.landed||F.near;if(!b||b===t.o||b.sanct)return false;_mkv.copy(t.pos).sub(camP);const L=_mkv.length();if(L<1)return false;_mkv.divideScalar(L);_mko.copy(b.ctr).sub(camP);const tc=_mko.dot(_mkv);if(tc<0||tc>L)return false;return _mko.lengthSq()-tc*tc<b.R*b.R*.995}
 // Rozsuwanie etykiet: najpierw cele widoczne w kadrze (bliższe wygrywają), potem krawędziowe: najwyżej 3 najbliższe,
 // bez nakładania na inne etykiety i na stałe elementy HUD (blok broni, podpowiedź, panel osady, pasek celu)
 const _mkList=[],_mkBox=[];let _mkWT=0;
@@ -1737,7 +1751,7 @@ F.clipCamera=(cam,dt)=>{
  const n=V().subVectors(cam.position,b.ctr),d=n.length();if(d>b.R*1.16)return;
  n.normalize();const low=heightAt(b,n)+3;
  if(d<low)cam.position.addScaledVector(n,low-d);
- camBuildings(cam,b,dt);if(F.landed&&!F.talk)keepHeroInFrame(cam)
+ camBuildings(cam,b,dt);F.sanct?.camera(cam,dt);if(F.landed&&!F.talk)keepHeroInFrame(cam)
 };
 // kamera podniesiona nad wzniesienie (przycięcie terenu/budynków) bez zmiany orientacji gubiła bohatera pod dolną krawędzią: pochyl w dół o brakujący kąt
 const _kf=new THREE.Vector3(),_kq=new THREE.Quaternion(),_kx=new THREE.Vector3(1,0,0);
@@ -1879,6 +1893,7 @@ F.solids=solids(G,F,tgtsShips,shipBlast);
 F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area
 // COMBAT2: reakcje mas, przerwanie ataku, impuls kamery, liczby obrażeń, odłamki i ślady cieplne (motion/combat-feel.js)
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
+{const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt)}}
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{
