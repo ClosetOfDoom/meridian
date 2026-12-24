@@ -16,7 +16,7 @@ void main(){vA=aux;vec3 p=position;
 const frag=`
 uniform float uT,uI,uC,uExt;varying vec3 vA;varying vec3 vW;
 #ifdef ECHO
-uniform float uE,uS;
+uniform float uE,uS,uM;
 #endif
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -24,6 +24,8 @@ float fbm(vec2 p){return vn(p)*.55+vn(p*2.13+3.1)*.28+vn(p*4.7+7.)*.17;}
 void main(){
  float age=vA.x,v=vA.y,pw=vA.z;
  #ifdef ECHO
+ // końce wstęgi i pasmo zewnętrzne rozchodzą się w języki plazmy (bez prostej krawędzi płyty)
+ float along=clamp(age/max(uM,.05),0.,1.),ends=smoothstep(0.,.3,along)*(1.-smoothstep(.55,1.,along));
  age=mix(age*.5,1.,uE*uE);pw=min(1.,pw*1.6+.25)*(1.-uE*.3);
  #endif
  float ext=max(0.,v-1.)/max(uExt,.01);         // 0..1 w paśmie energii
@@ -33,6 +35,9 @@ void main(){
  float turb=n*.7+n2*.3;
  // rozpad: starsze części i zewnętrzna krawędź rozpadają się na języki plazmy
  float thr=age*.95+ext*.62+(1.-blade)*.35-.22;
+ #ifdef ECHO
+ thr+=(1.-ends)*.55+smoothstep(.25,1.,ext)*.35;
+ #endif
  float body=smoothstep(thr-.05,thr+.08,turb);
  float rim=exp(-abs(turb-thr)*38.)*step(thr-.05,turb)*(1.-age);   // gorąca krawędź rozpadu
  float young=1.-smoothstep(0.,.5,age);
@@ -46,11 +51,12 @@ void main(){
  float a=body*fadeIn*(1.-age*age)*(.45+.55*hot)*(1.-ext*.5)*pw;
  vec3 c=plasma*a*(.75+uC*.5)+pale*rim*.55*fadeIn*pw+vec3(1.,.82,.6)*core*body*pw*(.85+uC*1.1);
  c*=uI;
- float al=clamp(a*.42,0.,1.);
+ float al=clamp(a*.62,0.,1.);
  #ifdef ECHO
  // echo: jasna krawędź natarcia, ciało prawie przezroczyste
  float lead=smoothstep(.55,1.,v/(1.+uExt));
- c*=.5+1.2*lead;al*=.55*lead;
+ float soft=ends*(1.-smoothstep(.45,1.,ext));
+ c*=(.35+1.35*lead)*soft;al*=.7*lead*soft;
  #endif
  if(al<.003&&max(c.r,c.g)<.004)discard;
  gl_FragColor=vec4(c,al);
@@ -127,7 +133,7 @@ export function slashTrail(scene,{samples=36,sub=3,name='NovaSlashTrail'}={}){
   const g=new T.BufferGeometry();g.setIndex(geo.index);
   const ep=new T.BufferAttribute(new Float32Array(C*ROWS*3),3),ea=new T.BufferAttribute(new Float32Array(C*ROWS*3),3);
   g.setAttribute('position',ep);g.setAttribute('aux',ea);
-  const u={...uniforms,uE:{value:0},uS:{value:1},uP:{value:V()},uI:{value:1},uC:{value:0}};
+  const u={...uniforms,uE:{value:0},uM:{value:1},uS:{value:1},uP:{value:V()},uI:{value:1},uC:{value:0}};
   const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:u,defines:{ECHO:1},vertexShader:vert,fragmentShader:frag,transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
    blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}));
   m.material.forceSinglePass=true;m.frustumCulled=false;m.visible=false;m.renderOrder=7;m.name=name+'Echo';scene.add(m);
@@ -145,7 +151,7 @@ export function slashTrail(scene,{samples=36,sub=3,name='NovaSlashTrail'}={}){
   e.q.identity();
   if(face){const P=e.u.uP.value;nA.subVectors(ring[0].t,P);nB.subVectors(ring[n-1].t,P);nN.crossVectors(nA,nB);
    if(nN.lengthSq()>1e-6){nN.normalize();if(nN.dot(face)<0)nN.negate();e.q.setFromUnitVectors(nN,face);e.q.slerp(_id,1-faceK)}}
-  e.u.uS.value=scale;e.u.uE.value=0;e.u.uI.value=intensity;e.u.uC.value=charge;e.t=0;e.life=el;e.on=true;e.m.visible=true;return true
+  e.u.uM.value=Math.min(1,(now-ring[n-1].time)/life);e.u.uS.value=scale;e.u.uE.value=0;e.u.uI.value=intensity;e.u.uC.value=charge;e.t=0;e.life=el;e.on=true;e.m.visible=true;return true
  }
  const _id=new T.Quaternion();
  function echoUpdate(dt){for(const e of echoes){if(!e.on)continue;e.t+=dt;const k=e.t/e.life;if(k>=1){e.on=false;e.m.visible=false;continue}e.u.uE.value=k;

@@ -10,7 +10,7 @@ attribute vec4 acc;     // xyz przyspieszenie, w = opór
 attribute vec4 col;     // rgb, a = jasność
 attribute vec4 shp;     // x = rozmiar, y = rozmiar końcowy (mnożnik), z = rozciąganie wzdłuż ruchu, w = kształt (0 kropla,1 iskra,2 płatek,3 odłamek)
 uniform float uTime;uniform vec2 uRes;
-varying vec4 vCol;varying vec2 vUv;varying float vShape,vAge,vSeed;
+varying vec4 vCol;varying vec2 vUv;varying float vShape,vAge,vSeed,vTurn;
 void main(){
  vSeed=fract(dot(vel.xyz,vec3(.1311,.7173,.3797))+p0.w*3.7);
  float age=uTime-p0.w,life=vel.w;
@@ -28,11 +28,13 @@ void main(){
  vec2 ax=len>1e-4?dir/len:vec2(1.,0.);
  float size=shp.x*mix(1.,shp.y,u);
  float pix=size*projectionMatrix[1][1]*uRes.y*.5/max(-mv.z,.1);
- pix=clamp(pix,1.2,220.);
- float stretch=shp.w==1.||shp.w==3.?max(1.,min(len,pix*14.)/pix):1.;
- if(shp.w==2.){float r=p0.w*13.+age*(3.+fract(p0.w*7.)*6.);ax=vec2(cos(r),sin(r));stretch=1.6;}
+ pix=clamp(pix,1.2,shp.w>1.5?64.:220.);
+ float stretch=shp.w==1.?max(1.,min(len,pix*14.)/pix):1.;
+ // płatek i odłamek koziołkują: obrót w kadrze + pozorny obrót w głębi (zmienna szerokość i światłocień vTurn)
+ float thin=1.;vTurn=1.;
+ if(shp.w>1.5){float sd=fract(vSeed*7.13);float r=vSeed*40.+age*(2.+sd*7.)*(sd>.5?1.:-1.);ax=vec2(cos(r),sin(r));vTurn=cos(vSeed*23.+age*(3.+sd*5.));thin=.28+.72*abs(vTurn);stretch=shp.w==2.?1.5:1.15+.5*sd;}
  vec2 q=position.xy;
- vec2 off=ax*q.x*pix*stretch+vec2(-ax.y,ax.x)*q.y*pix;
+ vec2 off=ax*q.x*pix*stretch+vec2(-ax.y,ax.x)*q.y*pix*thin;
  clip.xy+=off/(uRes*.5)*clip.w;
  gl_Position=clip;
  vUv=q;vShape=shp.w;vAge=u;
@@ -41,16 +43,21 @@ void main(){
  vCol=vec4(col.rgb,col.a*fade*smoothstep(0.,.04,age)*smoothstep(2.,9.,-mv.z));
 }`;
 const frag=`
-varying vec4 vCol;varying vec2 vUv;varying float vShape,vAge,vSeed;
+varying vec4 vCol;varying vec2 vUv;varying float vShape,vAge,vSeed,vTurn;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 uniform float uAlpha;
 void main(){
  float d=length(vUv);
- float m;
+ float m,sh=1.;
  if(vShape==1.)m=exp(-4.*dot(vUv*vec2(1.,2.2),vUv*vec2(1.,2.2)));
- else if(vShape==2.)m=smoothstep(1.,.6,length(vUv*vec2(.8,1.6)));
- else if(vShape==3.)m=step(abs(vUv.x)+abs(vUv.y)*1.4,1.);
+ else if(vShape==2.){ // liść: soczewka z nerwem i jaśniejszą połową
+  float w=.62*(1.-vUv.x*vUv.x)*(1.-.25*vUv.x);m=smoothstep(w,w-.12,abs(vUv.y));
+  sh=(.62+.38*step(0.,vUv.y*vTurn))*(.75+.25*smoothstep(.0,.1,abs(vUv.y)))*(.7+.3*abs(vTurn));}
+ else if(vShape==3.){ // odłamek: nieregularny wielokąt z dwiema ścianami i jasną krawędzią
+  float e=-1.;for(int i=0;i<5;i++){float a=(float(i)+.7*fract(vSeed*(3.+float(i)*2.7)))*1.2566;e=max(e,dot(vUv,vec2(cos(a),sin(a)))-(.5+.32*fract(vSeed*(11.+float(i)*5.1))));}
+  m=smoothstep(.02,-.03,e);float fa=dot(vUv,vec2(cos(vSeed*19.),sin(vSeed*19.)))+.15*vTurn;
+  sh=mix(.5,1.15,step(0.,fa))*(.75+.25*vTurn)+.55*smoothstep(.09,.0,abs(fa))*step(0.,vTurn);}
  else if(uAlpha>.5){
   // kłąb pyłu: miękki brzeg + szum zależny od cząstki i wieku (rozrywa się w miarę rozszerzania)
   vec2 q=vUv*1.7+vec2(vSeed*17.,vSeed*9.);
@@ -58,7 +65,7 @@ void main(){
   m=pow(max(0.,1.-d*d),1.6)*smoothstep(.15+vAge*.35,.7,n+.25*(1.-d));
  }else m=exp(-3.2*d*d);
  float a=vCol.a*m;if(a<.003)discard;
- vec3 c=vCol.rgb;
+ vec3 c=vCol.rgb*sh;
  if(uAlpha<.5)c+=vec3(.35)*exp(-9.*d*d)*vCol.a;
  gl_FragColor=uAlpha>.5?vec4(c,min(a,1.)):vec4(c*a,a);
 }`;

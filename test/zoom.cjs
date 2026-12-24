@@ -102,12 +102,14 @@ function init({fps,free}){
   const b=samples.find(r=>r.time===4),after=samples.at(-1),stable=samples.filter(r=>r.time>=2&&r.time<=4);
   const issues=[],check=(x,s)=>{if(!x)issues.push(s)};
   const more=await p.evaluate(()=>zi.more());
-  check(stable.every(r=>r.zenith>.9&&r.side>.05&&r.down>.025&&r.elbowOut>.022),'right arm or Zenith weight');
+  // Kadr przyspieszenia według closeDist=26 w game.js (commit 366ca68; wcześniej 13,6, stąd dawne progi 24–47% i <25).
+  // Do 26 dochodzi zryw kamery z motion/camera.js, najwyżej kilka jednostek; dłoń przy tej odległości jest proporcjonalnie bliżej osi.
+  check(stable.every(r=>r.zenith>.9&&r.side>.045&&r.down>.025&&r.elbowOut>.022),'right arm or Zenith weight');
   check(stable.every(r=>r.retPx<=1&&r.clearance>.065),'reticle alignment or clearance');
-  check(stable.every(r=>r.span>base.span*2&&r.span>=24&&r.span<=47),'zoom');
+  check(stable.every(r=>r.span>base.span*1.25&&r.span>=11.5&&r.span<=18&&r.depth>25&&r.depth<30),'zoom');
   check(stable.every(r=>r.footY>-.96&&r.headY<0&&r.fov<74),'frame or FOV');
   check(Math.abs(after.span-base.span)<2&&Math.abs(more.exit-base.span)<2,'return');
-  check(more.pause<1e-4&&more.jump<25&&more.turnMax<.35,'pause, teleport or turn');
+  check(more.pause<1e-4&&more.jump>25&&more.jump<30&&more.turnMax<.35,'pause, teleport or turn');
   if(isFree)check(more.aim>24&&more.aim<45&&more.aimRet<=1,'free aim');
   if(save){console.table(samples.filter((_,i)=>!movie||i%15===0).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,f(v)]))));console.log(more)}
   if(errors.length)throw Error(errors.join('\n'));

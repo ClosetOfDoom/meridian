@@ -75,6 +75,36 @@ export function sunArc(power=false,sign=1){
  const shower=new T.Mesh(g,sparks);shower.frustumCulled=false;m.add(shower);
  return m
 }
+// COMBAT2: zasłona fali naładowanej (znak rozpoznawczy ciosu). Powidok krawędzi fali zostaje w miejscu i rozrywa się w pionowe
+// języki plazmy, więc fala czyta się także zza pleców bohatera, gdzie sama krawędź jest cienką linią. Mieszanie premultiplied:
+// ciemniejszy, nasycony brzeg kryje jasne niebo zamiast się w nim rozpływać. k = wiek 0..1.
+export function waveVeil(){
+ const uniforms={uA:{value:1},uT:{value:0},age:{value:1},power:{value:1},signX:{value:1},k:{value:0},hot:{value:1}};
+ const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,toneMapped:false,uniforms,
+  blending:T.CustomBlending,blendEquation:T.AddEquation,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+  vertexShader:path+`
+  uniform float k;varying vec2 st;varying float vD;
+  void main(){st=uv*2.-1.;float x=st.x,w=.25+.75*(1.-x*x);
+   vec3 p=arc(x*(1.+.12*k))+vec3(0.,1.,.25)*st.y*w*(30.+62.*k)-vec3(0.,0.,1.)*k*(18.+22.*st.y*st.y);
+   vec4 mv=modelViewMatrix*vec4(p,1.);vD=-mv.z/length(modelMatrix[0].xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`varying vec2 st;varying float vD;uniform float uA,uT,k,hot,signX;
+  float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+  void main(){
+   float x=st.x,y=abs(st.y),taper=1.-smoothstep(.55,1.,abs(x));
+   // języki: szum rozciągnięty w pionie, uciekający od krawędzi
+   float n=vn2(vec2(x*15.+signX*uT*1.4,st.y*2.2-sign(st.y)*uT*2.6))*.6+vn2(vec2(x*38.,st.y*4.6-sign(st.y)*uT*4.8))*.4;
+   float fine=vn2(vec2(x*64.,st.y*7.-sign(st.y)*uT*6.));
+   float reach=taper*(.34+.78*n),yy=y+k*.6*(1.-n);float body=pow(1.-smoothstep(0.,reach+.04,yy),1.35)*(.35+.65*smoothstep(.25,.8,n*.7+fine*.45));
+   float edge=exp(-abs(yy-reach*.62)*9.)*taper*smoothstep(.35,.85,fine);
+   float core=exp(-y*y*(26.+40.*k))*taper*(1.-k)*(1.-k);
+   float fade=(1.-k)*(1.-k)*uA*(.12+.88*smoothstep(25.,140.,vD));
+   vec3 c=mix(vec3(.62,.025,.05),vec3(1.,.30,.03),(1.-y)*(.5+.5*n))*body*.8+vec3(1.,.36,.05)*edge*.45*(1.-k)+vec3(1.,.84,.55)*core*hot;
+   float al=clamp(body*.5*(1.-.5*k)+core*.3,0.,.6)*fade;if(al<.004)discard;
+   gl_FragColor=vec4(c*fade,al);}`});
+ mat.forceSinglePass=true;
+ const m=new T.Mesh(new T.PlaneGeometry(1,1,64,8),mat);m.frustumCulled=false;m.name='SolarVeil';m.renderOrder=5;m.visible=false;return m
+}
 export function disposeArc(m){m.removeFromParent();m.traverse(o=>{o.geometry.dispose();o.material.dispose()})}
 
 // Sample only after mixer and final hand pose. Use real blade coordinates.

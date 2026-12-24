@@ -24,6 +24,7 @@ async function launch(browser,normal=false){
   await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
   await p.evaluate(()=>window.__M.startFree());
   await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');
+  await p.waitForFunction(()=>F.cast?.ready); // modele stada doczytują się w tle: bez tego wynik zależał od szybkości ładowania
   await p.evaluate(()=>{
     const {S,H,THREE:T}=G;
     const c=G.renderer.domElement;
@@ -130,9 +131,9 @@ try{
  await run(()=>{
  const z=zone,q=z.root.getObjectByName('skyline'),mat=new G.THREE.Matrix4();
  let max=0;for(let i=0;i<q.count;i++){q.getMatrixAt(i,mat);const a=mat.elements;max=Math.max(max,Math.hypot(a[12],a[14]))}
- const num=z.people.filter(o=>!o.person&&o.hp>0).length;
- if(z.root.getObjectByName('leg').count||z.root.getObjectByName('paw').count!==4*num||max<1350)throw Error('population '+[num,max]);
- return [num,max]
+ const alive=z.people.filter(o=>!o.person&&o.hp>0),num=alive.length,rigged=alive.filter(o=>o.rig?.obj.parent===z.root).length; // z modelem (GLB) albo proceduralne (4 łapy)
+ if(z.root.getObjectByName('leg').count||z.root.getObjectByName('paw').count!==4*(num-rigged)||!num||max<1350)throw Error('population '+[num,rigged,z.root.getObjectByName('paw').count,max]);
+ return [num,rigged,max]
  });
  if(mode==='movie')await save('plain');
  await run(()=>{

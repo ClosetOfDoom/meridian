@@ -61,8 +61,10 @@ export function vfxManager(G,{quality='high'}={}){
  function kill(i){const f=active[i];active.splice(i,1);give(f.kind,f.m)}
  function flash(p,{size=6,life=.12,color=0xffc060,prio=1,rot=Math.random()*6.3}={}){
   if(lod(p)<=0&&prio<2)return null;if(!admit(prio))return null;
-  const m=take('flash');m.position.copy(p);const u=m.material.uniforms;u.uC.value.set(color);u.uR.value=rot;u.uS.value=size;u.uA.value=1;
-  const f={kind:'flash',m,t:0,life,prio,size,update(k){u.uA.value=(1-k)*(1-k);u.uS.value=size*(.75+.5*Math.sqrt(k))}};active.push(f);return f
+  // COMBAT2: błysk zajmuje najwyżej ok. 1/3 wysokości kadru (nie zasłania bohatera ani celu) i słucha suwaka błysków
+  const vf=window.F?.vol?.f??1;if(vf<=.02)return null;size=Math.min(size,camera.position.distanceTo(p)*.2);const amp=.25+.75*vf;
+  const m=take('flash');m.position.copy(p);const u=m.material.uniforms;u.uC.value.set(color);u.uR.value=rot;u.uS.value=size;u.uA.value=amp;
+  const f={kind:'flash',m,t:0,life,prio,size,update(k){u.uA.value=amp*(1-k)*(1-k);u.uS.value=size*(.75+.5*Math.sqrt(k))}};active.push(f);return f
  }
  function ring(p,normal,{size=20,life=.35,color=0xffa040,prio=1}={}){
   if(lod(p)<=0&&prio<2)return null;if(!admit(prio))return null;
@@ -72,7 +74,7 @@ export function vfxManager(G,{quality='high'}={}){
  }
  // impuls światła: najjaśniejszy wygrywa, gaśnie wykładniczo
  function pulse(p,{intensity=6,distance=120,color=0xffb050,life=.18}={}){
-  if(!Q.light)return;
+  if(!Q.light)return;intensity*=.3+.7*(window.F?.vol?.f??1);
   if(intensity<lightPeak*(1-lightT/Math.max(lightLife,1e-3)))return;
   light.position.copy(p);light.color.set(color);light.distance=distance;lightPeak=intensity;lightLife=life;lightT=0
  }

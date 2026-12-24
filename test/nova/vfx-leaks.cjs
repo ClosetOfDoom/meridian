@@ -44,7 +44,10 @@ async function open(u){
    R.render=(sc,cam)=>{sc.traverse(o=>{if(o.geometry&&!seen.has(o.geometry)&&o!==sc){seen.set(o.geometry,(o.name||o.type)+'<'+(o.parent?.name||o.parent?.type||'')+'>'+o.geometry.type);o.geometry.addEventListener('dispose',e=>gone.add(e.target))}});return orig(sc,cam)};
    let rounds=0;while(fx-fx0<200){round();console.log('# runda '+(++rounds)+' efekty '+(fx-fx0))}
    tick(240);const z=snap();const g1=geos();z.newGeo=[...g1].filter(([k])=>!g0.has(k)).map(([,v])=>v).slice(0,8);z.goneGeo=[...g0].filter(([k])=>!g1.has(k)).length;
-   R.render=orig;const inS=new Set();G.scene.traverse(o=>{if(o.geometry)inS.add(o.geometry)});z.orphan=[...seen].filter(([g])=>!inS.has(g)&&!gone.has(g)).map(([,v])=>v).slice(0,8);
+   R.render=orig;const inS=new Set();G.scene.traverse(o=>{if(o.geometry)inS.add(o.geometry)});
+   // wspólne geometrie biblioteki obsady (motion/cast.js) żyją całą grę; egzemplarz oddany do puli znika ze sceny, ale nic nie wycieka
+   for(const L of [...Object.values(F.cast?.lib||{}),...Object.values(F.cast?.alt||{}).flat()])L?.scene.traverse(o=>{if(o.geometry)inS.add(o.geometry)});
+   z.orphan=[...seen].filter(([g])=>!inS.has(g)&&!gone.has(g)).map(([,v])=>v).slice(0,8);
    return {a,z,fx:fx-fx0,stats:F.nova?.stats,vfx:F.nova?.vfx.stats(),hs:F.nova?F.nova.hitstop:0};
   },!!process.env.CONTROL);
   console.log(JSON.stringify(r));

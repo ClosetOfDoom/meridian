@@ -33,6 +33,8 @@ export function style(G,F,X){
   return out.sort((a,b)=>a.d-b.d)
  }
  function damage(t,dmg){
+  // ciosy specjalne: ten sam kontakt i hitstop co zwykłe cięcie, tylko przy trafieniu
+  {const p=t.kind==='beast'?t.o.pos:t.o.m.position;if(W.swing>0)F.nova?.contact(t.kind==='beast'?'flesh':'metal',p,V().copy(p).sub(H.pos).normalize(),{sec:F.combat?.stopFor(t.kind,t.o,1.3),power:1.3})}
   if(t.kind==='beast')X.hitBeast(t.o,dmg,t.o.pos);else X.hitShip(t.o,dmg*1.5,t.o.m.position,'blade')
  }
  function aoe(c,radius,dmg){

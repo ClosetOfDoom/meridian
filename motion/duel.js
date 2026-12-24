@@ -111,7 +111,9 @@ export function duel(G,F,{strike,nova,salvo}){
   if(focus){const id=W.cK>=1?'Nova':focus;focus=null;W.cK=0;start(id)}
   return true
  }
- return {tick,down,up,cancel,start,get held(){return !!focus},get stage(){return step},get owner(){return owner}}
+ // potwierdzone trafienie przedłuża okno kolejnego ciosu (cel odrzucony nie zrywa combo)
+ function extend(t){if(step&&remaining>0){remaining=Math.min(1.6,remaining+t);W.cmbT=Math.max(W.cmbT,remaining)}}
+ return {tick,down,up,cancel,start,extend,get held(){return !!focus},get stage(){return step},get owner(){return owner}}
 }
 
 // Bind in blade space so sprint, bank and the final hand override cannot detach the charge.
