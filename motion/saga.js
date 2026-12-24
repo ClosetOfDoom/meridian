@@ -58,12 +58,12 @@ export function saga(G,F,api){
    const h=(x,y)=>{v1.set(x,b.R*1.013,y).transformDirection(z.frame);const r=F.heightAt(b,v1);return v1.multiplyScalar(r).add(b.ctr).applyMatrix4(inv).y};
    for(const w of want){const [k,a,c]=w.split(':');let o=null;
     if(k==='ember')o=sc.ember(h,a,c==='dim');
-    if(k==='camp'){o=sc.camp(h,{n:+a,x:47,z:88,seed:7,poor:c==='poor'});for(let j=0;j<Math.min(6,+a);j++)local.extra.push([47,88,201+j*2])}
+    if(k==='camp'){o=sc.camp(h,{n:+a,x:41,z:72,seed:7,poor:c==='poor'});for(let j=0;j<Math.min(6,+a);j++)local.extra.push([41,72,201+j*2])}
     if(k==='ark'){o=sc.camp(h,{n:+a,x:-34,z:104,seed:11,ark:true,poor:c==='poor'});for(let j=0;j<Math.min(5,+a);j++)local.extra.push([-34,104,221+j*2]);local.extra.push([-30,86,-1])}
     if(k==='shelter')o=sc.shelter(h);
     if(o){g.add(o.g);o.g.updateMatrixWorld(true);local.items.push(o)}}}
   /* mieszkańcy obozu dołączają do ludzi osady (habitat.js prowadzi ich chód i chowa ich przy zagrożeniu); koza z arki pasie się obok */
-  if(local.extra.length&&z.people.length&&local.folk!==z.people[0]){local.folk=z.people[0];for(const [x,y,id] of local.extra){const a=id*2.4,px=x+Math.cos(a)*7,pz=y+Math.sin(a)*7;
+  if(local.extra.length&&z.people.length&&local.folk!==z.people[0]){local.folk=z.people[0];for(const [x,y,id] of local.extra){if(z.people.some(p=>p.saga&&p.id===(id<0?900:id)))continue;const a=id*2.4,px=x+Math.cos(a)*7,pz=y+Math.sin(a)*7;
     z.people.push(id<0?{id:900,x:px,z:pz,home:{x,z:y},phase:2,yaw:0,sc:.62,hostile:false,walk:0,hp:3,cool:0,warn:0,saga:true}:{id,x:px,z:pz,home:{x:x/.66,z:y/.66},person:true,phase:a,yaw:a,walk:0,sc:.88+id%5*.05,saga:true})}}
   const day=b.sun?T.MathUtils.smoothstep(v1.copy(H.pos).sub(b.ctr).normalize().dot(b.sun),-.2,.22):1;sc.day(day);for(const o of local.items)o.update(S.t,dt,1-day)}
  /* żar na wieży widać z orbity: jeden duszek poza strefą osady */

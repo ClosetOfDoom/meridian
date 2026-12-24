@@ -70,7 +70,7 @@ export function sagaScene(G,F){
   if(frozen){for(let i=0;i<16;i++){const a=i/16*TAU,q=.7+.6*((i*7)%5)/5;P.push([new T.ConeGeometry(.34*q,2.6*q,5),0xdff4ff,[Math.cos(a)*5.6,y+2.1-1.1*q,Math.sin(a)*5.6],[Math.PI,0,0]])}
    P.push([cyl(5.1,5.1,.35,18,true),0xeaf8ff,[0,y+3.2,0]],[cyl(.9,.7,1.5,10),0x7a5a40,[2,y+3.4,1.2],[1.2,0,.4]])}
   let orb=null,beam=null,halo=null;const k=dim?.68:1;
-  const ty=h(0,-121)+53,at=hot?V(0,y+6.6,0):V(0,ty+9,-121);
+  const ty=h(0,-121)+58.5,at=hot?V(0,y+6.6,0):V(0,ty+9,-121);
   if(!frozen){orb=new T.Mesh(new T.IcosahedronGeometry((hot?1.25:2.6)*k,2),new T.MeshBasicMaterial({color:0xfff0b8}));orb.userData.ownMat=true;orb.position.copy(at);g.add(orb);
    halo=lamp(g,[],0xffa63a,(hot?22:62)*k,at.x,at.y,at.z,1);
    if(hot)P.push([cyl(.09,.09,2.4,4),0x3a2618,[0,y+8.6,0]]);
