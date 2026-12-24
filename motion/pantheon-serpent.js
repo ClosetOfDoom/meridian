@@ -57,7 +57,7 @@ export function serpentRig(T,b,frame){
  const pos=bone.map(()=>V()),want=bone.map(()=>V()),world=bone.map(Q),filtered=bone.map(Q);
  const c=V(),t=V(),lat=V(),ver=V(),dir=V(),prev=V(),tmp=Q(),turn=Q(),headRot=Q(),look=Q(),roll=Q();
  const restAxis=rest[N].clone().sub(rest[N-1]).normalize(),neck=V(),normal=V(),oldDir=V(),last=V(),ref=V(),headF=V();
- // czaszka jest wymodelowana ze zwieszonym pyskiem (oĹ› szczÄ™k ok. 45Â° poniĹĽej +Z): uniesienie kieruje paszczÄ™ na cel
+ // czaszka jest wymodelowana ze zwieszonym pyskiem (oś szczęk ok. 45° poniżej +Z): uniesienie kieruje paszczę na cel
  const lift=Q().setFromAxisAngle(X,-.72);
  let clock=0,first=true,ready=false,bank=0;
  // impulsy: zaburzenie krzywizny biegnące od głowy do ogona (trafienie, kłapnięcie, odrzut); pula 5 slotów

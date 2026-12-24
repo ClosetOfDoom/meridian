@@ -40,3 +40,14 @@ Uruchamianie jak wyżej, z jednym wyjątkiem: testy zapisują zrzuty do podfolde
 
 ## NEMEA – atmosfera (test/nemea)
 `node test/nemea/atmo.cjs http://127.0.0.1:4173/` (GPU, d3d11): emitery mgiełki wodospadu, poświaty i dymu z kominów (`motion/nemea-atmo.js`) przy osadzie, +draw calle ≤ 4, koszt CPU update ≤ 0,3 ms, 60 s bez wzrostu obiektów/geometrii/tekstur/programów, wyłączenie > 600 j. i poza planetą, pora dnia (tęcza w południe, gęstszy dym rano), brak błędów strony.
+
+## Sprint II – Lewiatan i fizyka niebieska
+
+| skrypt | co sprawdza |
+|---|---|
+| pantheon/attacks.cjs `<url> [fazy]` | zapowiedź, moment trafienia, okno na unik i obrażenia każdego ataku Lewiatana przy 30/60/120 Hz (próg okna 0,60 s); ok. 3–5 min na fazę |
+| pantheon/legacy.cjs | trwały skutek wygranej: skamielina i zgaszona czarna dziura po zapisie, wczytaniu i po 20 min gry; stary zapis v4 bez nowych danych |
+| pantheon/nan-boss.cjs (GPU) | brak NaN/Inf w buforze HDR podczas wszystkich ataków i śmierci; przy błędzie podaje winny obiekt |
+| pantheon/sheet.cjs (GPU) | narzędzie: arkusz klatek prawdziwej walki (kamera gry i boczna), opcje w nagłówku pliku |
+| fizyka/celestial.mjs | bez przeglądarki: `motion/celestial.js` – zgodność między Hz, orbity, ucieczka, moment pędu, prędkość graniczna, przechwyt; reguła asysty |
+| fizyka/lot.cjs | w grze: orbita w zawisie, brak pola poza 3,3 R, 12 000 j./s w planety i czarne dziury przy 20/30/60/120 Hz, asysta grawitacyjna |

@@ -58,7 +58,7 @@ export function remains(G,F,env){
   update(mem){
    if(F.boss?.encounter)return;
    const st=legacyState(mem.list('boss_defeated'),mem.time);
-   // zgaszenie wykonuje siÄ™ raz na wygranÄ… i po wczytaniu zapisu; pĂłĹşniejsze przywrĂłcenie dziury przez Ĺ›wiat zostaje
+   // zgaszenie wykonuje się raz na wygraną i po wczytaniu zapisu; późniejsze przywrócenie dziury przez świat zostaje
    if(mem.time<seen)sealed='';seen=mem.time;
    const key=st.last?st.last.n+':'+st.last.t1:'',seal=key!==sealed;sealed=key;
    for(const h of all.values()){
@@ -66,7 +66,7 @@ export function remains(G,F,env){
     if(h.n===st.closed){if(isOpen&&seal)setHole(h,false)}
     else if(!isOpen&&h.consumed&&(!st.last||mem.time-st.last.t1>REOPEN)){setHole(h,true);G.burst(h.ctr,60,500,1.2,9,0xffd9a0);if(st.last)env.msg?.(h.n+' ŻARZY SIĘ PONOWNIE','Czarna dziura odrodziła się po Lewiatanie')}
    }
-   if(!st.last){if(mesh)env.unmark?.('SZCZÄ„TKI LEWIATANA');drop();forN=job=null;return}
+   if(!st.last){if(mesh)env.unmark?.('SZCZĄTKI LEWIATANA');drop();forN=job=null;return}
    if(job){job.b.step(4000);if(job.b.done){const b=job.b.build();b.center.copy(job.p);show(b,job.n);job.sk.material.dispose?.();job.sk.skeleton.dispose();job=null}return}
    if(forN===-1)forN=st.last.n;
    if(forN!==st.last.n)restore(st.pos||all.get(FALLBACK)?.ctr.clone().add(V(-500,600,-1100)).toArray()||[0,0,0],st.last.n);

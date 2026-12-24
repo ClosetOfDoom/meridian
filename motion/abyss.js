@@ -10,7 +10,7 @@ import {debrisField,scuteRing,shockWall} from './abyss-fx.js';
 //  III POŚCIG   – pancerz odpada, stwór znika w wyrwie i uderza z zasadzki pod graczem, łańcuch szarż, fala do przeskoczenia.
 // Każdy atak: antycypacja → telegraf (pierścień, napis) → okno uniku (Y) → okno obrażeń → odpoczynek
 // (ODSŁONIĘTY ×2 = okno kontry). Śmierć: kamień od ogona do głowy, skamielina zostaje w świecie (abyss-legacy.js). Źródło opuszcza rejestr grawitacji przy uderzeniu; wraca po przegranej.
-// REACH: odlegĹ‚oĹ›Ä‡ paszczy (wir, Ĺ‚adowanie) od stawu czaszki; SNOUT: zasiÄ™g kĹ‚Ăłw przy uniesionej gĹ‚owie (szarĹĽa, zasadzka)
+// REACH: odległość paszczy (wir, ładowanie) od stawu czaszki; SNOUT: zasięg kłów przy uniesionej głowie (szarża, zasadzka)
 export const EMERGE=7,SINK=1.6,REACH=.3,SNOUT=.42,LIFT=.13;
 // czasy zapowiedzi (s) – jedno miejsce dla gry i testów (test/pantheon/attacks.cjs)
 export const TELL={tele:[1.24,1.24,.95],volley:[1.24,1.24,.95],well:1,nova:1.1,dive:1.5,stalk:.75,lock:1};
@@ -111,7 +111,7 @@ export function breach(G,F,b,source,animate,finish){
  const portal=V(),aDir=V(),lane=V();
  let planeH=0,dodged=false,xHeld=false,dashTime=.32,firstCircle=true;
  const dash=V(),vel=V(),acc=V(),tmp=V(),tmp2=V(),lookV=V().copy(out).negate();
- // Ĺ›rodek fali: gĹ‚owa bossa rzutowana na namierzonÄ… pĹ‚aszczyznÄ™ (obraz = obszar trafienia)
+ // środek fali: głowa bossa rzutowana na namierzoną płaszczyznę (obraz = obszar trafienia)
  const novaPlane=v=>v.copy(b.pos).addScaledVector(up,planeH-tmp.subVectors(b.pos,from).dot(up));
  function evade(dt){
   const down=!!G.keys.KeyY;
@@ -249,7 +249,7 @@ export function breach(G,F,b,source,animate,finish){
   for(const q of scutes)q.bone.remove(q.shell);
  }
  function fire(){
-  // z uniesionej paszczy prosto w namierzony punkt (dawniej rĂłwnolegle do osi: salwa mijaĹ‚a cel gĂłrÄ… o ok. 300 j.)
+  // z uniesionej paszczy prosto w namierzony punkt (dawniej równolegle do osi: salwa mijała cel górą o ok. 300 j.)
   mouth.copy(b.pos).addScaledVector(axis,b.L*REACH);axis.copy(target).sub(mouth).normalize();
   const right=V().crossVectors(axis,worldUp).normalize();if(right.lengthSq()<.5)right.copy(side);
   for(let i=-phase;i<=phase;i++){
@@ -370,7 +370,7 @@ export function breach(G,F,b,source,animate,finish){
    if(t>=wind)enter('lunge');
   }else if(st==='lunge'){
    const x=Math.pow(Math.min(1,t/.84),1.35),f=1-Math.pow(1-x,3);
-   const x0=Math.pow(Math.min(1,Math.max(0,t-dt)/.84),1.35),f0=1-Math.pow(1-x0,3); // LIFT: czaszka idzie nad graczem, zamyka siÄ™ na nim gardziel, nie podniebienie
+   const x0=Math.pow(Math.min(1,Math.max(0,t-dt)/.84),1.35),f0=1-Math.pow(1-x0,3); // LIFT: czaszka idzie nad graczem, zamyka się na nim gardziel, nie podniebienie
    b.pos.lerpVectors(from,end,f);vel.copy(axis).multiplyScalar(300);
    if(!hit&&touches(tmp2.copy(prev).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f0),tmp.copy(b.pos).addScaledVector(axis,SNOUT*b.L).addScaledVector(up,-LIFT*b.L*f),118)){hit=true;strike(32)}
    lookV.copy(axis);wave=15;speed=4.7;headRate=14;stiff=.9;
@@ -419,7 +419,7 @@ export function breach(G,F,b,source,animate,finish){
    }
   }else if(st==='nova'){
    // desperacki atak fazy III: skręt na wysokości gracza, potem fala w płaszczyźnie areny (unik w górę)
-   // pĹ‚aszczyzna fali namierza wysokoĹ›Ä‡ gracza tylko do chwili uniku (Y), wiÄ™c unik dziaĹ‚a od pierwszej klatki zapowiedzi
+   // płaszczyzna fali namierza wysokość gracza tylko do chwili uniku (Y), więc unik działa od pierwszej klatki zapowiedzi
    if(t<1.1){if(!dodged)planeH=tmp.subVectors(H.pos,from).dot(up);dest.copy(from).addScaledVector(up,planeH)}
    steer(dt,2.4,400,2500);
    coil=t<1.1?ease(t/1.1):1-ease((t-1.1)/.4);wave=t<1.1?45:120;speed=t<1.1?1.8:4;jt=t<1.1?-.2:.34;glowTo=t<1.1?1.3:0;charge=t/1.1;

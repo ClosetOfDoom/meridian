@@ -108,7 +108,7 @@ const FRAG_BODY=`{
  if(uStone>0.){float f=uStone*1.25-(1.-vArc)-.12*pvn(vBind*23.);float st=smoothstep(0.,.05,f);
   vec3 rock=vec3(.30,.27,.33)*(.35+lum*2.)*(length(outgoingLight)*.55+.10);
   outgoingLight=mix(outgoingLight,rock,st)+vec3(2.4,.9,.3)*exp(-abs(f)*26.)*step(-.2,f)+vec3(1.5,.42,.10)*gr*st*max(0.,1.-f*2.2);}
- // jeden piksel NaN/Inf zamienia siÄ™ po bloomie w czarnÄ… klatkÄ™ (zdegenerowane normalne)
+ // jeden piksel NaN/Inf zamienia się po bloomie w czarną klatkę (zdegenerowane normalne)
  if(!(dot(outgoingLight,vec3(1.))<1e4))outgoingLight=vec3(0.);
 }`;
 // Wstrzyknięcie do MeshStandardMaterial (onBeforeCompile). Zwraca zmieniony shader.
