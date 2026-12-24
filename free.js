@@ -662,7 +662,7 @@ function sparkBoom(s){if(!s.big){burst(s.g.position,14,80,.3,2,0xffcf84);for(con
 // statki i wraki: obrażenia / pochłanianie
 const ships=[],derel=[];
 const tgtsShips=()=>ships.concat(derel);
-const FS=shipSystem(G,F,{ships,derel,defs,bhs,undock:()=>undock(),qProg:()=>qProg()});F.fleet=FS;
+const FS=shipSystem(G,F,{ships,derel,defs,bhs,keep:(p,r,n)=>keepShell(p,r,n),undock:()=>undock(),qProg:()=>qProg()});F.fleet=FS;
 const available=e=>FS.available(e);
 function hitShip(e,dmg,p,kind,src){return !!F.damage.apply(e,{amount:dmg,hp:true,point:p||null,type:kind||'energy',source:src||'player'})}
 F.kills=0;F.quest=null;F.killShip=(e)=>FS.kill(e,false);
@@ -1219,7 +1219,8 @@ const DOCKH=.55;
 function passKeepers(p,fw,hr){for(const b of F.beings){if(b.sanct)continue;const R0=b.d.h*1.4+160+hr,A=R0*3;T1.copy(p).sub(b.g.position);const a=T1.dot(fw);if(Math.abs(a)>=A)continue;
   T1.addScaledVector(fw,-a);const l=T1.length();if(l>=R0)continue;if(l<1)T1.set(-fw.z,.6,fw.x);const w=1-(a/A)**2;p.addScaledVector(T1,(R0*1.05-l)*w*w/T1.length())}}
 // na zakrętach i końcach trasy statek ścina róg: burta ślizga się po kuli wokół strażnika
-function keepOut(s){for(const b of F.beings){if(b.sanct)continue;const R=b.d.h*1.25+80+(s.hr||230);T1.copy(s.pos).sub(b.g.position);const l=T1.length();if(l>=R||l<1)continue;T1.multiplyScalar(1/l);s.pos.addScaledVector(T1,R-l);const vn=s.vel.dot(T1);if(vn<0)s.vel.addScaledVector(T1,-vn)}}
+function keepShell(p,hr,n){for(const b of F.beings){if(b.sanct)continue;const R=b.d.h*1.25+80+hr;n.copy(p).sub(b.g.position);const l=n.length();if(l>=R||l<1)continue;n.multiplyScalar(1/l);p.addScaledVector(n,R-l);return true}return false}
+function keepOut(s){if(keepShell(s.pos,s.hr||230,T1)){const vn=s.vel.dot(T1);if(vn<0)s.vel.addScaledVector(T1,-vn)}}
 
 function nearDerel(){let best=null,bd=1e9;for(const d of tgtsShips()){if(!d.m.visible||d.dying>0||d.dead>0||d.suck>0)continue;const q=d.m.position.distanceTo(H.pos)-FS.rad(d)*.9;if(q<bd){bd=q;best=d}}return bd<130&&H.spd<(ships.includes(best)?420:260)?best:null}
 function tryDock(){const d=nearDerel();if(!d)return;F.dock=d;F.act='Walking';F.ts=.05;ring.visible=false;H.gv.set(0,0,0);H.spd=0;ships.includes(d)?msg('Zacumowano na statku','Płyniesz po konstelacji — odpocznij'):msg('Zacumowano','Wrak dryfuje przez galaktykę — odpocznij');SFX.win()}
