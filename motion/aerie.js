@@ -78,7 +78,7 @@ export function aerie(G,F,b,group,frame){
     if(o.mode==='dive'){
      local.copy(o.goal);speed=102;
      if(m.position.distanceTo(local)<3||o.t>1.8){
-      if(d<14&&!G.S.over&&!F.slOn)G.hurt(8);
+      if(d<14&&!G.S.over&&!F.slOn)G.hurt(8,m.getWorldPosition(new G.THREE.Vector3()),{kind:'body',id:o});
       o.mode='circle';o.cool=4.8+i;o.t=0
      }
     }

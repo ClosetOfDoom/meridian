@@ -14,7 +14,7 @@ const {open}=require('../pantheon/lib.cjs');
   const orb=await g.p.evaluate(()=>{const {H}=G,out=[];const b=F.planets.find(b=>b.n==='ZIELONA'),h=F.bhs.find(b=>b.n==='PASZCZA');
    for(const [n,c,r0] of [['ZIELONA',b.ctr,b.R*1.6],['PASZCZA',h.ctr,h.Rs*3.2]])for(const hz of [30,60,120]){
     // kierunek od reszty ciał, prędkość kołowa z przyspieszenia zmierzonego w grze
-    const d=V(0,1,0);place(c.clone().addScaledVector(d,r0));H.gv.set(2,0,0);const v0=H.gv.clone();tick(1,120);const a=H.gv.clone().sub(v0).length()*120/(G.S.slow||1);
+    const d=V(0,1,0);place(c.clone().addScaledVector(d,r0),null,false);H.gv.set(2,0,0); /* pomiar w przelocie: zawis trzyma teraz także resztkowy pęd (motion/hover.js), więc nie pokazałby przyspieszenia */ const v0=H.gv.clone();tick(1,120);const a=H.gv.clone().sub(v0).length()*120/(G.S.slow||1);
     place(c.clone().addScaledVector(d,r0));H.gv.set(Math.sqrt(a*r0),0,0);let lo=1e9,hi=0,ang=0,p=d.clone();
     for(let i=0;i<60*hz;i++){tick(1,hz);const q=H.pos.clone().sub(c),r=q.length();lo=Math.min(lo,r);hi=Math.max(hi,r);q.normalize();ang+=q.angleTo(p);p.copy(q)}
     out.push({n,hz,vc:Math.sqrt(a*r0),lo:lo/r0,hi:hi/r0,obr:ang/6.283,over:G.S.over})}

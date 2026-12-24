@@ -10,8 +10,12 @@ import {starflight} from './motion/starflight.js';
 import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
 import {remains} from './motion/abyss-legacy.js';
-import {integrate,sweep,entry as enterBall,hit as sweepHit,DRAG,DRAG_MEGA} from './motion/celestial.js';
+import {integrate,orbitShare,circularSpeed,sweep,entry as enterBall,hit as sweepHit,DRAG,DRAG_MEGA} from './motion/celestial.js';
 import {slingshot} from './motion/slingshot.js';
+import {hover} from './motion/hover.js';
+import {talkStage} from './motion/talk.js';
+import {aureola} from './motion/aureola.js';
+import {rig} from './motion/rig.js';
 import {radii,accel as bhAccel,debris,LENS_FRAG} from './motion/pantheon-holes.js';
 import {duel,bladeCharge} from './motion/duel.js';
 import {style} from './motion/style.js';
@@ -296,13 +300,13 @@ function tamedUpdate(be,dt){be.sc=lerp(be.sc,.62,dt*1.5);const L=be.L*.62;
 function beastDie(be){if(be.boss){F.memory.record('boss_defeated',{id:be.fin?'serce_pustki':'pierwotny'});be.state='dead';be.g.visible=false;scene.remove(be.g);const i=beasts.indexOf(be);if(i>=0)beasts.splice(i,1);F.boss=null;$('boss').style.display='none';F.res+=700;if(be.fin)setTimeout(victory,1800);burst(be.pos,300,900,2,30,0xff3aa0);burst(be.pos,200,700,1.8,22,0xffd070);burst(be.pos,120,500,1.5,16,0xffffff);flash(.7,'#ffd0f0');S.shake=1.4;SFX.win&&SFX.win();return}F.res+=60;be.state='dead';be.dead=50;be.g.visible=false;burst(be.pos,160,420,1.6,16,0xff3aa0);burst(be.pos,100,300,1.4,12,0x9a4aff);flash(.4,'#ff6ad0');S.shake=.8;SFX.win();msg('Bestia pokonana','Wróci, gdy wszystko ucichnie')}
 
 /* --- fizyka --- */
-function respawn(){const fell=F.saga&&S.mode==='free'?H.pos.clone():null;F.echoes?.stop();F.stellar?.reset();F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1;if(fell)F.saga.respawn(fell)}
+function respawn(){const fell=F.saga&&S.mode==='free'?H.pos.clone():null;F.echoes?.stop();F.stellar?.reset();F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1;F.hover?.reset();F.aureola?.reset();if(fell)F.saga.respawn(fell)}
 F.respawn=respawn;respawn();
 function land(b,dir){const vel=T1.copy(fwd).multiplyScalar(H.spd).add(H.gv),vin=-vel.dot(dir);F.landVel=(F.landV_??=V()).copy(vel).addScaledVector(dir,vin); // pęd styczny dla motion/footwork.js
   F.windup=0;F.impact=Math.max(0,vin);F.gy=undefined;F.depart=null;F.lift=0;F.megaT=0;F.megaFly=false;F.landed=b;F.lq=(F.lq||new THREE.Quaternion()).copy(H.q);F.lb=0;F.lp=(F.lp||V()).copy(H.pos);H.spd=0;H.gv.set(0,0,0);S.hover=false;ring.visible=false;
   F.hd=(F.hd||V()).copy(fwd).addScaledVector(dir,-fwd.dot(dir));if(F.hd.lengthSq()<.01)F.hd.set(0,1,0).cross(dir);if(F.hd.lengthSq()<.01)F.hd.set(1,0,0);F.hd.normalize();
   F.ja=0;F.jv=0;F.spHeld=!!keys.Space;F.jcOn=false;
-  if(vin>330){hurt(22);burst(H.pos,50,200,.9,7,0xffd070);flash(.2,'#ffd070');S.shake=.8}
+  if(vin>330){hurt(22,null,{kind:'gravity',blockable:false});burst(H.pos,50,200,.9,7,0xffd070);flash(.2,'#ffd070');S.shake=.8}
   F.settle=.42;S.shake=Math.max(S.shake,Math.min(.46,Math.max(0,vin)*.002));
   msg(vin>190?'Twarde lądowanie':'Lądowanie',b.n);burst(H.pos,Math.round(6+clamp(vin/6,0,45)),Math.max(12,vin*.44),.45,2,b.atm)}
 function takeoff(){const b=F.landed;if(!b)return;const n=V().copy(H.pos).sub(b.ctr).normalize();
@@ -341,7 +345,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   let dep=-1;if(b.sea!==undefined)dep=(b.sea-tH(b,n,true))*b.R;
   const swm=dep>3.2,wasSw=F.swim>0;
   const charging=F.jcOn&&F.jc>=.2&&!F.swim;
-  let sp=(swm?(run?46:28):(run?50:keys.ControlLeft?17:32)*(S.aim?.65:1))*(charging?.25:1)*(S.spdMul||1)*Math.pow(S.grow||1,.6);
+  let sp=(swm?(run?46:28):(run?50:keys.ControlLeft?17:32)*(S.aim?.65:F.aureola?.holds?.6:1))*(charging?.25:1)*(S.spdMul||1)*Math.pow(S.grow||1,.6);
   const mv=_mv.set(0,0,0).addScaledVector(F.hd,f).addScaledVector(rt,s);const moving=!charging&&mv.lengthSq()>.01;
   sp=steer(F,G,b,n,mv,sp,dt,swm,charging,moving);
   const wading=F.life.zone?.stream(H.pos);
@@ -785,7 +789,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
 const KND=[['tree','Drzewo',20],['crystal','Kryształ',30],['mushroom','Grzyb',15],['boulder','Głaz',10],['pillar','Filar',25],['X','Rozbiórka',0]];
 F.kind=0;F.pt=0;F.tip='';F.tipT=0;const PCOST=150,MADE_R=4600;let madeN=0;
 addEventListener('keydown',e=>{if(S.mode!=='free'||e.repeat)return;const vb=e.code==='KeyB'&&W.wpn===3&&!F.talk&&!paused; // B = wariant bieżącej broni: moc (miecz), rekwizyt / Shift+B planeta (Stwórca)
-  if((e.code==='KeyC'||vb&&!e.shiftKey)&&!F.jcOn)F.kind=(F.kind+1)%KND.length;if(e.code==='KeyV'||vb&&e.shiftKey)F.pt=(F.pt+1)%F.unl.length});
+  if((e.code==='KeyC'&&(!F.hover?.on||W.wpn===3)||vb&&!e.shiftKey)&&!F.jcOn)F.kind=(F.kind+1)%KND.length;if(e.code==='KeyV'||vb&&e.shiftKey)F.pt=(F.pt+1)%F.unl.length});
 const tip=t=>{F.tip=t;F.tipT=2.6};
 function creatorRay(to){texInit();const d=T3.copy(to).sub(_mz),L=d.length();d.multiplyScalar(1/L);
   for(let i=0;i<46;i++){const t=Math.random()*L;emit(_mz.x+d.x*t+rnd(-3,3),_mz.y+d.y*t+rnd(-3,3),_mz.z+d.z*t+rnd(-3,3),d.x*rnd(200,900),d.y*rnd(200,900),d.z*rnd(200,900),rnd(.3,.6),rnd(2.5,5),i%2?0x7affc8:0xffffff,.5)}
@@ -975,7 +979,7 @@ function cleaveUpdate(dt){for(const b of defs){if(!(b.cutT>0)||b.absT>0)continue
     b.absT=1;b.absS=null;b.absPh=2;b.absK=1;b.absWait=75;b.absTo=null;b.absP=null;healCut(b,true);b.cutT=1e-6;m.quaternion.identity();m.scale.setScalar(1);b.grp.quaternion.identity();b.grp.scale.setScalar(1);m.visible=false;b.grp.visible=false;F.res+=Math.round(b.R/10);chronPlanetGone(b,'cleave');
     if(b.made){scene.remove(m,b.grp);const ix=propGroups.indexOf(b.grp);if(ix>=0)propGroups.splice(ix,1);const di=defs.indexOf(b);if(di>=0)defs.splice(di,1)}}}}
 F.spWant=false;
-addEventListener('keydown',e=>{if(S.mode==='free'&&!e.repeat&&e.code==='KeyQ')F.spWant=!F.spWant});
+addEventListener('keydown',e=>{if(S.mode==='free'&&!e.repeat&&e.code==='KeyQ'&&!F.aureola?.claims('KeyQ'))F.spWant=!F.spWant});
 function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
   if(F.slLock||S.over)F.spWant=false;
   const want=!!F.spWant&&F.sl>3&&!S.over;F.slOn=want;
@@ -985,6 +989,11 @@ function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
 const _ga=[0,0,0],_orb=new Float64Array(6),_last=V(),_seg=V();
 // Pole działające na lot gracza (celestial.js woła je w każdym podkroku ≤ 1/120 s): planety do 3,3 R, wsparcie startu, czarne dziury.
 let _hold=false,_climb=0;
+const _on=new Float64Array(8);
+// udział orbity w bieżącym ruchu (0..1): zawis nie hamuje kogoś, kto świadomie dryfuje po orbicie
+function orbitNow(){if(H.gv.lengthSq()<900)return 0;flightField(H.pos.x,H.pos.y,H.pos.z,_on);if(!(_on[7]>0))return 0;
+  const x=H.pos.x-_on[4],y=H.pos.y-_on[5],z=H.pos.z-_on[6],r=Math.hypot(x,y,z)||1,vr=(H.gv.x*x+H.gv.y*y+H.gv.z*z)/r;
+  return orbitShare(Math.sqrt(Math.max(0,H.gv.lengthSq()-vr*vr)),circularSpeed(_on[7],r),_on[3])}
 function flightField(x,y,z,o){
   o.fill(0);let nd=1e9,near=null,top=0;
   for(const b of defs){
@@ -1024,9 +1033,8 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   // Leave jumps, descent, existing momentum and black-hole forces intact.
   // SAGA2: w obrębie siedziby istoty i przy rdzeniach Echa zawis (spacja) wyhamowuje także spadanie: Orion wisi w polu ciążenia ZIELONEJ,
   // bez tego bohater spadał z prędkością dolotu i nie mógł porozmawiać (skrypt grający test/chronicle/granie.cjs krążył 300 s)
-  const nest=S.hover&&F.megaT<=0&&!F.depart&&!F.lift&&nd>350&&(F.echoes.active?.live||F.beings.some(b=>b.g.position.distanceToSquared(H.pos)<(b.d.h*6)**2));
-  if(nest)H.gv.multiplyScalar(Math.exp(-3.2*dt));
-  _hold=nest||S.hover&&H.spd<1&&H.gv.lengthSq()<1&&F.megaT<=0&&!F.depart&&!F.lift&&nd>350;
+  // RING: zawis i hamowanie trzymają bohatera w każdym miejscu nad 350 j. (motion/hover.js); orbita, skok, start i czarne dziury bez zmian
+  _hold=false;_hold=F.hover.steady(dt,{alt:F.hover.clear(near,nd,heightAt),hole:nearBH&&dBH<nearBH.Rs*12,share:F.hover.on?orbitNow():0});
   const slow=nearBH?lerp(.16,1,sm(nearBH.Rs*1.1,nearBH.Rs*4.5,dBH)):1;S.slow=slow;
   // The solar disc supplies lift on a powered ascent. Dive or hover cuts assistance.
   _climb=0;
@@ -1340,7 +1348,7 @@ function say(txt,t){heroBub.innerHTML='<span class="n">Meridian</span>'+txt;hero
 F.talk=null;F.say=say;
 const vAud={};function playVoice(id){try{const a=vAud[id]||(vAud[id]=new Audio('assets/voice/'+id+'.mp3'));a.muted=!G.AU.on;a.volume=F.vol.v;{const b=F.beings.find(x=>x.d.id===id);if(b?.g)window.__MS?.spatial?.voice(a,b.g.getWorldPosition(V()))}a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
 let typeTm=null,curNode=null,typed=false;
-function showNode(b,key,heroLine){const D=DLG[b.d.id];if(!D)return;const n=D.tree[key];curNode={b,key,n};
+function showNode(b,key,heroLine){const D=DLG[b.d.id];if(!D)return;const n=D.tree[key];curNode={b,key,n,line:heroLine};
   dq('.hq').textContent=heroLine?'„'+heroLine+'”':'';
   dq('.op').innerHTML='';typed=false;const tx=dq('.tx');tx.textContent='';let i=0;const full=n.t;clearInterval(typeTm);
   typeTm=setInterval(()=>{i+=2;tx.textContent=full.slice(0,i);if(i>=full.length)finishType()},26);
@@ -1676,29 +1684,15 @@ function skyUpdate(){stime.value=S.t;
  atmosphere()
 }
 F.sky=skyUpdate;
-// kamera dialogowa: przy rozmowie ujęcie na rozmówcę (zza ramienia przy olbrzymie, z boku na obie postacie przy bliskim NPC); wejście i wyjście płynne
-let talkK=0,talkSide=0,talkHas=false;const _tf=V(),_tm=V(),_th=V(),_tu=V(),_tsd=V(),_tdir=V(),_tpos=V(),_tch=V(),_tq=new THREE.Quaternion(),_tmx=new THREE.Matrix4(),_tlast=V();
-function talkFocus(b){if(!b)return false;if(F.saga?.focus(b,_tf)){_tu.set(0,1,0);return true}
+// RING: kamera i stabilizacja rozmowy w motion/talk.js; tutaj tylko punkt twarzy rozmówcy (wspólny z _tq)
+const _tq=new THREE.Quaternion();
+function talkFocus(b,_tf,_tu){if(!b)return false;if(F.saga?.focus(b,_tf)){_tu.set(0,1,0);return true}
  if(b.g){b.g.updateMatrixWorld(true);b.g.getWorldPosition(_tf);_tu.set(0,1,0).applyQuaternion(b.g.getWorldQuaternion(_tq));_tf.addScaledVector(_tu,(b.d.h||2)*.55);return true}
  const z=F.life?.zone,ch=z?.people?.[0];if(b.virt&&nearChief()&&ch?.world){_tf.copy(ch.world).addScaledVector(_tu.subVectors(H.pos,F.landed.ctr).normalize(),2.6);return true}
  const rf=b.virt&&nearRefugee();if(rf){let best=null,bd=1e9;for(const u of rf.cv.units){if(u.dead>0)continue;const d=u.m.position.distanceTo(H.pos);if(d<bd){bd=d;best=u}}if(best){_tf.copy(best.m.position);return true}}
  return false}
-function talkCam(cam,dt){
- const on=!!F.talk&&talkFocus(F.talk);if(on){_tlast.copy(_tf);talkHas=true}
- talkK+=((on?1:0)-talkK)*(1-Math.exp(-(on?3.5:4.5)*Math.min(.1,dt||0)));if(!on&&talkK<.003){talkK=0;talkSide=0;return}if(!talkHas)return;
- const gk=heroRoot.scale.x/(G.hscale||1),b=F.landed;
- if(b)_th.subVectors(H.pos,b.ctr).normalize();else _th.set(0,1,0).applyQuaternion(cam.quaternion);
- _tch.copy(H.pos).addScaledVector(_th,2.4*gk);
- _tdir.subVectors(_tlast,_tch);const D=_tdir.length();if(D<1e-3)return;_tdir.divideScalar(D);
- _tsd.crossVectors(_tdir,_th);if(_tsd.lengthSq()<1e-6)_tsd.set(1,0,0);_tsd.normalize();
- if(!talkSide)talkSide=_tsd.dot(_tpos.subVectors(cam.position,_tch))>=0?1:-1;_tsd.multiplyScalar(talkSide);
- let look;
- if(D<40*gk){_tm.copy(_tch).add(_tlast).multiplyScalar(.5);_tpos.copy(_tm).addScaledVector(_tsd,Math.max(11*gk,D*1.15)).addScaledVector(_th,2.5*gk).addScaledVector(_tdir,-D*.15);look=_tm}
- else{_tpos.copy(_tch).addScaledVector(_tdir,-15*gk).addScaledVector(_th,3.5*gk).addScaledVector(_tsd,8.5*gk);look=_tlast}
- const k=talkK*talkK*(3-2*talkK);
- _tmx.lookAt(_tpos,look,_th);_tq.setFromRotationMatrix(_tmx);
- cam.position.lerp(_tpos,k);cam.quaternion.slerp(_tq,k)}
-F.talkCamK=()=>talkK;
+F.stage=talkStage(G,F,{focus:talkFocus,close:closeTalk,say,info:()=>curNode&&{id:curNode.n,speaking:!typed,line:!!curNode.line}});
+F.talkCamK=()=>F.stage.k;
 // kamera walki z bossem: łagodny obrót w stronę głowy Lewiatana, z wagą dobraną tak, by bohater został w kadrze (|NDC|<=.75)
 let bossK=0;const _kbl=V(),_kbq=new THREE.Quaternion(),_kbq0=new THREE.Quaternion(),_kbmx=new THREE.Matrix4(),_kbu=V(),_kbh=V();
 function bossCam(cam,dt){
@@ -1726,7 +1720,7 @@ function mkDeclutter(ts){_mkList.length=0;const now=performance.now(),re=now-_mk
   for(let j=0;j<i&&!hit;j++){const u=_mkList[j];if((u._on||u._edge)&&mkHit(t,u._sx,u._sy,u._w,u._h))hit=true}
   if(hit){t.el.style.opacity=0;t._on=t._edge=false}else if(t._edge)edge++}}
 F.clipCamera=(cam,dt)=>{
- talkCam(cam,dt);bossCam(cam,dt);
+ F.stage.view(cam,dt);bossCam(cam,dt);
  const b=F.landed||F.near;if(!b||unfinished(b)||b.cutT>0)return;
  const n=V().subVectors(cam.position,b.ctr),d=n.length();if(d>b.R*1.16)return;
  n.normalize();const low=heightAt(b,n)+3;
@@ -1856,7 +1850,7 @@ let wpEl=null;
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
-F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.sling=slingshot(G,F);F.echoes=echoes(G,F);F.dominion=dominion(G,F);F.osady=settlements(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
+F.life=frontierLife(G,F,heightAt,land,box);F.stellar=starflight(G,F);F.sling=slingshot(G,F);F.targetsNear=()=>tgtsShips();F.shipRad=e=>FS.rad(e);F.hover=hover(G,F);F.rig=rig(G);F.aureola=aureola(G,F);F.echoes=echoes(G,F);F.dominion=dominion(G,F);F.osady=settlements(G,F);F.blink=blink(G,F,{flash,burst,SFX,ring,box});F.sea=sea(G,F,{emit,burst,SFX});F.cast=castMeshy(G);
 F.armada=armada(G,F,ships,derel,box);F.eco=ecology(G,F,FS);
 // CHRONICLE: pamięć świata i akt I (docs/INTEGRATION-CHRONICLE.md); musi istnieć przed pierwszym loadSave()
 F.memory=worldMemory();

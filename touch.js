@@ -44,6 +44,7 @@ btn('ATAK','l','right:22px;bottom:22px',92,()=>{const S=SG();S.lmb=true;S.lmbDow
 btn('CELUJ','l c','right:128px;bottom:20px',70,()=>{SG().aim=true},()=>{SG().aim=false});
 btn('SKOK','l','right:22px;bottom:128px',70,tap('Space'));
 btn('DOPAL.','l c','right:106px;bottom:104px',64,()=>KEY('ShiftLeft',true),()=>KEY('ShiftLeft',false));
+btn('TARCZA','l c','right:178px;bottom:100px',60,()=>KEY('KeyF',true),()=>KEY('KeyF',false));
 btn('BROŃ','s','right:22px;top:96px',46,tap('KeyR'));
 btn('☀ Q','s c','right:76px;top:96px',46,tap('KeyQ'));
 btn('E','s','right:130px;top:96px',46,tap('KeyE'));
