@@ -1334,27 +1334,38 @@ F.sanct=sanctuaries(G,F,{land,sparks:()=>sparks,fizzle:s=>{sparkBoom(s);dropSpk(
 
 // ===== ROZMOWY: dymki, głosy, drzewka dialogowe =====
 (()=>{const st=document.createElement('style');st.textContent=`
-#dlg{position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);width:min(880px,94vw);z-index:25;display:none;font-family:inherit;color:#fff}
+/* RING: napis filmowy przy dolnej krawędzi; kadr (motion/talk.js) liczy wolną część ekranu z wysokości .box */
+#dlg{position:fixed;left:0;right:0;bottom:0;z-index:25;display:none;font-family:inherit;color:#fff}
 #dlg.on{display:block}
-#dlg .box{background:linear-gradient(180deg,#1b1240ee,#0c0820f2);border:4px solid #000;box-shadow:8px 8px 0 #000,0 0 0 2px #ffc92877 inset;padding:16px 22px 14px;border-radius:6px}
-#dlg .nm{font-size:22px;color:#ffc928;-webkit-text-stroke:3px #000;paint-order:stroke fill;letter-spacing:.04em}
-#dlg .ti{font-size:13px;color:#b9a8ff;margin:-2px 0 8px;letter-spacing:.14em;text-transform:uppercase}
-#dlg .hq{font-size:14px;color:#9fe6ff;font-style:italic;min-height:18px;margin-bottom:6px}
-#dlg .tx{font-size:19px;line-height:1.4;min-height:78px;text-shadow:1px 1px 0 #000}
-#dlg .op{display:flex;flex-direction:column;gap:7px;margin-top:10px}
-#dlg .op div{cursor:pointer;background:#ffc928;color:#000;border:3px solid #000;box-shadow:4px 4px 0 #000;padding:8px 14px;font-size:16px;transform:rotate(-.4deg)}
+#dlg .box{--m:max(28px,calc((100vw - 1160px)/2));position:relative;background:linear-gradient(180deg,#0c082000,#0c0820c8 20px,#0c0820ee 60%,#0c0820f7);padding:20px var(--m) calc(14px + env(safe-area-inset-bottom,0px))}
+#dlg .hd{display:flex;align-items:baseline;gap:14px;white-space:nowrap}
+#dlg .nm{font-size:20px;color:#ffc928;-webkit-text-stroke:3px #000;paint-order:stroke fill;letter-spacing:.03em}
+#dlg .ti{font-size:12px;color:#c6b8ff;letter-spacing:.12em;text-transform:uppercase}
+#dlg .hq{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:14px;color:#9fe6ff;font-style:italic}
+#dlg .tx{font-size:20px;line-height:1.36;margin-top:3px;text-shadow:0 1px 3px #000,1px 1px 0 #000}
+#dlg .op{display:grid;grid-template-columns:repeat(var(--c,1),minmax(0,1fr));gap:8px 10px;margin-top:9px}
+#dlg .op div{cursor:pointer;display:flex;align-items:center;background:#ffc928;color:#000;border:2px solid #000;box-shadow:3px 3px 0 #000;padding:6px 10px;font-size:15px;line-height:1.2}
 #dlg .op div:hover{background:#fff1a8}
-#dlg .op b{display:inline-block;background:#000;color:#ffc928;width:24px;text-align:center;margin-right:10px}
-#dlg .hint{font-size:11px;color:#9a8ed0;margin-top:8px;text-align:right}
+#dlg .op b{flex:none;background:#000;color:#ffc928;width:22px;line-height:20px;text-align:center;margin-right:9px}
+#dlg .hint{position:absolute;right:var(--m);bottom:100%;font-size:11px;color:#d5ccff;text-shadow:0 1px 2px #000,0 0 4px #000}
+/* w rozmowie zostają cel zadania i komunikaty (małe, w rogu, nie na twarzy); reszta HUD wraca po niej */
+body.talking #hud>*:not(#msg){opacity:0!important;transition:opacity .25s}
+body.talking #msg{left:max(20px,2.2vw);right:auto;top:9%;max-width:30vw;text-align:left;font-size:clamp(13px,1.5vw,22px);-webkit-text-stroke:2px #000;transform:none}body.talking #msg small{font-size:.62em;margin-top:3px;letter-spacing:.08em}
 .bub{position:fixed;z-index:20;max-width:300px;padding:9px 14px;background:#fffbe8;color:#111;border:3px solid #000;border-radius:14px;font-size:15px;line-height:1.3;box-shadow:4px 4px 0 #000;pointer-events:none;opacity:0;transition:opacity .25s;transform:translate(-50%,-100%)}
 .bub::after{content:'';position:absolute;left:50%;bottom:-14px;margin-left:-8px;border:8px solid transparent;border-top:12px solid #000}
 .bub.h{background:#d6f4ff}
 .bub .n{display:block;font-size:11px;letter-spacing:.12em;color:#8a5a00;margin-bottom:2px;text-transform:uppercase}
 .bub.on{opacity:1}
-@media (max-width:760px),(max-height:520px){#dlg{bottom:1.5vh}#dlg .box{padding:10px 14px}#dlg .nm{font-size:18px}#dlg .tx{font-size:15px;min-height:56px}#dlg .op div{padding:10px 12px;font-size:14px}#dlg .hint{display:none}.bub{max-width:210px;font-size:13px;padding:7px 10px}}
+@media (max-width:760px),(max-height:520px){#dlg .box{--m:max(16px,env(safe-area-inset-left,0px));padding-top:12px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}#dlg .hd{gap:9px}#dlg .nm{font-size:15px}#dlg .ti{font-size:10px}#dlg .hq{font-size:12px}#dlg .tx{font-size:14px;line-height:1.28;margin-top:1px}#dlg .op{gap:6px 7px;margin-top:6px}#dlg .op div{padding:6px 8px;font-size:12.5px;line-height:1.15;min-height:36px;box-sizing:border-box}#dlg .op b{width:19px;line-height:18px;margin-right:7px}#dlg .hint{display:none}.bub{max-width:210px;font-size:13px;padding:7px 10px}}
 `;document.head.appendChild(st)})();
-const dlgEl=document.createElement('div');dlgEl.id='dlg';dlgEl.innerHTML='<div class="box"><div class="nm"></div><div class="ti"></div><div class="hq"></div><div class="tx"></div><div class="op"></div><div class="hint">klawisze 1–5 wybór · spacja pomija pisanie · Esc / T kończy</div></div>';document.body.appendChild(dlgEl);
+const dlgEl=document.createElement('div');dlgEl.id='dlg';dlgEl.innerHTML='<div class="box"><div class="hd"><div class="nm"></div><div class="ti"></div><div class="hq"></div></div><div class="tx"></div><div class="op"></div><div class="hint">klawisze 1–5 wybór · spacja pomija pisanie · Esc / T kończy</div></div>';document.body.appendChild(dlgEl);
 const dq=s=>dlgEl.querySelector(s);
+// RING: okno od razu ma docelową wysokość (pełny tekst i odpowiedzi), więc kadr i napis nie skaczą w trakcie pisania
+function dlgCols(n){return innerWidth<620?1:n<=3?Math.max(1,n):n===4?2:3}
+function dlgOps(n,pick){const op=dq('.op');op.innerHTML='';op.style.setProperty('--c',dlgCols(n.o.length));n.o.forEach((o,k)=>{const d=document.createElement('div');d.innerHTML='<b>'+(k+1)+'</b><span>'+o[0]+'</span>';if(pick)d.onclick=()=>pick(k);op.appendChild(d)})}
+function dlgFit(n){const tx=dq('.tx'),op=dq('.op');tx.style.minHeight=op.style.minHeight='';tx.textContent=n.t;dlgOps(n);const a=tx.offsetHeight,b=op.offsetHeight;tx.style.minHeight=a+'px';op.style.minHeight=b+'px';tx.textContent='';op.innerHTML=''}
+let dlgTop=null,dlgTopT=0;const dlgBoxTop=()=>{const t=performance.now();if(dlgTop===null||t-dlgTopT>200){dlgTopT=t;dlgTop=dq('.box').getBoundingClientRect().top}return dlgTop};
+addEventListener('resize',()=>{dlgTop=null;if(!curNode)return;const live=dq('.tx').textContent;dlgFit(curNode.n);dq('.tx').textContent=live;if(typed)dlgOps(curNode.n,choose)});
 const bubLayer=document.createElement('div');document.body.appendChild(bubLayer);
 const heroBub=document.createElement('div');heroBub.className='bub h';bubLayer.appendChild(heroBub);let heroBubT=0;
 function say(txt,t){heroBub.innerHTML='<span class="n">Meridian</span>'+txt;heroBub.classList.add('on');heroBubT=t||3}
@@ -1363,9 +1374,9 @@ const vAud={};function playVoice(id){try{const a=vAud[id]||(vAud[id]=new Audio('
 let typeTm=null,curNode=null,typed=false;
 function showNode(b,key,heroLine){const D=DLG[b.d.id];if(!D)return;const n=D.tree[key];curNode={b,key,n,line:heroLine};
   dq('.hq').textContent=heroLine?'„'+heroLine+'”':'';
-  dq('.op').innerHTML='';typed=false;const tx=dq('.tx');tx.textContent='';let i=0;const full=n.t;clearInterval(typeTm);
+  dlgFit(n);dlgTop=null;typed=false;const tx=dq('.tx');let i=0;const full=n.t;clearInterval(typeTm);
   typeTm=setInterval(()=>{i+=2;tx.textContent=full.slice(0,i);if(i>=full.length)finishType()},26);
-  function finishType(){clearInterval(typeTm);tx.textContent=full;typed=true;const op=dq('.op');op.innerHTML='';n.o.forEach((o,k)=>{const d=document.createElement('div');d.innerHTML='<b>'+(k+1)+'</b>'+o[0];d.onclick=()=>choose(k);op.appendChild(d)})}
+  function finishType(){clearInterval(typeTm);tx.textContent=full;typed=true;dlgOps(n,choose)}
   curNode.finish=finishType;SFX.shot&&0}
 function choose(k){if(!curNode||!typed)return;const {b,n}=curNode,o=n.o[k];if(!o)return;
   if(o[2]){b.seen=b.seen||{};const sk=curNode.key+'#'+k;if(!b.seen[sk]){b.seen[sk]=1;b.rep+=o[2];if(b.rep>=3&&!b.ally){b.ally=true;setTimeout(()=>{msg('SOJUSZNIK',b.d.name);SFX.win&&SFX.win();flash(.25,'#ffe7a0')},700)}}}
@@ -1410,8 +1421,9 @@ function questNode(b){const D=DLG[b.d.id],q=F.quest,nm=b.d.name.split(',')[0],sh
 const SHOP=[['Naprawa pancerza (pełne HP)',60,()=>{S.hp=100}],['Zapas światła (Stellar Light na 40 s)',80,()=>{F.sl=100;S.buffs.light=Math.max(S.buffs.light||0,40)}]];
 function shopNode(b,res){const D=DLG[b.d.id];D.tree.__shop={t:(res||'Hehe, dobry klient! Materii masz '+Math.floor(F.res)+'. Co biorę dla ciebie z ładowni?'),o:[[SHOP[0][0]+' — '+SHOP[0][1],'__buy0',0],[SHOP[1][0]+' — '+SHOP[1][1],'__buy1',0],['Wystarczy, dziękuję.','__q',0]]};return '__shop'}
 function buyItem(b,i){const it=SHOP[i];if(F.res<it[1])return 'Ho ho, brakuje ci materii — masz '+Math.floor(F.res)+', a trzeba '+it[1]+'. Wróć z pełniejszymi kieszeniami.';F.res-=it[1];it[2]();SFX.seal&&SFX.seal();F.save();return 'Umowa stoi! Zostało ci '+Math.floor(F.res)+' materii. Czego jeszcze?'}
+const introOff=()=>{if(/POROZMAWIAJ/i.test($('msg').textContent))msg(null)}; // RING: tytuł strażnika nie zostaje na jego twarzy
 function openTalk(b){if(F.saga?.being(b))return;if(F.story.wantsTalk(b.d.id)){const c=F.story.onEvent('talk',{who:b.d.id});if(c.length){playVoice(b.d.id);b.greeted=true;if(b.bub)b.bub.classList.remove('on');chron(c);return}}
-  if(!DLG[b.d.id])return;F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,b.ally?questNode(b):'start','');b.greeted=true;playVoice(b.d.id);if(b.bub)b.bub.classList.remove('on')}
+  if(!DLG[b.d.id])return;introOff();F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,b.ally?questNode(b):'start','');b.greeted=true;playVoice(b.d.id);if(b.bub)b.bub.classList.remove('on')}
 function closeTalk(){F.talk=null;dlgEl.classList.remove('on');clearInterval(typeTm);curNode=null}
 /* --- CHRONICLE: polecenia fabuły, konsekwencje, obserwatory pamięci --- */
 function chron(cmds){for(const c of cmds||[])switch(c.type){
@@ -1434,7 +1446,7 @@ function storyDialog(c){
   if(c.who==='orion'){b=F.beings.find(x=>x.d.id==='orion');if(!b)return;Object.assign(DLG.orion.tree,c.tree)}
   else{DLG[c.who]={greet:'',barks:[],tree:c.tree};
     b=F.storyNpc[c.who]||(F.storyNpc[c.who]={d:{id:c.who},rep:0,ally:false,met:true,seen:{},virt:true});b.d.name=c.name;b.d.title=c.title}
-  F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,c.node,'')}
+  introOff();F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,c.node,'')}
 F.chron=chron;F.storyDialog=storyDialog;F.DLG=DLG;
 function nearChief(){const z=F.life.zone,ch=z?.people?.[0];return !!(F.landed&&F.landed.eco&&z?.site&&ch?.world&&ch.world.distanceTo(H.pos)<19)}
 function siteKey(){return F.landed.n+'/'+F.life.zone.site.id}
@@ -1519,7 +1531,7 @@ function beingsUpdate(dt){let near=null;
     if(b.bubT>0){b.bubT-=dt;if(!isNear&&b.bubT>1.2)b.bubT=1.2}
     if(b.bubT>0&&!F.talk){b.bub.classList.add('on');projTo(b.bub,b.g.position,b.d.h*1.25)}else b.bub.classList.remove('on')}
   const nb=near?near.b:null;
-  if(nb&&F.nearB!==nb){if(!nb.met)msg(nb.d.name,nb.d.title+' · [T] porozmawiaj');else msg(nb.d.name,'[T] porozmawiaj')}
+  if(nb&&F.nearB!==nb&&!F.talk){if(!nb.met)msg(nb.d.name,nb.d.title+' · [T] porozmawiaj');else msg(nb.d.name,'[T] porozmawiaj')}
   F.nearB=nb}
 
 /* --- cel gry i finał --- */
@@ -1707,7 +1719,7 @@ function talkFocus(b,_tf,_tu){if(!b)return false;if(F.saga?.focus(b,_tf)){_tu.se
  const z=F.life?.zone,ch=z?.people?.[0];if(b.virt&&nearChief()&&ch?.world){_tf.copy(ch.world).addScaledVector(_tu.subVectors(H.pos,F.landed.ctr).normalize(),2.6);return true}
  const rf=b.virt&&nearRefugee();if(rf){let best=null,bd=1e9;for(const u of rf.cv.units){if(u.dead>0)continue;const d=u.m.position.distanceTo(H.pos);if(d<bd){bd=d;best=u}}if(best){_tf.copy(best.m.position);return true}}
  return false}
-F.stage=talkStage(G,F,{focus:talkFocus,close:closeTalk,say,info:()=>curNode&&{id:curNode.n,speaking:!typed,line:!!curNode.line}});
+F.stage=talkStage(G,F,{focus:talkFocus,close:closeTalk,say,info:()=>curNode&&{id:curNode.n,speaking:!typed,line:!!curNode.line},boxTop:dlgBoxTop});
 F.talkCamK=()=>F.stage.k;
 // kamera walki z bossem: łagodny obrót w stronę głowy Lewiatana, z wagą dobraną tak, by bohater został w kadrze (|NDC|<=.75)
 let bossK=0;const _kbl=V(),_kbq=new THREE.Quaternion(),_kbq0=new THREE.Quaternion(),_kbmx=new THREE.Matrix4(),_kbu=V(),_kbh=V();
