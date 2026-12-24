@@ -7,7 +7,7 @@ const fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:chil
 const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv[i+1]},dry=argv.includes('--dry');
 (async()=>{const OUT=opt('out')&&path.resolve(opt('out')),SH=opt('shots'),every=+opt('every',0),only=opt('only','chwyt,zderzenie,wyrzut').split(',');
  const s=await open(argv[0],{render:!dry,inv:true,w:1280,h:720,rng:+opt('rng',7)}),p=s.p;let ff=null,n=0,sc='';if(SH)fs.mkdirSync(SH,{recursive:true});
- if(OUT&&!dry){fs.mkdirSync(path.dirname(OUT),{recursive:true});ff=spawn('ffmpeg',['-y','-loglevel','error','-f','image2pipe','-framerate','30','-c:v','mjpeg','-i','-','-c:v','libx264','-preset','slow','-pix_fmt','yuv420p','-crf','27','-movflags','+faststart',OUT],{stdio:['pipe','inherit','inherit']})}
+ if(OUT&&!dry){fs.mkdirSync(path.dirname(OUT),{recursive:true});ff=spawn('ffmpeg',['-y','-loglevel','error','-f','image2pipe','-framerate','30','-c:v','mjpeg','-i','-','-c:v','libx264','-preset','slow','-pix_fmt','yuv420p','-crf','30','-movflags','+faststart',OUT],{stdio:['pipe','inherit','inherit']})}
  await p.exposeFunction('__shot',async()=>{n++;const grab=SH&&every&&n%every===0;if(!ff&&!grab)return;const b=await p.screenshot({type:'jpeg',quality:88});if(grab)fs.writeFileSync(path.join(SH,sc+'-'+String(n).padStart(4,'0')+'.jpg'),b);if(ff&&!ff.stdin.write(b))await new Promise(r=>ff.stdin.once('drain',r))});
  await p.exposeFunction('__say',t=>{console.log(t)});await p.exposeFunction('__scene',x=>{sc=x});
  await p.waitForFunction(()=>F.cosmos.protos._ready&&F.planets[0].pcol&&F.planets[2].pcol,null,{timeout:90000});
