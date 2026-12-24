@@ -193,7 +193,9 @@ export function daylight(G,F){
   const kids=scene.children,auto=scene.matrixWorldAutoUpdate;
   try{
    if(lean)scene.matrixWorldAutoUpdate=false;
-   if(shade&&stale){if(lean)scene.children=[root,extra,G.heroRoot].filter(x=>x?.parent===scene);renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,ortho)}
+   // te same światła co w głównym renderze: inaczej ich liczba zmienia się dwa razy na klatkę i three liczy od nowa program każdego oświetlonego materiału
+   if(shade&&stale){const lit=kids.filter(x=>x.isLight);for(const x of lit)x.layers.enable(27);
+    if(lean)scene.children=[root,extra,G.heroRoot,...lit].filter(x=>x?.parent===scene);renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,ortho)}
   }finally{scene.children=kids;for(const x of flags)x.layers.disable(27);flags.clear()}
   try{base.render(renderer,write,color,dt,mask)}finally{scene.matrixWorldAutoUpdate=auto}
   if(march1()){renderer.setRenderTarget(vol);march.render(renderer)}renderer.setRenderTarget(read);finish.render(renderer);

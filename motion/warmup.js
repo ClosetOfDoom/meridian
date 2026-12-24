@@ -27,15 +27,13 @@ export function warmup(G,F){
   try{out.push(growthSample())}catch(e){st.errors++;console.warn('[warm] narodziny planety',e)}
   return out
  }
- // wariant przebiegu cieni dnia (motion/daylight.js): bohater (z bronią, także ukrytą) rysowany kamerą warstwy 27, bez świateł
- const shadowCam=new T.PerspectiveCamera();shadowCam.layers.set(27);
- function compile(o,cam=G.camera){
+ function compile(o){
   const rt=r.getRenderTarget();
   // compile(), nie compileAsync(): oba zlecają te same programy sterownikowi (KHR_parallel_shader_compile kompiluje w tle), ale
   // compileAsync() odpytuje potem co 10 ms MATERIAŁY i rzuca TypeError (currentProgram undefined → isReady) z setTimeout, gdy któryś
   // zostanie w tym czasie zwolniony. Zwolnienie jest poprawne: do grupy Cosmos należą myśliwce wypuszczone z okrętu-matki, a ich
   // poświaty silników znikają razem z nimi (cosmos.js drop). Test: test/flota/prekompilacja.cjs
-  try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(o,cam,G.scene)}
+  try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(o,G.camera,G.scene)}
   finally{r.setRenderTarget(rt)}
  }
  // gotowość liczona po żywych PROGRAMACH: program zwolnionego materiału znika z listy, więc nie ma na co czekać
@@ -47,12 +45,12 @@ export function warmup(G,F){
   st.started=performance.now();st.programs0=r.info.programs?.length??0;
   for(const o of samples())keep.add(o);
   try{F.vfx?.prewarm?.([],false)}catch(e){st.errors++;console.warn('[warm] NOVA',e)}
-  const queue=[keep,...G.scene.children,[G.heroRoot,shadowCam]].filter(Boolean);st.objects=queue.length;
+  const queue=[keep,...G.scene.children].filter(Boolean);st.objects=queue.length;
   (function slice(){
    const t0=performance.now();
    while(queue.length&&performance.now()-t0<SLICE_MS){
-    const e=queue.shift(),[o,cam]=Array.isArray(e)?e:[e];if(!o)continue;
-    try{compile(o,cam)}catch(e){st.errors++;console.warn('[warm] kompilacja',o.name||o.type,e)}
+    const o=queue.shift();
+    try{compile(o)}catch(e){st.errors++;console.warn('[warm] kompilacja',o.name||o.type,e)}
    }
    const dt=performance.now()-t0;if(dt>st.maxSlice)st.maxSlice=+dt.toFixed(1);st.slices++;
    if(queue.length)return setTimeout(slice,0);
