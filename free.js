@@ -1626,7 +1626,7 @@ function sectorUpdate(dt){beingsUpdate(dt);goalUpdate(dt);
     s.u+=s.v*dt*(.9+.25*Math.sin(S.t*.2+s.ph));
     pathAt(s.c,s.u+700,_pp,_tn);_sa.crossVectors(_tn,_upw);if(_sa.lengthSq()<1e-4)_sa.set(1,0,0);_sa.normalize();_sb.crossVectors(_sa,_tn).normalize();
     const w1=Math.sin(S.t*.27+s.ph)*420+Math.sin(S.t*.61+s.ph2)*140,w2=Math.cos(S.t*.21+s.ph2)*300+Math.sin(S.t*.53+s.ph)*110;
-    _sc.copy(_pp).addScaledVector(_sa,w1).addScaledVector(_sb,w2);
+    _sc.copy(_pp).addScaledVector(_sa,w1).addScaledVector(_sb,w2);F.sanct?.detour(_sc,_tn,(s.hr||230)+300);
     _sv.copy(_sc).sub(s.pos);const dist=_sv.length();_sv.multiplyScalar(1/Math.max(dist,1));
     _sv.multiplyScalar(s.v*(.95+clamp(dist/1500,0,.6)));s.vel.lerp(_sv,1-Math.exp(-dt*.9));s.pos.addScaledVector(s.vel,dt);
     s.m.position.copy(s.pos);s.m.position.y+=Math.sin(S.t*.8+s.ph)*5;
