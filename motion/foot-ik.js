@@ -63,6 +63,7 @@ export function footIK(G,F){
     const from=s.step.from.clone().add(ctr);
     const tgt=from.lerp(free,e).addScaledVector(nrm,Math.sin(Math.PI*Math.min(1,s.step.t))*.08*hs);
     if(s.step.t>=1){s.step=null;s.on=active&&hA<.18*hs;s.lock=(s.lock||V()).copy(rel);s.qL=null;s.lw=s.on?1:0}
+    s.disp=(s.disp||V()).copy(tgt).sub(ctr);
     return {dir,dg,tgt,sup:0};
    }
    s.pivot=pv&&i===pf&&!st[i].step;
@@ -76,7 +77,7 @@ export function footIK(G,F){
     // rozjazd (pozycja lub obrót stopy względem blokady) -> krok, o ile druga stopa nie jest w kroku
     if(s.on&&s.pivot&&s.reach){s.on=false;s.pivot=false}
     if(s.on&&!s.pivot&&(L.distanceTo(free)>hs*.24||s.twist>.75||s.reach)){
-     if(!st[1-i].step&&active){s.on=false;s.step={from:s.lock.clone(),t:0,dur:.2};s.lw=0;s.lock=null;s.qL=null;return {dir,dg,tgt:L,sup:0}}
+     if(!st[1-i].step&&active){s.on=false;const fr=(s.disp||s.lock).clone();s.step={from:fr,t:0,dur:.2};s.lw=0;s.lock=null;s.qL=null;return {dir,dg,tgt:fr.clone().add(ctr),sup:0}}
      if(L.distanceTo(free)>hs*.34||s.reach)s.on=false;
     }
     s.lw=s.on?1:T.MathUtils.damp(s.lw,0,18,dt); // łagodne zwolnienie w zamachu (przy 32 kolano przeskakiwało w 3 klatkach)

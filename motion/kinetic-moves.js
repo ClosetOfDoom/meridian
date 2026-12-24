@@ -21,9 +21,9 @@ export function moves(G,F,clips){
  const {S,H,keys}=G,{clamp,damp,smoothstep}=T.MathUtils;
  let B=null,legs=null,fw=null;
  // 4 gniazda: nowe przejście zastępuje poprzednie (stare gaśnie w .1 s) + dwie pętle: postój i pochylenie sprintu
- const slots=[0,1,2,3].map(()=>({m:null,name:'',t:0,w:0,rate:1,out:0,k:1})),loop={Idle:{t:0,w:0},Lean:{t:0,w:0}};
+ const slots=[0,1,2,3].map(()=>({m:null,name:'',t:0,w:0,rate:1,out:0,k:1})),loop={Idle:{t:0,w:0},Stance:{t:0,w:0},Lean:{t:0,w:0}};
  const dq=new Float64Array(NB*4),dp=new T.Vector3(),q=new T.Quaternion(),q2=new T.Quaternion(),pq=new T.Quaternion(),v=new T.Vector3();
- const st={key:'',v:0,moving:false,err:0,wpn:F.W.wpn,step:F.style?.st?.count?.step||0,clip:null,ct:0,cd:0,guard:0,fall:0,still:0,roll:0,rollD:0,rt:0},log=[];
+ const st={key:'',pivot:0,v:0,moving:false,err:0,wpn:F.W.wpn,step:F.style?.st?.count?.step||0,clip:null,ct:0,cd:0,guard:0,fall:0,still:0,roll:0,rollD:0,rt:0},log=[];
  const A=[new T.Vector3(),new T.Vector3()],AQ=[new T.Quaternion(),new T.Quaternion()];
  function find(){const b={};G.heroModel.traverse(o=>{if(o.isBone)b[o.name.replace(/^mixamorig:?/,'')]=o});B=NAMES.map(n=>b[n]);
   legs=['Left','Right'].map(s=>[b[s+'UpLeg'],b[s+'Leg'],b[s+'Foot']]);let sk=null;G.heroModel.traverse(o=>{if(!sk&&o.isSkinnedMesh)sk=o.skeleton});
@@ -42,6 +42,7 @@ export function moves(G,F,clips){
  // wykrywanie przejść ze stanu gry; key/was: motionState (g ziemia, a skok, f lot, w woda, c klip ataku)
  function detect(dt,key,was){
   const a=F.stepInfo||{},W=F.W,ground=key==='g',spd=a.v||0,moving=ground&&spd>1&&!F.glide;
+  if(ground)st.roll=0;
   if(key!==was){
    if(key==='g'&&(was==='f'||was==='a')){
     const imp=was==='f'?F.impact||0:st.fall,k=clamp(imp/230,.16,1);F.landK=k;play('Land',k*(moving?.6:1),T.MathUtils.lerp(1.6,.95,k))}
@@ -54,12 +55,14 @@ export function moves(G,F,clips){
   if(W.wpn!==st.wpn){st.wpn=W.wpn;if(!S.clip)play('Swap')}
   if(ground&&!a.armed){
    const err=Math.abs(a.err||0);
-   if(moving&&err>.95&&st.err<.6&&st.v>6){const s=a.err>0?'L':'R',w=clamp(st.v/38,.35,1);play(err>1.95?'Turn180'+s:'Turn90'+s,w)}
-   else if(moving&&!st.moving&&st.v<3&&was==='g')play('Start',clamp((keys.ShiftLeft||keys.ShiftRight?50:keys.ControlLeft?17:32)/42,.4,1));
+   // zawrót: stopa wbita (pivot), prędkość spada do 0 w tej samej klatce, więc wykrywa go zbocze pivot, nie ruch
+   if(a.pivot>.99&&!(st.pivot>.99))play('Turn180'+(a.err>0?'L':'R'),clamp(st.v/32,.45,1));
+   else if(moving&&err>.95&&err<=1.95&&st.err<.6&&st.v>6)play('Turn90'+(a.err>0?'L':'R'),clamp(st.v/38,.35,1));
+   else if(moving&&!st.moving&&st.v<3&&was==='g'&&!slots.some(s=>s.m&&/Turn180|Dash/.test(s.name)))play('Start',clamp((keys.ShiftLeft||keys.ShiftRight?50:keys.ControlLeft?17:32)/42,.4,1));
    else if(!moving&&st.moving&&F.glide&&st.v>12){cut(/Start|Turn|Dash/);play('Stop',clamp(st.v/46,.25,1),st.v>40?1:1.2)}
    if(moving&&!st.moving)cut(/Stop|Relax/);
-   st.err=moving?err:0
-  }else st.err=0;
+   st.err=moving?err:0;st.pivot=a.pivot||0
+  }else st.err=st.pivot=0;
   if(ground&&st.guard>0&&!(W.guard>0)&&!S.clip&&!moving&&W.wpn===0&&!S.aim)play('Relax');
   st.guard=W.guard>0&&!(W.swing>0)?W.guard:0;
   // prędkość sprzed zatrzymania (F.glide zeruje stepInfo.v)
@@ -67,6 +70,7 @@ export function moves(G,F,clips){
   st.moving=moving;
   const calm=ground&&!moving&&!F.glide&&!a.armed&&!a.turning&&!F.jcOn&&!(F.windup>0)&&!(W.guard>0);st.still=calm?st.still+dt:0;
   loop.Idle.w=damp(loop.Idle.w,st.still>.7?1:0,st.still>.7?1.6:9,dt);if(loop.Idle.w<.004&&st.still<=.7){loop.Idle.w=0;loop.Idle.t=0}
+  loop.Stance.w=damp(loop.Stance.w,calm?1:0,calm?5:12,dt);
   loop.Lean.w=damp(loop.Lean.w,moving&&!a.armed?smoothstep(spd/Math.pow(S.grow||1,.6),24,48):0,7,dt);
  }
  function add(m,t,w){
@@ -91,13 +95,15 @@ export function moves(G,F,clips){
   get busy(){return slots.some(s=>s.m)},
   // obrót beczki w uniku bocznym w locie (rad); game.js dodaje go do przechyłu modelu
   roll(dt){if(st.roll<=0)return 0;st.roll=Math.max(0,st.roll-dt);const u=1-st.roll/.46;return st.rollD*2*Math.PI*T.MathUtils.smootherstep(u,0,1)},
-  reset(){for(const s of slots)s.m=null;loop.Idle.w=loop.Lean.w=0;st.roll=0;st.still=0},
+  // beczka wokół środka masy (1 m nad stopami), nie wokół stóp: bohater nie wypada z kadru
+  pivot(a){const m=G.heroModel;m.position.x=m.position.z=0;if(a)m.position.add(v.set(Math.sin(a),Math.cos(a)-1,0).applyQuaternion(m.quaternion))},
+  reset(){for(const s of slots)s.m=null;loop.Idle.w=loop.Stance.w=loop.Lean.w=0;st.roll=0;st.still=0},
   update(dt,key,was,feet){
    if(!B)find();detect(dt,key,was);
    for(let i=0;i<NB*4;i++)dq[i]=i%4===3?1:0;dp.set(0,0,0);let any=false;
    for(const s of slots){if(!s.m)continue;s.t+=dt*s.rate;if(s.out)s.k=Math.max(0,s.k-dt/.12);
     if(s.t>=s.m.d||s.k<=0){s.m=null;continue}add(s.m,s.t,s.w*s.k*s.k*(3-2*s.k));any=true}
-   for(const n of ['Idle','Lean']){const l=loop[n],m=clips[n];if(!m||l.w<=.004)continue;l.t+=dt;if(n==='Idle')l.t%=m.d;add(m,n==='Lean'?m.d:l.t,l.w);any=true}
+   for(const n in loop){const l=loop[n],m=clips[n];if(!m||l.w<=.004)continue;l.t+=dt;if(n==='Idle')l.t%=m.d;add(m,n==='Idle'?l.t:m.d,l.w);any=true}
    if(!any)return;
    if(feet){G.heroModel.updateWorldMatrix(true,true);legs.forEach(([,,f],i)=>{f.getWorldPosition(A[i]);f.getWorldQuaternion(AQ[i])})}
    for(let b=0;b<NB;b++)B[b].quaternion.multiply(q.fromArray(dq,b*4));B[0].position.add(dp);

@@ -38,6 +38,10 @@ const S={
  weapon:{pre:1,keys:{},do:{0:"dispatchEvent(new KeyboardEvent('keydown',{code:'Digit2'}))",.6:"dispatchEvent(new KeyboardEvent('keydown',{code:'Digit1'}))"},span:1.4},
  slashrun:{pre:1,keys:{KeyW:1},do:{0:'F.duel.down();F.duel.up()'},span:1.4},
  slashcancel:{pre:1,keys:{KeyW:1},do:{0:'F.duel.down();F.duel.up()',.2:"dispatchEvent(new KeyboardEvent('keydown',{code:'Digit2'}))"},span:1.2},
+ // Solar Step (X): zryw kierunkowy na ziemi i unik z beczką w locie
+ dashside:{pre:1,keys:{KeyD:1},do:{0:"F.style.reset();dispatchEvent(new KeyboardEvent('keydown',{code:'KeyX'}))"},span:.8},
+ dashback:{pre:1,keys:{},do:{0:"F.style.reset();dispatchEvent(new KeyboardEvent('keydown',{code:'KeyX'}))"},span:.8},
+ airdodge:{fly:true,pre:1.5,keys:{KeyW:1,KeyA:1},do:{0:"F.style.reset();dispatchEvent(new KeyboardEvent('keydown',{code:'KeyX'}))"},span:.8},
  brake:{fly:true,pre:2,keys:{KeyW:1,ShiftLeft:1},at:{0:{KeyW:0,ShiftLeft:0}},span:1.6},
 };
 exports.S=S;

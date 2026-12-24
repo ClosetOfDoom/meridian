@@ -5,7 +5,7 @@
 const L=require('./lib.cjs'),fs=require('node:fs'),path=require('node:path');
 const out=process.argv[3];if(!out)throw Error('Podaj katalog wyjścia');fs.mkdirSync(out,{recursive:true});
 const only=process.argv[4]?process.argv[4].split(','):null;
-const W=240,Hh=200;
+const W=+(process.env.KW||240),Hh=+(process.env.KH||200);
 const {S,install}=require('./scenes.cjs');
 (async()=>{
  const g=await L.open(process.argv[2],{w:W,h:Hh,render:true});
