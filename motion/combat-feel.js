@@ -57,7 +57,7 @@ export function combatFeel(G,F,X){
    const lim=kind==='ship'&&cls==='heavy'?M.poise*Math.sqrt((X.maxHp(o)||20)/20):M.poise;
    if(r.poise>=lim&&r.cool<=0){stagger=true;r.poise=0;r.cool=M.cool;stats.staggers++}
    push(kind,o,M,d,power*f*(stagger?1.25:1));
-   if((stagger||via==='blade'&&!cont)&&kind==='ship'&&(cls==='light'||cls==='medium')){r.hold=via==='blade'?.75:.6;r.grip=via==='blade'?30:9} /* cięcie trzyma statek w zwarciu do następnego cięcia: myśliwiec wymaga teraz czterech, nie dwóch */ // wytrącony statek na chwilę traci ciąg
+   if((stagger||via==='blade'&&!cont)&&kind==='ship'&&(cls==='light'||cls==='medium')){r.hold=via==='blade'?.75:.6;r.grip=via==='blade'?30:9;if(via==='blade')o.held=S.t+r.hold} /* cięcie trzyma statek w zwarciu do następnego cięcia: myśliwiec wymaga teraz czterech, nie dwóch */ // wytrącony statek na chwilę traci ciąg
    if(stagger&&interrupt(kind,o,cls,dealt))stats.interrupts++;
    // oś wychylenia: moment siły względem środka celu (trafienie z boku obraca, w środek przechyla od ciosu)
    const c=kind==='ship'?o.m.position:o.pos;if(c){t1.copy(p).sub(c);ax.crossVectors(t1,d);if(ax.lengthSq()<1e-3)ax.crossVectors(upW(),d);if(ax.lengthSq()>1e-6){ax.normalize();if(r.x<.02)r.axis.copy(ax);else r.axis.lerp(ax,.6).normalize()}

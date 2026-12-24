@@ -141,6 +141,7 @@ export function shipSystem(G,F,env){
  function endTask(e,why){if(e.task){lg(e,'task-end',{why,tgt:e.task.tgt?.tick??e.task.tgt?.id,dt:e.task.tgt?Math.round(e.m.position.distanceTo(e.task.tgt.m.position)):null});e.task=null}}
  function seek(e,tgt,maxV,acc,dt){
   t1.copy(tgt).sub(e.off);const d=t1.length();const want=d>1e-3?t1.multiplyScalar(Math.min(maxV,d*1.6)/d):t1.set(0,0,0);
+  if(e.held>S.t)return; // statek przytrzymany mieczem nie ma ciągu (motion/combat-feel.js)
   t2.copy(want).sub(e.ov);const l=t2.length(),lim=acc*dt;if(l>lim)t2.multiplyScalar(lim/l);e.ov.add(t2)}
  function faceVel(e,dt,dir,w=4){
   if(dir.lengthSq()<1e-4)return;mx.lookAt(t4.set(0,0,0),t3.copy(dir).negate().normalize(),UP);qb.setFromRotationMatrix(mx);e.m.quaternion.slerp(qb,1-Math.exp(-w*dt))}
