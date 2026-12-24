@@ -41,7 +41,7 @@ export function stellarShot(G,F,{planets,heightAt,skip}){
  // odległość punktu od odcinka przebytego w tej klatce
  function near(o,e,p){b.subVectors(e,o);const l=b.lengthSq();return c.subVectors(p,o).addScaledVector(b,-(l?Math.max(0,Math.min(1,c.dot(b)/l)):0)).length()}
  // --- obraz z daleka: znacznik o najmniejszym rozmiarze kątowym i smuga (pula, bez alokacji co klatkę) ---
- const cv=document.createElement('canvas');cv.width=cv.height=64;{const g=cv.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.18,'rgba(255,255,255,.75)');r.addColorStop(.45,'rgba(255,255,255,.18)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}
+ const cv=document.createElement('canvas');cv.width=cv.height=64;{const g=cv.getContext('2d'),r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.3,'rgba(255,255,255,.9)');r.addColorStop(.42,'rgba(255,255,255,.42)');r.addColorStop(.7,'rgba(255,255,255,.12)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}
  const map=new T.CanvasTexture(cv),pool=[];
  const tailGeo=new T.BufferGeometry();tailGeo.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,-.5,1,0,.5,1,0],3));tailGeo.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,0,1,1,1],2));tailGeo.setIndex([0,1,3,0,3,2]);
  function take(){let x=pool.find(x=>!x.on);if(x)return x;if(pool.length>=6)return null;
@@ -53,8 +53,8 @@ export function stellarShot(G,F,{planets,heightAt,skip}){
  const M=new T.Matrix4();
  function draw(x,s){
   const p=s.g.position,dist=camera.position.distanceTo(p),K=KINDS[s.kind],rc=(s.rc||s.r)*s.g.scale.x;
-  const far=Math.min(1,Math.max(0,(dist-900)/2600)),fade=s.captured?Math.max(0,1-(s.tCap+=x.dt)/.5):1; // z bliska pocisk wygląda jak dotąd
-  x.s.position.copy(p);x.s.material.color.setHex(K.glow);x.s.material.opacity=far*fade;x.s.scale.setScalar(Math.max(rc*3,dist*(s.kind===2?.05:.034)));x.s.visible=far*fade>.01;
+  const far=Math.min(1,Math.max(0,(dist-7000)/13000)),fade=s.captured?Math.max(0,1-(s.tCap+=x.dt)/.5):1; // z bliska pocisk wygląda jak dotąd
+  x.s.position.copy(p);x.s.material.color.setHex(K.glow);x.s.material.opacity=far*fade;x.s.scale.setScalar(dist*(s.kind===2?.24:.17));x.s.visible=far*fade>.01;
   const v=s.v.length(),len=Math.min(s.trav,Math.max(500,v*.45));
   if(x.s.visible&&len>10&&v>1){
    c.copy(s.v).divideScalar(v);d.subVectors(camera.position,p);a.crossVectors(c,d);if(a.lengthSq()<1e-6)a.crossVectors(c,camera.up);a.normalize().multiplyScalar(Math.max(rc*.9,dist*.007));
