@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {gfx} from './gfx.js';
 // Zanikanie roslin zaslaniajacych bohatera: PER INSTANCJA, nie dziura we wspolnym materiale calego lasu.
 // Kazda instancja (drzewo, kepka, krzak) to dwie kapsuly w ukladzie widoku: pien (0..0.5 wysokosci, waska) i korona
 // (0.45..1 wysokosci, promien 0.4 wysokosci). Jesli odcinek kamera -> bohater (na wysokosci torsu) przechodzi przez kapsule
@@ -6,7 +7,8 @@ import * as T from 'three';
 // odleglosci odcinkow), wiec przy ruchu kamery drzewo zanika i wraca stopniowo. Rosliny obok linii wzroku i za bohaterem
 // zostaja nietkniete (gestosc lasu bez zmian). Fragmenty blizej niz 1.2 j. od kamery sa zawsze odrzucane (liscie na obiektywie).
 // height: wysokosc modelu w jego jednostkach lokalnych (0 = male rosliny: przyjete 3).
-export function clearView(mat,H,height=0){
+// near > 0: obiekt tuż przy obiektywie (słup latarni, głaz) rozsiewa się do punktów, zamiast zasłaniać róg kadru
+export function clearView(mat,H,height=0,near=0){
  const compile=mat.onBeforeCompile,key=mat.customProgramCacheKey();
  const target={value:H.pos},VH=(height>0?height:3).toFixed(3);
  mat.onBeforeCompile=function(sh,renderer){
@@ -41,12 +43,13 @@ export function clearView(mat,H,height=0){
   `);
   sh.fragmentShader='varying vec3 vistaEye; varying float vistaFade;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     if(-vistaEye.z<1.2)discard;
-    if(vistaFade>.002){
+    float vistaK=${near?`max(vistaFade,.94*(1.-smoothstep(${(near*.55).toFixed(2)},${near.toFixed(2)},length(vistaEye))))`:'vistaFade'};
+    if(vistaK>.002){
       float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
-      if(vistaFade>grain)discard;
+      if(vistaK>grain)discard;
     }`);
  };
- mat.customProgramCacheKey=()=>key+'-vista5-'+VH;mat.needsUpdate=true;
+ mat.customProgramCacheKey=()=>key+'-vista6-'+VH+(near?'n'+near:'');mat.needsUpdate=true;
  return mat
 }
 // Wspolny zegar wiatru drzew FORGE2 (aktualizowany w onBeforeRender, bez zaleznosci od petli gry).
@@ -109,7 +112,7 @@ export function detailedTree(asset,H,cap=180,name='treeMeshy'){
   const im=o.instanceMatrix;
   if(im.version!==seen){srcN=Math.min(cap,o.count);src.set(im.array.subarray(0,srcN*16));lvl.fill(-1);sig=''}
   local.copy(eye).applyMatrix4(inv.copy(o.matrixWorld).invert());
-  const lim=[LOD_NEAR,LOD_MID];let key='';
+  const lim=[LOD_NEAR*gfx.far,LOD_MID*gfx.far];let key='';
   for(let i=0;i<srcN;i++){
    const d=Math.hypot(src[i*16+12]-local.x,src[i*16+13]-local.y,src[i*16+14]-local.z);
    let l=d<lim[0]?0:d<lim[1]?1:2;

@@ -3,6 +3,7 @@
 // mapa glebokosci z terenu (plycizny, piana przy brzegu), fresnel i odblask slonca. Do tego rozbryzg przy wpadnieciu
 // do wody z lotu, kilwater przy niskim przelocie i krople z grawitacja.
 import * as T from 'three';
+import {gfx} from './gfx.js';
 const SIZE=1600,SEG=200,DEP=64,RECENTER=140,REANCHOR=9000;
 const PERF=new URLSearchParams(location.search).get('perf')!=='0',seaPt=new T.Vector3();
 const PALETTE={NEMEA:[0x0b5f6e,0x37c9c0],SARGA:[0x0d5a80,0x4fd8d0],VELIN:[0x123d5c,0x7fb8d6]};
@@ -12,13 +13,15 @@ const WAVES=[[[1,.2],140,1.6,.55,9],[[-.4,1],83,.95,.6,7],[[.7,-.7],47,.5,.7,5.2
 export function sea(G,F,{emit,burst,SFX}){
  const {scene,S,H,camera}=G;
  const geo=new T.PlaneGeometry(SIZE,SIZE,SEG,SEG);geo.rotateX(-Math.PI/2);
+ // Woda i odbicia: 0 = rzadsza siatka i gładka piana, 1 = pełna, 2 = drobne zmarszczki z odbiciem nieba i słońca (tylko obraz, wysokość fal na CPU bez zmian)
+ const plane=k=>{const g=new T.PlaneGeometry(SIZE,SIZE,k,k);g.rotateX(-Math.PI/2);return g};let coarse=null;
  const depth=new T.DataTexture(new Float32Array(DEP*DEP),DEP,DEP,T.RedFormat,T.FloatType);depth.magFilter=depth.minFilter=T.LinearFilter;depth.needsUpdate=true;
  const U={uT:{value:0},uAnchor:{value:new T.Vector2()},uR:{value:1e5},uDepth:{value:depth},uSun:{value:new T.Vector3(0,1,0)},uCam:{value:new T.Vector3()},
   uDeep:{value:new T.Color()},uShallow:{value:new T.Color()},uSky:{value:new T.Color(0x9fd6ea)},uDay:{value:1},uAmp:{value:1}};
  const wv=WAVES.map(([d,L,A,Q,c])=>`{vec2 d=normalize(vec2(${d[0].toFixed(2)},${d[1].toFixed(2)}));float k=${(2*Math.PI/L).toFixed(5)};float f=k*(dot(d,w)-${c.toFixed(2)}*uT);float a=${A.toFixed(2)}*uAmp*rim;
    disp.xz+=${Q.toFixed(2)}*a*d*cos(f);disp.y+=a*sin(f);tx+=vec3(-d.x*d.x*${Q.toFixed(2)}*a*k*sin(f),d.x*a*k*cos(f),-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f));
    bz+=vec3(-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f),d.y*a*k*cos(f),-d.y*d.y*${Q.toFixed(2)}*a*k*sin(f));crest+=a*sin(f);}`).join('\n');
- const mat=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,
+ const mat=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{WATER:gfx.water},
   vertexShader:`uniform float uT,uR,uAmp;uniform vec2 uAnchor;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
    void main(){vec2 p=position.xz;vec2 w=p+uAnchor;float r=length(p)/${(SIZE/2).toFixed(1)};float rim=1.-smoothstep(.62,.98,r);
     vec3 disp=vec3(0.),tx=vec3(1.,0.,0.),bz=vec3(0.,0.,1.);float crest=0.;
@@ -26,18 +29,34 @@ export function sea(G,F,{emit,burst,SFX}){
     vec3 q=vec3(p.x,0.,p.y)+disp;q.y-=dot(p,p)/(2.*uR);
     vN=normalize(cross(bz,tx));vP=q;vUV=p/${SIZE.toFixed(1)}+.5;vCrest=crest;vRim=r;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
-  fragmentShader:`uniform sampler2D uDepth;uniform vec3 uSun,uCam,uDeep,uShallow,uSky;uniform float uDay,uT;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
+  fragmentShader:`uniform sampler2D uDepth;uniform vec2 uAnchor;uniform vec3 uSun,uCam,uDeep,uShallow,uSky;uniform float uDay,uT;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
    void main(){float d=texture2D(uDepth,vUV).r;if(d< -.5)discard;
     vec3 N=normalize(vN);vec3 V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;
+#if WATER==2
+    // zmarszczki: gradient szumu w układzie kotwicy (nie płyną z graczem), słabną z odległością
+    vec2 rw=vP.xz+uAnchor;float far2=1./(1.+dot(uCam-vP,uCam-vP)*.000018),e=.35;
+    float r0=n2(rw*.42+uT*.8)+.5*n2(rw*1.1-uT*1.3),rx=n2((rw+vec2(e,0.))*.42+uT*.8)+.5*n2((rw+vec2(e,0.))*1.1-uT*1.3),rz=n2((rw+vec2(0.,e))*.42+uT*.8)+.5*n2((rw+vec2(0.,e))*1.1-uT*1.3);
+    N=normalize(N-vec3(rx-r0,0.,rz-r0)*.42*far2);
+#endif
     float fres=.04+.96*pow(1.-max(dot(N,V),0.),5.);
     vec3 col=mix(uShallow,uDeep,smoothstep(1.,28.,d));
+#if WATER==2
+    vec3 rd=reflect(-V,N);float up=clamp(rd.y,0.,1.);
+    vec3 sky=mix(mix(uSky,vec3(1.,.95,.86),.45),uSky*vec3(.42,.62,.86),pow(up,.45))+vec3(1.,.8,.5)*pow(max(dot(rd,uSun),0.),24.)*.5;
+    col=mix(col,sky,clamp(fres*.95+.06,0.,.9));
+#else
     col=mix(col,uSky,fres*.55);
+#endif
     float spec=pow(max(dot(reflect(-uSun,N),V),0.),160.)*2.2+pow(max(dot(reflect(-uSun,N),V),0.),18.)*.18;
     // piana: grzbiety fal (komiksowe pasy) i brzeg
+#if WATER==0
+    float nz=.5,crestF=0.;
+#else
     float nz=n2(vP.xz*.09+uT*.25)*.6+n2(vP.xz*.31-uT*.4)*.4;
     float crestF=smoothstep(2.05,2.5,vCrest+nz*.6)*smoothstep(.42,.62,n2(vP.xz*.55-uT*.7));
+#endif
     float shore=1.-smoothstep(.4,3.2+1.4*sin(uT*1.3+vP.x*.05),d+nz*1.2);
     float foam=clamp(max(crestF,shore*(.55+.45*nz)),0.,1.);
     col=mix(col,vec3(.93,.98,1.),step(.45,foam)*.85);
@@ -45,6 +64,7 @@ export function sea(G,F,{emit,burst,SFX}){
     float a=mix(.62,.93,smoothstep(.0,9.,d))*(1.-smoothstep(.78,.99,vRim));a=max(a,step(.45,foam)*(1.-smoothstep(.78,.99,vRim)));
     gl_FragColor=vec4(col,a);}`});
  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=3;mesh.name='seaPatch';scene.add(mesh);
+ const quality=()=>{const w=gfx.water;if(mat.defines.WATER!==w){mat.defines.WATER=w;mat.needsUpdate=true}mesh.geometry=w?geo:(coarse??=plane(90))};gfx.on(quality);quality();
  const anchor={b:null,p:new T.Vector3(),e1:new T.Vector3(),e2:new T.Vector3()},center=new T.Vector3(),n=new T.Vector3(),t1=new T.Vector3(),t2=new T.Vector3();
  const down=new T.Vector3();let prevH=null,wakeT=0,splashT=0,vPrev=0,armed=false,wasSwim=false;
  const seaR=b=>b.R*(1+b.sea);

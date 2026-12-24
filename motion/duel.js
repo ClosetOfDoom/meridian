@@ -1,5 +1,6 @@
 import {setText} from './dom.js';
 import * as T from 'three';
+import {PX} from './gfx.js';
 // Keys: elapsed seconds, source time, additive spine yaw, side bend (degrees).
 // Contact times correspond to forward reach of the actual hand socket.
 export const moves={
@@ -119,8 +120,8 @@ export function sunFocus(){
    geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
    geo.setAttribute('seed',new T.Float32BufferAttribute(ids,1));
    const mesh=new T.Points(geo,new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,
-    uniforms:{t:{value:0},k:{value:0}},vertexShader:`
-    uniform float t,k;attribute float seed;varying float hot;
+    uniforms:{t:{value:0},k:{value:0},uG:PX},vertexShader:`
+    uniform float t,k,uG;attribute float seed;varying float hot;
     void main(){
      float q=fract(seed*.618+t*(.92+.33*k)),angle=seed*2.39996+q*7.+t*5.;
      float r=(1.-q)*(3.+3.*fract(seed*.131))+.48;
@@ -128,7 +129,7 @@ export function sunFocus(){
      vec4 mv=modelViewMatrix*vec4(p,1.);
      hot=(.26+.74*k)*sin(q*3.14159);
      gl_Position=projectionMatrix*mv;
-     gl_PointSize=clamp(170.*(.5+fract(seed*.21))*hot/max(1.,-mv.z),1.,9.);
+     gl_PointSize=uG*clamp(170.*(.5+fract(seed*.21))*hot/max(1.,-mv.z),1.,9.);
     }`,fragmentShader:`varying float hot;void main(){
      vec2 p=gl_PointCoord*2.-1.;float f=max(0.,1.-dot(p,p));gl_FragColor=vec4(1.,.34+.42*f,.07+.29*f,hot*f*f);
     }`}));

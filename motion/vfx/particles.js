@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {keep} from '../gfx.js';
 // NOVA VFX: cząstki GPU w jednym wywołaniu rysowania na warstwę (addytywna / alfa).
 // Ruch liczony w shaderze z chwili narodzin (bez aktualizacji CPU co klatkę): p = p0 + v*(1-e^(-k t))/k + a t²/2.
 // Bufor kołowy o stałym rozmiarze: zero alokacji po starcie, przepełnienie nadpisuje najstarsze.
@@ -77,7 +78,8 @@ export function particleLayer(scene,{limit=4096,additive=true,name='NovaParticle
  const state={time:0};
  // emit(x,y,z, vx,vy,vz, life, size, endSize, r,g,b,a, shape, stretch, ax,ay,az, drag)
  function emit(x,y,z,vx,vy,vz,life,size,end,r,g,b,a,shape=0,stretch=1,ax=0,ay=0,az=0,drag=0){
-  const i=head*4;head=(head+1)%limit;count++;
+  count++;if(!keep())return; // udział cząstek z ustawień grafiki
+  const i=head*4;head=(head+1)%limit;
   at.p0.array[i]=x;at.p0.array[i+1]=y;at.p0.array[i+2]=z;at.p0.array[i+3]=state.time;
   at.vel.array[i]=vx;at.vel.array[i+1]=vy;at.vel.array[i+2]=vz;at.vel.array[i+3]=life;
   at.acc.array[i]=ax;at.acc.array[i+1]=ay;at.acc.array[i+2]=az;at.acc.array[i+3]=drag;

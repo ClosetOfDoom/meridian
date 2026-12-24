@@ -25,7 +25,7 @@ export function aerie(G,F,b,group,frame){
   for(let i=0;i<6;i++)p('bud',0x6aeee7,0,1.15-i*.065,1.6-i*.91,.28,.26,.56)
  });
  const tailG=new T.CylinderGeometry(.13,.21,1,6),red=new T.Color(1.75,.31,.19),jade=new T.Color(.7,1.64,1.4);
- const player=V(),dir=V(),local=V(),inverse=new T.Matrix4(),up=V(0,1,0);
+ const player=V(),dir=V(),local=V(),seg=V(),inverse=new T.Matrix4(),up=V(0,1,0);
  let region;
  function reset(s){
   region=s;
@@ -34,10 +34,10 @@ export function aerie(G,F,b,group,frame){
   s.skyDead??=new Set();s.friends??=new Set();
   for(let i=0;i<5;i++){
    if(s.skyDead.has(i))continue;
-   const m=new T.Group(),mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+   const m=new T.Group(),mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,alphaHash:true});
    const wings=[],tail=[];group.add(m);m.add(new T.Mesh(bodyG,mat));
    for(const sign of [-1,1]){const w=new T.Mesh(wingG,mat);w.scale.x=sign;m.add(w);wings.push(w)}
-   const line=new T.MeshBasicMaterial({color:0xffae54});
+   const line=new T.MeshBasicMaterial({color:0xffae54,alphaHash:true});
    for(let j=0;j<8;j++){const seg=new T.Mesh(tailG,line);seg.scale.y=1.35;m.add(seg);tail.push(seg)}
    const tame=s.friends.has(i);
    const o={i,m,mat,line,tail,wings,world:V(),hostile:!tame&&i<(b.eco===2?3:2),hp:4,tame,phase:i*1.24,mode:'circle',t:0,cool:2+i,goal:V()};
@@ -93,6 +93,9 @@ export function aerie(G,F,b,group,frame){
     m.position.addScaledVector(dir,Math.min(len,speed*dt))
    }
    o.world.copy(m.position).applyMatrix4(frame);
+   // płaszczka między kamerą a bohaterem rozsiewa się do siatki punktów, zamiast zasłaniać postać (bez zmiany zachowania)
+   {const c=G.camera.position,L=seg.subVectors(G.H.pos,c).length(),k=dir.subVectors(o.world,c).dot(seg)/(L*L);
+    const near=k>-.15&&k<(F.talk?1.3:.86)&&dir.addScaledVector(seg,-k).length()<(F.talk?20:9);o.mat.opacity+=((near?.16:1)-o.mat.opacity)*(1-Math.exp(-dt*(near?16:7)));o.line.opacity=o.mat.opacity}
    const flap=Math.sin(time*(o.mode==='dive'?9:4)+o.phase)*.42;
    o.wings[0].rotation.z=-flap;o.wings[1].rotation.z=flap;
    o.mat.color.copy(o.hostile?red:jade).multiplyScalar(o.mode==='warn'?2+Math.sin(time*23):.6+.5*light);

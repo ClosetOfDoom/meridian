@@ -1,5 +1,6 @@
 import {motes} from './motes.js';
 import * as T from 'three';
+import {gfx,SHADOW,RAYS,AO} from './gfx.js';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 const vertexShader='varying vec2 uv0; void main(){uv0=uv; gl_Position=vec4(position.xy,0.,1.);}';
 const common=`
@@ -14,8 +15,12 @@ vec3 positionAt(vec2 uv){
  return p.xyz/p.w;
 }
 float shadow(vec3 q){
+#if SMAP==0
+ return 1.;
+#else
  vec2 a=abs(q.xy-.5);
  return mix(step(q.z,texture2D(shadowTex,q.xy).x),1.,smoothstep(.41,.5,max(a.x,a.y)));
+#endif
 }
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 `;
@@ -26,13 +31,13 @@ void main(){
  vec3 ray=mat3(toWorld)*normalize(v);
  float jitter=hash(gl_FragCoord.xy),flux=0.;
  vec3 start=(toSun*vec4(0.,0.,0.,1.)).xyz,delta=mat3(toSun)*ray*len;
- for(int i=0;i<16;i++){
-  float t=(float(i)+jitter)/16.;
+ for(int i=0;i<RAYS;i++){
+  float t=(float(i)+jitter)/float(RAYS);
   vec3 p=ray*(len*t);
   float veil=exp(-max(0.,dot(p,axis))*.018);
   flux+=shadow(start+delta*t)*veil;
  }
- gl_FragColor=vec4(flux/16.*(1.-exp(-len*.008)),len/295.,0.,1.);
+ gl_FragColor=vec4(flux/float(RAYS)*(1.-exp(-len*.008)),len/295.,0.,1.);
 }`;
 const resolve=common+`
 uniform sampler2D sceneTex,volume;
@@ -49,19 +54,26 @@ void main(){
  if(len<850.){
   vec3 n=normalize(cross(slope(v,vec2(pixel.x,0.)),slope(v,vec2(0.,pixel.y))));
   vec3 w=mat3(toWorld)*v,N=mat3(toWorld)*n;
+  float occlusion=1.;
+#if AON>0
   float ao=0.,r=clamp(2.6/-v.z,.006,.105);
   vec2 dir=vec2(.707,.707);
-  for(int i=0;i<12;i++){
-   vec2 uv=uv0+dir*vec2(pixel.x/pixel.y,1.)*r*(.07+.078*float(i));
+  for(int i=0;i<AON;i++){
+   vec2 uv=uv0+dir*vec2(pixel.x/pixel.y,1.)*r*(.07+.078*12./float(AON)*float(i));
    vec3 d=positionAt(uv)-v;float l=length(d);
    ao+=max(0.,dot(n,d)/max(.001,l)-.08)*(1.-smoothstep(.35,6.8,l));
    dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
   }
-  float occlusion=clamp(1.-ao*.18,.41,1.);
+  occlusion=clamp(1.-ao*.18*12./float(AON),.41,1.);
+#endif
   vec3 p=(toSun*vec4(w+N*.29+sun*.21,1.)).xyz;
   float vis=0.;
+#if SMAP==0
+  vis=.86;
+#else
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
-   vis+=shadow(p+vec3(float(i),float(j),0.)/1536.)/9.;
+   vis+=shadow(p+vec3(float(i),float(j),0.)/float(SMAP))/9.;
+#endif
   float incidence=max(dot(N,sun),0.);
   vec3 tint=mix(vec3(1.,.98,.93),vec3(1.48,.61,.27),dusk);
   vec3 irradiance=vec3(.39,.49,.64)+tint*(.16+.81*incidence)*vis;
@@ -77,10 +89,14 @@ void main(){
   result=mix(result,air,fog);
  }
  float sum=0.,wt=0.;
+#if MARCH==0
+ sum=.6*(1.-exp(-min(len,295.)*.008));wt=1.; // bez całkowania smug: średnia jasność mgły
+#else
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
   vec2 f=texture2D(volume,uv0+vec2(float(i),float(j))*pixel*1.35).rg;
   float k=1./(.016+abs(f.g-min(len/295.,1.)));sum+=k*f.r;wt+=k;
  }
+#endif
  float phase=pow(max(0.,dot(ray,sun)),6.);
  result+=mix(vec3(1.,.89,.61),vec3(1.,.41,.12),dusk)*day*density*(.019+.56*phase+.047*dusk)*sum/wt;
  gl_FragColor=vec4(mix(c,result,fade),1.);
@@ -96,14 +112,18 @@ export function daylight(G,F){
  const index=composer.passes.findIndex(x=>x.scene===scene&&x.camera===camera);
  if(index<0||!G.renderer.capabilities.isWebGL2)return ()=>{};
  const dust=motes(G);
- const base=composer.passes[index],color=target(1,true),map=target(1536,true),vol=target(1,false);
+ const base=composer.passes[index],color=target(1,true),map=target(SHADOW[gfx.shadows]||4,true),vol=target(1,false);
  const ortho=new T.OrthographicCamera(-191,191,191,-191,1,950);
  ortho.layers.set(27);
  const V=()=>new T.Vector3(),cam=V(),M=new T.Matrix4(),bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5);
  const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,sceneTex:color.texture,volume:vol.texture,
  invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0}))u[k]={value};
- function quad(fragmentShader){return new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:u,depthWrite:false,depthTest:false}))}
+ // jakość z ustawień grafiki: stałe kompilowane w shaderze; wyłączone przebiegi nie są rysowane
+ const defines={},march1=()=>gfx.atmo>0&&gfx.shadows>0;
+ const tune=()=>{const d={SMAP:SHADOW[gfx.shadows],RAYS:RAYS[gfx.atmo]||1,AON:AO[gfx.ao],MARCH:march1()?1:0};const diff=Object.keys(d).some(k=>d[k]!==defines[k]);Object.assign(defines,d);return diff};tune();gfx.day=()=>({...defines,map:map.width});
+ function quad(fragmentShader){return new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader,defines,uniforms:u,depthWrite:false,depthTest:false}))}
  const march=quad(shafts),finish=quad(resolve);
+ gfx.on(()=>{if(!tune())return;march.material.needsUpdate=finish.material.needsUpdate=true;const s=SHADOW[gfx.shadows]||4;if(map.width!==s)map.setSize(s,s)});
  // PERF2: programy obu przebiegów pełnoekranowych (promienie, resolve) i bufor mapy cieni przygotowane po starcie, a nie w klatce,
  // w której bohater pierwszy raz schodzi poniżej 1120 j. nad planetą eko (było: 2 programy + bufory w jednej klatce, 150–210 ms).
  // Klucz programu jak przy rysowaniu: siatka quada bez świateł, cel = render target (liniowo, bez tone mappingu).
@@ -139,7 +159,7 @@ export function daylight(G,F){
   u.toSun.value.copy(bias).multiply(ortho.projectionMatrix).multiply(ortho.matrixWorldInverse).multiply(M.makeTranslation(cam.x,cam.y,cam.z));
   const root=active.zone.root;
   function tag(x){if(x.isMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);flags.add(x)}}
-  root.traverseVisible(tag);G.heroRoot.traverseVisible(tag);
+  const shade=gfx.shadows>0;if(shade){root.traverseVisible(tag);G.heroRoot.traverseVisible(tag)}
   const lamps=root.children.find(x=>x.userData.lanterns);
   u.lit.value=0;
   if(lamps&&active.zone.site&&lamps.count>=8){
@@ -152,12 +172,12 @@ export function daylight(G,F){
   // Lista rysowania cieni i stan renderera bez zmian: ta sama scena (mgła, otoczenie = te same programy), ta sama kamera.
   const lean=PERF&&!window.__perfOff;if(lean)scene.updateMatrixWorld();
   const kids=scene.children,auto=scene.matrixWorldAutoUpdate;
-  try{
+  if(shade)try{
    if(lean){scene.matrixWorldAutoUpdate=false;scene.children=[root,G.heroRoot].filter(x=>x?.parent===scene)}
    renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,ortho);
-  }finally{scene.children=kids;for(const x of flags)x.layers.disable(27);flags.clear()}
+  }finally{scene.children=kids;for(const x of flags)x.layers.disable(27);flags.clear()}else if(lean)scene.matrixWorldAutoUpdate=false;
   try{base.render(renderer,write,color,dt,mask)}finally{scene.matrixWorldAutoUpdate=auto}
-  renderer.setRenderTarget(vol);march.render(renderer);renderer.setRenderTarget(read);finish.render(renderer);
+  if(march1()){renderer.setRenderTarget(vol);march.render(renderer)}renderer.setRenderTarget(read);finish.render(renderer);
  }};
  composer.passes[index]=pass;
  return (b,zone,n,alt)=>{

@@ -4,7 +4,8 @@
   var GAIN={theme:1,cruise:.85,battle:1,final:1,victory:1}; /* wyrównanie głośności utworów */
   var FADE=2.4,cur=null,curN=null,out=[],unlocked=false,want='theme',pausedDim=1;
   function saved(){try{var o=JSON.parse(localStorage.getItem('mer_save_v1'));if(o&&o.vol&&typeof o.vol.m==='number')return o.vol.m}catch(e){}return .8}
-  function master(){var m=(window.F&&F.vol&&typeof F.vol.m==='number')?F.vol.m:saved();return Math.max(0,Math.min(1,m))*.6}
+  function muted(){try{return window.G&&G.AU?!G.AU.on:localStorage.merMuted==='1'}catch(e){return false}} /* F8 wycisza też muzykę */
+  function master(){if(muted())return 0;var m=(window.F&&F.vol&&typeof F.vol.m==='number')?F.vol.m:saved();return Math.max(0,Math.min(1,m))*.6}
   function mk(n){var a=new Audio(BASE+TR[n]);a.loop=true;a.preload='auto';a.volume=0;a._n=n;a._k=0;return a}
   var cache={};
   function get(n){return cache[n]||(cache[n]=mk(n))}

@@ -50,6 +50,7 @@ export function atlas(G,release){
  #atlas button,#atlas select{font:600 13px system-ui;letter-spacing:.04em;border:1px solid #87b9d45e;background:#101e34;color:white;padding:10px 13px;border-radius:4px;cursor:pointer}
  #atlas button:hover,#atlas button:focus-visible{background:#264361}
  #atlas aside button,#atlas select{width:100%;margin-top:8px}
+ #atlas .trip{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}#atlas .trip button{margin:0;padding:8px 6px}
  #atlas #route{background:#ffcf77;color:#1f1420}
  #atlas canvas{width:100%;height:100%;min-width:0;min-height:0;touch-action:none;display:block}
  #atlas hr{border:0;border-top:1px solid #95c7ff36;margin:18px 0}
@@ -84,7 +85,10 @@ export function atlas(G,release){
   <div style="color:#83f0d7;margin:6px 0">${mission.best?'Rekord '+mission.best+' s':'Pierwszy sukces · +'+mission.reward+' materii'}</div>
   <button id="expedition" style="border-color:#65cfdb;background:#114154">${ex.active?.i===sel?'Zacznij od nowa':ex.active?'Zmień ekspedycję':mission.best?'Pobij rekord':'Podejmij ekspedycję'}　↗</button>
   <p style="font-size:12px">Co 3 echa prąd gwiezdny trwa o 0,4 s dłużej.</p>`:''}
+  ${window.F?.life&&S.mode==='free'?`<hr><small>PODRÓŻ</small><div class="trip">${F.life.worlds.map((b,i)=>b.absT||b.cutT?'':`<button data-trip="${i}">${b.n}</button>`).join('')}<button data-trip="river">Dżungla · rzeka</button><button data-trip="KeyL">Konwój</button>${F.landed?.eco&&F.life.zone?.site?'<button data-trip="KeyK">Następna osada</button>':''}</div>`:''}
   <hr><small>SCHEMAT NIEBA</small><p>Układy pokazano w osobnych skalach. Zbliż widok, by wybrać gwiazdę.</p>`;
+  // cele podróży z jednego miejsca (M); skróty J, K, U, L działają dalej
+  for(const q of root.querySelectorAll('[data-trip]'))q.onclick=()=>{const t=q.dataset.trip;close();if(t.startsWith('Key'))dispatchEvent(new KeyboardEvent('keydown',{code:t}));else if(t==='river')F.life.travel(0,0,true);else F.life.travel(+t,0)};
   $('select').onchange=e=>{star=+e.target.value;detail=true;panel()};
   if(mission)$('#expedition').onclick=()=>{if(ex.start(sel))close();else $('#expedition').textContent='Brak bezpiecznej trasy'};
   if(p)$('#route').onclick=()=>{ex?.stop?.();route={p,name:s[2]};close()};

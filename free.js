@@ -41,6 +41,7 @@ import {makeAstralArcher} from './motion/astral-action.js';
 import {DLG} from './dialogues.js';
 import {worldMemory,diffDominion,diffEchoes} from './motion/memory.js';
 import {storyAct1} from './motion/story-act1.js';
+import {hints} from './motion/hints.js';
 import {refugees,refugeeArrived,gratitude,legacy,legacyStep,legacyRestore,legacyDestroyedKind} from './motion/consequences.js';
 
 export function init(G){
@@ -770,7 +771,8 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
 /* ===== STWÓRCA: tworzenie planet i budowanie ===== */
 const KND=[['tree','Drzewo',20],['crystal','Kryształ',30],['mushroom','Grzyb',15],['boulder','Głaz',10],['pillar','Filar',25],['X','Rozbiórka',0]];
 F.kind=0;F.pt=0;F.tip='';F.tipT=0;const PCOST=150,MADE_R=4600;let madeN=0;
-addEventListener('keydown',e=>{if(S.mode!=='free'||e.repeat)return;if(e.code==='KeyC'&&!F.jcOn)F.kind=(F.kind+1)%KND.length;if(e.code==='KeyV')F.pt=(F.pt+1)%F.unl.length});
+addEventListener('keydown',e=>{if(S.mode!=='free'||e.repeat)return;const vb=e.code==='KeyB'&&W.wpn===3&&!F.talk&&!paused; // B = wariant bieżącej broni: moc (miecz), rekwizyt / Shift+B planeta (Stwórca)
+  if((e.code==='KeyC'||vb&&!e.shiftKey)&&!F.jcOn)F.kind=(F.kind+1)%KND.length;if(e.code==='KeyV'||vb&&e.shiftKey)F.pt=(F.pt+1)%F.unl.length});
 const tip=t=>{F.tip=t;F.tipT=2.6};
 function creatorRay(to){texInit();const d=T3.copy(to).sub(_mz),L=d.length();d.multiplyScalar(1/L);
   for(let i=0;i<46;i++){const t=Math.random()*L;emit(_mz.x+d.x*t+rnd(-3,3),_mz.y+d.y*t+rnd(-3,3),_mz.z+d.z*t+rnd(-3,3),d.x*rnd(200,900),d.y*rnd(200,900),d.z*rnd(200,900),rnd(.3,.6),rnd(2.5,5),i%2?0x7affc8:0xffffff,.5)}
@@ -1111,8 +1113,8 @@ const mk=(t,col)=>{const d=document.createElement('div');d.className='ink';d.sty
 const targets=[...defs.map(b=>({o:b,el:mk(0,'#8fe6ff'),pos:b.ctr,name:b.n})),...bhs.map(b=>({o:b,el:mk(0,'#ff8ad8'),pos:b.ctr,name:'CZARNA DZIURA · '+b.n}))];
 const pr=document.createElement('div');pr.className='ink';pr.style.cssText='position:absolute;left:50%;bottom:96px;transform:translateX(-50%);text-align:center;font-size:13px;color:#ffe08a;line-height:1.7;white-space:nowrap';box.appendChild(pr);
 const warn=document.createElement('div');warn.className='ink';warn.style.cssText='position:absolute;left:50%;top:150px;transform:translateX(-50%);font-size:22px;color:#ff4a6a;opacity:0;transition:opacity .2s';box.appendChild(warn);
-$('help').innerHTML='<b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>PPM</b> celuj · <b>LPM</b> cięcie / strzał (przytrzymaj: Solar Cut) · <b>KӣKO</b> broń · <b>H</b> pomoc · <b>SPACJA</b> skok (przytrzymaj: mega skok; w locie zawis) · <b>SHIFT</b> dopalacz · <b>Q</b> Stellar Light · <b>E</b> start · <b>M</b> mapa · <b>TAB</b> mrugnięcie na orbitę (celuj w planetę) · <b>F8</b> wyciszenie';
-const _p=V();
+$('help').innerHTML='<b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>PPM</b> celuj · <b>LPM</b> cięcie / strzał (przytrzymaj: Solar Cut) · <b>KÓŁKO</b> broń · <b>H</b> pomoc · <b>SPACJA</b> skok (przytrzymaj: mega skok; w locie zawis) · <b>SHIFT</b> dopalacz · <b>Q</b> Stellar Light · <b>E</b> start · <b>M</b> mapa · <b>TAB</b> mrugnięcie na orbitę (celuj w planetę) · <b>F8</b> wyciszenie';
+const _p=V(),hint=hints(G,F,{nearChief,nearRefugee});F.hint=hint;
 F.hud=function(dt){
   bendU.uT.value=S.t;lens.uniforms.uR.value.fill(0);
   for(const b of bhs){b.disk.material.uniforms.uT.value=S.t;b.halo.material.uniforms.uT.value=S.t;b.halo.lookAt(camera.position);b.pr.rotation.set(Math.PI/2,0,0)}
@@ -1133,14 +1135,10 @@ F.hud=function(dt){
     const far=d>(t.o.Rs?t.o.Rs*14:t.o.R*4);{const fade=clamp(1.15-d/45000,.35,.85),mine=F.landed&&F.gb===t.o,nearOnly=t.sec&&d>11000,hid=!off&&mkHidden(t,camP);const op=((off||far)&&!mine&&!nearOnly&&!hid)?(off?fade*.8:fade):0;t.el.style.opacity=op;t._sx=(x*.5+.5)*innerWidth;t._sy=(-y*.5+.5)*innerHeight;t._d=d;t._on=op>0&&!off;if(t._off!==off){t._off=off;t.el.dataset.off=off?1:''}}setText(t.nEl??=t.el.querySelector('.n'),t.name+' · '+Math.round(d/10)+' km')}
   for(const t of targets)if(t.sec&&!t.keep)t.el.style.opacity=0;
   mkDeclutter(targets);
-  // podpowiedzi
-  let txt='';
-  if(F.landed)txt=F.landed.n+' · grawitacja '+(F.landed.g/90).toFixed(1)+' g<br><span style="color:#8fe6ff">E — start z planety</span>';
-  else if(F.near&&F.alt<F.near.R*2.2)txt=F.near.n+' · wysokość '+Math.round(F.alt)+' · grawitacja '+(gravity(F.near,F.alt+F.near.R)/90).toFixed(2)+' g'+(F.alt<250?'<br><span style="color:#fff">zwolnij i opadnij, aby wylądować (SPACJA = zawis)</span>':'');
-  if(F.air&&txt)txt+=' · '+F.air.layer;
-  if(F.dock)txt='Wrak statku · odpoczywasz (+Qi) · <b style="color:#8fe6ff">E odlot</b>';else if(F.canDock&&!F.landed)txt=(txt?txt+'<br>':'')+'<span style="color:#fff">Dryfujący statek w zasięgu · <b style="color:#8fe6ff">E zacumuj</b></span>';
+  // podpowiedzi: tylko to, co można teraz zrobić (motion/hints.js)
+  let txt=hint.text(dt||0);
   const tb=beasts.find(b=>b.trust>0&&b.state!=='tamed'&&!b.angry);if(tb&&!F.landed)txt+=(txt?'<br>':'')+'<span style="color:#e8d0ff">Zaufanie bestii: '+Math.round(tb.trust*100)+'%</span>';
-  txt+=(txt?'<br>':'')+'<span style="color:#fff;opacity:.8">Q: Duch Słońca</span> <span style="display:inline-block;width:90px;height:7px;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #ffe08a;vertical-align:middle"><i style="display:block;height:100%;width:'+F.sl+'%;background:#ffe9a0"></i></span>';
+  if(hint.stellar()&&!F.talk)txt+=(txt?'<br>':'')+'<span style="color:#fff;opacity:.8">Q · Duch Słońca</span> <span style="display:inline-block;width:90px;height:7px;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #ffe08a;vertical-align:middle"><i style="display:block;height:100%;width:'+Math.round(F.sl)+'%;background:#ffe9a0"></i></span>';
   if(pr._html!==txt){pr._html=txt;pr.innerHTML=txt}
   let w=0;if(F.nearBH){const r=F.dBH/F.nearBH.Rs;if(r<9)w=r<3.2?1:.6;setText(warn,r<3.2?'POLE GRAWITACYJNE · ZAWRÓĆ ALBO ODPAL SHIFT':'CZARNA DZIURA W ZASIĘGU');warn.style.opacity=w}
   if(!F.nearBH||F.dBH>F.nearBH.Rs*9)warn.style.opacity=0;
@@ -1317,13 +1315,13 @@ for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
 .bub.on{opacity:1}
 @media (max-width:760px),(max-height:520px){#dlg{bottom:1.5vh}#dlg .box{padding:10px 14px}#dlg .nm{font-size:18px}#dlg .tx{font-size:15px;min-height:56px}#dlg .op div{padding:10px 12px;font-size:14px}#dlg .hint{display:none}.bub{max-width:210px;font-size:13px;padding:7px 10px}}
 `;document.head.appendChild(st)})();
-const dlgEl=document.createElement('div');dlgEl.id='dlg';dlgEl.innerHTML='<div class="box"><div class="nm"></div><div class="ti"></div><div class="hq"></div><div class="tx"></div><div class="op"></div><div class="hint">klawisze 1–3 wybór · spacja pomija pisanie · Esc / T kończy</div></div>';document.body.appendChild(dlgEl);
+const dlgEl=document.createElement('div');dlgEl.id='dlg';dlgEl.innerHTML='<div class="box"><div class="nm"></div><div class="ti"></div><div class="hq"></div><div class="tx"></div><div class="op"></div><div class="hint">klawisze 1–5 wybór · spacja pomija pisanie · Esc / T kończy</div></div>';document.body.appendChild(dlgEl);
 const dq=s=>dlgEl.querySelector(s);
 const bubLayer=document.createElement('div');document.body.appendChild(bubLayer);
 const heroBub=document.createElement('div');heroBub.className='bub h';bubLayer.appendChild(heroBub);let heroBubT=0;
 function say(txt,t){heroBub.innerHTML='<span class="n">Meridian</span>'+txt;heroBub.classList.add('on');heroBubT=t||3}
 F.talk=null;F.say=say;
-const vAud={};function playVoice(id){try{const a=vAud[id]||(vAud[id]=new Audio('assets/voice/'+id+'.mp3'));a.muted=!G.AU.on;a.volume=F.vol.v;a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
+const vAud={};function playVoice(id){try{const a=vAud[id]||(vAud[id]=new Audio('assets/voice/'+id+'.mp3'));a.muted=!G.AU.on;a.volume=F.vol.v;{const b=F.beings.find(x=>x.d.id===id);if(b?.g)window.__MS?.spatial?.voice(a,b.g.getWorldPosition(V()))}a.currentTime=0;a.play().catch(()=>{})}catch(e){}}
 let typeTm=null,curNode=null,typed=false;
 function showNode(b,key,heroLine){const D=DLG[b.d.id];if(!D)return;const n=D.tree[key];curNode={b,key,n};
   dq('.hq').textContent=heroLine?'„'+heroLine+'”':'';
@@ -1403,6 +1401,8 @@ function nearChief(){const z=F.life.zone,ch=z?.people?.[0];return !!(F.landed&&F
 function siteKey(){return F.landed.n+'/'+F.life.zone.site.id}
 function nearRefugee(){const rf=F.refugee;if(!rf||rf.done)return null;for(const u of rf.cv.units)if(!(u.dead>0)&&u.m.position.distanceTo(H.pos)<600)return rf;return null}
 function consChoice(b,act){
+  if(act==='seeds'){closeTalk();F.life.interact();return}
+  if(act==='defend'){closeTalk();F.life.zone?.defend();return}
   if(act==='refugee_escort'){const rf=F.refugee;closeTalk();if(rf&&!rf.done){F.consObj={id:'cons.escort',text:'Odprowadź konwój ocalałych na '+rf.r.to,target:{kind:'convoy',i:rf.cv.i}};say('Lećcie. Jestem przy was.',2.4)}return}
   if(act.startsWith('buy:')){const g=F.gratNow,sv=g&&g.services.find(s=>s.id===act.slice(4));if(!sv){closeTalk();return}
     let t;if(F.res<sv.cost)t='Brakuje ci materii. Masz '+Math.floor(F.res)+', a trzeba '+sv.cost+'.';
@@ -1446,11 +1446,13 @@ function chronAfterLoad(){chronSnap();
   chron(F.story.resume())}
 addEventListener('keydown',e=>{
   if(F.talk){if(e.code==='Escape'||e.code==='KeyT'){closeTalk();e.stopImmediatePropagation();e.preventDefault();return}
-    if(/^Digit[1-3]$/.test(e.code)){choose(+e.code[5]-1);e.stopImmediatePropagation();e.preventDefault();return}
+    if(/^Digit[1-5]$/.test(e.code)){choose(+e.code[5]-1);e.stopImmediatePropagation();e.preventDefault();return}
     if(e.code==='Space'&&curNode&&!typed){curNode.finish();e.stopImmediatePropagation();e.preventDefault();return}}
   else if(e.code==='KeyT'&&F.nearB){openTalk(F.nearB);e.stopImmediatePropagation()}
-  else if(e.code==='KeyT'&&S.mode==='free'&&nearChief()){const site=siteKey(),g=gratitude(F.memory,site);F.gratNow=g;storyDialog({who:'chronicle_warden_'+site.replace('/','_'),name:'Strażnik osady',title:g.planet+' · '+site.split('/')[1],node:'start',tree:g.dlg.tree});e.stopImmediatePropagation()}
-  else if(e.code==='KeyT'&&S.mode==='free'&&nearRefugee()){const r=F.refugee.r;storyDialog({who:'chronicle_refugee',name:r.speaker.name,title:r.speaker.title,node:'start',tree:r.dlg.tree});e.stopImmediatePropagation()}},true);
+  else if(e.code==='KeyT'&&S.mode==='free'&&nearChief()){const site=siteKey(),g=gratitude(F.memory,site);F.gratNow=g;g.dlg.tree.start.o.unshift(...hint.wardenTasks());storyDialog({who:'chronicle_warden_'+site.replace('/','_'),name:'Strażnik osady',title:g.planet+' · '+site.split('/')[1],node:'start',tree:g.dlg.tree});e.stopImmediatePropagation()}
+  else if(e.code==='KeyT'&&S.mode==='free'&&nearRefugee()){const r=F.refugee.r;storyDialog({who:'chronicle_refugee',name:r.speaker.name,title:r.speaker.title,node:'start',tree:r.dlg.tree});e.stopImmediatePropagation()}
+  // T = jeden klawisz interakcji: także cumowanie i odlot (E działa jak dotąd)
+  else if(e.code==='KeyT'&&!e.repeat&&S.mode==='free'&&!paused&&!S.over&&(F.dock||F.canDock&&!F.landed)){if(F.dock)undock();else tryDock();e.stopImmediatePropagation()}},true);
 const _bp=new THREE.Vector3();
 function projTo(el,pos,dy){camera.updateMatrixWorld();_bp.copy(pos);_bp.y+=dy;_bp.project(camera);if(_bp.z>1||_bp.z<-1){el.classList.remove('on');return false}el.style.left=((_bp.x*.5+.5)*innerWidth)+'px';el.style.top=((-_bp.y*.5+.5)*innerHeight)+'px';return true}
 function beingsUpdate(dt){let near=null;
@@ -1498,7 +1500,7 @@ function victory(){F.finale=2;S.won=true;F.save();const d=document.createElement
   burst(H.pos,200,900,2,24,0xffd070);flash(.8,'#fff6dc')}
 
 /* --- zapis, pauza, ustawienia --- */
-const SKEY='mer_save_v1';F.vol={m:.8,v:.9,s:.8,k:1,f:1};F.loaded=false;let saveWarned=false;
+const SKEY='mer_save_v1';F.vol={m:.8,v:.9,s:.8,k:1,f:1};if(G.gfx.vol)Object.assign(F.vol,G.gfx.vol);F.loaded=false;let saveWarned=false;
 /* WERSJONOWANIE ZAPISU
    v1: postęp, sojusznicy, zadanie, głośność (bez pozycji gracza)
    v2: + layout (układ planet: 1 = przed x3,5, 2 = obecny), + pos (pozycja gracza względem planety, w jednostkach promienia)
@@ -1561,12 +1563,12 @@ function applyVol(){
 }
 let paused=false;
 const setEl=document.createElement('div');setEl.style.cssText='position:fixed;inset:0;z-index:160;display:none;align-items:center;justify-content:center;background:rgba(5,5,20,.72);font:600 15px Inter,system-ui,sans-serif;color:#fff6dc';
-setEl.innerHTML='<div style="background:#1a1440;border:3px solid #000;border-radius:14px;box-shadow:0 0 0 3px #ffcf5a;padding:18px 22px;width:min(380px,92vw);max-height:92vh;overflow:auto"><div style="font:900 26px Playfair Display,Georgia,serif;margin-bottom:14px;color:#ffcf5a">PAUZA</div><div id="sv"></div><div style="margin-top:16px;display:flex;gap:10px"><div id="sr" style="text-shadow:none;font-weight:900;letter-spacing:.06em;flex:1;text-align:center;cursor:pointer;background:#ffcf5a;color:#000;border:2px solid #000;border-radius:8px;padding:8px">WZNÓW [P]</div><div id="sn" style="cursor:pointer;border:2px solid #ff6a6a;color:#ff9a9a;border-radius:8px;padding:8px 12px">NOWA GRA</div></div><div style="margin-top:10px;font-size:11px;opacity:.7">P pauza · O ustawienia · T rozmowa · postęp zapisuje się sam</div></div>';document.body.appendChild(setEl);
+setEl.innerHTML='<div style="background:#1a1440;border:3px solid #000;border-radius:14px;box-shadow:0 0 0 3px #ffcf5a;padding:18px 22px;width:min(440px,92vw);max-height:92vh;overflow:auto"><div style="font:900 26px Playfair Display,Georgia,serif;margin-bottom:14px;color:#ffcf5a">PAUZA</div><div id="sv"></div><div style="margin-top:16px;display:flex;gap:10px"><div id="sr" style="text-shadow:none;font-weight:900;letter-spacing:.06em;flex:1;text-align:center;cursor:pointer;background:#ffcf5a;color:#000;border:2px solid #000;border-radius:8px;padding:8px">WZNÓW [P]</div><div id="sn" style="cursor:pointer;border:2px solid #ff6a6a;color:#ff9a9a;border-radius:8px;padding:8px 12px">NOWA GRA</div></div><div style="margin-top:10px;font-size:11px;opacity:.7">P pauza · O ustawienia · T rozmowa · postęp zapisuje się sam</div></div>';document.body.appendChild(setEl);
 const svEl=setEl.querySelector('#sv');
-for(const [k,l] of [['m','Muzyka'],['v','Głosy'],['s','Efekty'],['k','Wstrząsy kamery'],['f','Błyski']]){const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:10px;margin:6px 0';r.innerHTML='<span style="width:110px">'+l+'</span><input type="range" min="0" max="1" step=".05" style="flex:1;accent-color:#ffc928">';const i=r.querySelector('input');i.oninput=()=>{F.vol[k]=+i.value;applyVol();F.save()};r._i=i;r.dataset.k=k;svEl.appendChild(r)}
+for(const [k,l] of [['m','Muzyka'],['v','Głosy'],['s','Efekty'],['k','Wstrząsy kamery'],['f','Błyski']]){const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;gap:10px;margin:6px 0';r.innerHTML='<span style="width:110px">'+l+'</span><input type="range" min="0" max="1" step=".05" style="flex:1;accent-color:#ffc928">';const i=r.querySelector('input');i.oninput=()=>{F.vol[k]=+i.value;applyVol();G.gfx.rememberVol(F.vol);F.save()};r._i=i;r.dataset.k=k;svEl.appendChild(r)}
 const mute=document.createElement('button');
 mute.style.cssText='background:#11132a;color:#ffda8b;border:1px solid #ffda8b;padding:9px;width:100%;cursor:pointer';
-mute.onclick=G.AU.toggle;svEl.after(mute);G.AU.refresh=applyVol;applyVol();
+mute.onclick=G.AU.toggle;svEl.after(mute);mute.after(G.gfx.panel());G.AU.refresh=applyVol;applyVol();
 F.pauseAtlas=setPause;
 function setPause(p){if(p){F.stellar?.reset();F.duel?.cancel();W.ch=false;W.cK=0;S.lmbDown=S.lmbUp=S.lmb=false}paused=p;window.__PAUSE=p;setEl.style.display=p?'flex':'none';if(p){for(const r of svEl.children)r._i.value=F.vol[r.dataset.k];try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}for(const k in G.keys)G.keys[k]=false;G.S.aim=false;G.S.lmb=false}}
 setEl.querySelector('#sr').onclick=()=>setPause(false);
@@ -1689,7 +1691,18 @@ F.bossCamK=()=>bossK;
 // etykiety celów: zasłonięte przez planetę pod bohaterem i nakładające się na bliższe – ukryte
 const _mko=new THREE.Vector3(),_mkv=new THREE.Vector3();
 function mkHidden(t,camP){const b=F.landed||F.near;if(!b||b===t.o)return false;_mkv.copy(t.pos).sub(camP);const L=_mkv.length();if(L<1)return false;_mkv.divideScalar(L);_mko.copy(b.ctr).sub(camP);const tc=_mko.dot(_mkv);if(tc<0||tc>L)return false;return _mko.lengthSq()-tc*tc<b.R*b.R*.995}
-const _mkList=[];let _mkWT=0;function mkDeclutter(ts){_mkList.length=0;const now=performance.now(),re=now-_mkWT>1000;if(re)_mkWT=now;for(const t of ts){if(re||t._w===undefined){t._w=t.el.offsetWidth||160;t._h=t.el.offsetHeight||18}if(t._on&&!(t.sec&&!t.keep))_mkList.push(t)}_mkList.sort((a,b)=>a._d-b._d);for(let i=1;i<_mkList.length;i++){const t=_mkList[i];for(let j=0;j<i;j++){const u=_mkList[j];if(u._on&&Math.abs(u._sx-t._sx)<(u._w+t._w)/2+6&&Math.abs(u._sy-t._sy)<(u._h+t._h)/2+2){t.el.style.opacity=0;t._on=false;break}}}}
+// Rozsuwanie etykiet: najpierw cele widoczne w kadrze (bliższe wygrywają), potem krawędziowe: najwyżej 3 najbliższe,
+// bez nakładania na inne etykiety i na stałe elementy HUD (blok broni, podpowiedź, panel osady, pasek celu)
+const _mkList=[],_mkBox=[];let _mkWT=0;
+const mkHit=(t,x,y,w,h)=>Math.abs(x-t._sx)<(w+t._w)/2+6&&Math.abs(y-t._sy)<(h+t._h)/2+2;
+function mkDeclutter(ts){_mkList.length=0;const now=performance.now(),re=now-_mkWT>1000;
+ if(re){_mkWT=now;_mkBox.length=0;for(const e of [pr,wpEl,goalEl,F.life?.panel,$('help')]){if(!e||e.style.opacity==='0')continue;const r=e.getBoundingClientRect();if(r.width>4)_mkBox.push([r.x+r.width/2,r.y+r.height/2,r.width,r.height])}}
+ for(const t of ts){if(re||t._w===undefined){t._w=t.el.offsetWidth||160;t._h=t.el.offsetHeight||18}t._edge=+t.el.style.opacity>0&&!!t._off;if((t._on||t._edge)&&!(t.sec&&!t.keep))_mkList.push(t)}
+ _mkList.sort((a,b)=>(a._edge?1e9:0)+a._d-(b._edge?1e9:0)-b._d);let edge=0;
+ for(let i=0;i<_mkList.length;i++){const t=_mkList[i];let hit=false;
+  if(t._edge){hit=edge>=3;for(const b of _mkBox)if(!hit&&mkHit(t,b[0],b[1],b[2],b[3]))hit=true}
+  for(let j=0;j<i&&!hit;j++){const u=_mkList[j];if((u._on||u._edge)&&mkHit(t,u._sx,u._sy,u._w,u._h))hit=true}
+  if(hit){t.el.style.opacity=0;t._on=t._edge=false}else if(t._edge)edge++}}
 F.clipCamera=(cam,dt)=>{
  talkCam(cam,dt);bossCam(cam,dt);
  const b=F.landed||F.near;if(!b||unfinished(b)||b.cutT>0)return;
@@ -1805,13 +1818,15 @@ function propCull(g,b){const off=!b.occR||b.cutT>0||b.absT>0;_hc.copy(camera.pos
     if(hz===9){o.visible=!U||!cutAway(o,U.value,mg);if(o.visible)F.propStat.vis++;continue}
     const th=Math.acos(clamp(_hc.x*z.x+_hc.y*z.y+_hc.z*z.z,-1,1));o.visible=th-z.a<hz+Math.acos(Math.min(1,ro/z.top))+.02;if(o.visible)F.propStat.vis++}}
 
-{const wp=document.createElement('div');wp.className='ink';wp.style.cssText='position:absolute;right:26px;bottom:128px;text-align:right;font-size:13px;line-height:1.7;color:#ffe08a;white-space:nowrap';box.appendChild(wp);
+let wpEl=null;
+{const wp=document.createElement('div');wpEl=wp;wp.className='ink';wp.style.cssText='position:absolute;right:26px;bottom:128px;text-align:right;font-size:13px;line-height:1.7;color:#ffe08a;white-space:nowrap';box.appendChild(wp);
  const cb=document.createElement('div');cb.style.cssText='position:absolute;left:50%;bottom:158px;transform:translateX(-50%);width:230px;height:9px;border:2px solid #fff;background:rgba(0,0,0,.55);opacity:0;transition:opacity .12s';const ci=document.createElement('i');ci.style.cssText='display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9a1c,#ffe08a)';cb.appendChild(ci);box.appendChild(cb);
- const _h=F.hud;F.hud=function(dt){_h(dt);F.helpT=(F.helpT||0)+dt;{const hp=$('help');if(hp){hp.style.transition='opacity 1.2s';hp.style.opacity=(F.helpOn||F.helpT<22)?.7:0}}
+ const _h=F.hud;F.hud=function(dt){_h(dt);F.helpT=(F.helpT||0)+dt;{const hp=$('help');if(hp){const ht=hint.help();if(hp._h!==ht){hp._h=ht;hp.innerHTML=ht}hp.style.transition='opacity 1.2s';hp.style.opacity=F.helpOn?.95:F.helpT<22?.7:0}const sp=$('spd');if(sp)sp.style.opacity=F.landed||F.dock?0:1}
   const nW=WN.length,pv=WN[(W.wpn+nW-1)%nW],nx=WN[(W.wpn+1)%nW];
-  const names='<span style="opacity:.5;font-size:11px">◂ '+pv+'</span>&nbsp;&nbsp;<b style="color:#fff;font-size:17px;padding:2px 8px;border:2px solid #ffc928;background:#0008;letter-spacing:.06em">'+WN[W.wpn]+'</b>&nbsp;&nbsp;<span style="opacity:.5;font-size:11px">'+nx+' ▸</span>';
+  if(W.wpn!==F._wpH){F._wpH=W.wpn;F._wpT=S.t}const side=hint.start()||S.t-F._wpT<3; // sąsiednie bronie tylko przy zmianie i na początku
+  const names=(side?'<span style="opacity:.5;font-size:11px">◂ '+pv+'</span>&nbsp;&nbsp;':'')+'<b style="color:#fff;font-size:17px;padding:2px 8px;border:2px solid #ffc928;background:#0008;letter-spacing:.06em">'+WN[W.wpn]+'</b>'+(side?'&nbsp;&nbsp;<span style="opacity:.5;font-size:11px">'+nx+' ▸</span>':'');
   F.tipT=Math.max(0,F.tipT-dt);const kd=KND[F.kind];
-  {const wh=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+'<div style="opacity:.55;font-size:10px;margin-top:2px">kółko myszy · R</div>'+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">[C] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [V] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');if(wp._html!==wh){wp._html=wh;wp.innerHTML=wh}};
+  {const wh=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+(hint.start()?'<div style="opacity:.55;font-size:10px;margin-top:2px">kółko myszy · R</div>':'<br>')+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">[B] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [Shift+B] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');if(wp._html!==wh){wp._html=wh;wp.innerHTML=wh}};
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none'}}
@@ -1825,7 +1840,7 @@ F.story=storyAct1({query:{
   pickConvoy:()=>{const c=F.eco.convoys.filter(c=>!c.hunted&&!c.lostT&&!c.refugees).sort((a,b)=>a.pos.distanceTo(H.pos)-b.pos.distanceTo(H.pos))[0];return c?c.i:-1}
 }});
 F.storyNpc={};
-const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);SFX.boom&&SFX.boom(.8)};
+const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);G.AU.at?G.AU.at(p,()=>SFX.boom(.8),2200):SFX.boom&&SFX.boom(.8)};
 F.solids=solids(G,F,tgtsShips,shipBlast);
 F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)

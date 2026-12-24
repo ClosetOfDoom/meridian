@@ -1,6 +1,8 @@
 import {weather,silhouette} from './wilderness.js';
 import {standards} from './dominion.js';
 import {horizon,distanceBand} from './horizon.js';
+import {gfx} from './gfx.js';
+const THIN=/^(grass|fern|tuft)/; // drobna roślinność bez kolizji: gęstość z ustawień grafiki (wybór stały dla kępy)
 import {fauna,stride,limbs} from './wild.js';
 import {clearView,detailedTree} from './sight.js';
 import {court,pose,joints} from './court.js';
@@ -101,7 +103,7 @@ export function habitat(b,G,F,ground){
   // te same shadery dzieliły dotąd ok. 70 programów na strefę (x2 z przebiegiem cieni) kompilowanych w klatce wejścia w strefę.
   // Parametry materiału (mapa, alphaTest, strona, przezroczystość, instancing) three.js i tak dokłada do klucza sam.
   const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3);mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name;
-  if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
+  if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft|stone|lamp|flame)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:/^(lamp|flame)/.test(name)?11:0,/^(lamp|flame|stone)/.test(name)?18:0);
   if(name==='dirt'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2}
   mats.push(mat);
   const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';
@@ -110,7 +112,7 @@ export function habitat(b,G,F,ground){
  }
  for(const k in bank)batch(k,CAP[k]??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
-  const o=groups[k];if(o.count>=o.instanceMatrix.count)return;
+  const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg)return;if(o.count>=o.instanceMatrix.count)return;
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
  }
  function flush(){for(const o of Object.values(groups))o.instanceMatrix.needsUpdate=true}
@@ -279,7 +281,7 @@ export function habitat(b,G,F,ground){
    if(o.world.distanceTo(p)>r+6)continue;
    if(dir){const w=o.world.clone().sub(H.pos);if(w.length()>8&&w.normalize().dot(dir)<.12)continue}
    seen?.add(o);o.hp-=dmg;o.scare=4;G.burst(o.world,5,21,.23,1.3,0xff8844);
-   if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);if(o.hostile)F.res+=6}G.SFX.hit?.()}
+   if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);if(o.hostile)F.res+=6}G.AU?.at?G.AU.at(o.world,()=>G.SFX.hit(),90):G.SFX.hit?.()}
    any=true;if(!seen)return true
   }
   return any
@@ -303,7 +305,7 @@ export function habitat(b,G,F,ground){
   if(!root.visible){b.col=baseCols;refresh=0;return hint}
   if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
   flags?.(site,S.t,F.dominion);
-  if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0))scatter(n);
+  if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0)||root.userData.gfx!==gfx.ver){root.userData.gfx=gfx.ver;scatter(n)}
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
   for(const o of Object.values(groups)){
    if(o.userData.glow)o.material.color.setScalar(1.37+1.6*(1-day));else o.material.color.copy(light.value)
@@ -401,7 +403,7 @@ export function habitat(b,G,F,ground){
    const vec=dest.clone().applyMatrix4(frame).sub(H.pos),a=Math.atan2(-vec.dot(G.right),vec.dot(G.fwd));
    const arrow=['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(a*4/Math.PI)+8)%8];
    const dist=arrow+' '+Math.round(vec.length())+' m';
-   text+='\n'+(site.quest===2?'Szlak odnowiony':site.quest&&count<3?'Nasiona '+count+'/3   '+dist:near?'6  ·  Porozmawiaj':'Strażnik   '+dist)
+   text+='\n'+(site.quest===2?'Szlak odnowiony':site.quest&&count<3?'Nasiona '+count+'/3   '+dist:near?'T  ·  Porozmawiaj':'Strażnik   '+dist)
   }
   if(raid){
    const live=people.filter(o=>o.raid&&o.hp>0);
@@ -414,7 +416,7 @@ export function habitat(b,G,F,ground){
     F.dominion.finish(site,!failed);
     if(failed&&!S.over&&!F.life.trip)G.msg('Obrona przerwana','Wróć do strażnika, żeby spróbować ponownie')
    }
-  }else if(site&&b.eco&&F.landed===b&&chief?.world?.distanceTo(H.pos)<19)text+=site.safe?'\nOsada ocalona':'\n7  ·  Obrona osady';
+  }else if(site&&b.eco&&F.landed===b&&chief?.world?.distanceTo(H.pos)<19)text+=site.safe?'\nOsada ocalona':'';
   if(wet)text+='\nBród  ·  prąd wody';
   if(warning)text+='\n'+warning;
   if(warn)text+='\n⚠  Atak! Odskocz';
@@ -427,7 +429,7 @@ export function habitat(b,G,F,ground){
   if(!v)return;
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
- return {update,hit,sky,stream,defend,atmo,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {update,hit,sky,stream,defend,atmo,get raid(){return raid},get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
   grove.tex.dispose();ambience.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały

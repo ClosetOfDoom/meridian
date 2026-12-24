@@ -95,6 +95,72 @@ Kolumny: FPS = 1000/średni odstęp rAF; klatka = odstęp rAF; CPU = callback `_
 
 Wspólny wniosek: duża część CPU to macierze świata (`updateMatrixWorld`/`compose`/`multiplyMatrices` – ok. 3 k obiektów, w tym wiele statycznych bez `matrixAutoUpdate=false`) i obchodzenie sceny (`projectObject`), a przycięcia to kompilacja programów w trakcie gry.
 
+## Presety grafiki (sprint2-present2, 24.12.2026)
+
+`node tools/bench/gfx-ab.cjs --url=…` – jedna strona, ta sama scena, presety przełączane na przemian w obracanej kolejności (6 rund po 1,4 s, w 4K 5 rund), prawdziwa pętla klatek, Chrome bez okna, RTX 5060 Laptop (ANGLE D3D11). Kod gry: b13f041. „Wysoka" to dotychczasowy wygląd.
+
+**Warunki:** komputer dzielony z innymi agentami (ok. 50 procesów node, 6–13 obcych przeglądarek, CPU 68–88 %). Bezwzględne czasy klatek i p95/p99 są zawyżone; wiarygodne są różnice między presetami, bo obciążenie rozkłada się na wszystkie po równo.
+
+### 1920×1080
+
+| Scena | Preset | klatek | klatka med / p95 / p99 ms | CPU med / p95 / p99 ms | GPU med / p95 / p99 ms | GPU: mediana rund (min–max) | draw calls | trójkąty mln | CPU komputera |
+|---|---|---|---|---|---|---|---|---|---|
+| lot | Niska | 314 | 20,8 / 55,6 / 125,0 | 16,8 / 54,7 / 92,5 | 5,7 / 20,1 / 39,0 | 5,5 (4,9–7,1) | 154 | 2,2 | 87 % |
+| lot | Średnia | 284 | 20,8 / 62,5 / 167,5 | 17,1 / 54,9 / 111,1 | 6,0 / 21,0 / 46,3 | 5,4 (5,0–8,0) | 147 | 2,2 | 87 % |
+| lot | Wysoka | 290 | 21,0 / 69,3 / 104,2 | 18,7 / 59,3 / 92,6 | 6,5 / 19,6 / 62,0 | 6,4 (5,4–8,1) | 149 | 2,2 | 87 % |
+| lot | Ultra | 339 | 20,8 / 62,4 / 83,4 | 15,8 / 39,4 / 68,6 | 6,7 / 25,0 / 48,7 | 6,7 (5,3–8,9) | 153 | 2,2 | 87 % |
+| dzungla | Niska | 406 | 20,8 / 28,0 / 41,7 | 17,7 / 27,4 / 37,9 | 6,8 / 11,3 / 15,4 | 6,8 (6,5–7,2) | 335 | 6,7 | 87 % |
+| dzungla | Średnia | 343 | 20,8 / 48,6 / 76,5 | 18,4 / 42,4 / 75,8 | 7,2 / 16,4 / 45,9 | 6,9 (6,7–9,3) | 352 | 7,0 | 87 % |
+| dzungla | Wysoka | 361 | 20,8 / 41,8 / 97,3 | 18,3 / 38,6 / 90,6 | 7,5 / 12,0 / 19,0 | 7,4 (7,4–8,4) | 337 | 7,4 | 87 % |
+| dzungla | Ultra | 356 | 20,8 / 48,5 / 91,0 | 17,9 / 40,2 / 87,4 | 8,0 / 15,1 / 28,1 | 8,1 (7,5–9,3) | 336 | 7,5 | 87 % |
+| osada | Niska | 281 | 21,7 / 55,7 / 250,2 | 22,3 / 52,2 / 242,3 | 9,8 / 20,5 / 91,9 | 10,0 (7,8–28,4) | 334 | 3,8 | 88 % |
+| osada | Średnia | 264 | 21,3 / 41,7 / 340,2 | 22,7 / 39,7 / 129,1 | 10,6 / 18,7 / 25,4 | 10,0 (5,5–11,5) | 346 | 4,2 | 88 % |
+| osada | Wysoka | 243 | 21,0 / 111,2 / 187,6 | 21,6 / 107,3 / 184,6 | 10,9 / 38,6 / 139,1 | 10,8 (9,8–35,2) | 339 | 4,6 | 88 % |
+| osada | Ultra | 233 | 27,6 / 69,6 / 284,8 | 23,1 / 73,7 / 123,9 | 13,8 / 33,8 / 57,8 | 13,1 (11,6–21,5) | 339 | 4,9 | 88 % |
+| walka | Niska | 341 | 20,8 / 62,6 / 104,1 | 18,0 / 54,5 / 97,9 | 8,5 / 23,8 / 40,8 | 8,2 (7,2–19,1) | 302 | 4,1 | 68 % |
+| walka | Średnia | 251 | 20,8 / 62,5 / 180,9 | 15,5 / 58,2 / 117,4 | 13,7 / 28,4 / 50,0 | 13,1 (–––) | 304 | 4,7 | 68 % |
+| walka | Wysoka | 252 | 27,8 / 55,7 / 167,2 | 19,0 / 50,8 / 159,7 | 18,3 / 28,6 / 49,7 | 15,0 (13,7–27,6) | 309 | 5,2 | 68 % |
+| walka | Ultra | 266 | 27,7 / 69,4 / 111,1 | 20,4 / 61,2 / 100,7 | 18,1 / 40,2 / 46,4 | 16,5 (13,6–39,2) | 302 | 5,6 | 68 % |
+| lewiatan | Niska | 196 | 27,7 / 104,0 / 319,5 | 19,6 / 84,5 / 215,3 | 11,2 / 31,5 / 53,2 | 14,3 (8,0–26,9) | 373 | 3,2 | 70 % |
+| lewiatan | Średnia | 240 | 20,8 / 104,2 / 194,5 | 16,0 / 99,1 / 191,4 | 10,2 / 38,8 / 81,5 | 10,5 (6,4–29,2) | 290 | 3,3 | 70 % |
+| lewiatan | Wysoka | 224 | 27,7 / 111,2 / 264,0 | 21,5 / 130,9 / 215,2 | 8,3 / 33,0 / 82,9 | 9,1 (7,2–19,7) | 374 | 3,2 | 70 % |
+| lewiatan | Ultra | 192 | 27,8 / 118,1 / 354,1 | 26,2 / 94,5 / 298,5 | 9,2 / 29,0 / 57,9 | 10,0 (8,1–19,8) | 335 | 3,2 | 70 % |
+| destrukcja | Niska | 408 | 20,7 / 41,7 / 62,5 | 16,5 / 37,8 / 55,1 | 4,6 / 12,4 / 19,8 | 4,2 (3,7–10,7) | 310 | 2,4 | 86 % |
+| destrukcja | Średnia | 395 | 20,8 / 41,6 / 69,1 | 17,3 / 39,2 / 59,9 | 4,4 / 10,9 / 17,6 | 4,2 (3,9–9,6) | 311 | 2,4 | 86 % |
+| destrukcja | Wysoka | 382 | 20,7 / 41,7 / 83,7 | 16,0 / 38,3 / 79,3 | 4,3 / 11,8 / 30,2 | 4,2 (3,9–5,8) | 310 | 2,4 | 86 % |
+| destrukcja | Ultra | 413 | 14,0 / 34,8 / 118,0 | 15,1 / 35,5 / 93,7 | 4,6 / 9,9 / 21,6 | 4,7 (4,1–5,0) | 310 | 2,4 | 86 % |
+
+### 3840×2160 (te same polecenia CPU, 4x więcej pikseli: koszt samego GPU)
+
+| Scena | Preset | klatek | klatka med / p95 / p99 ms | CPU med / p95 / p99 ms | GPU med / p95 / p99 ms | GPU: mediana rund (min–max) | draw calls | trójkąty mln | CPU komputera |
+|---|---|---|---|---|---|---|---|---|---|
+| lot | Niska | 396 | 13,9 / 35,1 / 90,3 | 12,3 / 28,4 / 68,2 | 5,3 / 9,8 / 20,8 | 5,4 (4,6–6,6) | 180 | 2,3 | 86 % |
+| lot | Średnia | 399 | 13,9 / 34,9 / 83,5 | 11,3 / 31,3 / 57,5 | 5,7 / 11,3 / 19,6 | 5,8 (5,2–8,4) | 208 | 2,2 | 86 % |
+| lot | Wysoka | 389 | 13,9 / 41,7 / 69,4 | 11,7 / 29,3 / 48,5 | 6,6 / 13,0 / 30,1 | 6,7 (6,1–8,6) | 208 | 2,2 | 86 % |
+| lot | Ultra | 423 | 13,9 / 27,9 / 48,7 | 12,2 / 22,3 / 35,7 | 8,3 / 11,5 / 17,0 | 8,4 (8,1–8,9) | 169 | 2,2 | 86 % |
+| dzungla | Niska | 282 | 20,9 / 43,3 / 111,2 | 18,6 / 40,9 / 76,9 | 8,3 / 20,5 / 54,7 | 8,3 (7,3–9,9) | 342 | 6,7 | 87 % |
+| dzungla | Średnia | 292 | 20,8 / 41,8 / 90,1 | 18,1 / 37,1 / 60,9 | 9,0 / 27,0 / 59,6 | 9,1 (8,4–10,2) | 349 | 7,1 | 87 % |
+| dzungla | Wysoka | 315 | 20,8 / 35,8 / 55,6 | 17,0 / 34,2 / 50,8 | 10,1 / 21,5 / 64,8 | 10,1 (9,5–11,6) | 333 | 7,4 | 87 % |
+| dzungla | Ultra | 286 | 20,8 / 55,5 / 76,4 | 17,8 / 47,8 / 74,9 | 13,4 / 40,9 / 67,0 | 14,0 (12,8–14,7) | 332 | 7,5 | 87 % |
+| osada | Niska | 278 | 20,9 / 48,6 / 131,9 | 19,5 / 42,2 / 130,8 | 10,4 / 23,5 / 53,2 | 10,8 (9,7–11,3) | 334 | 3,8 | 87 % |
+| osada | Średnia | 254 | 20,9 / 55,6 / 111,1 | 21,1 / 50,7 / 110,2 | 12,8 / 27,8 / 51,7 | 12,5 (12,1–17,3) | 337 | 4,2 | 87 % |
+| osada | Wysoka | 229 | 20,9 / 48,6 / 83,5 | 18,7 / 42,4 / 73,5 | 15,3 / 26,7 / 66,1 | 16,1 (–––) | 344 | 4,6 | 87 % |
+| osada | Ultra | 256 | 20,9 / 48,7 / 104,1 | 21,2 / 47,5 / 105,8 | 20,9 / 36,0 / 62,9 | 20,1 (19,1–23,1) | 340 | 4,9 | 87 % |
+| lewiatan | Niska | 339 | 15,4 / 41,7 / 69,6 | 14,2 / 34,7 / 68,6 | 9,0 / 16,6 / 45,7 | 9,0 (8,0–10,1) | 416 | 6,7 | 87 % |
+| lewiatan | Średnia | 387 | 14,0 / 34,7 / 55,4 | 13,9 / 29,2 / 42,4 | 9,5 / 15,0 / 24,5 | 9,4 (9,0–10,3) | 393 | 3,3 | 87 % |
+| lewiatan | Wysoka | 330 | 14,0 / 48,7 / 90,3 | 13,2 / 42,9 / 87,9 | 12,6 / 19,0 / 32,5 | 12,0 (11,3–13,3) | 389 | 3,3 | 87 % |
+| lewiatan | Ultra | 283 | 20,8 / 62,5 / 145,9 | 14,5 / 54,5 / 148,5 | 14,6 / 24,8 / 50,2 | 15,9 (13,2–16,9) | 385 | 3,3 | 87 % |
+
+### Wnioski
+
+- W 1080p klatkę ogranicza **CPU** (mediana 15–26 ms przy zajętym komputerze), więc preset nie zmienia płynności w sposób mierzalny. Preset obniża koszt GPU; CPU (symulacja, macierze, draw calls) zostaje.
+- GPU w 1080p, Niska względem Ultra: lot −15 %, dżungla −15 %, osada −29 %, walka −53 % (walka: przebieg z dużym rozrzutem i zmienną liczbą przeciwników, tylko orientacyjnie).
+- **Lewiatan w 1080p nie rozstrzyga:** rozrzut rund 6–29 ms jest większy niż różnice między presetami (Niska wyszła nawet drożej od Ultra: 11,2 i 9,2 ms); różnicę widać dopiero w 4K.
+- GPU w 4K, Niska względem Ultra: lot −36 %, dżungla −38 %, osada −50 %, Lewiatan −38 %. Kolejność Niska < Średnia < Wysoka < Ultra zachodzi w każdej scenie 4K.
+- Scena `destrukcja` w tym pomiarze zaczyna się już po rozłamie (zdarzenie trwa krócej niż rozgrzewka czterech presetów), więc **nie** mierzy samego rozłamu; presety są tam nieodróżnialne.
+- `run.cjs` z osobną przeglądarką na każdy preset nie nadaje się tu do porównań: przy tym obciążeniu Niska wypadała raz drożej, raz taniej od wersji bazowej (po 1 przebiegu, wyniki odrzucone).
+- Kamera, podpowiedzi i dźwięk przestrzenny (CPU, osada NEMEA, 5000 wywołań): `cameraFeel` 1,1 µs, `hints` 0,12 µs, `spatial.update` 0,1 µs na klatkę.
+
 ## Potrzebne haki w grze (do decyzji integratora)
 
 Harness ich nie wymaga do obecnych pomiarów; ułatwiłyby dokładniejsze dane (tylko w `?test=1`):

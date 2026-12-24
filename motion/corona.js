@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {PX} from './gfx.js';
 const V=(...a)=>new T.Vector3(...a),sat=x=>Math.max(0,Math.min(1,x));
 export function casting(){
  const saved=[];
@@ -50,11 +51,11 @@ export function constellation(g,c,clock){
  const geo=new T.BufferGeometry().setFromPoints(c.pts);
  geo.setAttribute('lum',new T.Float32BufferAttribute(c.s.map(s=>s[3]||1),1));
  geo.setAttribute('hue',new T.Float32BufferAttribute(c.s.flatMap((s,i)=>new T.Color(s[4]||[0xc0e2ff,0xffddb5,0xe6efff,0x92beff][i%4]).toArray()),3));
- const mat=new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,uniforms:{clock},
- vertexShader:`attribute float lum;attribute vec3 hue;uniform float clock;varying vec3 col;
+ const mat=new T.ShaderMaterial({transparent:true,blending:T.AdditiveBlending,depthWrite:false,uniforms:{clock,uG:PX},
+ vertexShader:`attribute float lum;attribute vec3 hue;uniform float clock,uG;varying vec3 col;
  void main(){vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;
  float tw=1.+.065*sin(clock*1.83+position.x*.1);
- gl_PointSize=clamp(23.*lum*tw*sqrt(24000./max(100.,-p.z)),10.,46.);
+ gl_PointSize=uG*clamp(23.*lum*tw*sqrt(24000./max(100.,-p.z)),10.,46.);
  col=hue*tw*smoothstep(30.,460.,-p.z);}`,
  fragmentShader:`varying vec3 col;void main(){vec2 uv=abs(gl_PointCoord*2.-1.);float r=length(uv);
  float a=exp(-r*r*85.)*2.+exp(-r*5.)*.63+.41*exp(-min(uv.x,uv.y)*40.-r*2.7);

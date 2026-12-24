@@ -3,6 +3,7 @@
    Kontrolery ruchu (armada, cosmos, sektory, ekologia) ustawiają pozycję "nominalną". Ten moduł dodaje na końcu klatki:
    przesunięcie AI (off/ov), albo przejmuje ruch w trybie bezwładnym (e.free). */
 import * as T from 'three';
+import {gfx} from './gfx.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),rnd=(a,b)=>a+Math.random()*(b-a),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export const TYPES={
  fighter:{n:'MYŚLIWIEC',hp:4,res:8,mat:2,chunks:8,beh:'dodge'},
@@ -54,7 +55,7 @@ export function shipSystem(G,F,env){
   if(src!=='env')a.aggT=S.t;
   if(src==='player'){a.plT=S.t;a.plAt.copy(H.pos);e.pDmg=(e.pDmg||0)+dmg}
   const near=e.m.visible&&e.m.position.distanceTo(H.pos)<LOD_FULL;
-  if(near){const q=p||e.m.position;e.hitL=e.m.worldToLocal(q.clone());G.burst(q,10,rad(e)*2,.35,Math.max(2,rad(e)*.05),0xffa030);G.SFX.hit&&G.SFX.hit()}
+  if(near){const q=p||e.m.position;e.hitL=e.m.worldToLocal(q.clone());G.burst(q,10,rad(e)*2,.35,Math.max(2,rad(e)*.05),0xffa030);const p0=q.clone();G.AU?.at?G.AU.at(p0,()=>G.SFX.hit()):G.SFX.hit&&G.SFX.hit()}
   if(e.hp<=0){if(src!=='player')e.natural=true;kill(e,false);return true}
   const st=stageOf(e);if(st>e.stg){e.stg=st;onStage(e,st,near)}
   react(e,src);return true}
@@ -74,10 +75,10 @@ export function shipSystem(G,F,env){
   stats.kills++;e.natural=false;
   if(F.dock===e)env.undock();
   if(sucked){finishSucked(e);return}
-  e.dying=.4;e.dyT=0;e.hp=-1;e.stg=5;G.SFX.boom&&G.SFX.boom(.5);e.onDeath?.(e)}
+  e.dying=.4;e.dyT=0;e.hp=-1;e.stg=5;G.AU?.at?G.AU.at(e.m.position,()=>G.SFX.boom(.5),2200):G.SFX.boom&&G.SFX.boom(.5);e.onDeath?.(e)}
  function resetHull(e){const h=e.m.userData.hull||e.m.children[0];if(h&&e.hq0){h.quaternion.copy(e.hq0)}if(e.sc0)e.m.scale.setScalar(e.sc0)}
  function finishSucked(e){
-  const q=e.m.position;burst(q,24,rad(e)*3,.7,Math.max(3,rad(e)*.06),0xffd070);G.SFX.boom&&G.SFX.boom(.5);stats.sucked++;
+  const q=e.m.position;burst(q,24,rad(e)*3,.7,Math.max(3,rad(e)*.06),0xffd070);G.AU?.at?G.AU.at(q,()=>G.SFX.boom(.5),2200):G.SFX.boom&&G.SFX.boom(.5);stats.sucked++;
   vanish(e);e.onDeath?.(e);if(e.eph)dispose(e)}
  function vanish(e){e.m.visible=false;e.dead=e.respawn??45;e.suck=0;e.dying=0;e.free=false;e.pulled=0;e.thr=1;for(const s of e.eng||[])s.visible=true;e.crip=false;e.bh=null;e.off.set(0,0,0);e.ov.set(0,0,0);e.w.set(0,0,0);resetHull(e);if(e.home)e.m.position.copy(e.home);e.qi=0;e.dis=0}
  function respawn(e){e.dead=0;e.free=false;e.crip=false;e.bh=null;e.wob=0;e.hp=undefined;e.rew=false;e.stg=0;e.pDmg=0;e.pKill=false;e.hitL=null;e.callT=undefined;e.escorts=undefined;e.m.visible=!e.hideOnRespawn;e.m.scale.setScalar(e.sc0||e.m.scale.x);if(e.home)e.m.position.copy(e.home);e.pp.copy(e.m.position);e.fp.copy(e.m.position);e.vl.set(0,0,0);e.ai.s='idle';e.ai.hurtT=e.ai.aggT=e.ai.plT=-1e9;e.task=null;e.onRespawn?.(e)}
@@ -96,7 +97,7 @@ export function shipSystem(G,F,env){
    const g=geos[i%geos.length],m=new T.Mesh(g,lamb(cols[i%cols.length]));const s=r*rnd(.07,.2);
    m.scale.set(s*rnd(.6,1.6),s*rnd(.5,1.2),s*rnd(.6,1.6));
    const d=V(rnd(-1,1),rnd(-.8,.8),rnd(-1,1)).normalize();m.position.copy(q).addScaledVector(d,r*rnd(.1,.55));m.quaternion.setFromUnitVectors(UP,d);
-   scene.add(m);const sp=r*rnd(.15,.7)+12;
+   scene.add(m);if(i>=n*gfx.debris)m.visible=false;const sp=r*rnd(.15,.7)+12; // limit odłamków: tylko rysowanie, losowania bez zmian
    DEB.push({m,v:vin.clone().addScaledVector(d,sp),w:V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(rnd(.6,4.5)),t:0,life:rnd(5,9),r:s,hot:rnd(.6,1.4),cold:i%4===0});stats.debris++}
   /* wrak: duży, ciemny odłamek dryfuje dłużej */
   if(e.tp!==TYPES.wreck||true){const m=new T.Mesh(geos[2],lamb(0x2a2d36)),s=r*.34;m.scale.set(s*1.4,s*.7,s);m.position.copy(q);scene.add(m);
