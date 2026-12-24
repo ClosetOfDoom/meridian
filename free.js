@@ -128,6 +128,8 @@ void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;vec3 q=normalize(vP)*3.2+vec3(
   mesh.position.set(...b.c);scene.add(mesh);b.mesh=mesh;b.ctr=V(...b.c);return b}
 defs.forEach(mkP);
 F.planets=defs;F.orbits=F.orbits||orbits(G,defs);F.cosmos=F.cosmos||cosmos(G,F);F.tH=tH;F.heightAt=heightAt;
+// dno pod stopami przy brzegu (siatka planety rysuje dno na 85% głębokości): bohater brodzi zamiast stać na tafli
+F.floorAt=(b,d)=>{const h=heightAt(b,d);if(b.sea===undefined)return h;const r=tH(b,d,true);return r<b.sea?Math.min(h,b.R*(1+b.sea-(b.sea-r)*.85)):h};
 
 /* --- czarne dziury --- */
 const diskMat=(inner,outer,bright)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uI:{value:inner/outer},uB:{value:bright}},
@@ -284,7 +286,7 @@ function beastDie(be){if(be.boss){F.memory.record('boss_defeated',{id:be.fin?'se
 const acc=V();
 function respawn(){F.echoes?.stop();F.stellar?.reset();F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1}
 F.respawn=respawn;respawn();
-function land(b,dir){const vel=T1.copy(fwd).multiplyScalar(H.spd).add(H.gv),vin=-vel.dot(dir);
+function land(b,dir){const vel=T1.copy(fwd).multiplyScalar(H.spd).add(H.gv),vin=-vel.dot(dir);F.landVel=(F.landV_??=V()).copy(vel).addScaledVector(dir,vin); // pęd styczny dla motion/footwork.js
   F.windup=0;F.impact=Math.max(0,vin);F.gy=undefined;F.depart=null;F.lift=0;F.megaT=0;F.megaFly=false;F.landed=b;F.lq=(F.lq||new THREE.Quaternion()).copy(H.q);F.lb=0;F.lp=(F.lp||V()).copy(H.pos);H.spd=0;H.gv.set(0,0,0);S.hover=false;ring.visible=false;
   F.hd=(F.hd||V()).copy(fwd).addScaledVector(dir,-fwd.dot(dir));if(F.hd.lengthSq()<.01)F.hd.set(0,1,0).cross(dir);if(F.hd.lengthSq()<.01)F.hd.set(1,0,0);F.hd.normalize();
   F.ja=0;F.jv=0;F.spHeld=!!keys.Space;F.jcOn=false;
@@ -332,6 +334,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   sp=steer(F,G,b,n,mv,sp,dt,swm,charging,moving);
   const wading=F.life.zone?.stream(H.pos);
   if(moving){mv.normalize();H.pos.addScaledVector(mv,sp*dt*(wading?.62:1))}else if(F.glide&&!charging&&!swm)H.pos.addScaledVector(F.glide,dt*(wading?.62:1)); // KINETIC: dobieg po puszczeniu klawiszy
+  if(F.lb<1)F.lp.add(H.pos).sub(start); // punkt przyziemienia jedzie z bohaterem, inaczej wygładzenie lądowania cofałoby krok
   if(wading&&!charging)H.pos.addScaledVector(wading,dt);
   // kolizje z obiektami 3D (nieprzenikalne)
   const col=b.col;if(!charging&&col&&col.length&&!swm){const px=H.pos.x,py=H.pos.y,pz=H.pos.z;
@@ -352,7 +355,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   H.pos.copy(b.ctr).addScaledVector(d,hh+1.1+F.ja);
   F.hd.addScaledVector(d,-F.hd.dot(d)).normalize();const X=_p1.copy(d).cross(F.hd);
   tmpM.makeBasis(X,d,F.hd);H.q.setFromRotationMatrix(tmpM);
-  if(F.lb<1){F.lb=Math.min(1,F.lb+dt/.42);const e=F.lb*F.lb*(3-2*F.lb);H.q.copy(F.lq).slerp(H.q,e);{const gp=H.pos.clone();H.pos.lerpVectors(F.lp,gp,Math.min(1,e*1.6))}}
+  if(F.lb<1){F.lb=Math.min(1,F.lb+dt/.42);const e=F.lb*F.lb*(3-2*F.lb);tmpQ.copy(H.q);H.q.copy(F.lq).slerp(tmpQ,e); /* było slerp(H.q) po copy: poza z lotu zamrożona .42 s i skok na końcu */{const gp=H.pos.clone();H.pos.lerpVectors(F.lp,gp,Math.min(1,e*1.6))}}
   fwd.copy(F.hd);up.copy(d);right.copy(X);H.yawV=0;H.pitchV=0;H.spd=0;H.boost=0;
   // woda: plusk, fale
   F.swim=swm?(moving?2:1):0;

@@ -4,13 +4,18 @@ const tau=2*Math.PI,wrap=x=>Math.atan2(Math.sin(x),Math.cos(x)),sat=T.MathUtils.
 // (~0,15 s), po puszczeniu klawiszy bohater dobiega po F.glide (haczyk w free.js walk()). Kierunek twarzy (F.myaw, względem
 // kierunku kamery F.hd) obraca się z ograniczoną prędkością; na postoju twarz trzyma kierunek w świecie, a po przekroczeniu
 // ~75° od kamery bohater obraca się w miejscu (stopy przestawia foot-ik).
-const YAW_RATE=15,TURN_IDLE=1.3,TURN_RATE=7,ACC_T=.18,DEC_T=.15;
+const YAW_RATE=15,YAW_SPRINT=10.5,TURN_IDLE=1.3,TURN_RATE=7,ACC_T=.18,DEC_T=.15;
 export function steering(){
  let last=null,yaw=0,plant=0,lean=0,vel=0,turning=false,push=0;
  const prev=new T.Vector3(),side=new T.Vector3(),prevHd=new T.Vector3(),dir=new T.Vector3(),cr=new T.Vector3();
  return function(F,G,b,normal,mv,speed,dt,swim,charge,moving){
   const {S,H}=G,W=F.W;
-  if(last!==b||F.lb<1||prev.distanceToSquared(H.pos)>2500||swim){yaw=lean=plant=vel=0;turning=false;last=b;prevHd.set(0,0,0)}
+  if(last!==b||prev.distanceToSquared(H.pos)>2500||swim||F.landVel&&F.lb<.1){yaw=lean=plant=vel=0;turning=false;last=b;prevHd.set(0,0,0);
+   // lądowanie: pęd styczny z lotu przechodzi w bieg albo dobieg (dawniej .42 s bez ruchu); limit = sprint
+   if(F.landVel&&!swim){const v=F.landVel.projectOnPlane(normal),l=v.length();if(l>1){dir.copy(v).divideScalar(l);vel=Math.min(l,50*Math.pow(S.grow||1,.6));side.crossVectors(normal,F.hd).normalize();yaw=Math.atan2(dir.dot(side),dir.dot(F.hd))}}
+   F.landVel=null}
+  // odzyskanie równowagi: im twardsze lądowanie, tym wolniejszy pierwszy krok (pełna prędkość najpóźniej po .42 s, jak dotąd)
+  if(F.lb<1&&!swim)speed*=T.MathUtils.lerp(1-.65*sat((F.impact||0)/260,0,1),1,F.lb);
   prev.copy(H.pos);
   const clip=S.clip,slash=clip&&/^(Sun_|Slash_|Punch)/.test(clip.n);
   const armed=!!(S.aim||S.lmbDown||W.ch||W.swing>0||W.lz||W.castT>0||slash||H.punch>0||F.archer?.status?.weight>.05);
@@ -27,8 +32,10 @@ export function steering(){
    if(moving){const forward=mv.dot(F.hd)/mv.length();speed=Math.min(speed,(forward<-.25?17:forward<.8?19:24)*(S.spdMul||1)*Math.pow(S.grow||1,.6))}
   }else if(moving&&!fixed&&F.ja<.2){
    turning=false;
-   const goal=Math.atan2(mv.dot(side),mv.dot(F.hd)),err=wrap(goal-yaw);
-   const delta=sat(err,-dt*YAW_RATE,dt*YAW_RATE);
+   const goal=Math.atan2(mv.dot(side),mv.dot(F.hd)),err=wrap(goal-yaw);a.err=err;
+   // promień skrętu zależny od prędkości: sprint skręca szerszym łukiem; zawrót (>112°) obraca się na stopie z pełnym tempem
+   const rate=Math.abs(err)>1.95||plant>0?YAW_RATE:T.MathUtils.lerp(YAW_RATE,YAW_SPRINT,T.MathUtils.smoothstep(vel,32,50));
+   const delta=sat(err,-dt*rate,dt*rate);
    yaw=wrap(yaw+delta);
    // A reversal pivots over the supporting foot before pushing off.
    // zawrót: stopa podporowa wbija się w grunt, pęd gaszony od razu (kontrakt test/ensemble/check: v<1 w pierwszej klatce)
@@ -60,7 +67,7 @@ export function steering(){
 }
 export function measured(F,delta,n,dt,limit,moving,swim){
  const a=F.stepInfo;
- if(!a||!moving||F.lb<1||dt<=0||swim||limit<=0)return;
+ if(!a||!moving||dt<=0||swim||limit<=0)return;
  const length=delta.projectOnPlane(n).length();
  if(length<.00001)return;
  delta.divideScalar(length);

@@ -7,7 +7,7 @@ exports.open=async function(address,opt={}){
  const u=new URL(address||'http://127.0.0.1:4173/');
  if(!['localhost','127.0.0.1','[::1]'].includes(u.hostname))throw Error('Podaj lokalny URL gry');
  u.searchParams.set('test','1');
- const browser=await chromium.launch({headless:true,executablePath:process.env.MERIDIAN_CHROME||undefined,args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.MERIDIAN_CHROME||undefined,args:opt.render&&process.env.MERIDIAN_SOFT!=='1'?['--ignore-gpu-blocklist','--use-angle=d3d11','--enable-gpu-rasterization']:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  const errors=[];
  const p=await browser.newPage({viewport:{width:opt.w||640,height:opt.h||360}});
  p.setDefaultTimeout(120000);
@@ -27,9 +27,9 @@ exports.open=async function(address,opt={}){
   K.planet=name=>F.planets.find(b=>b.n===name);
   K.clearKeys=()=>{for(const k of Object.keys(keys))keys[k]=false;S.aim=false;S.lmbDown=false};
   // postaw bohatera na suchym lądzie planety w kierunku d (lub najbliższym suchym miejscu)
-  K.land=(name,d,hd)=>{
+  K.land=(name,d,hd,wet)=>{
    const b=K.planet(name);if(!b)throw Error('brak planety '+name);d=V(...d).normalize();
-   if(b.sea!==undefined){for(let i=0;i<4000&&F.tH(b,d,true)<b.sea+.004;i++)d.set(Math.sin(i*1.7)*Math.cos(i*.31),Math.cos(i*1.3),Math.sin(i*.77)).normalize()}
+   if(b.sea!==undefined&&!wet){for(let i=0;i<4000&&F.tH(b,d,true)<b.sea+.004;i++)d.set(Math.sin(i*1.7)*Math.cos(i*.31),Math.cos(i*1.3),Math.sin(i*.77)).normalize()}
    K.clearKeys();
    H.inv=1e6;F.landed=b;F.gy=undefined;F.lb=1;F.dock=null;S.hover=false;G.ring.visible=false;F.depart=null;
    H.pos.copy(b.ctr).addScaledVector(d,b.R*(1+F.tH(b,d,true))+1.1);H.gv?.setScalar(0);H.spd=0;H.boost=0;F.ja=F.jv=0;F.jcOn=false;F.swim=0;
@@ -39,7 +39,7 @@ exports.open=async function(address,opt={}){
   const B={};G.heroModel.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'')]=o});K.B=B;
   K.cm=u=>u/(4.6*(S.grow||1))*100; // jednostki gry -> cm modelu
   // wysokość punktu nad terenem (jednostki) i rzut na płaszczyznę styczną
-  K.alt=(b,P)=>{const dir=P.clone().sub(b.ctr);const r=dir.length();dir.normalize();return r-F.heightAt(b,dir)};
+  K.alt=(b,P)=>{const dir=P.clone().sub(b.ctr);const r=dir.length();dir.normalize();return r-(F.floorAt||F.heightAt)(b,dir)};
  });
  return {browser,p,errors,close:()=>browser.close()};
 };
