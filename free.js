@@ -1697,7 +1697,7 @@ F.talkCamK=()=>talkK;
 let bossK=0;const _kbl=V(),_kbq=new THREE.Quaternion(),_kbq0=new THREE.Quaternion(),_kbmx=new THREE.Matrix4(),_kbu=V(),_kbh=V();
 function bossCam(cam,dt){
  const be=F.boss,on=!window.__NOBOSSCAM&&!!be&&!!be.pos&&be.g?.visible!==false&&!F.landed&&!S.aim&&!F.talk&&be.pos.distanceTo(H.pos)<9000;
- bossK+=((on?1:0)-bossK)*(1-Math.exp(-2.2*Math.min(.1,dt||0)));if(!on&&bossK<.003)bossK=0;if(bossK<.003||!be?.pos)return;
+ bossK+=((on?1:0)-bossK)*(1-Math.exp(-2.2*Math.min(.1,dt||0)));if(!on&&bossK<.003)bossK=0;if(bossK<.003||!be?.pos)return;be.encounter?.clearCam?.(cam.position,Math.min(.1,dt||0));
  _kbu.set(0,1,0).applyQuaternion(cam.quaternion);_kbq0.copy(cam.quaternion);
  const aim=w=>{_kbl.copy(H.pos).lerp(be.pos,w);_kbmx.lookAt(cam.position,_kbl,_kbu);_kbq.setFromRotationMatrix(_kbmx)};
  const fits=w=>{aim(w);cam.quaternion.copy(_kbq);cam.updateMatrixWorld();_kbh.copy(H.pos).project(cam);cam.quaternion.copy(_kbq0);return _kbh.z<1&&Math.abs(_kbh.x)<=.75&&Math.abs(_kbh.y)<=.75};

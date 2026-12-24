@@ -138,6 +138,33 @@ export function breach(G,F,b,source,animate,finish){
   force:n=>{force=n},field,wall,skin:sk,strike:()=>hit,get maw(){return maw},
   get phase(){return phase},get plates(){return plates},get shards(){return shards},get shock(){return shock},get balls(){return balls},
   timeline:{sink:SINK,emerge:EMERGE,sP,length},fx:{ghost,edge,tear:u,tearMesh:tear,vortex,mark,light}};
+ /* Kamera nigdy we wnętrzu ciała: odległość od najgłębiej naruszonego odcinka (kręgosłup 0 = ogon … 19 = czaszka, potem pysk) jest
+    odwzorowana ciągle z [0, 2 r] na [r, 2 r], więc przy zasadzce i szarży kadr ślizga się po boku stwora zamiast przelatywać przez siatkę.
+    Strona, na którą ucieka kadr, ma pamięć (szarża na wprost: oś przechodzi przez kamerę i bez niej kierunek by przeskakiwał), powrót jest tłumiony.
+    Promienie w długościach ciała, z pomiaru siatki w grze (ok. 80. percentyl bez kolców). */
+ const GIRTH=[.05,.06,.1,.14,.14,.14,.14,.12,.13,.16,.17,.18,.16,.14,.15,.18,.2,.22,.28,.38];
+ const cA=V(),cB=V(),cN=V(),cP=V(),clr={r:0,R:1,d:0,n:V(),t:V()},camSide=V(),cOff=V(),cTo=V();
+ api.clearCam=(p,dt)=>{
+  let deep=0;const live=rig&&b.g.visible&&api.open;if(live)rig.joint(0,cA);
+  for(let i=1;live&&i<=20;i++){if(i<20)rig.joint(i,cB);else cB.copy(b.pos).addScaledVector(rig.headDir(),.8*b.L);
+   const r=GIRTH[i-1]*b.L,R=r*2;
+   cP.subVectors(cB,cA);const u=Math.max(0,Math.min(1,cN.subVectors(p,cA).dot(cP)/(cP.lengthSq()||1)));cN.addScaledVector(cP,-u);
+   const d=cN.length(),k=1-d/R;if(k>deep){deep=k;clr.r=r;clr.R=R;clr.d=d;clr.n.copy(cN);clr.t.copy(cP)}cA.copy(cB)}
+  cTo.set(0,0,0);
+  if(deep){
+   // tylko w bok od osi ciała: oś w kierunku ruchu głowy, składowa podłużna odrzucona także przed samym pyskiem
+   clr.t.normalize();clr.n.addScaledVector(clr.t,-clr.n.dot(clr.t));const lat=clr.n.length();
+   if(camSide.lengthSq()<.5)camSide.copy(clr.n);
+   // im bliżej osi, tym mocniej decyduje dotychczasowa strona
+   cN.copy(clr.n).multiplyScalar(1/clr.R).addScaledVector(camSide,.9*deep);cN.addScaledVector(clr.t,-cN.dot(clr.t));
+   if(cN.lengthSq()<1e-6)cN.copy(up).cross(clr.t);
+   if(camSide.lengthSq()<1e-6)camSide.copy(cN);camSide.normalize().lerp(cN.normalize(),1-Math.exp(-14*dt));camSide.addScaledVector(clr.t,-camSide.dot(clr.t)).normalize();
+   const k=Math.min(1,deep*2.4),goal=lat+(Math.max(lat,clr.r+(clr.R-clr.r)*lat/clr.R)-lat)*k*k*(3-2*k);
+   cTo.copy(camSide).multiplyScalar(goal).sub(clr.n).multiplyScalar(k)
+  }
+  const grow=cTo.lengthSq()>cOff.lengthSq();cN.subVectors(cTo,cOff).multiplyScalar(1-Math.exp(-(grow?60:7)*dt));cOff.add(cN.clampLength(0,4600*dt)); // najwyżej 4600 j./s: przeskok między odcinkami ciała nie szarpie kadrem
+  if(!deep&&cOff.lengthSq()<1){cOff.set(0,0,0);camSide.set(0,0,0);return 0}
+  p.add(cOff);return deep};
  const names={sink:'ZAPAŚĆ',tele:'SZARŻA  ·  Y UNIK W BOK',lunge:'KŁY',recover:'ODSŁONIĘTY  ·  ×2',
   volley:'SALWA  ·  Y W GÓRĘ',well:'GRAWITACJA  ·  UCIEKAJ',nova:'ROZBŁYSK  ·  Y W GÓRĘ',dive:'ZANURZA SIĘ',ambush:'ZASADZKA  ·  Y UNIK W BOK',burst:'WYNURZENIE',fall:'KAMIENIEJE'};
  const circleNames=['','OBSERWACJA','KRĄŻENIE','POŚCIG'];

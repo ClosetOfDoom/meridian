@@ -6,10 +6,10 @@ const {spawn}=require('node:child_process'),fs=require('node:fs'),path=require('
 const opt=(k,d)=>{const i=process.argv.indexOf('--'+k);return i>0?process.argv[i+1]:d};
 const url=process.argv[2]||'http://127.0.0.1:4173/',T=path.join(__dirname,'../../test');
 const ALL=`struct/collapse struct/persist nemea/atmo kamera/posterunek kamera/budynki kamera/dialog kamera/boss kamera/orion-dostepny kamera/odczucia
-nova/testmode nova/charged nova/combo-fx nova/vfx-leaks nova/loop nova/mixed hud/etykiety sterowanie/kontekst dzwiek/dzwiek gfx/presety gfx/rownosc
-pantheon/nan pantheon/nan-boss pantheon/npc pantheon/spawn pantheon/qa pantheon/legacy pantheon/ambush pantheon/attacks otchlan/boss otchlan/fight fizyka/lot fizyka/celestial.mjs
+nova/testmode nova/charged nova/combo-fx nova/vfx-leaks nova/loop nova/mixed nova/combat-feel nova/charged-matrix zoom hud/etykiety sterowanie/kontekst dzwiek/dzwiek gfx/presety gfx/rownosc
+pantheon/nan pantheon/nan-boss pantheon/npc pantheon/spawn pantheon/qa pantheon/legacy pantheon/ambush pantheon/attacks pantheon/kamera-cialo otchlan/boss otchlan/fight fizyka/lot fizyka/celestial.mjs
 kinetic/slip kinetic/cape kinetic/turns kinetic/strafe kinetic/bank kinetic/transitions krok/gait glade/walk360 focus/hud focus/dostepnosc blink/blink ensemble/check ensemble/scenarios ensemble/dodge ensemble/directions
-wild/flight chronicle/akt1 chronicle/memory.mjs chronicle/story.mjs forge/trunk forge/ingame forge/forge3 vista/land audit/leaks audit/ships audit/smash sunblade/duel konstelacje
+wild/flight chronicle/akt1 chronicle/saga chronicle/saga.mjs chronicle/granie chronicle/memory.mjs chronicle/story.mjs forge/trunk forge/ingame forge/forge3 vista/land audit/leaks audit/ships audit/smash sunblade/duel konstelacje
 flota/zapis flota/zniszczenie flota/ekosystem flota/uklad flota/eskorta flota/prekompilacja flota/reakcje`.split(/\s+/);
 const list=opt('only')?opt('only').split(','):ALL,queue=list.slice(),res=[],log=opt('log');if(log)fs.mkdirSync(log,{recursive:true});
 const once=t=>new Promise(done=>{const f=path.join(T,/\.\w+$/.test(t)?t:t+'.cjs'),t0=Date.now();let o='';
