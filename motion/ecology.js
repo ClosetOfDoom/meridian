@@ -63,7 +63,7 @@ export function ecology(G,F,FS){
  const alive=list=>list.filter(u=>!(u.dead>0)&&!(u.dying>0)&&!u.gone);
  const cripCargo=cv=>cv.units.find(u=>u.crip&&u.type!=='fighter'&&!(u.dead>0)&&!(u.dying>0)&&!u.gone)||null;
  function startRaid(r,cv){
-  r.target=cv;r.state='hunt';r.helped=false;r.resolved=false;r.flee=0;stats.raids++;
+  r.target=cv;r.state='hunt';r.hold=0;r.story=false;r.helped=false;r.resolved=false;r.flee=0;stats.raids++;
   const a=rnd(0,6.28);t1.set(Math.cos(a),rnd(-.15,.15),Math.sin(a)).multiplyScalar(rnd(9000,13000));
   r.pos.copy(cv.pos).add(t1);
   for(const u of r.units){u.dead=0;FS.respawn(u);u.pDmg=0;u.pKill=false;u.m.position.copy(r.pos);u.pp.copy(r.pos);u.fp.copy(r.pos);u.nom.copy(r.pos)}
@@ -80,10 +80,14 @@ export function ecology(G,F,FS){
   const dc=r.pos.distanceTo(cv.pos);
   if(r.state==='hunt'){
    t1.copy(cv.pos).sub(r.pos);const d=t1.length();t1.multiplyScalar(1/Math.max(d,1));r.fw.lerp(t1,fk(.05,dt)).normalize();lookQ(r.q,r.fw);
+   /* rajd fabularny (SAGA2): piraci krążą ok. 5000 j. od konwoju, dopóki gracz nie dolatuje (najwyżej r.hold s od startu). Wcześniej rajd kończył się
+      po ok. 50 s, zanim gracz przeleciał 30000 j. z Pasa Oriona, i Wesna zawsze mówiła „odpuścili sami” */
+   if(r.hold>0)r.hold-=dt;
+   if(r.hold>0&&d<5000&&H.pos.distanceTo(cv.pos)>6000){t2.crossVectors(t1,UP).normalize();r.pos.addScaledVector(t2,300*dt).addScaledVector(t1,Math.min(360,(d-4500)*.5)*dt);return}
    r.pos.addScaledVector(r.fw,Math.min(d,620*dt));
    if(d<2200){r.state='attack';r.attackT=0;cv.alarm?.();if(r.pos.distanceTo(H.pos)<30000)G.msg('PIRACI ATAKUJĄ KONWÓJ',cv.A.n+' → '+cv.B.n)}}
   else if(r.state==='attack'){
-   r.attackT+=dt;r.orbit+=dt*.35;
+   r.attackT+=dt;r.orbit+=dt*(r.story?.2:.35); // rajd fabularny: ok. 300 j./s; przy 525 j./s Błysk (560 j./s) praktycznie nie dolatywał do celu
    /* uszkodzony frachtowiec dryfuje poza konwój: piraci lecą za nim i go dobijają (wcześniej zostawał poza zasięgiem i rajd wisiał do limitu 150 s) */
    const wr=cripCargo(cv),ctr=wr?wr.m.position:cv.pos;
    t1.set(Math.cos(r.orbit)*1500,Math.sin(r.orbit*1.7)*300,Math.sin(r.orbit)*1500).add(ctr);t2.copy(t1).sub(r.pos);const d=t2.length();
@@ -103,6 +107,8 @@ export function ecology(G,F,FS){
    if(p.m.position.distanceTo(tgt.m.position)<2600){
     if(near){FS.tracer(p.m.position,tgt.m.position,0xff4a30,40)}
     if(Math.random()<.75)FS.hit(tgt,.4,p.m.position,'laser','npc',true)}}
+  /* rajd fabularny: eskorta przez pierwsze 18 s osłania ładunek i nie strzela, dopóki gracz się nie włączy (inaczej kończyła walkę w 4 s) */
+  if(r.story&&!r.helped&&r.attackT<18)return;
   const raiders=alive(r.units);
   for(const d of def){if(!raiders.length)break;const tgt=raiders[(Math.random()*raiders.length)|0];
    if(d.m.position.distanceTo(tgt.m.position)<2600){if(near)FS.tracer(d.m.position,tgt.m.position,0x7fe8ff,40);if(Math.random()<.85)FS.hit(tgt,.55,d.m.position,'laser','npc',true)}}

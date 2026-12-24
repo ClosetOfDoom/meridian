@@ -43,6 +43,7 @@ import {DLG} from './dialogues.js';
 import {worldMemory,diffDominion,diffEchoes} from './motion/memory.js';
 import {storyAct1} from './motion/story-act1.js';
 import {hints} from './motion/hints.js';
+import {saga} from './motion/saga.js';
 import {refugees,refugeeArrived,gratitude,legacy,legacyStep,legacyRestore,legacyDestroyedKind} from './motion/consequences.js';
 
 export function init(G){
@@ -291,7 +292,7 @@ function tamedUpdate(be,dt){be.sc=lerp(be.sc,.62,dt*1.5);const L=be.L*.62;
 function beastDie(be){if(be.boss){F.memory.record('boss_defeated',{id:be.fin?'serce_pustki':'pierwotny'});be.state='dead';be.g.visible=false;scene.remove(be.g);const i=beasts.indexOf(be);if(i>=0)beasts.splice(i,1);F.boss=null;$('boss').style.display='none';F.res+=700;if(be.fin)setTimeout(victory,1800);burst(be.pos,300,900,2,30,0xff3aa0);burst(be.pos,200,700,1.8,22,0xffd070);burst(be.pos,120,500,1.5,16,0xffffff);flash(.7,'#ffd0f0');S.shake=1.4;SFX.win&&SFX.win();return}F.res+=60;be.state='dead';be.dead=50;be.g.visible=false;burst(be.pos,160,420,1.6,16,0xff3aa0);burst(be.pos,100,300,1.4,12,0x9a4aff);flash(.4,'#ff6ad0');S.shake=.8;SFX.win();msg('Bestia pokonana','Wróci, gdy wszystko ucichnie')}
 
 /* --- fizyka --- */
-function respawn(){F.echoes?.stop();F.stellar?.reset();F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1}
+function respawn(){const fell=F.saga&&S.mode==='free'?H.pos.clone():null;F.echoes?.stop();F.stellar?.reset();F.boss?.encounter?.cancel();F.depart=null;F.settle=F.lift=F.windup=F.megaT=0;F.megaFly=false;F.landed=null;H.pos.set(0,150,300);H.gv.set(0,0,0);H.q.setFromAxisAngle(V(0,1,0),Math.PI);H.spd=110;S.hover=false;ring.visible=true;heroRoot.scale.setScalar(G.hscale);S.slow=1;if(fell)F.saga.respawn(fell)}
 F.respawn=respawn;respawn();
 function land(b,dir){const vel=T1.copy(fwd).multiplyScalar(H.spd).add(H.gv),vin=-vel.dot(dir);F.landVel=(F.landV_??=V()).copy(vel).addScaledVector(dir,vin); // pęd styczny dla motion/footwork.js
   F.windup=0;F.impact=Math.max(0,vin);F.gy=undefined;F.depart=null;F.lift=0;F.megaT=0;F.megaFly=false;F.landed=b;F.lq=(F.lq||new THREE.Quaternion()).copy(H.q);F.lb=0;F.lp=(F.lp||V()).copy(H.pos);H.spd=0;H.gv.set(0,0,0);S.hover=false;ring.visible=false;
@@ -1017,7 +1018,11 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   if(F.megaFly){if(near&&nd>near.R*.125+60){F.megaFly=false;flash(.25,'#ffe9a0');burst(H.pos,40,200,.8,7,0xffffff);S.shake=Math.max(S.shake,.5)}else if(F.megaT<=0&&H.gv.length()<60)F.megaFly=false}
   // A settled solar ring holds position against planetary gravity.
   // Leave jumps, descent, existing momentum and black-hole forces intact.
-  if(S.hover&&H.spd<1&&H.gv.lengthSq()<1&&F.megaT<=0&&!F.depart&&!F.lift&&nd>350)_hold=true;else _hold=false;
+  // SAGA2: w obrębie siedziby istoty i przy rdzeniach Echa zawis (spacja) wyhamowuje także spadanie: Orion wisi w polu ciążenia ZIELONEJ,
+  // bez tego bohater spadał z prędkością dolotu i nie mógł porozmawiać (skrypt grający test/chronicle/granie.cjs krążył 300 s)
+  const nest=S.hover&&F.megaT<=0&&!F.depart&&!F.lift&&nd>350&&(F.echoes.active?.live||F.beings.some(b=>b.g.position.distanceToSquared(H.pos)<(b.d.h*6)**2));
+  if(nest)H.gv.multiplyScalar(Math.exp(-3.2*dt));
+  _hold=nest||S.hover&&H.spd<1&&H.gv.lengthSq()<1&&F.megaT<=0&&!F.depart&&!F.lift&&nd>350;
   const slow=nearBH?lerp(.16,1,sm(nearBH.Rs*1.1,nearBH.Rs*4.5,dBH)):1;S.slow=slow;
   // The solar disc supplies lift on a powered ascent. Dive or hover cuts assistance.
   _climb=0;
@@ -1111,7 +1116,7 @@ F.shotHit=(p,r,prev=p)=>{
       if(be.hp<=0)beastDie(be);F.combat?.beastHit(be,1,p.clone(),'arrow');return true}}
   return false};
 F.lockT=test=>{
-  for(const e of tgtsShips())if(available(e))test(e.m.position,FS.rad(e)*.82,'ship');
+  for(const e of tgtsShips())if(available(e)&&!e.noLock)test(e.m.position,FS.rad(e)*.82,'ship');
   for(const o of F.life?.zone?.sky.actors||[])if(o.hostile&&o.hp>0&&o.m.visible&&F.life.zone.root.visible)test(o.world,8,'hunter');
   for(const be of beasts)if(be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5)test(be.pos,be.L*.3,be.angry?'head':'peace')};
 
@@ -1341,6 +1346,7 @@ function choose(k){if(!curNode||!typed)return;const {b,n}=curNode,o=n.o[k];if(!o
   if(o[2]){b.seen=b.seen||{};const sk=curNode.key+'#'+k;if(!b.seen[sk]){b.seen[sk]=1;b.rep+=o[2];if(b.rep>=3&&!b.ally){b.ally=true;setTimeout(()=>{msg('SOJUSZNIK',b.d.name);SFX.win&&SFX.win();flash(.25,'#ffe7a0')},700)}}}
   updHead(b);F.save();
   if(o[1]&&o[1].startsWith('__story:')){closeTalk();chron(F.story.onEvent('dialogue_choice',{who:b.d.id,choice:o[1].slice(8)}));return}
+  if(o[1]&&o[1].startsWith('__saga:')){F.saga.choose(o[1].slice(7));return}
   if(o[1]&&o[1].startsWith('__cons:')){consChoice(b,o[1].slice(7));return}
   if(o[1]==='__a'){startQuest(b);closeTalk();say(o[0],2.6);F.save();return}
   if(o[1]==='__r'){claimQuest(b);closeTalk();return}
@@ -1349,7 +1355,7 @@ function choose(k){if(!curNode||!typed)return;const {b,n}=curNode,o=n.o[k];if(!o
   if(o[1]&&o[1].startsWith('__buy')){const r=buyItem(b,+o[1].slice(5));showNode(b,shopNode(b,r),o[0]);return}
   if(!o[1]){closeTalk();say(o[0],2.6);return}
   showNode(b,o[1],o[0])}
-function updHead(b){dq('.nm').textContent=b.d.name+(b.ally?'  ★ sojusznik':'');dq('.ti').textContent=b.d.title+'  ·  zażyłość '+'●'.repeat(Math.min(b.rep,5))+'○'.repeat(Math.max(0,5-b.rep))}
+function updHead(b){dq('.nm').textContent=b.d.name+(b.ally?'  ★ sojusznik':'');dq('.ti').textContent=b.d.title+(b.virt?'':'  ·  zażyłość '+'●'.repeat(Math.min(b.rep,5))+'○'.repeat(Math.max(0,5-b.rep)))}
 
 const QT={ursa:'ice',crux:'nav',orion:'kill'};
 function qNeed(b,t){return t==='ice'?3:t==='nav'?3:8+5*(b.qd||0)}
@@ -1379,7 +1385,7 @@ function questNode(b){const D=DLG[b.d.id],q=F.quest,nm=b.d.name.split(',')[0],sh
 const SHOP=[['Naprawa pancerza (pełne HP)',60,()=>{S.hp=100}],['Zapas światła (Stellar Light na 40 s)',80,()=>{F.sl=100;S.buffs.light=Math.max(S.buffs.light||0,40)}]];
 function shopNode(b,res){const D=DLG[b.d.id];D.tree.__shop={t:(res||'Hehe, dobry klient! Materii masz '+Math.floor(F.res)+'. Co biorę dla ciebie z ładowni?'),o:[[SHOP[0][0]+' — '+SHOP[0][1],'__buy0',0],[SHOP[1][0]+' — '+SHOP[1][1],'__buy1',0],['Wystarczy, dziękuję.','__q',0]]};return '__shop'}
 function buyItem(b,i){const it=SHOP[i];if(F.res<it[1])return 'Ho ho, brakuje ci materii — masz '+Math.floor(F.res)+', a trzeba '+it[1]+'. Wróć z pełniejszymi kieszeniami.';F.res-=it[1];it[2]();SFX.seal&&SFX.seal();F.save();return 'Umowa stoi! Zostało ci '+Math.floor(F.res)+' materii. Czego jeszcze?'}
-function openTalk(b){if(F.story.wantsTalk(b.d.id)){const c=F.story.onEvent('talk',{who:b.d.id});if(c.length){playVoice(b.d.id);b.greeted=true;if(b.bub)b.bub.classList.remove('on');chron(c);return}}
+function openTalk(b){if(F.saga?.being(b))return;if(F.story.wantsTalk(b.d.id)){const c=F.story.onEvent('talk',{who:b.d.id});if(c.length){playVoice(b.d.id);b.greeted=true;if(b.bub)b.bub.classList.remove('on');chron(c);return}}
   if(!DLG[b.d.id])return;F.talk=b;b.met=true;dlgEl.classList.add('on');updHead(b);showNode(b,b.ally?questNode(b):'start','');b.greeted=true;playVoice(b.d.id);if(b.bub)b.bub.classList.remove('on')}
 function closeTalk(){F.talk=null;dlgEl.classList.remove('on');clearInterval(typeTm);curNode=null}
 /* --- CHRONICLE: polecenia fabuły, konsekwencje, obserwatory pamięci --- */
@@ -1389,7 +1395,7 @@ function chron(cmds){for(const c of cmds||[])switch(c.type){
   case 'clearObjective':F.storyObj=null;break;
   case 'startEcho':if(!F.echoes.active)F.echoes.start(c.i);break;
   case 'forceRaid':{const ri=F.eco.raids.findIndex(r=>r.state==='wait');const r=ri<0?null:F.eco.forceRaid(ri,c.convoy),cv=F.eco.convoys[c.convoy];
-    F.storyRaid=r&&cv?{r,cv,lost:F.eco.stats.lost,rescued:cv.rescued}:null;
+    if(r){r.hold=150;r.story=true}F.storyRaid=r&&cv?{r,cv,lost:F.eco.stats.lost,rescued:cv.rescued}:null;
     chron(F.story.onEvent(F.storyRaid?'raid_started':'raid_failed',{convoy:c.convoy}));break}
   case 'reward':if(c.res)F.res+=c.res;
     if(c.rep){const b=F.beings.find(x=>x.d.id===c.rep.who);if(b){b.rep+=c.rep.add;if(b.rep>=3&&!b.ally){b.ally=true;msg('SOJUSZNIK',b.d.name)}}}
@@ -1420,7 +1426,7 @@ function consChoice(b,act){
 function chronPlanetGone(b,how){
   const id=b.made?b.memId:b.n;if(!id)return;
   const inhabited=b.made?legacyDestroyedKind(F.memory,id).inhabited:!!(b.eco&&b.sites?.length);
-  F.memory.record('planet_destroyed',{planet:id,inhabited,x:{how}})}
+  F.memory.record('planet_destroyed',{planet:id,inhabited,x:{how}});F.saga?.gone(b,inhabited)}
 function storyTarget(tg){if(!tg)return null;
   if(tg.kind==='being'){const b=F.beings.find(x=>x.d.id===tg.who);return b&&b.g.position}
   if(tg.kind==='convoy'){const cv=F.eco.convoys[tg.i];return cv&&cv.pos}
@@ -1441,14 +1447,14 @@ function chronWatch(){const M=F.memory;F.remains.update(M);
   const nc=nearChief();if(nc&&!F._nearChief)chron(F.story.onEvent('settlement_visit',{planet:F.landed.n,site:siteKey()}));F._nearChief=nc;
   // UCHODŹCY
   if(!F.refugee||F.refugee.done){const r=refugees(M);if(r){const cv=F.eco.spawnRefugees?.({from:r.planet,to:r.to,units:3,tag:r.key});if(cv){M.mark(r.key);F.refugee={r,cv,done:false};msg(...r.calls[1].args)}}}
-  else{const rf=F.refugee;if(rf.cv.u>=1||rf.cv.dir<0){rf.done=true;if(F.consObj?.id==='cons.escort'){const a=refugeeArrived(rf.r);M.record(a.kind,a.data);F.consObj=null;msg('OCALENI DOTARLI',rf.r.to+' przyjmuje uchodźców')}}
+  else{const rf=F.refugee;if(rf.cv.u>=1||rf.cv.dir<0){rf.done=true;F.saga?.arrived(rf,F.consObj?.id==='cons.escort');if(F.consObj?.id==='cons.escort'){const a=refugeeArrived(rf.r);M.record(a.kind,a.data);F.consObj=null;msg('OCALENI DOTARLI','Rozbijają obóz przy osadzie · '+rf.r.to+' 1')}}
     else if(!rf.cv.units.some(u=>!(u.dead>0))){rf.done=true;if(F.consObj?.id==='cons.escort')F.consObj=null}}
   // DZIEDZICTWO
-  if(F.mkProp)for(const p of legacy(M)){const b=defs.find(x=>x.memId===p.id);if(!b||!(b.birth>=1)||b.absT>0||p.stage<=(b.legacyApplied||0))continue;
+  if(F.mkProp)for(const p of legacy(M)){const b=defs.find(x=>x.memId===p.id);if(!b||!(b.birth>=1)||b.absT>0||p.stage<=(b.legacyApplied||0))continue;if(F.saga?.nameOf(p.id))p.name=F.saga.nameOf(p.id);
     const st=legacyStep(p,b.legacyApplied||0);for(const pr of st.props)F.mkProp(b,pr.kind,V(...pr.dir));
     if(st.msg&&!b.legacyQuiet)msg(...st.msg);b.legacyApplied=st.stage;b.legacyQuiet=false}
   if(!F.echoes.active){const o=F.storyObj||F.consObj,p=storyTarget(o?.target);G.echoRoute?.(p?{p,name:o.text.split(' · ')[0]}:null)}}
-function chronFrame(dt){F.memory.tick(dt);chron(F.story.update(dt));F.chronT=(F.chronT||0)+dt;if(F.chronT>=.5){F.chronT=0;chronWatch()}}
+function chronFrame(dt){F.memory.tick(dt);chron(F.story.update(dt));F.saga?.update(dt);F.chronT=(F.chronT||0)+dt;if(F.chronT>=.5){F.chronT=0;chronWatch()}}
 function chronAfterLoad(){chronSnap();
   for(const p of legacyRestore(F.memory)){const pos=V(...p.pos);if(defs.some(b=>b.absT<=0&&pos.distanceTo(b.ctr)<b.R+MADE_R+500)||defs.some(b=>b.memId===p.id))continue;const b=makePlanet(pos,p.type);b.memId=p.id;b.legacyApplied=0;b.legacyQuiet=true}
   chron(F.story.resume())}
@@ -1457,8 +1463,9 @@ addEventListener('keydown',e=>{
     if(/^Digit[1-5]$/.test(e.code)){choose(+e.code[5]-1);e.stopImmediatePropagation();e.preventDefault();return}
     if(e.code==='Space'&&curNode&&!typed){curNode.finish();e.stopImmediatePropagation();e.preventDefault();return}}
   else if(e.code==='KeyT'&&F.nearB){openTalk(F.nearB);e.stopImmediatePropagation()}
-  else if(e.code==='KeyT'&&S.mode==='free'&&nearChief()){const site=siteKey(),g=gratitude(F.memory,site);F.gratNow=g;g.dlg.tree.start.o.unshift(...hint.wardenTasks());storyDialog({who:'chronicle_warden_'+site.replace('/','_'),name:'Strażnik osady',title:g.planet+' · '+site.split('/')[1],node:'start',tree:g.dlg.tree});e.stopImmediatePropagation()}
+  else if(e.code==='KeyT'&&S.mode==='free'&&nearChief()){const site=siteKey(),g=gratitude(F.memory,site);F.gratNow=g;g.dlg.tree.start.o.unshift(...hint.wardenTasks());storyDialog({who:'chronicle_warden_'+site.replace('/','_'),name:g.warden,title:'Straż osady · '+g.planet+' '+(+site.split('/')[1]+1),node:'start',tree:g.dlg.tree});e.stopImmediatePropagation()}
   else if(e.code==='KeyT'&&S.mode==='free'&&nearRefugee()){const r=F.refugee.r;storyDialog({who:'chronicle_refugee',name:r.speaker.name,title:r.speaker.title,node:'start',tree:r.dlg.tree});e.stopImmediatePropagation()}
+  else if(e.code==='KeyT'&&S.mode==='free'&&F.saga?.talk())e.stopImmediatePropagation()
   // T = jeden klawisz interakcji: także cumowanie i odlot (E działa jak dotąd)
   else if(e.code==='KeyT'&&!e.repeat&&S.mode==='free'&&!paused&&!S.over&&(F.dock||F.canDock&&!F.landed)){if(F.dock)undock();else tryDock();e.stopImmediatePropagation()}},true);
 const _bp=new THREE.Vector3();
@@ -1470,14 +1477,14 @@ function beingsUpdate(dt){let near=null;
     b.pv.position.y=b.d.h*.03;
     if(b.m&&b.actor){
       const offset=H.pos.clone().sub(g.position).applyQuaternion(g.quaternion.clone().invert());
-      const target=dd<b.d.h*7?Math.atan2(offset.x,offset.z):0;
+      const target=dd<b.d.h*7?Math.atan2(offset.x,offset.z)+(b.snub?Math.PI:0):0; // saga: strażnik odwrócony plecami
       const delta=Math.atan2(Math.sin(target-(b.yaw||0)),Math.cos(target-(b.yaw||0)));
       b.yaw=(b.yaw||0)+delta*(1-Math.exp(-dt*2.7));
       b.m.rotation.y=b.yaw;
       const pitch=Math.atan2(offset.y-b.d.h*.79,Math.max(1,Math.hypot(offset.x,offset.z)));
       b.actor.npc(dt,dd/b.d.h,F.talk===b||b.bubT>0,delta*.57,pitch)
     }
-    b.aura.material.opacity=sm(.38,1.9,camera.position.distanceTo(b.g.position)/b.d.h)*(b.m?.28:.7)*(.85+.15*Math.sin(S.t*1.3+b.d.h));
+    b.aura.material.opacity=sm(.38,1.9,camera.position.distanceTo(b.g.position)/b.d.h)*(b.m?.28:.7)*(b.snub?.2:1)*(.85+.15*Math.sin(S.t*1.3+b.d.h));
     if(dd<Math.max(b.d.h*2.2,170)&&(!near||dd<near.dd))near={b,dd}}
   for(const b of F.beings){if(!b.bub){b.bub=document.createElement('div');b.bub.className='bub';bubLayer.appendChild(b.bub);b.bubT=0;b.barkT=6+Math.random()*8}
     const D=DLG[b.d.id],isNear=near&&near.b===b&&!F.talk;
@@ -1512,7 +1519,8 @@ const SKEY='mer_save_v1';F.vol={m:.8,v:.9,s:.8,k:1,f:1};if(G.gfx.vol)Object.assi
 /* WERSJONOWANIE ZAPISU
    v1: postęp, sojusznicy, zadanie, głośność (bez pozycji gracza)
    v2: + layout (układ planet: 1 = przed x3,5, 2 = obecny), + pos (pozycja gracza względem planety, w jednostkach promienia)
-   v4: + memory, story; opcjonalne struct {v:1,razed:[klucze osad]} (zburzone posterunki Dominium, motion/structure.js) – brak pola = nic nie zburzono, bez podbicia wersji
+   v4: + memory, story; opcjonalne struct {v:1,razed:[klucze osad]} (zburzone posterunki Dominium, motion/structure.js) – brak pola = nic nie zburzono, bez podbicia wersji;
+       opcjonalne saga {v:1,…} (skutki fabuły i spotkania poboczne, motion/saga-state.js) – brak pola = stan początkowy, bez podbicia wersji
    Zapis nowszej wersji niż ta gra rozumie nigdy nie jest nadpisywany. Przed migracją powstaje kopia mer_save_v1_v<N>. */
 const SAVE_VERSION=4,LAYOUT=3;F.SAVE_VERSION=SAVE_VERSION;F.LAYOUT=LAYOUT;
 const OLD_LAYOUT={ZIELONA:{R:4200,c:[0,-600,-9000]},LODOWA:{R:3100,c:[11000,1500,-12000]},PIASKOWA:{R:4800,c:[-13000,-400,-5000]}};
@@ -1547,7 +1555,7 @@ F.restorePos=function(pos){
 F.save=function(){if(!F.loaded||F.saveLocked)return;try{const o={v:SAVE_VERSION,layout:LAYOUT,t:Date.now(),fin:F.finale===2?2:0,res:Math.floor(F.res),unl:F.unl,perk:!!F.perkUrsa,vol:F.vol,b:{},pos:capturePos()};
   for(const b of F.beings)o.b[b.d.id]={rep:b.rep,ally:b.ally,met:b.met,qd:b.qd||0,seen:b.seen||{}};
   const q=F.quest;if(q)o.q={id:q.b.d.id,type:q.type,need:q.need,n:q.type==='kill'?Math.min(F.kills-q.k0,q.need):q.n,got:q.got||[],done:q.done};
-  o.dominion=F.dominion.save();o.echoes=F.echoes.save();o.memory=F.memory.save();o.story=F.story.save();if(F.structure?.save)o.struct=F.structure.save();localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){if(!saveWarned){saveWarned=true;msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu')}}};
+  o.dominion=F.dominion.save();o.echoes=F.echoes.save();o.memory=F.memory.save();o.story=F.story.save();if(F.structure?.save)o.struct=F.structure.save();if(F.saga)o.saga=F.saga.save();localStorage.setItem(SKEY,JSON.stringify(o))}catch(e){if(!saveWarned){saveWarned=true;msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu')}}};
 function loadSave(){loadSave0();chronAfterLoad()}
 function loadSave0(){F.loaded=true;let raw=null;try{raw=localStorage.getItem(SKEY)}catch(e){msg('ZAPIS NIEDOSTĘPNY','Postęp nie zostanie zachowany po odświeżeniu');return}
   if(!raw)return;let o,mig=0;
@@ -1556,7 +1564,7 @@ function loadSave0(){F.loaded=true;let raw=null;try{raw=localStorage.getItem(SKE
   if(o.v<SAVE_VERSION){try{localStorage.setItem(SKEY+'_v'+o.v,raw)}catch(_){}try{o=migrateSave(o).o;mig=1}catch(e){try{localStorage.setItem(SKEY+'_bad',raw)}catch(_){}msg('ZAPIS NIE DA SIĘ PRZENIEŚĆ','Zaczynasz od nowa (kopia zachowana)');return}}
   for(const b of F.beings){const d=o.b[b.d.id];if(!d)continue;b.rep=d.rep|0;b.ally=!!d.ally;b.met=!!d.met;b.qd=d.qd|0;b.seen=d.seen||{}}
   F.dominion.load(o.dominion);F.echoes.load(o.echoes);F.structure?.load?.(o.struct); // struct: opcjonalne (stary v4 bez pola = nic nie zburzono)
-  {const mr=F.memory.load(o.memory);if(!mr.ok&&mr.reason==='future')F.saveLocked=true;else if(!mr.ok)msg('PAMIĘĆ ŚWIATA','Uszkodzona, zaczyna od nowa');F.story.load(o.story)}
+  {const mr=F.memory.load(o.memory);if(!mr.ok&&mr.reason==='future')F.saveLocked=true;else if(!mr.ok)msg('PAMIĘĆ ŚWIATA','Uszkodzona, zaczyna od nowa');F.story.load(o.story);F.saga?.load(o.saga)}
   if(typeof o.res==='number')F.res=o.res;if(Array.isArray(o.unl))F.unl=o.unl;F.perkUrsa=!!o.perk;if(o.vol)Object.assign(F.vol,o.vol);
   if(o.fin===2){F.finale=2;S.won=true}
   if(o.q){const b=F.beings.find(x=>x.d.id===o.q.id);if(b){F.quest={b,type:o.q.type,need:o.q.need,k0:F.kills-(o.q.n|0),n:o.q.n|0,got:o.q.got||[],done:!!o.q.done};if(!F.quest.done)setupQMarks(F.quest)}}
@@ -1664,7 +1672,7 @@ function skyUpdate(){stime.value=S.t;
 F.sky=skyUpdate;
 // kamera dialogowa: przy rozmowie ujęcie na rozmówcę (zza ramienia przy olbrzymie, z boku na obie postacie przy bliskim NPC); wejście i wyjście płynne
 let talkK=0,talkSide=0,talkHas=false;const _tf=V(),_tm=V(),_th=V(),_tu=V(),_tsd=V(),_tdir=V(),_tpos=V(),_tch=V(),_tq=new THREE.Quaternion(),_tmx=new THREE.Matrix4(),_tlast=V();
-function talkFocus(b){if(!b)return false;
+function talkFocus(b){if(!b)return false;if(F.saga?.focus(b,_tf)){_tu.set(0,1,0);return true}
  if(b.g){b.g.updateMatrixWorld(true);b.g.getWorldPosition(_tf);_tu.set(0,1,0).applyQuaternion(b.g.getWorldQuaternion(_tq));_tf.addScaledVector(_tu,(b.d.h||2)*.55);return true}
  const z=F.life?.zone,ch=z?.people?.[0];if(b.virt&&nearChief()&&ch?.world){_tf.copy(ch.world).addScaledVector(_tu.subVectors(H.pos,F.landed.ctr).normalize(),2.6);return true}
  const rf=b.virt&&nearRefugee();if(rf){let best=null,bd=1e9;for(const u of rf.cv.units){if(u.dead>0)continue;const d=u.m.position.distanceTo(H.pos);if(d<bd){bd=d;best=u}}if(best){_tf.copy(best.m.position);return true}}
@@ -1848,6 +1856,8 @@ F.story=storyAct1({query:{
   pickConvoy:()=>{const c=F.eco.convoys.filter(c=>!c.hunted&&!c.lostT&&!c.refugees).sort((a,b)=>a.pos.distanceTo(H.pos)-b.pos.distanceTo(H.pos))[0];return c?c.i:-1}
 }});
 F.storyNpc={};
+/* SAGA: skutki widoczne w świecie i spotkania poboczne (motion/saga.js); znacznik HUD jak dla planet, ukrywany polem consumed */
+F.saga=saga(G,F,{msg,say,dialog:storyDialog,close:closeTalk,mark:(name,pos)=>{const o={R:400,consumed:true};targets.push({o,el:mk(0,'#ffd27a'),pos,name});return o}});
 const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);G.AU.at?G.AU.at(p,()=>SFX.boom(.8),2200):SFX.boom&&SFX.boom(.8)};
 F.solids=solids(G,F,tgtsShips,shipBlast);
 F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area

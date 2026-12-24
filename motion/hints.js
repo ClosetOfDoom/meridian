@@ -10,6 +10,7 @@ export function hints(G,F,{nearChief,nearRefugee}){
   if(F.nearB)return ['rozmowa · '+F.nearB.d.name.split(',')[0],'talk'];
   if(nearChief())return ['strażnik osady','warden'];
   if(nearRefugee())return ['konwój ocalałych','refugee'];
+  const sg=F.saga?.talk(true);if(sg)return ['rozmowa · '+sg,'saga'];
   if(F.canDock&&!F.landed)return ['zacumuj do statku','dock'];
   return null}
  function text(dt){

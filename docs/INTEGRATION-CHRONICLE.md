@@ -174,6 +174,10 @@ for(const p of legacy(F.memory)){const b=defs.find(x=>x.memId===p.id);if(!b||b.b
 
 **Brak w grze:** stworzone planety nie są zapisywane (`F.save`, `free.js:1364–1367`, nie zapisuje `defs`). Pamięć przechowuje pozycję i typ, więc po wczytaniu (§7) integrator odtwarza je: `for(const p of legacyRestore(F.memory)){const pos=V(...p.pos);if(defs.some(b=>b.absT<=0&&pos.distanceTo(b.ctr)<b.R+4600+500))continue;const b=makePlanet(pos,p.type);b.memId=p.id;b.legacyApplied=0;b.legacyQuiet=true}`. Akrecja (5 s, `genesis.js`) odegra się przy starcie; to akceptowalne, ale można też ustawić od razu stan końcowy, jeśli `genesis.js` dostanie taką opcję.
 
+### 6.4 SAGA (sprint II, `motion/saga.js`)
+
+`F.saga=saga(G,F,api)`; `F.saga.update(dt)` w `chronFrame`. Moduł tylko czyta `F.memory` i `F.story`, własny stan trzyma w opcjonalnym polu zapisu `saga` (v4 bez podbicia wersji; brak albo uszkodzenie pola = stan początkowy, reguły w `motion/saga-state.js`). Decyzje w dialogach: następnik `__saga:<decyzja>` → `F.saga.choose()`. Strażnik odwrócony: `b.snub` na istocie. Polana osady na stworzonym świecie: `b.meadow={n,r,col}` (czytają `habitat.js` i `horizon.js`). Rajd aktu I: `r.hold` (piraci czekają na gracza, 150 s) i `r.story`, ustawiane w `chron('forceRaid')`; zwykłe rajdy bez zmian. Testy: `test/chronicle/saga.mjs`, `saga.cjs`, `granie.cjs`.
+
 ## 7. Zapis gry (`free.js:1329–1378`)
 
 | Miejsce | Zmiana |
