@@ -26,7 +26,8 @@ try{
    // 1. miecz w zwarciu: wrogi mob 10 j. przed bohaterem
    const a=pick(true);if(a){const hp=a.hp;out.dh=+face(a,10).toFixed(1);sword();out.meleeHostile=a.hp<hp}
    // 2. miecz: zwierze niewrogie reaguje (obrazenia i ucieczka)
-   const b=pick(false);if(b){const hp=b.hp;face(b,10);const p0=b.world.clone();sword();step(60,60);out.meleePassive=b.hp<hp;out.fled=+b.world.distanceTo(H.pos).toFixed(1)}
+   // (drapieżnik z kroku 1 przeżywa teraz jedno cięcie, a miecz wybiera najpierw wroga, więc schodzi z pola)
+   if(a)a.hp=0;const b=pick(false);if(b){const hp=b.hp;face(b,10);const p0=b.world.clone();sword();step(60,60);out.meleePassive=b.hp<hp;out.fled=+b.world.distanceTo(H.pos).toFixed(1)}
    // 3. celownik: kamera na mobie -> lock.kind local
    const c=pick(true)||pick(false);if(c){face(c,40);step(2,60);G.camera.lookAt(c.world);G.camera.updateMatrixWorld(true);F.sightline();out.lock=G.lock.kind}
    // 4. naladowane ciecie dystansowe (Solar Cut -> fala) z 120 j.

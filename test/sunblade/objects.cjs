@@ -17,8 +17,8 @@ try{
    const ships=F.fleet.all();
    for(const ty of ['fighter','cutter','transport','miner','freighter','mother','wreck']){
     const e=ships.find(x=>x.type===ty&&x.m&&!(ty==='wreck'&&x.external));/* wrak dryfujący; olbrzym i Arka (saga) mają własne zasady obrażeń, test chronicle/saga */if(!e)continue;
-    out.push({id:'statek:'+ty,get:()=>e,hp:()=>e.hp===undefined?e.tp.hp:e.hp,max:()=>e.max||e.tp.hp,alive:()=>e.m.visible&&!(e.dead>0)&&!(e.hp<=0),
-     place:c=>{e.m.position.copy(c);e.free=false;e.nom?.copy(c);e.off?.set(0,0,0);e.ov?.set(0,0,0)},reset:()=>{e.dead=0;e.m.visible=true;e.hp=undefined;e.rew=false;e.dying=0;if(e.ai){e.ai.s='idle';e.ai.t=0}e.task=null},
+    out.push({id:'statek:'+ty,get:()=>e,/* GODLIKE §2: kadłub + pancerz + tarcza w punktach siły */hp:()=>F.damage.left(e),max:()=>F.damage.left(e),alive:()=>e.m.visible&&!(e.dead>0)&&!(e.hp<=0),
+     place:c=>{e.m.position.copy(c);e.free=false;e.nom?.copy(c);e.off?.set(0,0,0);e.ov?.set(0,0,0)},reset:()=>{F.damage.reset(e);e.dead=0;e.m.visible=true;e.hp=undefined;e.rew=false;e.dying=0;if(e.ai){e.ai.s='idle';e.ai.t=0}e.task=null},
      rad:()=>F.fleet.rad(e)});
    }
    for(const o of F.solids.objects){const en=F.cosmos.ents.find(x=>x.solid===o);
@@ -65,7 +65,7 @@ try{
    // dwa kolejne ciosy: obrazenia sumuja sie 2x, nie wiecej
    const first=strikeOnce(t,hz,'full');const second=strikeOnce(t,hz,'full');
    // zabicie: hp -> 1, jeden cios, nagroda raz, drugi cios w martwy cel bez nagrody
-   t.reset();const o=t;let kill;{const e=t.get?.();if(e){e.hp=0.5}else{const so=F.solids.objects.find(s=>'konstrukcja:'+s.name===id);so.hp=0.5}
+   t.reset();const o=t;let kill;{const e=t.get?.();if(e){/* najpierw przebita osłona, potem ostatni punkt kadłuba */F.damage.apply(e,{amount:F.damage.state(e).armor+F.damage.state(e).shield});e.hp=.5*F.damage.scale('ship',e)}else{const so=F.solids.objects.find(s=>'konstrukcja:'+s.name===id);so.hp=0.5}
     kill=strikeOnce(t,hz,'full');const again=strikeOnce(t,hz,'full');kill.again={dres:again.dres,dk:again.dk,hits:again.hits,alive:again.alive,hp0:again.hp0,hpA:again.hpA,dgone:again.dgone}}
    t.reset();
    return {full,early,late,first,second,kill,max:t.max()}},[id,hz]);
@@ -117,7 +117,7 @@ try{
   console.log(hz,JSON.stringify(R));
   const A=R.asteroida;ok(`${hz}Hz asteroida: cios niszczy raz`,A.hits===1&&!A.alive,A);
   for(const k of ['mob','boss']){const m=R[k];if(m.missing){ok(`${hz}Hz ${k}: dostepny w ttescie`,false,m);continue}
-   ok(`${hz}Hz ${k}: cios rani dokladnie raz (2)`,m.full.hits===1&&m.full.dmg===2&&m.later===0,m);
+   ok(`${hz}Hz ${k}: cios rani dokladnie raz (2 punkty siły)`,m.full.hits===1&&Math.abs(m.full.dmg-(m.boss?2:2*m.hp0/18))<1e-6&&m.later===0,m);
    ok(`${hz}Hz ${k}: anulowanie przed trafieniem nie rani`,m.early.hits===0&&m.early.dmg===0,m)}
   ok(`${hz}Hz planeta: fala Nova rozcina raz`,R.planeta.cleaves>=1&&R.planeta.cutT>0&&R.planeta.nova===1,R.planeta);
  }

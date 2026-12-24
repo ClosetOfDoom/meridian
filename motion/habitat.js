@@ -375,7 +375,8 @@ export function habitat(b,G,F,ground){
  // seen: zbior juz trafionych (fala ciecia trafia wiele celow, kazdy raz).
  // Cios w jeden cel: najpierw najeźdźca, potem drapieżnik, na końcu zwierzę, a wśród równych najbliższy (dawniej pierwszy z listy:
  // cios w bestię przed bohaterem potrafił trafić pasącą się sztukę 50 j. dalej). Obrażenia i zasięg bez zmian.
- function hit(p,r,dmg=1,dir=null,seen=null){
+ // opt: {type,id} = dmg w punktach broni; bez opt dmg w HP (moce specjalne). Obie drogi przechodzą przez F.damage.
+ function hit(p,r,dmg=1,dir=null,seen=null,opt=null){
   let any=false,one=null,rank=Infinity;
   const reach=o=>{
    if(!root.visible||o.person||o.hp<=0||!o.world||seen?.has(o)||o.world.distanceTo(p)>r+6)return false;
@@ -384,11 +385,14 @@ export function habitat(b,G,F,ground){
   if(!seen)for(const o of people)if(reach(o)){const q=(o.raid?0:o.hostile?1e4:2e4)+o.world.distanceTo(p);if(q<rank){rank=q;one=o}}
   for(const o of seen?people:one?[one]:[]){
    if(seen&&!reach(o))continue;
-   seen?.add(o);{const h0=o.hp;o.hp-=dmg;F.combat?.mobHit(o,dmg,h0)}o.scare=4;if(o.pack)herd.alarm(o,H.pos.clone().applyMatrix4(inv).x,H.pos.clone().applyMatrix4(inv).z,3);G.burst(o.world,5,21,.23,1.3,0xff8844);
-   if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);if(o.hostile)F.res+=6}G.AU?.at?G.AU.at(o.world,()=>G.SFX.hit(),90):G.SFX.hit?.()}
-   any=true;if(!seen)return true
+   seen?.add(o);F.damage.apply(o,{amount:dmg,hp:!opt,type:opt?.type||'wave',id:opt?.id||0,dir});any=true;if(!seen)return true
   }
   return any
+ }
+ // trafienie konkretnego celu (dmg w HP); woła je wyłącznie F.damage
+ function strike(o,dmg,dir=null){
+   const h0=o.hp;o.hp-=dmg;F.combat?.mobHit(o,dmg,h0);F.deaths?.stagger(o,Math.min(h0,dmg),dir,inv);o.scare=4;if(o.pack)herd.alarm(o,H.pos.clone().applyMatrix4(inv).x,H.pos.clone().applyMatrix4(inv).z,3);G.burst(o.world,5,21,.23,1.3,0xff8844);
+   if(o.hp<=0){if(!o.raid){(site||wild).defeated.add(o.id);if(o.hostile)F.res+=6}G.AU?.at?G.AU.at(o.world,()=>G.SFX.hit(),90):G.SFX.hit?.()}
  }
  function update(dt,n,day,use,alt){
   clock.value=S.t;
@@ -421,7 +425,7 @@ export function habitat(b,G,F,ground){
   // drapieżnik na placu: alarm całej osady (kontrola co 0,5 s)
   if(site&&(watchT-=dt)<=0){watchT=.5;if(people.some(q=>q.hostile&&!q.raid&&q.hp>0&&Math.hypot(q.x,q.z)<62))F.osady?.threat(site,6)}
   for(const o of people){
-   if(o.hp<=0&&!(o.down>0))continue;
+   if(o.hp<=0&&!(o.down>0)){if(F.deaths?.corpse(o,dt,root,height)){used.add(o.rig);live.add(o.rig);add('shadow',o.x,height(o.x,o.z)+.12,o.z,3.64*o.sc)}continue} // ciało zostaje na ziemi (motion/deaths.js)
    const h=o.home,dx=local.x-o.x,dz=local.z-o.z,L=Math.hypot(dx,dz),close=L<83&&F.landed===b;
    if(o.down>0){ // upolowane zwierzę
     const q=herd.fallen(o,dt,L);if(!q)o.hp=3;
@@ -447,6 +451,7 @@ export function habitat(b,G,F,ground){
      if(o.warn){speed=0;warn=true;o.warn=Math.max(0,o.warn-sd);if(!o.warn){o.cool=2.1;if(L<16&&F.ja<7&&!S.over)G.hurt(7,o.world,{kind:'body',id:o})}}
     }else if(L<37||o.scare>0){tx=o.x-dx;tz=o.z-dz;speed=29}
    }else o.warn=0;
+   if(o.stun>0){F.deaths.reel(o,sd);speed=0}
    const len=Math.hypot(tx-o.x,tz-o.z);let yaw=Math.atan2(tx-o.x,tz-o.z);if(o.det>0){o.det-=sd;yaw+=1.3*o.side}const ds=Math.min(speed*sd,len);
    const angle=o===chief&&L<48?Math.atan2(dx,dz):ds<.01&&o.look?Math.atan2(dx,dz):ds<.01&&o.face!=null?o.face:len>.25&&speed>0?yaw:o.yaw;o.look=false;
    o.yaw+=Math.atan2(Math.sin(angle-o.yaw),Math.cos(angle-o.yaw))*(1-Math.exp(-7*sd));
@@ -468,7 +473,7 @@ export function habitat(b,G,F,ground){
    if(inst){
     inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(sd,1e-4),gait=Math.min(1,sp/6);
     // zwierze bez szkieletu: podskok i kolysanie w rytmie kroku
-    const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=inst.act.walk?(o.warn?.18:0):.05*Math.sin(2*o.walk)*gait;
+    const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=o.stun>0?-.34*Math.min(1,o.stun*5):inst.act.walk?(o.warn?.18:0):.05*Math.sin(2*o.walk)*gait;
     F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,sd,tilt,o.warn||o.scare>0?null:o===chief&&L<20&&F.stage?.gesture||o.pose);if(o.person)vill?.props(o,y,day,t)
    }
    else if(o.person)pose(o,put,t,sd,travel>.001&&!blocked,o===chief&&L<34);
@@ -523,7 +528,7 @@ export function habitat(b,G,F,ground){
    text+='\nObrona · '+live.length+'/'+raid.total+'   '+Math.ceil(raid.time)+' s   Strażnik '+Math.max(0,Math.ceil(100-raid.breach*10))+'%';
    const failed=raid.breach>=10||raid.time<=0||S.over||F.landed!==b||F.life.trip||Math.hypot(local.x,local.z)>205;
    if(failed||live.length===0){
-    people=people.filter(o=>!o.raid);raid=null;
+    people=people.filter(o=>!o.raid||F.deaths?.lying(o));raid=null;
     F.dominion.finish(site,!failed);
     if(failed&&!S.over&&!F.life.trip)G.msg('Obrona przerwana','Wróć do strażnika, żeby spróbować ponownie')
    }
@@ -543,7 +548,7 @@ export function habitat(b,G,F,ground){
  }
  // silny atak w pobliżu (fala, lądowanie, wybuch): panika ludzi i stad
  function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
- return {update,hit,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {update,hit,strike,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
   grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały

@@ -41,7 +41,7 @@ function btn(txt,cls,pos,size,down,up){const b=document.createElement('div');b.c
   let id=null;b.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;try{b.setPointerCapture(id)}catch(_){}b.classList.add('on');down&&down(b);e.preventDefault();e.stopPropagation()});
   for(const ev of ['pointerup','pointercancel'])b.addEventListener(ev,e=>{if(e.pointerId!==id)return;id=null;b.classList.remove('on');up&&up(b)});root.appendChild(b);return b}
 const tap=c=>()=>{KEY(c,true);setTimeout(()=>KEY(c,false),60)};
-btn('ATAK','l','right:22px;bottom:22px',92,()=>{const S=SG();S.lmb=true;S.lmbDown=true;KEY('KeyF',true)},()=>{const S=SG();S.lmb=false;S.lmbUp=true;KEY('KeyF',false)});
+btn('ATAK','l','right:22px;bottom:22px',92,()=>{const S=SG();S.lmb=true;S.lmbDown=true;if(S.mode!=='free')KEY('KeyF',true)},()=>{const S=SG();S.lmb=false;S.lmbUp=true;KEY('KeyF',false)});
 btn('CELUJ','l c','right:128px;bottom:20px',70,()=>{SG().aim=true},()=>{SG().aim=false});
 btn('SKOK','l','right:22px;bottom:128px',70,tap('Space'));
 btn('DOPAL.','l c','right:106px;bottom:104px',64,()=>KEY('ShiftLeft',true),()=>KEY('ShiftLeft',false));

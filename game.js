@@ -307,7 +307,7 @@ const shots=[];const shotGeo=new THREE.SphereGeometry(1.6,10,8),shotCore=new THR
 function fire(dir0){SFX.pew();const offs=S.multi>0?[0,-.11,.11]:[0];const base=dir0||fwd;
   for(const o of offs){const m=new THREE.Group();{const core=new THREE.Mesh(shotGeo,shotCore);core.scale.set(.55,.55,5.2);const mid=new THREE.Mesh(shotGeo,shotMid);mid.scale.set(1.5,1.5,6.5);const gs=new THREE.Sprite(shotGlow);gs.scale.setScalar(dir0?5:26);m.add(mid,core,gs)}const dir=new THREE.Vector3().copy(base).applyAxisAngle(up,o);
     m.position.copy(S.muzzle||H.pos).addScaledVector(dir,dir0?5:14).addScaledVector(up,dir0?0:-3);m.lookAt(m.position.clone().add(dir));scene.add(m);
-    shots.push({m,v:dir.clone().multiplyScalar(560+H.spd*.8),life:3.2,r:7,tgt:o||S.mode==='free'?null:lock.p})}
+    shots.push({m,v:dir.clone().multiplyScalar((dir0?1400:560)+H.spd*.8),life:3.2,r:7,tgt:o||S.mode==='free'?null:lock.p})}
   if(dir0){burst(T2.copy(S.muzzle||H.pos).addScaledVector(dir0,4),4,23,.09,.38,0xffd686);return}
   const mp=T2.copy(H.pos).addScaledVector(fwd,15).addScaledVector(up,-3);
   burst(mp,8,70,.28,3.2,0xffe9a0,2.2);for(let i=0;i<6;i++)emit(mp.x,mp.y,mp.z,fwd.x*220+rnd(-40,40),fwd.y*220+rnd(-40,40),fwd.z*220+rnd(-40,40),.18,2.4,0xfff4c8,4);
