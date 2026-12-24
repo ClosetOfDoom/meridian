@@ -338,7 +338,7 @@ const A=[];{const M=new THREE.Matrix4();for(let i=0;i<AN;i++){const a=rnd(0,Math
   const c=new THREE.Color();for(let i=0;i<AN;i++){c.setHSL(rnd(.7,.95),.25,rnd(.3,.55));asts.setColorAt(i,c)}}
 const _m=new THREE.Matrix4(),_s=new THREE.Vector3(),_q=new THREE.Quaternion(),_e=new THREE.Euler();
 function updAsts(dt){for(let i=0;i<AN;i++){const o=A[i];if(!o.alive){_m.makeScale(0,0,0);asts.setMatrixAt(i,_m);astInk.setMatrixAt(i,_m);continue}
-  o.a+=o.orb*dt;o.p.set(Math.cos(o.a)*o.rr,o.p.y,Math.sin(o.a)*o.rr);o.rot.x+=o.spin.x*dt;o.rot.y+=o.spin.y*dt;o.rot.z+=o.spin.z*dt;_q.setFromEuler(o.rot);_s.setScalar(o.s);_m.compose(o.p,_q,_s);asts.setMatrixAt(i,_m);_s.setScalar(o.s*1.1);_m.compose(o.p,_q,_s);astInk.setMatrixAt(i,_m)}
+  if(!o.grip){o.a+=o.orb*dt;o.p.set(Math.cos(o.a)*o.rr,o.p.y,Math.sin(o.a)*o.rr)}/* grip: tor liczy motion/gravity-grip.js */o.rot.x+=o.spin.x*dt;o.rot.y+=o.spin.y*dt;o.rot.z+=o.spin.z*dt;_q.setFromEuler(o.rot);_s.setScalar(o.s);_m.compose(o.p,_q,_s);asts.setMatrixAt(i,_m);_s.setScalar(o.s*1.1);_m.compose(o.p,_q,_s);astInk.setMatrixAt(i,_m)}
   asts.instanceMatrix.needsUpdate=astInk.instanceMatrix.needsUpdate=true}
 
 /* ---------- Apep ---------- */
@@ -620,7 +620,7 @@ function update(dt){transitLine.start.copy(H.pos);
   const transitDist=transitLine.distanceSq();
   const sweepAst=S.mode==='free'&&H.spd>560&&transitDist>1&&transitDist<(H.spd*dt*1.6+50)**2;
   // asteroidy kolizja z bohaterem
-  for(let i=0;i<(S.mode==="free"?A.length:AN);i++){const o=A[i];if(!o.alive)continue;if((sweepAst?transitLine.closestPointToPoint(o.p,true,nearestTransit):H.pos).distanceTo(o.p)<o.s*1.1+8){astBreak(i,H.spd>240?0:5);H.spd*=.85}}
+  for(let i=0;i<(S.mode==="free"?A.length:AN);i++){const o=A[i];if(!o.alive||o.mine)continue;if((sweepAst?transitLine.closestPointToPoint(o.p,true,nearestTransit):H.pos).distanceTo(o.p)<o.s*1.1+8){astBreak(i,H.spd>240?0:5);H.spd*=.85}}
   // pociski
   for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;if(s.tgt){T3.copy(s.tgt).sub(s.m.position);const sp=s.v.length();T3.normalize().multiplyScalar(sp);s.v.lerp(T3,clamp(dt*3.2,0,1)).setLength(sp)}(s.prev??=new THREE.Vector3()).copy(s.m.position);s.m.position.addScaledVector(s.v,dt);s.m.lookAt(T3.copy(s.m.position).add(s.v));{const p0=s.m.position;emit(p0.x,p0.y,p0.z,rnd(-10,10),rnd(-10,10),rnd(-10,10),.55,4.2,0xff7a10,2.2);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,rnd(-4,4),rnd(-4,4),rnd(-4,4),.7,2.6,0xff3a00,1.6);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,0,0,0,.25,2,0xfff2b0,3)}
     let hit=false;const p=s.m.position;

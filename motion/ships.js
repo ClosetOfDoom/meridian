@@ -266,7 +266,7 @@ export function shipSystem(G,F,env){
     if(e.free&&e.vl.length()>25&&!e.bh){stats.crashes++;pos.copy(b.ctr).addScaledVector(t1,surf+r*.6);e.hp=Math.min(e.hp??1,0);e.vl.reflect(t1).multiplyScalar(.3);if(e.m.position.distanceTo(H.pos)<LOD_FULL)burst(pos,18,r*2,.5,Math.max(3,r*.05),0xffa860);e.natural=true;kill(e,false)}
     else{pos.copy(b.ctr).addScaledVector(t1,surf+r*.6);const vn=e.vl.dot(t1);if(vn<0)e.vl.addScaledVector(t1,-vn);e.off.copy(pos).sub(e.nom||pos);e.ov.addScaledVector(t1,Math.max(0,-e.ov.dot(t1)))}}}
   /* asteroidy */
-  const A=G.A;if(A&&e.m.position.lengthSq()<4e7){for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive)continue;const dd=pos.distanceTo(o.p);if(dd<o.s+r*.55){
+  const A=G.A;if(A&&e.m.position.lengthSq()<4e7){for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive||o.mine)continue;const dd=pos.distanceTo(o.p);if(dd<o.s+r*.55){
     t1.copy(pos).sub(o.p).normalize();pos.copy(o.p).addScaledVector(t1,o.s+r*.55);
     if(e.free){const vn=e.vl.dot(t1);if(vn<0)e.vl.addScaledVector(t1,-vn*1.6)}else e.ov.addScaledVector(t1,rad(e)*2);
     if(S.t-(e.rockT||0)>1){e.rockT=S.t;stats.collisions++;hit(e,e.free?Math.min(2,e.vl.length()/80):.5,pos,'collision','env')}
