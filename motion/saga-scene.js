@@ -194,7 +194,8 @@ export function sagaScene(G,F){
   const ln=new T.LineSegments(lg,new T.LineBasicMaterial({color:0x9fd4ff,transparent:true,opacity:.6,blending:T.AdditiveBlending,depthWrite:false}));ln.userData.ownMat=true;g.add(ln);
   const sh=new T.Shape();[[-.52,.41],[-.34,.53],[-.24,.5],[-.17,.38],[.02,.36],[.25,.37],[.34,.44],[.43,.58],[.39,.4],[.33,.26],[.3,.14],[.36,.0],[.3,.0],[.24,.12],[.18,.0],[.12,.02],[.18,.2],[.02,.17],[-.13,.16],[-.11,0],[-.17,0],[-.21,.13],[-.24,0],[-.3,0],[-.29,.2],[-.33,.32],[-.45,.33]].forEach(([x,y],i)=>i?sh.lineTo(x*size,y*size):sh.moveTo(x*size,y*size));
   const fur=new T.Mesh(new T.ShapeGeometry(sh),new T.MeshBasicMaterial({color:0x4f8fe0,transparent:true,opacity:.34,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));fur.userData.ownMat=true;fur.position.z=-.5;g.add(fur);
-  const st=N.map(([x,y],i)=>{const s=sprite(i===2?0xffc65a:0xd8ecff,size*(i===2?.17:i===0||i===5?.12:.085),1);s.position.set(x*size,y*size,0);g.add(s);return s}),tail=st[5],ty=tail.position.y;
+  const st=N.map(([x,y],i)=>{const s=sprite(i===2?0xffc65a:0xd8ecff,size*(i===2?.17:i===0||i===5?.12:.085),1);s.position.set(x*size,y*size,0);g.add(s);return s}),tail=st[5],ty=tail.position.y;g.traverse(o=>{o.renderOrder=4}); // po powłoce atmosfery, która inaczej zamalowuje poświatę na tle nieba
+ 
   return {g,update(t){st.forEach((s,i)=>s.material.opacity=.75+.25*Math.sin(t*1.9+i*2.1));const w=Math.sin(t*5)*Math.max(0,Math.sin(t*.7))*size*.035;tail.position.y=ty+w;const p=lg.attributes.position;p.setY(7,ty+w);p.needsUpdate=true},dispose:()=>free(g)}}
 
  /* latarnie po zniszczonym świecie: dryfują tam, gdzie były osady */

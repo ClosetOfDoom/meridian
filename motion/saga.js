@@ -40,7 +40,7 @@ export function saga(G,F,api){
  function target(m,n,hp,rad,onDeath,noLock=true){const e=F.fleet.register(m,hp,{type:'wreck',hpExplicit:true,rad,root:true,home:false,respawn:1e12,extra:{noLock,onDeath}});e.tp={...e.tp,n,res:0};return e}
 
  /* ————— osady: obóz, żar, schronienie ————— */
- let local=null;const orbital=sprite(0xffb04a,1,0);orbital.visible=false;scene.add(orbital);
+ let local=null;const orbital=sprite(0xffb04a,1,0);orbital.visible=false;orbital.material.depthTest=false;orbital.renderOrder=4;/* widoczność za horyzontem liczy beacon(); chmury i atmosfera zasłaniały światło */scene.add(orbital);
  function siteWants(b,s){const w=[],p=b.n,i=s.id;
   if(p==='SARGA'&&i===0){const ch=F.story.choice;
    if((ch==='give'||ch==='split')&&F.story.ember)w.push('ember:'+F.story.ember+(ch==='split'?':dim':''));
@@ -174,7 +174,9 @@ export function saga(G,F,api){
   const g=ark.o.g;
   if(ark.run){ark.run+=dt;ark.o.set(1,Math.min(1,ark.run*.4));const w=F.life.worlds.find(b=>b.n===st.arkaTo);v4.copy(w.ctr).sub(g.position).normalize();lookAlong(g,v4,dt,.5);
    g.position.addScaledVector(v4,Math.min(1500,ark.run**2*14)*dt);if(ark.run>34){ark.run=0;bury(ark.e)}}
-  else if(alive(ark.e))g.visible=n;
+  else if(alive(ark.e)){g.visible=n;
+   /* zabłąkany Błysk tylko opuka kadłub (pełna wytrzymałość wraca); niszczy go dopiero jedno duże trafienie: fala ostrza, promień, czarna dziura */
+   if(ark.e.hp<ark.e.max){ark.e.hp=ark.e.max;ark.e.stg=0;if(!st.arka&&M().mark('saga:kadlub'))api.msg('TO BYŁ KADŁUB','Bolko: „Nic się nie stało. Tylko koza wstała.”')}}
   if(n){ark.o.update(S.t);for(const s of ark.sp)s.m.userData.glow.material.opacity=.32+.14*Math.sin(S.t*1.6+s.i)}
   if(!st.hail.arka&&!st.arka&&!F.landed&&free()&&(M().time>150&&!['echo','transmission','convoy','decision'].includes(F.story.state)||near(ark.pos,12000))){st.hail.arka=true;api.msg('KTOŚ PUKA Z WRAKU','Trzy razy, przerwa, trzy razy · znacznik SYGNAŁ Z KRYSZTAŁU');F.save()}}
 

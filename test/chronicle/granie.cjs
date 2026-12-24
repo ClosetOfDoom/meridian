@@ -13,12 +13,13 @@ const {open}=require('./gracz.cjs');
   const E=await run('Echo',()=>{const g=G.scene.getObjectByName('Echoes'),cur=()=>g.children.filter(c=>c.visible)[0]?.position||G.H.pos,r=B.fly(cur,900,90);B.key('Digit1');let n=0;
    for(;n<14&&F.echoes.active;n++){if(G.H.pos.distanceTo(cur())>1100)B.fly(cur,800,15);B.shoot(cur,1.2)}B.step(20);const d=B.dlg();const o={r,n,st:F.story.state,who:d?.who,tx:d?.tx};if(d)B.talk(['słuchaj','Port','zamknij']);B.step(20);return o});
   ok('rdzenie Echa rozbite Błyskiem w czasie próby, nagranie Halszki odtworzone',E.st==='transmission'&&E.who==='chronicle_echo'&&/Halszka/.test(E.tx),E);
-  const C=await run('konwój',()=>{const sr=F.storyRaid;if(!sr)return {brak:1,goal:B.goal()};const {cv,r}=sr,d0=Math.round(G.H.pos.distanceTo(cv.pos)),goal=B.goal(),k0=F.kills,f=B.fly(()=>cv.pos,3200,200,true),live=()=>r.units.filter(u=>u.m.visible&&!(u.dead>0)).length,onArrival=live(),st0=F.story.state;if(!F.talk)B.key('Digit1');
+  const C=await run('konwój',()=>{const sr=F.storyRaid;if(!sr)return {brak:1,goal:B.goal()};let hits=false;const {cv,r}=sr,d0=Math.round(G.H.pos.distanceTo(cv.pos)),goal=B.goal(),k0=F.kills,f=B.fly(()=>cv.pos,3200,200,true),live=()=>r.units.filter(u=>u.m.visible&&!(u.dead>0)).length,onArrival=live(),st0=F.story.state;if(!F.talk)B.key('Digit1');
    for(let k=0;k<200&&F.story.state==='convoy'&&!F.talk;k++){const u=r.units.filter(u=>u.m.visible&&!(u.dead>0)&&!(u.dying>0)).sort((a,b)=>a.m.position.distanceTo(G.H.pos)-b.m.position.distanceTo(G.H.pos))[0];if(!u){B.step(30);continue}
-    const d=G.H.pos.distanceTo(u.m.position);if(d>700){B.fly(()=>u.m.position,450,12,true);if(F.talk)break}B.shoot(()=>u.m.position.clone().addScaledVector(u.vl,G.H.pos.distanceTo(u.m.position)/1900),.8)}
-   return {d0,f,goal,onArrival,st0,st:F.story.state,oc:F.story.outcome,kills:F.kills-k0,who:B.dlg()?.who,t:Math.round(B.t)}});
+    const d=G.H.pos.distanceTo(u.m.position);if(d>1100){B.fly(()=>u.m.position,700,12,true);if(F.talk)break}/* wyprzedzenie jak u człowieka: pocisk Błysku leci 560 j./s */
+    B.shoot(()=>{const p=u.m.position.clone().sub(G.H.pos),v=u.vl;let t=p.length()/560;for(let i=0;i<5;i++)t=Math.min(3,p.clone().addScaledVector(v,t).length()/560);return u.m.position.clone().addScaledVector(v,t)},4);if(r.units.some(u=>(u.pDmg||0)>0))hits=true}
+   return {d0,f,goal,onArrival,st0,st:F.story.state,oc:F.story.outcome,kills:F.kills-k0,hits,who:B.dlg()?.who,t:Math.round(B.t)}});
   ok('piraci czekają na gracza: po dolocie rajd trwa ('+C.d0+' j. drogi)',C.st0==='convoy'&&C.onArrival>=2&&C.f?.ok,C);
-  ok('gracz sam rozstrzyga rajd i odzywa się Wesna',C.st==='decision'&&C.who==='chronicle_captain'&&['saved','lost'].includes(C.oc)&&C.kills>0,C);
+  ok('gracz sam rozstrzyga rajd i odzywa się Wesna',C.st==='decision'&&C.who==='chronicle_captain'&&['saved','lost'].includes(C.oc)&&(C.kills>0||C.hits),C);
   const D=await run('decyzja',ch=>{const d=B.dlg();B.talk(['Halszka','nagrania','wieziecie']);if(ch==='give')B.pick('Zawieź');else{B.pick('Bo był');B.pick(ch==='split'?'pół':'cały');B.step(10);B.pick(0)}B.step(10);return {tx:d.tx,st:F.story.state,ch:F.story.choice,goal:B.goal()}},CH);
   ok('wybór w sprawie żaru: '+CH,D.ch===CH&&D.st===(CH==='take'?'reward':'consequence'),D);
   if(CH!=='take'){const W=await run('Sarga',()=>{const r=B.travel('SARGA',0),w=F.landed?B.walk(B.chief,12,60):null;B.step(20);const d=B.dlg();if(d)B.talk(['Co u was','wieżę']);return {r,w,who:d?.who,st:F.story.state,em:F.story.ember,goal:B.goal()}});

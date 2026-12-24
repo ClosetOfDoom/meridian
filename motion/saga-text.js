@@ -24,9 +24,9 @@ export const T_ODDA = {
   o:[['(przyłóż ostrze do wnęki)','o4',0]]},
  o3:{t:'Port twierdzi, że niczyj, bo kamień jest starszy od gwiazd, a wtedy nie miał kto rzeźbić. Ja mam zdjęte wymiary i swoje podejrzenia. Przyłóż ostrze do wnęki w dłoni.',
   o:[['(przyłóż ostrze do wnęki)','o4',0],['To nie ja.','o2',0]]},
- o4:{t:'Co do milimetra. A na nadgarstku nacięcia, czterdzieści jeden. Każde z innego kamienia, który był kiedyś innym niebem. To nie jest twój przodek. To ty. Czterdzieści jeden razy.',
+ o4:{t:'Co do milimetra. To nie przodek, to twoja dłoń. Na nadgarstku nacięcia, czterdzieści jeden, każde starsze od następnego. Niżej kamień jest starty, mogło być więcej. Ja liczę kreski. Co ty liczyłeś?',
   o:[['Nie pamiętam żadnego.','o5',0],['Kto je wycinał?','o6',0]]},
- o6:{t:'Kąt się zgadza z twoją lewą ręką. Czyli za każdym razem wiedziałeś, że zapomnisz, i zostawiałeś sobie rachunek. Porządny nawyk. Ja też zapisuję, komu pożyczam.',
+ o6:{t:'Kąt się zgadza z twoją lewą ręką. Czyli wiedziałeś, że zapomnisz, i zostawiałeś sobie rachunek. Porządny nawyk. Ja też zapisuję, komu pożyczam.',
   o:[['Co z tym zrobisz?','o5',0]]},
  o5:{t:'Ogłoszę. Będzie katedra dla mnie i pielgrzymi dla ciebie. Mogę też zgasić lampy i oddać Portowi puste arkusze. Zapłacą mniej, ale zapłacą. To twoja twarz, ty mówisz.',
   o:[['Ogłoś to.','__saga:posag_announce',0],['Zgaś lampy.','__saga:posag_hide',0],['Muszę pomyśleć.',null,0]]}

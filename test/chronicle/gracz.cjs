@@ -47,7 +47,8 @@ exports.open=async function(url,opt={}){
    return end(false)};
   B.takeoff=()=>{B.key('KeyE');for(let i=0;i<200&&F.landed;i++)B.step();B.step(60)};
   B.aim=(get,n=20)=>{B.btn(2,true);for(let i=0;i<n;i++){B.turn(get(),.5);B.step()}};
-  B.shoot=(get,sec)=>{B.btn(2,true);B.btn(0,true);for(let i=0;i<sec*B.hz;i++){B.turn(get(),.5);B.step()}B.btn(0,false);B.btn(2,false);B.step(2)};
+  /* celownik to promień kamery, nie bohatera: człowiek prowadzi celownik na cel, więc bot też */
+  B.shoot=(get,sec)=>{B.btn(2,true);B.btn(0,true);for(let i=0;i<sec*B.hz;i++){B.turn(get().clone().sub(G.camera.position).add(H.pos),.5);B.step()}B.btn(0,false);B.btn(2,false);B.step(2)};
   /* rozmowa: pełny tekst, wybór opcji po indeksie albo po fragmencie; zapis do dziennika */
   B.dlg=()=>{const el=document.getElementById('dlg');if(!el.classList.contains('on'))return null;B.key('Space');const box=el.querySelector('.box').getBoundingClientRect();
    return {who:F.talk?.d?.id,nm:el.querySelector('.nm').textContent,tx:el.querySelector('.tx').textContent,op:[...el.querySelectorAll('.op div')].map(x=>x.textContent.slice(1)),h:Math.round(box.height),fit:box.top>=0&&box.bottom<=innerHeight}};

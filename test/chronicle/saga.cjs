@@ -10,7 +10,10 @@ const helpers=()=>{const T=G.THREE;
  window.V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
  /* bohater w zawisie w punkcie pos, przodem do look */
  window.at=(pos,look,n=20)=>{F.landed=null;G.S.hover=true;const m=new T.Matrix4().lookAt(V(),pos.clone().sub(look),V(0,1,0));for(let i=0;i<n;i++){G.H.pos.copy(pos);G.H.gv.set(0,0,0);G.H.spd=0;if(i<3)G.H.q.setFromRotationMatrix(m);B.step()}};
- window.slash=(get,wpn,sec)=>{F.W.wpn=wpn;B.aim(get,30);B.shoot(get,sec);B.step(90)};
+ /* Błysk (broń 0): celowanie PPM, seria LPM */
+ window.pulse=(get,sec)=>{F.W.wpn=0;B.aim(get,30);B.shoot(get,sec);B.step(60)};
+ /* naładowane cięcie: bez celowania, LPM przytrzymane do pełna i puszczone */
+ window.cut=get=>{F.W.wpn=0;for(let i=0;i<30;i++){B.turn(get(),.5);B.step()}B.btn(0,true);let k=0;for(let i=0;i<70;i++){B.turn(get(),.5);B.step();k=Math.max(k,F.W.cK||0)}B.btn(0,false);B.step(110);return k};
  window.saved=()=>{F.save();return JSON.parse(localStorage.getItem('mer_save_v1'))};
  window.shown=o=>{for(let q=o;q;q=q.parent)if(!q.visible)return false;return true}};
 const scene=async(name,fn,opt={})=>{if(only&&!name.includes(only))return null;const s=await open(URL_,opt);await s.p.evaluate(helpers);let r=null;
@@ -21,7 +24,7 @@ const reload=async(s,f,name)=>{const st=await s.ctx.storageState(),t=await open(
  /* ————— Arka: precyzyjnie ————— */
  await scene('arka-precyzja',async s=>{
   const r=await s.p.evaluate(()=>{const a=F.saga.dbg.ark,P=a.pos;at(P.clone().add(V(-1500,500,-1300)),P,40);B.key('KeyT');const who=B.dlg()?.who;B.talk(['puka','otw','Kotwy']);const res0=F.res,n0=a.sp.length;
-   const cuts=[];for(let k=0;k<4;k++){const sp=a.sp.find(q=>!(q.e.dead>0||q.e.dying>0));if(!sp)break;const t=sp.m.position.clone(),d=t.clone().sub(P).normalize();at(t.clone().addScaledVector(d,700),t,20);let i=0;for(;i<8&&!(F.saga.state.cut&1<<sp.i);i++)slash(()=>t,1,.25);cuts.push(i)}
+   const cuts=[];for(let k=0;k<4;k++){const sp=a.sp.find(q=>!(q.e.dead>0||q.e.dying>0));if(!sp)break;const t=sp.m.position.clone(),d=t.clone().sub(P).normalize();at(t.clone().addScaledVector(d,700),t,20);let i=0;for(;i<8&&!(F.saga.state.cut&1<<sp.i);i++)pulse(()=>t,.8);cuts.push(i)}
    B.step(90);const d=B.dlg();if(d)B.pick('Studniach');const p0=a.o.g.position.clone();B.step(150);return {who,n0,cuts,ask:d?.who,arka:F.saga.state.arka,to:F.saga.state.arkaTo,dres:F.res-res0,moved:Math.round(p0.distanceTo(a.o.g.position)),hull:a.e.dead>0||a.e.dying>0,mem:F.memory.last('dialogue_choice',{id:'saga.arka'})?.x}});
   ok('Arka, Błysk po jednej kotwie: kadłub cały, 312 osób, arka fizycznie odlatuje na SARGĘ, +60 materii',r.who==='saga_ksawer'&&r.n0===4&&r.ask==='saga_bolko'&&r.arka==='saved'&&r.to==='SARGA'&&r.dres===60&&r.moved>40&&!r.hull&&r.mem.souls===312,r);
   const c=await s.p.evaluate(()=>{const tr=B.travel('SARGA',0);B.step(30);return {tr,key:F.saga.dbg.local?.key,people:F.life.zone.people.filter(p=>p.saga).length,sv:saved().saga}});
@@ -30,9 +33,9 @@ const reload=async(s,f,name)=>{const st=await s.ctx.storageState(),t=await open(
    ok('Arka po wczytaniu: miejsce puste, obóz dalej w osadzie, spotkanie się nie powtarza',q.gone&&q.st==='saved'&&q.key?.includes('ark:7')&&!q.talk,q)},'arka-wczytanie')});
  /* ————— Arka: maksymalna siła ————— */
  await scene('arka-sila',async s=>{
-  const r=await s.p.evaluate(()=>{const a=F.saga.dbg.ark,P=a.pos;at(P.clone().add(V(-900,300,-800)),P,40);const rep0=F.memory.reputation('velin');F.W.wpn=1;let i=0;for(;i<6&&F.saga.state.arka!=='lost';i++)slash(()=>P,1,2.2);B.step(200);const d=B.dlg();
-   const o={i,arka:F.saga.state.arka,pods:!!a.pods&&shown(a.pods.g),hull:shown(a.o.g),ropes:a.sp.length,souls:F.memory.last('dialogue_choice',{id:'saga.arka'})?.x?.souls,rep:F.memory.reputation('velin')-rep0,who:d?.who};const res=F.res;if(d)B.pick('weź');o.dres=F.res-res;return o});
-  ok('Arka, naładowane cięcie w kadłub: 312 osób stracone, w miejscu statku pole zgaszonych kapsuł, reputacja Portu Mgieł spada',r.arka==='lost'&&r.pods&&!r.hull&&r.souls===312&&r.rep<0&&r.who==='saga_ksawer'&&r.dres===40,r);
+  const r=await s.p.evaluate(()=>{const a=F.saga.dbg.ark,P=a.pos;at(P.clone().add(V(-900,300,-800)),P,40);const rep0=F.memory.reputation('velin');let i=0,k=0;for(;i<6&&F.saga.state.arka!=='lost';i++)k=cut(()=>P);B.step(200);const d=B.dlg();
+   const o={i,k,arka:F.saga.state.arka,pods:!!a.pods&&shown(a.pods.g),hull:shown(a.o.g),ropes:a.sp.length,souls:F.memory.last('dialogue_choice',{id:'saga.arka'})?.x?.souls,rep:F.memory.reputation('velin')-rep0,who:d?.who};const res=F.res;if(d)B.pick('weź');o.dres=F.res-res;return o});
+  ok('Arka, naładowane cięcie w kadłub: 312 osób stracone, w miejscu statku pole zgaszonych kapsuł, reputacja Portu Mgieł spada',r.k===1&&r.arka==='lost'&&r.pods&&!r.hull&&r.souls===312&&r.rep<0&&r.who==='saga_ksawer'&&r.dres===40,r);
   await s.p.evaluate(()=>F.save());
   await reload(s,async t=>{const q=await t.p.evaluate(()=>{const a=F.saga.dbg.ark;at(a.pos.clone().add(V(-1500,500,-1300)),a.pos,60);return {st:F.saga.state.arka,pods:!!a.pods&&shown(a.pods.g),o:!!a.o,talk:F.saga.talk()}});ok('Strata jest trwała: po wczytaniu kapsuły dryfują, statku i rozmowy nie ma',q.st==='lost'&&q.pods&&!q.o&&!q.talk,q)},'arka-strata')});
  /* ————— Arka: holownik ————— */
@@ -46,7 +49,7 @@ const reload=async(s,f,name)=>{const st=await s.ctx.storageState(),t=await open(
     B.key('KeyT');const w=B.dlg()?.who;B.talk(['Od','przyłóż','Nie pam',pick]);B.step(30);const vis={pil:0,tool:0};g.o.g.traverse(o=>{if(o.isPoints)vis.pil+=o.visible});vis.lamps=g.o.g.children.filter(o=>o.isGroup&&o.visible).length;B.key('KeyT');const again=B.dlg()?.nm||null;return {w,st:F.saga.state.posag,vis,again,sec:F.memory.has('secret_found',{id:'saga:cykle'}),sv:saved().saga.posag}},[pick]);
   ok('Olbrzym – '+(k==='announce'?'ogłoszony: krążą pielgrzymi, Odda dalej rozmawia':'ukryty: lampy zgaszone, Odda odleciała')+'; odkrycie wcześniejszych cykli w pamięci',r.w==='saga_odda'&&r.st===k&&r.sv===k&&r.sec&&(k==='announce'?r.vis.pil===1&&r.again==='Odda':r.vis.pil===0&&r.vis.lamps===1&&r.again===null),r)});
  await scene('olbrzym-ciecie',async s=>{
-  const r=await s.p.evaluate(()=>{const g=F.saga.dbg.giant,c=g.pos.clone().add(V(0,900,0));at(g.pos.clone().add(V(-300,1500,-2600)),g.pos,20);at(c.clone().add(V(-500,100,-1300)),c,30);let i=0;for(;i<8&&F.saga.state.posag!=='broken';i++)slash(()=>c,1,2.2);B.step(120);return {i,st:F.saga.state.posag,shards:!!g.shards&&shown(g.shards.g),body:shown(g.o.g),talk:F.saga.talk(),sec:F.memory.has('secret_found',{id:'saga:cykle'})}});
+  const r=await s.p.evaluate(()=>{const g=F.saga.dbg.giant,c=g.pos.clone().add(V(0,900,0));at(g.pos.clone().add(V(-300,1500,-2600)),g.pos,20);at(c.clone().add(V(-500,100,-1300)),c,30);let i=0;for(;i<8&&F.saga.state.posag!=='broken';i++)cut(()=>c);B.step(120);return {i,st:F.saga.state.posag,shards:!!g.shards&&shown(g.shards.g),body:shown(g.o.g),talk:F.saga.talk(),sec:F.memory.has('secret_found',{id:'saga:cykle'})}});
   ok('Olbrzym przecięty: zostają odłamki, rozmowy i odkrycia już nie będzie',r.st==='broken'&&r.shards&&!r.body&&!r.talk&&!r.sec,r)});
  /* ————— Dominium ————— */
  for(const [k,picks] of [['truce',['Czego','Zgoda']],['terms',['Zajmujecie','Jaką','Najpierw']],['refused',['Czego','Nie.']]])await scene('pakt-'+k,async s=>{
@@ -92,7 +95,7 @@ const reload=async(s,f,name)=>{const st=await s.ctx.storageState(),t=await open(
   const c=await s.p.evaluate(()=>{const to=F.refugee.r.to,n0=F.saga.state.camps.length;F.saga.arrived(F.refugee,true);const tr=B.travel(to,0);B.step(30);return {to,n0,n:F.saga.state.camps.length,key:F.saga.dbg.local?.key,p:F.life.zone.people.filter(x=>x.saga).length,sv:saved().saga.camps}});
   ok('Po dotarciu obóz ocalałych stoi w osadzie docelowej na stałe (zapis)',c.n===c.n0+1&&c.key?.includes('camp:')&&c.p>=3&&c.sv.length===c.n,c)});
  await scene('wahanie',async s=>{
-  const r=await s.p.evaluate(()=>{const b=F.life.worlds[0],P=b.ctr.clone().add(V(0,20000,-150000));at(P,b.ctr,40);F.W.wpn=1;const lit=()=>G.scene.children.filter(o=>o.isSprite&&o.userData.a&&o.visible&&o.material.opacity>.9).length;let mx=0,mn=99,msg=false;const charge=n=>{B.btn(0,true);for(let i=0;i<n;i++){G.H.pos.copy(P);G.H.gv.set(0,0,0);B.step();if(document.getElementById('msg').textContent.includes('NEMEA NADAJE'))msg=true;if(F.saga.dbg.plea){mx=Math.max(mx,lit());mn=Math.min(mn,lit())}}};
+  const r=await s.p.evaluate(()=>{const b=F.life.worlds[0],P=b.ctr.clone().add(V(0,20000,-150000));at(P,b.ctr,40);F.W.wpn=0;const lit=()=>G.scene.children.filter(o=>o.isSprite&&o.userData.a&&o.visible&&o.material.opacity>.9).length;let mx=0,mn=99,msg=false;const charge=n=>{B.btn(0,true);for(let i=0;i<n;i++){G.H.pos.copy(P);G.H.gv.set(0,0,0);B.step();if(document.getElementById('msg').textContent.includes('NEMEA NADAJE'))msg=true;if(F.saga.dbg.plea){mx=Math.max(mx,lit());mn=Math.min(mn,lit())}}};
     charge(240);const plea=!!F.saga.dbg.plea;const alive0=F.memory.count('planet_destroyed');
     F.saga.gone(b,true);b.absT=1;b.absPh=2;b.absWait=300;B.step(20);const d=F.saga.dbg.dead.length;b.absT=0;b.absPh=0;b.absWait=0;for(let i=0;i<20;i++)B.step(30);return {plea,msg,mx,mn,d,after:F.saga.dbg.dead.length,alive0}});
   ok('Zamieszkana planeta nadaje S-O-S światłami, gdy ładujesz cięcie; po zniszczeniu dryfują latarnie, a po odrodzeniu znikają',r.plea&&r.msg&&r.mx>=3&&r.mn===0&&r.d===1&&r.after===0,r)});

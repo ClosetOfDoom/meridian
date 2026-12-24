@@ -1353,7 +1353,7 @@ function chron(cmds){for(const c of cmds||[])switch(c.type){
   case 'clearObjective':F.storyObj=null;break;
   case 'startEcho':if(!F.echoes.active)F.echoes.start(c.i);break;
   case 'forceRaid':{const ri=F.eco.raids.findIndex(r=>r.state==='wait');const r=ri<0?null:F.eco.forceRaid(ri,c.convoy),cv=F.eco.convoys[c.convoy];
-    if(r){r.hold=240;r.story=true}F.storyRaid=r&&cv?{r,cv,lost:F.eco.stats.lost,rescued:cv.rescued}:null;
+    if(r){r.hold=150;r.story=true}F.storyRaid=r&&cv?{r,cv,lost:F.eco.stats.lost,rescued:cv.rescued}:null;
     chron(F.story.onEvent(F.storyRaid?'raid_started':'raid_failed',{convoy:c.convoy}));break}
   case 'reward':if(c.res)F.res+=c.res;
     if(c.rep){const b=F.beings.find(x=>x.d.id===c.rep.who);if(b){b.rep+=c.rep.add;if(b.rep>=3&&!b.ally){b.ally=true;msg('SOJUSZNIK',b.d.name)}}}
