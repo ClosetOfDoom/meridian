@@ -33,7 +33,8 @@ export function cast(G){
   pending++;
   loader.load(src(n),g=>{
    const bb=measure(g.scene),h=bb.max.y-bb.min.y;
-   g.scene.traverse(o=>{if(o.isMesh){o.material=toon(o.material);o.frustumCulled=false;o.castShadow=false}});
+   g.scene.traverse(o=>{if(o.isMesh){o.material=toon(o.material);if(n==='npc_velin'){o.material.color.setScalar(.6);o.material.emissiveIntensity=.2} // białe futra przepalały się w słońcu do poświaty bloom
+    o.frustumCulled=false;o.castShadow=false}});
    lib[n]={scene:g.scene,clips:Object.fromEntries(g.animations.map(a=>[a.name,a])),norm:CAST[n]/h,base:-bb.min.y,rig:g.animations.length>0};pending--
   },undefined,()=>{pending--;lib[n]=null});
  }
