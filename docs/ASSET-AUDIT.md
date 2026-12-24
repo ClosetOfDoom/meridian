@@ -73,3 +73,21 @@ Wyniki przed/po, liczby i walidacja: `assets/forge/*/meta.json`, podglądy `prev
 - `tree_jungle`, `tree_desert`, `tree_ice`: ten sam skrypt `forge_tree.py` (normalne korony + AO); dla `tree_desert` dodatkowo usunąć dysk-podstawkę.
 - Pozostałe 9 istot `living/b_*`: `forge_orion.py` działa na tej samej budowie (1 materiał, rig 7 kości) – mapa MR i LOD-y dla wszystkich.
 - `npc_guard`: poprawić ułożenie ręki z włócznią w `walk` (re-target albo warstwa korekty) i rozjaśnić materiał.
+
+## FORGE3 (24.12.2026): ranking „częstość × jak źle wygląda”
+
+Podstawa: arkusze wszystkich modeli i ujęcia w grze z odległości gracza (`contact-sheet.cjs`, `ingame-shots.cjs`).
+
+| # | model | jak często | co było źle | stan |
+|---|---|---|---|---|
+| 1 | frachtowiec | 5 tras + konwoje | morski kontenerowiec w kosmosie, rufa zakryta poświatą | nowy model, 20000 → 18212 trójkątów |
+| 2 | satelita | 10 szt. przy planetach | półkula, z gry widać kulę | nowy model, 5270 trójkątów |
+| 3 | statek górniczy | 4 szt. | łazik na kołach lecący w próżni | nowy model, 5766 trójkątów |
+| 4 | Duch Słońca | każde użycie Q | 57 siatek bladych wstęg, bez głowy i tułowia | nowy ptak, 9800 trójkątów, 1 draw call |
+| 5 | osadnicy | 10 w każdej osadzie | jedna sylwetka na planetę | 3 sylwetki na planetę |
+| 6 | stado | 7–13 przy każdej osadzie | identyczne sztuki | dorosły, młode, przywódca |
+| 7 | Lewiatan | boss | jednolita szorstkość 0,42, prawie czarne łuski | nowe tekstury, ta sama siatka |
+| 8 | Łuk Gwiezdny | broń | akceptowalny (proceduralny, `motion/astral-bow.js`) | bez zmian |
+| – | stacje, brama, statek matka, myśliwiec, architektura osad | | wyglądają dobrze | bez zmian |
+
+Pliki: `assets/forge/{freighter,satellite,miner,sun_spirit,npc_nemea,npc_sarga,npc_velin,animal_herd,leviathan}`; liczby i lista zmian w `meta.json` każdego modelu. Test: `test/forge/forge3.cjs`.
