@@ -13,8 +13,10 @@ wild/flight chronicle/akt1 chronicle/saga chronicle/saga.mjs chronicle/granie ch
 atlas/ustawienia audit/dom audit/props audyt-pozycji-1 audyt-pozycji-2-trasy biosfera/nature biosfera/qa biosfera/sites biosfera/weapons blink/wylot dominion/check echoes/check echoes/zapis focus/hover forge/run frontier-qa frontier-sites frontier-light/daylight frontier-light/sites genesis/obrona genesis/sites genesis2/audio genesis2/pose helios kamera-gracza krok/smoke krok/terra luk mass.mjs meshy/obsada morze/morze nova/made nova/rollback pantheon/knot pantheon/orbits.mjs qa rozlam/hit rozlam/sites rozlam/time rozlam/weapons sunblade/matrix sunblade/objects sunblade/style terra terra-extra vista/sight walka/moby watchdog/selftest wild/star wilderness/check wilderness/six zaslona-piaskowa
 flota/zapis flota/zniszczenie flota/ekosystem flota/uklad flota/eskorta flota/prekompilacja flota/reakcje`.split(/\s+/);
 const list=opt('only')?opt('only').split(','):ALL,queue=list.slice(),res=[],log=opt('log');if(log)fs.mkdirSync(log,{recursive:true});
+// starsze testy zapisują zrzuty w bieżącym katalogu: dostają tymczasowy, nie repo
+const CWD=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'meridian-qa-'));for(const d of ['proof','jump','blade'])fs.mkdirSync(path.join(CWD,d));
 const once=t=>new Promise(done=>{const f=path.join(T,/\.\w+$/.test(t)?t:t+'.cjs'),t0=Date.now();let o='';
-  const c=spawn(process.execPath,[f,url],{env:process.env}),k=setTimeout(()=>{o+='\nFAIL limit 1500 s';c.kill()},15e5);
+  const c=spawn(process.execPath,[f,url],{env:process.env,cwd:CWD}),k=setTimeout(()=>{o+='\nFAIL limit 1500 s';c.kill()},15e5);
   c.stdout.on('data',d=>o+=d);c.stderr.on('data',d=>o+=d);c.on('close',rc=>{clearTimeout(k);done({t,rc:rc??1,s:Math.round((Date.now()-t0)/1000),o})})});
 (async()=>{await Promise.all(Array.from({length:+opt('jobs',2)},async()=>{for(let t;t=queue.shift();){
   let r=await once(t);if(r.rc&&/Timeout \d+ms exceeded/.test(r.o)&&!/^\s*FAIL (?!page\.)/m.test(r.o)){r={...await once(t),retry:true}}
@@ -23,4 +25,4 @@ const once=t=>new Promise(done=>{const f=path.join(T,/\.\w+$/.test(t)?t:t+'.cjs'
   r.bad=r.rc?L.filter(l=>/FAIL|Error/.test(l)).slice(0,4).map(l=>l.slice(0,260)):[];res.push(r);
   console.log(`${r.rc?'FAIL':'ok  '} ${t} rc=${r.rc} ${r.s}s${r.retry?' powtórka':''} :: ${r.rc?r.bad.join(' | '):last.slice(0,90)}`)}}));
  const bad=res.filter(r=>r.rc);if(opt('json'))fs.writeFileSync(opt('json'),JSON.stringify(res.map(({o,...r})=>r),null,1));
- console.log(`REGRESJA ${res.length-bad.length}/${res.length}`+(bad.length?' FAIL: '+bad.map(r=>r.t).join(' '):' rc=0'));process.exit(bad.length?1:0)})();
+ console.log(`REGRESJA ${res.length-bad.length}/${res.length}`+(bad.length?' FAIL: '+bad.map(r=>r.t).join(' '):' rc=0'));fs.rmSync(CWD,{recursive:true,force:true});process.exit(bad.length?1:0)})();
