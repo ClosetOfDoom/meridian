@@ -100,10 +100,10 @@ export function talkStage(G,F,X){
   const o={x:0,z:0},c=V(),p0=sPos.clone(),l0=sLook.clone(),back=V().subVectors(H.pos,b.g.position),dir=V(),eye=V().copy(H.pos).addScaledVector(nUp,4),y=tmp3.subVectors(sPos,H.pos).dot(nUp);back.addScaledVector(nUp,-back.dot(nUp)).normalize();
   const okAt=(p,m)=>{s.local(p,c);const f=s.P.floor(c.x,c.z);if(f>c.y-m&&f<c.y+24)return false;for(const k of s.P.solids)if(c.y<k.y1+m&&c.y>k.y0-m&&s.P.side(k,c.x,c.z,o)<m)return false;return true};
   const sd=Math.sign(tmp3.dot(tmp2.crossVectors(back,nUp)))||1;
-  let best=st.sfit;for(let r=40;r<=112;r+=4)for(const h of [0,7,14])for(const a of [20,-20,32,-32,46,-46]){dir.copy(back).applyAxisAngle(nUp,-a*sd*Math.PI/180);sPos.copy(H.pos).addScaledVector(dir,r).addScaledVector(nUp,y+h);if(!okAt(sPos,3.2))continue;
+  let best=st.sfit;far:for(let r=40;r<=112;r+=4)for(const h of [0,7,14])for(const a of [20,-20,32,-32,46,-46]){dir.copy(back).applyAxisAngle(nUp,-a*sd*Math.PI/180);sPos.copy(H.pos).addScaledVector(dir,r).addScaledVector(nUp,y+h);if(!okAt(sPos,3.2))continue;
    let free=true;for(let q=.08;q<.97&&free;q+=4/r)free=okAt(tmp3.lerpVectors(eye,sPos,q),.6);if(!free)continue;
    if(!sees(b))continue;
-   sLook.copy(b.g.position).lerp(H.pos,.35);sanctAim(b);if(st.sfit>best){best=st.sfit;p0.copy(sPos);l0.copy(sLook)}if(best>=.02)return}
+   sLook.copy(b.g.position).lerp(H.pos,.35);sanctAim(b);if(st.sfit>best){best=st.sfit;p0.copy(sPos);l0.copy(sLook)}if(best>=.02)return;if(st.sfit<-.03)continue far} /* za blisko: od razu dalsza odległość */
   sPos.copy(p0);sLook.copy(l0)}
  const first0=()=>!st.side||!(st.bt>0);
  function view(cam,dt){
