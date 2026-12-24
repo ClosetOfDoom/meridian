@@ -81,7 +81,7 @@ void main(){vP=position;float n=vn(position*2.6+uSeed)*.55+vn(position*6.3-uSeed
 const BL_F=`uniform float uK,uSeed;varying vec3 vP,vN,vV;varying float vD;${NOISE}
 void main(){float n=vn(vP*5.+uSeed+vec3(0.,uK*1.3,0.))*.45+vn(vP*12.-uSeed)*.33+vn(vP*27.+uSeed)*.22;float cut=smoothstep(1.0,.62,uK*1.3+(1.-vD)*.35+n*.45);if(cut<.01)discard;
  float f=abs(dot(normalize(vN),normalize(vV))),heat=clamp(1.02-uK*1.75+(vD-.45)*1.5+(n-.5)*.7,0.,1.);
- vec3 c=mix(vec3(.10,.015,.01),vec3(1.,.16,.02),smoothstep(0.,.45,heat));c=mix(c,vec3(1.,.52,.09),smoothstep(.40,.78,heat));c=mix(c,vec3(1.,.90,.55),smoothstep(.80,1.,heat));
+ vec3 c=mix(vec3(.10,.015,.01),vec3(1.,.16,.02),smoothstep(0.,.45,heat));c=mix(c,vec3(1.,.52,.09),smoothstep(.40,.78,heat));c=mix(c,vec3(1.,.74,.30),smoothstep(.84,1.,heat));
  float a=cut*smoothstep(.05,.75,f)*(1.-uK*uK*.5);gl_FragColor=vec4(c*a*(.8+.35*heat),a*.7);}`;
 const add={transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,side:T.DoubleSide};
 // składanie z alfą: jasna skała i planeta pod włóknem ciemnieją, więc kolor nie wypala się do bieli
