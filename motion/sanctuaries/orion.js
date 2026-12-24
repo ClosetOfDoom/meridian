@@ -1,16 +1,18 @@
 // Sanktuarium Oriona: układ lokalny (początek = środek podium opiekuna, +Y góra, +Z front, azymut 0 = +Z, 90 = +X), jednostki gry.
 // To jedyne źródło prawdy: czyta je gra (motion/sanctuary.js: podłogi, kolizje, strefy, kamera) i Blender (tools/assets/forge_sanct_orion.py: bryły).
 // Po „export default” stoi czysty JSON (skrypt Blendera go parsuje), więc bez wyrażeń i komentarzy w środku.
-export default {"id": "orion", "name": "SANKTUARIUM ORIONA", "files": {"lod": ["assets/forge/sanct_orion/sanct_orion.glb", "assets/forge/sanct_orion/sanct_orion_lod1.glb", "assets/forge/sanct_orion/sanct_orion_lod2.glb"], "mech": "assets/forge/sanct_orion/sanct_orion_mech.glb"}, "sun": {"elev": 27, "az": 62}, "g": 90, "atm": 16768160, "bounds": 430, "top": 300, "calm": [1500, 2600], "pad": {"x": 0, "z": 322, "y": -28, "r": 46}, "talk": {"x": 0, "z": 0, "r": 152, "spot": [0, 112]}, "armillary": {"x": 0, "y": 146, "z": -150, "R": 128}, "lanterns": [[98, 126, -20], [152, 142, -20], [206, 158, -20]], "astrolabe": {"x": 303.21, "z": -77.61, "y": -24, "r": 24}, "maps": [-280.62, 64.79], "garden": [287.21, -71.61], "trees": [[265.21, -107.61], [323.21, -41.61], [293.21, -25.61], [253.21, -41.61]], "towers": [[-122.93, -96.04], [121.35, -88.17]], "cam": {"dialog": [{"pos": [34, 8, 152], "look": [0, 74, 0], "fov": 62},
+export default {"id": "orion", "name": "SANKTUARIUM ORIONA", "files": {"lod": ["assets/forge/sanct_orion/sanct_orion.glb", "assets/forge/sanct_orion/sanct_orion_lod1.glb", "assets/forge/sanct_orion/sanct_orion_lod2.glb"], "mech": "assets/forge/sanct_orion/sanct_orion_mech.glb"}, "sun": {"elev": 27, "az": 62}, "g": 90, "atm": 16768160, "bounds": 430, "top": 300, "calm": [1500, 2600], "pad": {"x": 0, "z": 322, "y": -28, "r": 46}, "talk": {"x": 0, "z": 0, "r": 152, "spot": [0, 112]}, "armillary": {"x": 0, "y": 146, "z": -150, "R": 128}, "lanterns": [[98, 126, -20], [152, 142, -20], [206, 158, -20]], "astrolabe": {"x": 303.21, "z": -77.61, "y": -24, "r": 24}, "secret": {"key": "astrolab", "x": 303.21, "z": -77.61, "r": 24, "hint": ["martwe astrolabium", "spójrz na Pas"], "msg": ["ASTROLABIUM OŻYŁO", "Alnitak · Alnilam · Mintaka znów wskazują drogę"], "bark": "Ktoś wreszcie nastawił tarczę. Widzisz? To mój pas."},
+ "text": {"ward": "Budowli strzeże światło Oriona", "lines": ["Kamień pamięta starsze ciosy niż twój.", "To miejsce stoi od pierwszego świtu. Nie zburzysz go.", "Schowaj ostrze. Tu mierzy się gwiazdy, nie siłę."]},
+ "maps": [-280.62, 64.79], "garden": [287.21, -71.61], "trees": [[265.21, -107.61], [323.21, -41.61], [293.21, -25.61], [253.21, -41.61]], "towers": [[-122.93, -96.04], [121.35, -88.17]], "cam": {"dialog": [{"pos": [34, 8, 152], "look": [0, 74, 0], "fov": 62},
  {"pos": [-46, 4, 140], "look": [0, 80, 0], "fov": 62}], "listener": [{"pos": [22, 58, 34], "look": [0, -2, 112], "fov": 50}], "arrival": {"pos": [150, 70, 560], "look": [0, 60, 0]}}, 
 "floors": [{"id": "dais", "t": "disc", "x": 0, "z": 0, "r": 46, "y": 0},
  {"id": "daisSteps", "t": "cone", "x": 0, "z": 0, "r0": 60, "r1": 46, "y0": -8, "y1": 0, "n": 6},
- {"id": "main", "t": "disc", "x": 0, "z": 0, "r": 200, "y": -8},
+ {"id": "main", "t": "disc", "x": 0, "z": 0, "r": 200, "y": -8, "deep": 235},
  {"id": "grand", "t": "stair", "a": [0, 247], "b": [0, 197], "w": 32, "y0": -28, "y1": -8, "n": 20},
- {"id": "landing", "t": "disc", "x": 0, "z": 322, "r": 80, "y": -28},
- {"id": "maps", "t": "disc", "x": -280.62, "z": 64.79, "r": 54, "y": -8},
+ {"id": "landing", "t": "disc", "x": 0, "z": 322, "r": 80, "y": -28, "deep": 105},
+ {"id": "maps", "t": "disc", "x": -280.62, "z": 64.79, "r": 54, "y": -8, "deep": 80},
  {"id": "mapsBridge", "t": "rect", "a": [-191.95, 44.32], "b": [-230.93, 53.31], "w": 12, "y": -8},
- {"id": "garden", "t": "disc", "x": 287.21, "z": -71.61, "r": 62, "y": -24},
+ {"id": "garden", "t": "disc", "x": 287.21, "z": -71.61, "r": 62, "y": -24, "deep": 80},
  {"id": "gardenStair", "t": "stair", "a": [229.96, -57.34], "b": [191.15, -47.66], "w": 14, "y0": -24, "y1": -8, "n": 16}], 
 "solids": [{"k": "pillar", "t": "cyl", "x": 149.23, "z": 100.65, "r": 8.5, "y0": -8, "y1": 58},
  {"k": "pillar", "t": "cyl", "x": 169.14, "z": 61.56, "r": 8.5, "y0": -8, "y1": 58},
