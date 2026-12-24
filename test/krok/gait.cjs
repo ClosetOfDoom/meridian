@@ -114,4 +114,5 @@ for(const hz of [30,60,120])for(let i=0;i<3;i++){
  if(!process.env.BASELINE&&(!(result.knee<result.hip*1.4)||!(result.feet<result.hip*1.12)))throw Error('wide stance');
 }
 if(errors.length)throw Error(errors.join(','));
-}finally{await browser.close()}})()
+console.log(process.env.BASELINE?'POMIAR (BASELINE: bez sprawdzania rozstawu)':'KROK gait PASS 9 (rozstaw kolan < 1,4 i stóp < 1,12 rozstawu bioder; chód, bieg, sprint przy 30/60/120 Hz)');
+}finally{await browser.close()}})().catch(e=>{console.error('KROK gait FAIL',e);process.exit(1)})

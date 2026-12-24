@@ -14,7 +14,7 @@ async function launch(browser,normal=false){
   const p=await browser.newPage({viewport:{width:800,height:450}});
   p.setDefaultTimeout(25000);
   p.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e.message)});
-  p.on('console',m=>{if(m.type()==='error'&&!m.text().includes('404'))console.error('console',m.text().slice(0,250))});
+  p.on('console',m=>{if(m.type()==='error'&&!/404|403|accounts.google/.test(m.text())){errors.push(m.text());console.error('console',m.text().slice(0,250))}});
   if(process.env.MERIDIAN_THREE)await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',route=>{
     const f=route.request().url().split('@0.160.0/')[1].split('?')[0];
     return route.fulfill({path:path.join(process.env.MERIDIAN_THREE,f),headers:{'Access-Control-Allow-Origin':'*','content-type':'application/javascript'}});
@@ -122,5 +122,6 @@ try{
  return times
  }));
  if(errors.length)throw Error(errors.join());
+console.log('KONSTELACJE PASS (Orion porusza się i mówi, rozbicie asteroidy, szczęki Fenrira i Apepa, zapowiedź i atak Lewiatana, wagi ataków ≥ 0,8 przy 30/60/120 Hz)');
 }finally{await browser.close()}
-})()
+})().catch(e=>{console.error('KONSTELACJE FAIL',e);process.exit(1)})
