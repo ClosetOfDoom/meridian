@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const src=require('node:fs').readFileSync('motion/court.js','utf8');
+const src=require('node:fs').readFileSync(require('node:path').join(__dirname,'../../motion/court.js'),'utf8');
 (async()=>{
  const {pose}=await import('data:text/javascript;base64,'+Buffer.from(src.replace("import {model} from './grove.js';","")).toString('base64'));
  for(const speed of [0,5,12]){

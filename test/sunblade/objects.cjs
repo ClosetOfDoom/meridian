@@ -16,7 +16,7 @@ try{
    const out=[];
    const ships=F.fleet.all();
    for(const ty of ['fighter','cutter','transport','miner','freighter','mother','wreck']){
-    const e=ships.find(x=>x.type===ty&&x.m);if(!e)continue;
+    const e=ships.find(x=>x.type===ty&&x.m&&!(ty==='wreck'&&x.external));/* wrak dryfujący; olbrzym i Arka (saga) mają własne zasady obrażeń, test chronicle/saga */if(!e)continue;
     out.push({id:'statek:'+ty,get:()=>e,hp:()=>e.hp===undefined?e.tp.hp:e.hp,max:()=>e.max||e.tp.hp,alive:()=>e.m.visible&&!(e.dead>0)&&!(e.hp<=0),
      place:c=>{e.m.position.copy(c);e.free=false;e.nom?.copy(c);e.off?.set(0,0,0);e.ov?.set(0,0,0)},reset:()=>{e.dead=0;e.m.visible=true;e.hp=undefined;e.rew=false;e.dying=0;if(e.ai){e.ai.s='idle';e.ai.t=0}e.task=null},
      rad:()=>F.fleet.rad(e)});

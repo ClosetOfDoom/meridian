@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url'),assert=require('node:assert/strict');
  const local=resolve(path,'build/three.module.js');
  const url=pathToFileURL(existsSync(local)?local:require.resolve('three')).href;
  const T=await import(url);
- const js=readFileSync('motion/footwork.js','utf8').replace("from 'three'",'from '+JSON.stringify(url));
+ const js=readFileSync(require('node:path').join(__dirname,'../../motion/footwork.js'),'utf8').replace("from 'three'",'from '+JSON.stringify(url));
  const {steering,measured}=await import('data:text/javascript;base64,'+Buffer.from(js).toString('base64'));
  const v=(...a)=>new T.Vector3(...a);
  let checks=0;

@@ -112,5 +112,10 @@ const reload=async(s,f,name)=>{const st=await s.ctx.storageState(),t=await open(
   const r=await s.p.evaluate(()=>{const g=F.saga.dbg.giant.pos;at(g.clone().add(V(-300,1500,-3800)),g,60);const t0=performance.now();for(let i=0;i<2000;i++)F.saga.update(1/60);const ms=(performance.now()-t0)/2000;
     B.travel('SARGA',0);B.step(20);F.saga.state.camps=[{to:'SARGA',from:'VELIN',people:'velin',esc:1}];F.saga.state.arka='saved';F.saga.state.arkaTo='SARGA';B.step(5);const n=()=>{let c=0;G.scene.traverse(()=>c++);return c};const n0=n();for(let k=0;k<12;k++){F.saga.state.camps[0].esc^=1;B.step(2)}const n1=n();const t1=performance.now();for(let i=0;i<2000;i++)F.saga.update(1/60);return {ms:+ms.toFixed(3),osada:+((performance.now()-t1)/2000).toFixed(3),n0,n1}});
   ok('Koszt CPU saga.update poniżej 0,5 ms/klatkę; 12 przebudów obozu nie zostawia obiektów w scenie',r.ms<.5&&r.osada<.5&&Math.abs(r.n1-r.n0)<=2,r)});
+ /* ————— świat bez czarnych dziur (oba Lewiatany pokonane, dziury zgaszone na stałe) ————— */
+ await scene('bez-dziur',async s=>{
+  const f=()=>{F.bhs.length=0;F.saga.state.pakt='truce';F.saga.state.paktT=-1e3;const w=[2800,300,4200],P=V(...w).add(V(-4000,500,0));at(P,V(...w),10);let bad=0;for(let i=0;i<120;i++){B.step();for(const o of F.saga.dbg.dom.ships)if(!Number.isFinite(o.o.g.position.x))bad++}
+   return {holes:F.bhs.length,ships:F.saga.dbg.dom.ships.length,bad,far:Math.round(Math.max(...F.saga.dbg.dom.ships.map(o=>o.o.g.position.distanceTo(V(...w)))))}};
+  const r=await s.p.evaluate(f);ok('Świat bez czarnych dziur: gra liczy klatki, patrol Dominium dalej krąży wokół miejsca po WRACIE',r.holes===0&&r.ships===4&&r.bad===0&&r.far<6000,r)});
  ok('0 błędów strony',errs.length===0,errs.slice(0,5));
  const bad=out.filter(o=>!o[1]);console.log(bad.length?'FAIL '+bad.length+'/'+out.length:'ALL PASS ('+out.length+')');process.exit(bad.length?1:0)})();

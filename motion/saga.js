@@ -181,7 +181,7 @@ export function saga(G,F,api){
   if(!st.hail.arka&&!st.arka&&!F.landed&&free()&&(M().time>150&&!['echo','transmission','convoy','decision'].includes(F.story.state)||near(ark.pos,12000))){st.hail.arka=true;api.msg('KTOŚ PUKA Z WRAKU','Trzy razy, przerwa, trzy razy · znacznik SYGNAŁ Z KRYSZTAŁU');F.save()}}
 
  /* ————— Dominium ————— */
- const dom={env:null,ships:[],hulks:[],wait:0},WRATA=()=>F.bhs.find(b=>b.n==='WRATA')||F.bhs[0];
+ const dom={env:null,ships:[],hulks:[],wait:0},wrata=F.bhs.find(b=>b.n==='WRATA')||F.bhs[0],WRATA=()=>wrata;/* miejsce stałe: F.bhs traci zgaszone dziury (także po wczytaniu), a patrol i wraki zostają przy grobie Lewiatana */
  function envoyIn(){camera.getWorldDirection(v1);const o=sc.envoy(1.7);o.g.position.copy(H.pos).addScaledVector(v1,7000).addScaledVector(UP,900);scene.add(o.g);dom.env={o,e:target(o.g,'POSELSTWO DOMINIUM',8,95,pactBroken),t:0,ot:0,out:false,asked:false};api.msg('BIAŁY ZNACZNIK NA KURSIE','Jeden okręt Dominium, broń wygaszona. Leci do ciebie')}
  /* umowę zrywa gracz (pDmg/pKill z motion/ships.js); okręt wciągnięty przez czarną dziurę albo trafiony przez innych nikogo nie obciąża */
  function pactBroken(e){if(st.pakt==='broken'||!(e?.pDmg>0||e?.pKill))return;st.pakt='broken';st.paktT=M().time;api.msg('KONIEC UMOWY',KORWIN_BROKEN);M().record('dialogue_choice',{id:'saga.pakt.broken',faction:'velin',x:{out:'broken',w:-5}});if(F.talk?.d?.id===SPK.korwin.who)api.close();F.save()}
