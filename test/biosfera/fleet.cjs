@@ -94,7 +94,7 @@ try{
  const save=async name=>require('fs').writeFileSync(name+'.jpg',Buffer.from((await p.evaluate(()=>snap())).split(',')[1],'base64'));
  await p.waitForFunction(()=>F.derel.length>0&&F.cosmos?.protos?._ready&&F.cosmos.ents.length>20,null,{timeout:60000});
  await run(()=>{
- tick(4,60);const all=[...F.ships,...F.derel].filter(e=>{F.fleet.ensure(e);return e.m.visible&&!(e.dead>0)}),n=F.kills;
+ tick(4,60);const all=[...F.ships,...F.derel].filter(e=>{F.fleet.ensure(e);return e.m.visible&&!(e.dead>0)&&!(e.type==='wreck'&&e.external)/* olbrzym i Arka: własne zasady, test chronicle/saga */}),n=F.kills;
  const check=(v,m)=>{if(!v)throw Error(m)};
  const start=G.H.pos.clone(),row=[];
  for(const [i,e] of all.entries()){

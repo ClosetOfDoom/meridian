@@ -4,6 +4,7 @@
 const path=require('node:path');
 const {chromium}=require('playwright');
 const address=new URL(process.argv[2]||'http://127.0.0.1:4173/');
+address.searchParams.set('yard','1'); // stocznia testowa (motion/drydock.js) wczytuje się tylko z tym parametrem
 if(!['localhost','127.0.0.1','[::1]'].includes(address.hostname))throw Error('Podaj lokalny URL gry');
 const mode=process.argv[3]||'all';
 if(!['all','lock','fast','movie','--clips'].includes(mode))throw Error('Użyj all, lock, fast albo --clips');
