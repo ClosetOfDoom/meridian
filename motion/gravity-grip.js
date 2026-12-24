@@ -35,7 +35,7 @@ export function seek(p,v,to,tv,w,amax,dt,vmax=560){
   v.addScaledVector(_d,h);p.addScaledVector(v,h)}}
 export function gravity(G,F){
  const {S,H,camera,burst,SFX}=G,A=F.aureola,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),fx=gravityFx(G),rnd=G.rnd;
- const st={key:false,t:0,wpn:0,base:0,charge:0,chargeT:0,cut:null,note:'',noteT:0,bossCd:0,fling:0,flingSide:1,pose:[0,0],inc:null,ctl:false,shieldT:0,orbitA:0,recoil:0,halo:false,stealK:0,smashT:0,ms:0,preview:{n:0,hit:false,end:V()},
+ const st={key:false,t:0,wpn:0,base:0,charge:0,chargeT:0,cut:null,note:'',noteT:0,bossCd:0,fling:0,flingSide:1,pose:[0,0],inc:null,ctl:false,shieldT:0,orbitA:0,recoil:0,lean:0,halo:false,stealK:0,smashT:0,ms:0,preview:{n:0,hit:false,end:V()},
   count:{grab:0,throw:0,hit:0,clash:0,steal:0,perfect:0,lasso:0,snap:0,drop:0,tear:0,yank:0,shield:0,blocked:0,dash:0,cut:0,broken:0},last:null};
  const slots=[null,null],shield=[],flying=[],loose=[],ghost=[null,null];let L=null,id=0;
  const a=V(),b=V(),c=V(),d=V(),e=V(),n=V(),cd=V(),aimP=V(),tv=V(),seg=V(),lastH=H.pos.clone(),delta=V(),q=new T.Quaternion(),hands=[V(),V()],ZERO=V(),X1=V(1,0,0);
@@ -119,7 +119,7 @@ export function gravity(G,F){
  function seekHard(B,to,w,dt){_x.subVectors(B.p,to);const k=Math.exp(-w*dt);_d.copy(B.v).addScaledVector(_x,w);B.p.copy(to).addScaledVector(_x,k).addScaledVector(_d,dt*k);B.v.addScaledVector(_d,-w*dt).multiplyScalar(k)}
  // trzymana skała nie wchodzi w grunt
  function keepOut(B){const w=F.near;if(!w)return;a.subVectors(B.p,w.ctr);const l=a.length();if(l>w.R*1.6||l<1)return;const h=F.heightAt(w,b.copy(a).multiplyScalar(1/l))+B.r*.8;if(l<h){B.p.copy(w.ctr).addScaledVector(b,h);const vn=B.v.dot(b);if(vn<0)B.v.addScaledVector(b,-vn)}}
- const leave=(i,B,s,t,ten,push)=>{ghost[i]={k:1,p:B.p.clone(),r:B.r,t,t0:t,side:s.side,ten,push,mode:0}};
+ const leave=(i,B,s,t,ten,push)=>{ghost[i]={p:B.p.clone(),r:B.r,t,t0:t,side:s.side,ten,push,mode:0,live:push?B:null}};
  function release(i){const s=slots[i];if(!s)return;slots[i]=null;st.count.drop++;leave(i,s.b,s,.28,.1);drift(s.b)}
  function lose(i,why){const s=slots[i];if(!s)return;slots[i]=null;st.count.snap++;st.last=why;leave(i,s.b,s,.22,1);if(alive(s.b))drift(s.b);else free0(s.b);snapFx(s.b.p,.7)}
  function snapFx(p,k=1){tone(520,90,.22,'sawtooth',.07*k);if(!F.vfx)return;a.subVectors(p,H.pos);const l=a.length();for(let i=0;i<14;i++){const u=i/14;F.vfx.add.emit(H.pos.x+a.x*u,H.pos.y+a.y*u,H.pos.z+a.z*u,rnd(-40,40),rnd(-40,40),rnd(-40,40),.45,1.7+l*.002,.2,1,.7,.3,.9*k,0,1,0,0,0,2)}}
@@ -136,14 +136,14 @@ export function gravity(G,F){
  // przyciąganie najbliższej planety: tor rzutu i podgląd liczą to samo
  function pullOf(p,out){out.set(0,0,0);for(const w of F.planets||[]){if(w.absT>0)continue;const R=w.R*(w.size??1);d.subVectors(w.ctr,p);const l=d.length();if(l<R*2.6&&l>1)out.addScaledVector(d,70*(R/l)*(R/l)/l)}return out}
  const sp0=V(),sv0=V(),g0=V();
- function preview(B,charge,alpha,dt){const t=aimPoint(dt);sp0.copy(B.p);velocity(B,charge,sv0);let k=0,hit=false;const h=1/36,w=F.near;
+ function preview(B,charge,alpha,dt){const t=aimPoint(dt);sp0.copy(B.p);velocity(B,charge,sv0);let k=0,hit=false;const h=1/19,w=F.near;
   for(;k<PATH;k++){fx.pathPts[k].copy(sp0);if(t){b.copy(t.p).addScaledVector(lk.v,k*h);if(sp0.distanceTo(b)<t.r*.6+B.r){hit=true;k++;break}}
    if(w&&k%3===0){a.subVectors(sp0,w.ctr);const l=a.length();if(l<w.R*1.4&&l<F.heightAt(w,a.multiplyScalar(1/l))){hit=true;k++;break}}
    sv0.addScaledVector(pullOf(sp0,g0),h);sp0.addScaledVector(sv0,h)}
   fx.setPath(k,alpha,hit,sp0,t?Math.max(t.r*.7,B.r):B.r,camera.position);st.preview.n=k;st.preview.hit=hit;st.preview.end.copy(sp0)}
  function fling(i){const s=slots[i];if(!s||s.k<1||s.wind>=0||s.mode!=='hold')return false;if(!pay(costOf(s.b.m).fling)){say(POOR);return false}
   if(st.charge>=8){s.charge=useCharge();say('ODRZUT PĘDEM')}s.wind=.13;st.fling=.42;st.flingSide=s.side;return true}
- function launch(i){const s=slots[i],B=s.b;slots[i]=null;aimPoint(0);velocity(B,s.charge,B.v);shoot(B,s.charge);leave(i,B,s,.2,.2,true)}
+ function launch(i){const s=slots[i],B=s.b;slots[i]=null;aimPoint(0);velocity(B,s.charge,B.v);shoot(B,s.charge);leave(i,B,s,1.5,.2,true)}
  function shoot(B,k=0){flying.push({b:B,t:0,k,hit:new Set(),id:newId()});st.count.throw++;st.recoil=1;n.copy(B.v).normalize();
   F.vfx?.ring(B.p,n,{size:B.r*3.2,life:.42,color:0xffc060,prio:2});F.vfx?.flash(B.p,{size:B.r*2.1,life:.14,color:0xffd58a,prio:2});F.vfx?.pulse(B.p,{intensity:5,distance:260,color:0xffb050,life:.25});
   burst(B.p,24,150+B.r*3,.5,3,0xffb040);S.shake=Math.max(S.shake,Math.min(.4,.16+.05*Math.sqrt(B.m)));SFX.boom?.(.35+.12*Math.sqrt(B.m));tone(260,60,.4,'triangle',.16)}
@@ -168,18 +168,18 @@ export function gravity(G,F){
     clash(B,other||{kind:'rock',o,p:o.p,v:V(),r:o.s,m:massOf(o.s)},f.id);gone=true;break}
    if(gone){free0(B);const k=flying.indexOf(f);if(k>=0)flying.splice(k,1);continue}
    trail(B,f,dt);if(f.t>7){flying.splice(j,1);drift(B,120)}}}
- function trail(B,f,dt){if(!F.vfx||B.p.distanceTo(camera.position)>3000)return;const k=Math.min(5,Math.round(170*dt)+1);for(let i=0;i<k;i++){a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(B.r*.85);const u=Math.random()*dt,g=.35+.45*Math.random();
-  F.vfx.add.emit(B.p.x+a.x-B.v.x*u,B.p.y+a.y-B.v.y*u,B.p.z+a.z-B.v.z*u,B.v.x*.12+a.x*.5,B.v.y*.12+a.y*.5,B.v.z*.12+a.z*.5,.55+.4*Math.random(),B.r*.34,B.r*.04,1,g,.12+.2*f.k,.75,0,1.6,0,0,0,1.2)}}
- function impact(p,dir,r,k=1){F.vfx?.flash(p,{size:r*3.4*k,life:.2,color:0xffcf80,prio:3});F.vfx?.ring(p,dir,{size:r*4.6*k,life:.5,color:0xff9a40,prio:3});F.vfx?.pulse(p,{intensity:9,distance:420,color:0xffa050,life:.35});
+ function trail(B,f,dt){if(!F.vfx||B.p.distanceTo(camera.position)>3000)return;const k=Math.min(9,Math.round(300*dt)+1);for(let i=0;i<k;i++){a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(B.r*.85);const u=Math.random()*dt,g=.35+.45*Math.random();
+  F.vfx.add.emit(B.p.x+a.x-B.v.x*u,B.p.y+a.y-B.v.y*u,B.p.z+a.z-B.v.z*u,B.v.x*.12+a.x*.5,B.v.y*.12+a.y*.5,B.v.z*.12+a.z*.5,.55+.4*Math.random(),B.r*.42,B.r*.05,1,g*.8,.08+.2*f.k,.75,0,1.6,0,0,0,1.2)}}
+ function impact(p,dir,r,k=1){fx.blast(p,Math.max(r*1.5*k,p.distanceTo(camera.position)*.055),.8);F.vfx?.flash(p,{size:Math.min(r*2.6*k,p.distanceTo(camera.position)*.16),life:.2,color:0xffcf80,prio:3});F.vfx?.ring(p,dir,{size:r*4.6*k,life:.5,color:0xff9a40,prio:3});F.vfx?.pulse(p,{intensity:9,distance:420,color:0xffa050,life:.35});
   burst(p,46,260+r*4,.9,4.5,0xffa040);burst(p,22,150,.7,6,0xb8a6c4);S.shake=Math.max(S.shake,clamp(.7-p.distanceTo(H.pos)/2600,.12,.55)*Math.min(k,1.4));const go=()=>SFX.boom?.(.9+.25*k);G.AU?.at?G.AU.at(p,go,2600):go()}
  function ground(B,up,f){const p=B.p.clone(),pw=damageOf(B.m,B.v.length(),f.k);impact(p,up,B.r,1);F.structure?.hit?.(p,B.r*1.3,pw);F.solids?.area?.(p,B.r*1.2,pw*.6);F.life?.hit?.(p,B.r+12,pw,null);shatter(B)}
  // ————— zderzenie dwóch mas: rozżarzony styk, pierścień fali, odłamki z istniejącej puli —————
  function clash(X,Y,hid){const p=V().addScaledVector(X.p,Y.r).addScaledVector(Y.p,X.r).multiplyScalar(1/(X.r+Y.r)),ax=V().subVectors(X.p,Y.p).normalize(),r=X.r+Y.r,vr=e.subVectors(X.v,Y.v).length(),mm=Math.min(12,X.m+Y.m);
   st.count.clash++;const rk=F.combat?.rocks,n0=rk?.stats.spawned||0;shatter(X);shatter(Y);
   if(rk){const it=rk.items,k=Math.min(it.length,rk.stats.spawned-n0);for(let i=it.length-k;i<it.length;i++){const x=it[i];x.hot=1;x.v.addScaledVector(ax,-x.v.dot(ax)*.6).multiplyScalar(1.25)}}
-  F.vfx?.flash(p,{size:r*3.4,life:.32,color:0xfff0c8,prio:3});F.vfx?.flash(p,{size:r*5,life:.55,color:0xff7a28,prio:3});F.vfx?.ring(p,ax,{size:r*7.5,life:.85,color:0xffb050,prio:3});F.vfx?.ring(p,ax,{size:r*4,life:.5,color:0x9fd0ff,prio:3});F.vfx?.pulse(p,{intensity:14,distance:700,color:0xff9a48,life:.6});
-  if(F.vfx){const k=F.vfx.count(90,p,20);for(let i=0;i<k;i++){a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));a.addScaledVector(ax,-a.dot(ax)*.82).normalize().multiplyScalar(rnd(90,420));F.vfx.add.emit(p.x,p.y,p.z,a.x,a.y,a.z,rnd(.5,1.5),rnd(2,r*.16+3),.4,1,rnd(.3,.75),.12,1,0,2.4,0,0,0,1.5)}
-   const kd=F.vfx.count(30,p,8);for(let i=0;i<kd;i++)F.vfx.dust.emit(p.x+rnd(-r,r)*.4,p.y+rnd(-r,r)*.4,p.z+rnd(-r,r)*.4,rnd(-60,60),rnd(-60,60),rnd(-60,60),rnd(1.2,2.4),r*.35,r*1.1,.34,.26,.30,.34,0,1,0,0,0,1)}
+  F.vfx?.flash(p,{size:Math.min(r*1.1,p.distanceTo(camera.position)*.12),life:.3,color:0xc05a10,prio:3});fx.blast(p,r*1.15,1.1);d.subVectors(camera.position,p).normalize().multiplyScalar(.9).addScaledVector(ax,.55).normalize();F.vfx?.ring(p,d,{size:r*5.5,life:.9,color:0xb85a10,prio:3});F.vfx?.ring(p,d,{size:r*3.2,life:.5,color:0x1c4a90,prio:3});F.vfx?.pulse(p,{intensity:14,distance:700,color:0xff9a48,life:.6});
+  if(F.vfx){const k=F.vfx.count(170,p,30);for(let i=0;i<k;i++){a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1));a.addScaledVector(ax,-a.dot(ax)*.82).normalize().multiplyScalar(rnd(90,420));F.vfx.add.emit(p.x,p.y,p.z,a.x,a.y,a.z,rnd(.5,1.7),rnd(1.4,r*.09+2),.3,1,rnd(.2,.5),.05,1,0,2.6,0,0,0,1.5)}
+   const kd=F.vfx.count(30,p,8);for(let i=0;i<kd;i++)F.vfx.dust.emit(p.x+rnd(-r,r)*.4,p.y+rnd(-r,r)*.4,p.z+rnd(-r,r)*.4,rnd(-60,60),rnd(-60,60),rnd(-60,60),rnd(1.2,2.4),r*.22,r*.6,.16,.10,.13,.22,0,1,0,0,0,1)}
   S.shake=Math.max(S.shake,clamp(.95-p.distanceTo(H.pos)/2200,.2,.8));const go=()=>{SFX.boom?.(1.8);tone(70,28,.9,'sine',.24)};G.AU?.at?G.AU.at(p,go,3200):go();
   const R=70+r*1.9,dm=Math.min(9,2.2*Math.sqrt(mm)*(1+vr/900));for(const t of F.style.targets(R+3200)){const g=t.p.distanceTo(p)-t.r*.6;if(g>R)continue;n.subVectors(t.p,p).normalize();if(wound(t,dm*(1-.6*clamp(g/R,0,1)),t.p,n,hid)&&t.kind==='ship')t.o.ov?.addScaledVector(n,240)}
   st.lastClash={r,R,dm,p}}
@@ -189,7 +189,7 @@ export function gravity(G,F){
   for(let i=0;i<m;i++){a.subVectors(Q.p,P.p);const l=a.length()||1;a.multiplyScalar(1/l);
    // krótki rozbieg na zewnątrz i mocne ściągnięcie: cięższa skała rusza wolniej
    const f=st.smashT<.12?-900:4200*clamp(st.smashT/.3,.4,1.4);P.v.addScaledVector(a,f*h/Math.max(.7,Math.cbrt(P.m)));Q.v.addScaledVector(a,-f*h/Math.max(.7,Math.cbrt(Q.m)));
-   for(const B of [P,Q]){const vn=B.v.dot(a);B.v.addScaledVector(a,-vn).multiplyScalar(Math.exp(-6*h)).addScaledVector(a,clamp(vn,-820,820));B.p.addScaledVector(B.v,h)}
+   for(const B of [P,Q]){const vn=B.v.dot(a);B.v.addScaledVector(a,-vn).multiplyScalar(Math.exp(-6*h)).addScaledVector(a,clamp(vn,-820,820));B.p.addScaledVector(B.v,h).addScaledVector(G.fwd,190*h)} // para odlatuje przed bohatera, wybuch nie zasłania kadru
    if(P.p.distanceTo(Q.p)<(P.r+Q.r)*.88){slots[0]=slots[1]=null;leave(0,P,X,.18,1);leave(1,Q,Y,.18,1);clash(P,Q,newId());return}}
   if(st.smashT>1.6)for(const s of slots){s.mode='hold';s.has=false}}
  // ————— Pancerz: skały krążą wokół bohatera i zasłaniają go przed ciosami i pociskami —————
@@ -222,7 +222,7 @@ export function gravity(G,F){
   if(l.kind==='support')return l.p.copy(o.el.c).applyQuaternion(o.s.q).add(o.s.origin);
   l.p.copy(o.world);if(l.kind==='mob')l.p.addScaledVector(n.subVectors(l.p,F.landed.ctr).normalize(),2.2*(o.sc||1));return l.p}
  function ropeAlive(l){const o=l.o;if(l.kind==='ship')return o.m.visible&&!(o.dead>0)&&!(o.dying>0)&&!(o.suck>0)&&!guarded(o);if(l.kind==='beast')return o.state!=='dead'&&o.state!=='hidden'&&o.state!=='tamed'&&o.g.visible!==false;if(l.kind==='support')return o.el.alive&&!o.s.removed;return o.hp>0&&!!F.landed&&!!o.world}
- const unrope=(t,ten)=>{ghost[0]={k:1,p:L.p.clone(),r:L.r,t,t0:t,side:1,ten,mode:1};L=null};
+ const unrope=(t,ten)=>{ghost[0]={p:L.p.clone(),r:L.r,t,t0:t,side:1,ten,mode:1};L=null};
  function letGo(){if(!L)return;unrope(.25,.1);st.count.drop++}
  function snapRope(why){if(!L)return;st.last=why;st.count.snap++;snapFx(L.p,1);if(L.cls==='boss')st.bossCd=RULE.lasso.bossCd;unrope(.25,1);st.recoil=1;S.shake=Math.max(S.shake,.14)}
  function stepRope(dt){if(!L)return;const l=L;l.t+=dt;if(!ropeAlive(l)){letGo();return}ropePos(l);const D=l.p.distanceTo(H.pos);
@@ -260,7 +260,7 @@ export function gravity(G,F){
   slots[0]={b:B,k:1,t:0,dist:RULE.dist.start,mode:'brake',wind:-1,pt:V(),has:false,cast:.01,ten:1,side:1,charge:0,seen:0,dir,brakeT:0,w:Math.max(13,x.v/D*1.05),force:dir.clone().negate()};
   const gain=Math.min(100,(20+17*Math.sqrt(B.m))*(perfect?1.5:1)*clamp(x.v/340,.6,1.3));st.charge=Math.min(100,st.charge+gain);st.chargeT=RULE.charge.keep;A.st.store=Math.max(st.charge,Math.min(100,A.st.store+gain));A.st.storeT=RULE.charge.keep;
   st.count.steal++;if(perfect){st.count.perfect++;F.style.strike(1)}st.last={steal:gain,perfect,t:x.t};H.inv=Math.max(H.inv,.35);halo(true);st.recoil=1.2;st.stealK=perfect?1:.6;
-  const p=V().copy(H.pos).addScaledVector(dir,-14);F.vfx?.flash(p,{size:perfect?34:22,life:.24,color:0xfff0c8,prio:3});F.vfx?.ring(p,dir,{size:perfect?110:70,life:.6,color:0xffc860,prio:3});F.vfx?.ring(p,dir,{size:perfect?64:44,life:.38,color:0x9fd6ff,prio:3});F.vfx?.pulse(p,{intensity:12,distance:320,color:0xffd080,life:.5});
+  const p=V().copy(H.pos).addScaledVector(dir,-14);F.vfx?.flash(p,{size:perfect?7:5,life:.2,color:0xff9a30,prio:3});F.vfx?.ring(p,dir,{size:perfect?58:40,life:.55,color:0x9c4a08,prio:3});F.vfx?.ring(p,dir,{size:perfect?34:24,life:.4,color:0x123a78,prio:3});F.vfx?.pulse(p,{intensity:7,distance:320,color:0xffd080,life:.5});
   S.shake=Math.max(S.shake,perfect?.42:.3);SFX.seal?.();tone(perfect?520:380,60,.6,'triangle',.22);say(perfect?'PĘD SKRADZIONY · IDEALNIE':'PĘD SKRADZIONY',1.4);return true}
  function useCharge(){const u=st.charge;st.charge=0;A.st.store=Math.max(0,A.st.store-u);return u/100}
  function dash(){if(st.charge<8||!free()||!flightOk()||busy())return false;const k=useCharge();st.count.dash++;H.spd=Math.max(H.spd,340+980*k);H.gv.addScaledVector(G.fwd,260*k);H.inv=Math.max(H.inv,.18);S.hover=false;F.vfx?.ring(H.pos,G.fwd,{size:70,life:.45,color:0xffd070,prio:2});burst(H.pos,40,260,.6,3,0xffc860);tone(180,900,.4,'triangle',.16);say('ZRYW');return true}
@@ -273,7 +273,7 @@ export function gravity(G,F){
  addEventListener('keydown',ev=>{if(!ev.repeat&&/^Shift/.test(ev.code)&&S.mode==='free'&&st.charge>=8)dash()});
  addEventListener('keyup',ev=>{if(ev.code==='KeyV')lift()});
  addEventListener('blur',()=>lift());
- addEventListener('wheel',ev=>{if(!st.key||!busy()||S.mode!=='free'||ev.ctrlKey)return;ev.stopImmediatePropagation();const i=slots[0]?0:1,s=slots[i],k=ev.deltaY>0?-1:1;
+ addEventListener('wheel',ev=>{if(!st.key||S.mode!=='free'||ev.ctrlKey)return;ev.stopImmediatePropagation();const i=slots[0]?0:1,s=slots[i],k=ev.deltaY>0?-1:1;
   if(s){if(s.mode!=='hold'||s.k<1)return;s.dist=Math.min(RULE.dist.max,s.dist+k*RULE.dist.step);if(s.dist<RULE.dist.min){s.dist=RULE.dist.min;toShield(i)}}else if(L)L.rest=clamp(L.rest+k*50,80,640)},{capture:true,passive:true});
  function press(){st.key=true;st.t=0;st.wpn=F.W.wpn;st.ctl=false;st.inc=incoming();if(steal())return;if(A.holds)return;
   const t=pick();if(t){if(t.kind==='rock'||t.kind==='junk')grab(t);else rope(t)}else if(shield.length){st.ctl=true;halo(true)}else say('CHWYT · wyceluj w skałę albo wroga',1.1)}
@@ -328,19 +328,24 @@ export function gravity(G,F){
   if(s0?.mode==='smash'||st.fling>0&&!one){const m=clamp(st.smashT/.3,0,1);rig.aim('LeftForeArm','LeftHand',-.55,.1,.8,m);rig.aim('RightForeArm','RightHand',.55,.1,.8,m)}
   B.LeftHand.getWorldPosition(hands[0]);(B.LeftHandMiddle1||B.LeftHand).getWorldPosition(b);hands[0].lerp(b,1.15);B.RightHand.getWorldPosition(hands[1]);(B.RightHandMiddle1||B.RightHand).getWorldPosition(b);hands[1].lerp(b,1.15)}
  // ————— obraz —————
- const mid=V(),force=V(),Gp={A:null,B:null,C:mid,R:1,k:1,ten:0,mode:0,dir:1,force:null,alpha:1,charge:0,shell:1,width:.62,hand:1,rear:0};
- const show=(i,o)=>{Gp.ten=Gp.mode=Gp.charge=Gp.rear=0;Gp.k=Gp.dir=Gp.alpha=Gp.shell=Gp.hand=1;Gp.width=.62;Gp.force=null;Gp.A=hands[i];fx.grip(i,Object.assign(Gp,o))};
+ const mid=V(),force=V(),Gp={A:null,B:null,C:mid,R:1,k:1,ten:0,mode:0,dir:1,force:null,alpha:1,charge:0,shell:1,width:.9,hand:1,rear:0,strand:1};
+ const show=(i,o)=>{Gp.ten=Gp.mode=Gp.charge=Gp.rear=0;Gp.k=Gp.dir=Gp.alpha=Gp.shell=Gp.hand=Gp.strand=1;Gp.width=.9;Gp.force=null;Gp.A=hands[i];fx.grip(i,Object.assign(Gp,o))};
  function bow(A0,B0,side,ten){mid.lerpVectors(A0,B0,.42);const l=A0.distanceTo(B0),k=l*(.20-.15*ten);mid.addScaledVector(G.right,side*k).addScaledVector(G.up,k*.55+Math.sin(S.t*2.1)*l*.012)}
- function draw(dt){fx.tick(dt);let path=false;
+ // pierścień za plecami przy chwycie: pochylony i niżej, żeby nie zasłaniał z kamery bohatera, dłoni ani skały; blask przygaszony
+ const TQ=new T.Quaternion(),TP=V(0,.42,-.30);
+ function halfHalo(dt){st.lean+=((st.halo?1:0)-st.lean)*(1-Math.exp(-7*dt));const k=st.lean*clamp(A.arc,0,1);if(k<.01||A.st.up||A.st.dome||A.st.blade)return;const R=G.ring;TQ.setFromAxisAngle(X1,-1.02*k);R.quaternion.premultiply(TQ);R.position.lerp(TP,.85*k);R.scale.multiplyScalar(1-.10*k);const m=A.fx.metal;m.emissiveIntensity=Math.min(m.emissiveIntensity,1.6-1.15*k)}
+ function draw(dt){fx.tick(dt);halfHalo(dt);let path=false;
   for(let i=0;i<2;i++){const s=slots[i],g=ghost[i];
    if(i===0&&L){const l=L;bow(hands[0],l.p,1,Math.min(1,l.ten));force.subVectors(hands[0],l.p).normalize();ghost[0]=null;swirl(l.p,l.r,dt,-1);
-    show(0,{B:l.p,R:Math.max(l.r*(l.kind==='ship'?.85:1),2.6),k:l.k,ten:clamp(l.ten,0,1),mode:1,dir:-1,force,shell:l.k<1?0:l.cls==='boss'?.55:.4,width:F.landed?.34:.78});continue}
+    show(0,{B:l.p,R:Math.max(l.r*(l.kind==='ship'?.85:1),2.6),k:l.k,ten:clamp(l.ten,0,1),mode:1,dir:-1,force,shell:l.k<1?0:l.cls==='boss'?.55:.4,width:F.landed?.42:1.05});continue}
    if(s){const B=s.b,br=s.mode==='brake';ghost[i]=null;bow(hands[i],B.p,s.side,s.ten);if(!br)s.force.lerp(B.v.lengthSq()>120?a.copy(B.v).normalize():a.subVectors(H.pos,B.p).normalize(),1-Math.exp(-7*dt)).normalize();
     const ch=br?st.stealK*Math.exp(-s.brakeT*1.6):Math.max(s.charge,st.charge/100*.6),out=B.v.dot(a.subVectors(B.p,H.pos))>20;
     show(i,{B:B.p,R:B.r*1.03,k:s.k,ten:s.mode==='smash'?.9:s.ten,dir:br?-1:s.wind>=0||out?1:-1,force:s.force,charge:ch,shell:sm(.7,1,s.k)});swirl(B.p,B.r,dt,br?-3:1);
     if(br&&F.vfx)for(let j=0;j<Math.min(6,Math.ceil(200*dt));j++){a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(B.r).add(B.p);d.subVectors(hands[i],a).multiplyScalar(2.4);F.vfx.add.emit(a.x,a.y,a.z,d.x,d.y,d.z,.4,2.4,.6,1,.78,.35,.9,0,2.6)}
     if(!path&&s.k>=1&&s.mode==='hold'&&st.key){path=true;preview(B,Math.max(s.charge,st.charge/100),.95,dt)}continue}
-   if(g){g.t-=dt;if(g.t<=0){ghost[i]=null;fx.hide(i)}else{const k=g.t/g.t0;bow(hands[i],g.p,g.side,g.ten);show(i,{B:g.p,R:g.r,rear:.9*(1-k),ten:g.ten,mode:g.mode,dir:g.push?1:-1,alpha:k,shell:g.push?0:k*.7,hand:k})}continue}
+   if(g){g.t-=dt;if(g.t<=0){ghost[i]=null;fx.hide(i)}else{const k=g.t/g.t0;if(g.live){ // rzucona skała niesie ze sobą rozżarzoną powłokę, sploty zostają przy dłoni i gasną
+     if(!g.live.o.grip){ghost[i]=null;fx.hide(i);continue}g.p.copy(g.live.p);const q0=clamp(1-(g.t0-g.t)/.22,0,1);force.copy(g.live.v).normalize();bow(hands[i],g.p,g.side,0);show(i,{B:g.p,R:g.r*1.02,rear:.96*(1-q0),dir:1,strand:q0,hand:q0,force,ten:.75,charge:.35+.4*k,shell:sm(0,.35,k)});continue}
+    bow(hands[i],g.p,g.side,g.ten);show(i,{B:g.p,R:g.r,rear:.9*(1-k),ten:g.ten,mode:g.mode,dir:-1,alpha:k,shell:k*.7,hand:k})}continue}
    if(st.ctl&&i===0&&shield.length){const x=shield[0];bow(hands[0],x.b.p,1,.2);show(0,{B:x.b.p,R:x.b.r,ten:.2,alpha:.7,shell:.5});continue}
    fx.hide(i)}
   if(st.ctl&&shield.length&&!path){path=true;preview(shield[0].b,st.charge/100,.8,dt)}
@@ -351,7 +356,7 @@ export function gravity(G,F){
  // pył wciągany z powierzchni po spirali
  function swirl(p,r,dt,k){if(!F.vfx||!(Math.random()<dt*46))return;a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();b.crossVectors(a,G.up).normalize();const R=r*(1.15+.35*Math.random()),gold=Math.random()<.5;F.vfx.add.emit(p.x+a.x*R,p.y+a.y*R,p.z+a.z*R,b.x*r*1.7*k,b.y*r*1.7*k,b.z*r*1.7*k,.7,Math.max(.7,r*.055),.2,gold?1:.45,.76,gold?.35:1,.85,0,2.2,-a.x*r*1.4,-a.y*r*1.4,-a.z*r*1.4,.4)}
  let el=null,shown='';const soft=x=>'<span style="opacity:.82;font-weight:600">'+x+'</span>',HELP={small:'LPM ciśnij · puść V: uwolnij',mid:'mysz zmienia tor · LPM ciśnij',large:'lecisz do celu · puść V: uwolnij',boss:'odsłonięte miejsce związane',support:'ciągnij, aż puści'};
- function hud(){if(!el){const h=document.getElementById('hud');if(!h)return;el=document.createElement('div');el.id='gravHud';el.setAttribute('role','status');el.style.cssText='position:absolute;left:50%;bottom:21%;transform:translateX(-50%);max-width:94vw;text-align:center;color:#ffe9ac;font:700 clamp(11px,1.05vw,15px) system-ui;letter-spacing:.06em;text-shadow:0 0 9px #ff9a2a,0 1px 3px #000;pointer-events:none;display:none';h.append(el)}
+ function hud(){if(!el){const h=document.getElementById('hud');if(!h)return;el=document.createElement('div');el.id='gravHud';el.setAttribute('role','status');el.style.cssText='position:absolute;left:50%;bottom:21%;transform:translateX(-50%);max-width:94vw;text-align:center;color:#ffe9ac;font:700 clamp(11px,1.05vw,15px) system-ui;letter-spacing:.06em;text-shadow:0 0 9px #ff9a2a,0 1px 3px #000;pointer-events:none;display:none;padding:5px 14px;border-radius:12px;background:#0a0a1e8c';h.append(el)}
   let t='';const add=x=>{t+=(t?'<br>':'')+x},s=held(),touch=!!window.__TOUCH;
   if(st.noteT>0)add(st.note);else if(st.inc&&st.inc.t<2.4)add(st.inc.t<RULE.steal.window?'<span style="color:#fff3c8">'+(touch?'CHWYT':'V')+' · ZATRZYMAJ SKAŁĘ</span>':'<span style="color:#ff9a6a">SKAŁA NADLATUJE</span>');
   if(st.key&&!touch){if(s)add(soft(slots[0]&&slots[1]?'LPM rzut · PPM zderz obie · puść V: odłóż':'LPM rzut · PPM druga skała · kółko bliżej, do końca: pancerz · puść V: odłóż'));else if(L&&L.k>=1)add(soft(HELP[L.cls]));else if(st.ctl)add(soft('LPM rzut skałą z pancerza · Z rozpuść'))}
