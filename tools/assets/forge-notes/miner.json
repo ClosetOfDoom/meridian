@@ -1,0 +1,10 @@
+{
+ "skrypt": "tools/assets/forge_miner.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "zmiany": [
+  "statek gorniczy z ramionami i ladownia zamiast lazika na kolach",
+  "atlas UV, wypalone AO i normalne, jeden material",
+  "ta sama os nosa i najdluzszy wymiar"
+ ],
+ "orientacja": "jak w oryginale",
+ "integracja": "motion/cosmos.js"
+}

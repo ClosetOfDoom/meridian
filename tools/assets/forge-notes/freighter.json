@@ -1,0 +1,10 @@
+{
+ "skrypt": "tools/assets/forge_freighter.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "zmiany": [
+  "nowy kadlub kosmiczny zamiast kontenerowca morskiego: kratownica z kontenerami i zbiornikami, mostek, blok dwoch silnikow",
+  "atlas UV, wypalone AO, krawedzie, normalne; metal/szorstkosc/emisja w jednym materiale (1 draw call)",
+  "ta sama os nosa i najdluzszy wymiar co oryginal"
+ ],
+ "orientacja": "jak w oryginale",
+ "integracja": "motion/cosmos.js"
+}

@@ -1,0 +1,131 @@
+{
+ "nazwa": "freighter",
+ "zrodlo": {
+  "plik": "assets/cosmos/freighter.glb",
+  "KB": 1222.8,
+  "trojkaty": 20000,
+  "wierzcholki": 25612,
+  "materialy": 1,
+  "tekstury": [
+   "webp 1024x1024 186.7 KB"
+  ],
+  "kosci": 0,
+  "klipy": []
+ },
+ "zrodloBlend": null,
+ "zmiany": [
+  "nowy kadlub kosmiczny zamiast kontenerowca morskiego: kratownica z kontenerami i zbiornikami, mostek, blok dwoch silnikow",
+  "atlas UV, wypalone AO, krawedzie, normalne; metal/szorstkosc/emisja w jednym materiale (1 draw call)",
+  "ta sama os nosa i najdluzszy wymiar co oryginal"
+ ],
+ "skrypt": "tools/assets/forge_freighter.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "poziomyLOD": [
+  {
+   "plik": "freighter.glb",
+   "KB": 1128.4,
+   "trojkaty": 18212,
+   "wierzcholki": 25996,
+   "tekstury": [
+    "webp 1024x1024 22.9 KB",
+    "webp 1024x1024 266.1 KB",
+    "webp 1024x1024 112.2 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    1.9,
+    0.474,
+    0.5487
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.8996,
+   0.8667,
+   0.4322
+  ],
+  "obwiedniaNowa": [
+   1.9,
+   0.474,
+   0.5487
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "jak w oryginale",
+ "kosci": {
+  "oryginal": [],
+  "nowe": [],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [],
+  "nowe": [],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "freighter",
+   "metal": 1,
+   "szorstkosc": 1,
+   "mapy": [
+    "base",
+    "mr",
+    "emis"
+   ],
+   "emisja": [
+    1,
+    1,
+    1
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 1222.8,
+  "nowyKB": 1128.4,
+  "zmianaProc": -7.7,
+  "wszystkieGlbKB": 1128.4
+ },
+ "optymalizacja": {
+  "zrodlo": "freighter_raw.glb",
+  "zrodloKB": 1573.1,
+  "meshopt": true,
+  "kwantyzacja": false,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "freighter.glb",
+    "KB": 1128.4,
+    "trojkaty": 18212,
+    "wierzcholki": 25996
+   }
+  ],
+  "zrodloTrojkaty": 18212,
+  "zrodloWierzcholki": 25996
+ },
+ "walidacja": [
+  {
+   "plik": "freighter.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 18212,
+   "msWczytania": 83.6,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL"
+   ]
+  }
+ ],
+ "integracja": "motion/cosmos.js"
+}
