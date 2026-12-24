@@ -23,7 +23,8 @@ import {armada} from './motion/armada.js';
 import {shipSystem} from './motion/ships.js';
 import {ecology} from './motion/ecology.js';
 import {frontier,frontierLife,elevation,globe} from './motion/frontier.js';
-import {phoenix,casting,reveal,constellation} from './motion/corona.js';
+import {casting,reveal,constellation} from './motion/corona.js';
+import {sunSpirit} from './motion/sun-spirit.js';
 import {startGrowth} from './motion/genesis.js';
 import {unfinished,air,gravity,skyLayer,ground,excavate} from './motion/terra.js';
 /* WOLNY LOT: planety z grawitacją i lądowaniem, czarne dziury, bestie. Ładowany leniwie z game.js (window.G). */
@@ -172,17 +173,19 @@ function placeholder(){const g=new THREE.Group();const m=new THREE.MeshStandardM
   for(let i=0;i<16;i++){const r=.075*(1-i/20)+.012;const s=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);s.position.z=-.5+i*.065;g.add(s)}
   const eye=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),new THREE.MeshBasicMaterial({color:0xff2a9a}));eye.position.set(.04,.04,.48);g.add(eye);return {g,len:1.1,zmin:-.55,zlen:1.1}}
 const bendU={uT:{value:0},uAmp:{value:1},uZ:{value:new THREE.Vector2(-.5,1)}};
-function loadBeast(){return new Promise(res=>{gl.load('assets/leviathan.glb',gt=>{const m=gt.scene;
+// FORGE3: assets/forge/leviathan = ta sama siatka, nowe tekstury; bez pliku oryginał
+function loadBeast(){return new Promise(res=>{const done=gt=>{const m=gt.scene;
   m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;o.material.envMapIntensity=.8;o.material.emissive=new THREE.Color(0xff2a9a);o.material.emissiveIntensity=0}});
   const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(V()),ct=bb.getCenter(V());
   const pv=new THREE.Group();m.position.sub(ct);pv.add(m);pv.scale.setScalar(1/sz.z);
-  const w=new THREE.Group();w.add(pv);res({g:w,len:1,zmin:-.5,zlen:1,anims:gt.animations,skinned:true})},undefined,()=>res(placeholder()))})}
+  const w=new THREE.Group();w.add(pv);res({g:w,len:1,zmin:-.5,zlen:1,anims:gt.animations,skinned:true})};
+  gl.load('assets/forge/leviathan/leviathan.glb',done,undefined,()=>gl.load('assets/leviathan.glb',done,undefined,()=>res(placeholder())))})}
 const beasts=[];
 /* Stellar Light (Q): aura światła, ogłusza i pali wrogów, oswaja nieskrzywdzone bestie */
 F.sl=100;F.slOn=false;const SLR=650;
 const slLight=new THREE.PointLight(0xffe2a8,0,5500,.8);scene.add(slLight);
 const slOrb={visible:false,position:V(),scale:{setScalar(){}},material:{uniforms:{k:{value:0}}}};
-const SUN={k:0};F.spirit=phoenix(scene);
+const SUN={k:0};F.spirit=sunSpirit(scene,gl);
 const SPR={p:V(),init:false,a:0,cd:.4,bolts:[],tg:null};
 function spiritTarget(){let best=null,bd=2600;
   for(const be of beasts){if(!beastOK(be)||!(be.angry||be.boss||be.state==='lunge'||be.state==='tele'))continue;const d=be.pos.distanceTo(H.pos)-be.L*.3;if(d<bd){bd=d;best={k:'b',o:be,p:be.pos}}}

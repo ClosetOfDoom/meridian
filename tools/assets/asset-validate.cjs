@@ -1,6 +1,6 @@
 'use strict';
 // asset-validate: import GLB w three r160 w przegladarce (Playwright), wynik PASS/FAIL z liczbami.
-// node tools/assets/asset-validate.cjs plik.glb [--ref oryginal.glb] [--clips walk,run] [--game tree|cast|being] [--json] [--soft]
+// node tools/assets/asset-validate.cjs plik.glb [--ref oryginal.glb] [--clips walk,run] [--game tree|cast|being] [--base body0] [--view gora] [--json] [--soft]
 // Wymaga: test/compat/node_modules/three (cd test/compat && npm ci --legacy-peer-deps), playwright w NODE_PATH,
 // przegladarka: MERIDIAN_CHROME (sciezka chrome.exe) albo Chromium z Playwright. Serwer plikow startuje sam (port FORGE_PORT, domyslnie 4181).
 const path=require('path'),fs=require('fs'),http=require('http');
@@ -8,7 +8,7 @@ const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..','..');
 const args=process.argv.slice(2);
 const opt=k=>{const i=args.indexOf(k);return i>=0?args[i+1]:null};
-const files=args.filter((a,i)=>!a.startsWith('--')&&!['--ref','--clips','--game'].includes(args[i-1]));
+const files=args.filter((a,i)=>!a.startsWith('--')&&!['--ref','--clips','--game','--base','--view'].includes(args[i-1]));
 if(!files.length){console.error('uzycie: asset-validate.cjs plik.glb [...] [--ref oryginal.glb] [--clips a,b] [--json]');process.exit(2)}
 // pliki w repo pod wlasna sciezka, pliki spoza repo (np. robocze w scratchpadzie) pod /__abs/<sciezka bezwzgledna>
 const rel=f=>{const r=path.relative(root,path.resolve(f));return r.startsWith('..')||path.isAbsolute(r)?'/__abs/'+path.resolve(f).split(path.sep).join('/'):'/'+r.split(path.sep).join('/')};
@@ -28,6 +28,8 @@ const srv=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')[0]
    let url=`http://127.0.0.1:${port}/test/forge/validate.html?f=${encodeURIComponent(rel(f))}`;
    if(opt('--ref'))url+='&ref='+encodeURIComponent(rel(opt('--ref')));
    if(opt('--game'))url+='&game='+opt('--game');
+   if(opt('--view'))url+='&view='+opt('--view'); // gora: plaskie modele (skrzydla) z gory, prog pokrycia ten sam
+   if(opt('--base'))url+='&base='+opt('--base');
    if(opt('--clips'))url+='&clips='+encodeURIComponent(opt('--clips'));
    await p.goto(url);await p.waitForFunction(()=>window.__validate,null,{timeout:120000});
    const r=await p.evaluate(()=>window.__validate);

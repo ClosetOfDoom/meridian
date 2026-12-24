@@ -1,0 +1,9 @@
+{
+ "skrypt": "tools/assets/forge_satellite.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "zmiany": [
+  "czytelny satelita: czasza z promiennikiem, panele sloneczne z komorkami, korpus w folii, dysza",
+  "atlas UV, wypalone AO i normalne, jeden material"
+ ],
+ "orientacja": "jak w oryginale",
+ "integracja": "motion/cosmos.js"
+}

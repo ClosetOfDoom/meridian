@@ -34,7 +34,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  check(info.grazer,'grazer niewczytany');check(info.grazer?.clips.includes('walk'),'grazer bez klipu walk');
  for(const [k,t] of Object.entries(info.trees)){check(t,'drzewo '+k+' niewczytane');check(t&&Math.abs(t.h-1)<1e-3&&Math.abs(t.y0)<1e-3,'drzewo '+k+' wysokosc '+t?.h)}
  check(info.orion.tri>1000,'Orion bez siatki');
- for(const f of ['/assets/forge/animal_grazer/animal_grazer.glb','/assets/forge/tree_canopy/tree_canopy.glb','/assets/forge/tree_ancient/tree_ancient.glb','/assets/forge/tree_ancient/tree_ancient_lod1.glb','/assets/forge/tree_desert/tree_desert.glb','/assets/forge/tree_desert/tree_desert_lod2.glb','/assets/forge/b_orion/b_orion.glb'])check(got.has(f),'nie pobrano '+f);
+ for(const f of ['/assets/forge/animal_herd/animal_herd.glb','/assets/forge/tree_canopy/tree_canopy.glb','/assets/forge/tree_ancient/tree_ancient.glb','/assets/forge/tree_ancient/tree_ancient_lod1.glb','/assets/forge/tree_desert/tree_desert.glb','/assets/forge/tree_desert/tree_desert_lod2.glb','/assets/forge/b_orion/b_orion.glb'])check(got.has(f),'nie pobrano '+f);
  // grazer w swiecie gra klipem walk (nie podskakujacy posag)
 
  // ladowanie (domyslnie ZIELONA, --planet PIASKOWA itp.), drzewa szczegolowe w poblizu

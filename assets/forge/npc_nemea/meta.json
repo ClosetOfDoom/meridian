@@ -1,0 +1,260 @@
+{
+ "nazwa": "npc_nemea",
+ "zrodlo": {
+  "plik": "assets/meshy/npc_nemea.glb",
+  "KB": 1003.7,
+  "trojkaty": 9000,
+  "wierzcholki": 13752,
+  "materialy": 1,
+  "tekstury": [
+   "jpeg 1024x1024 174.3 KB"
+  ],
+  "kosci": 24,
+  "klipy": [
+   "walk",
+   "run"
+  ]
+ },
+ "zrodloBlend": null,
+ "zmiany": [
+  "body0 = oryginal Meshy bez zmian geometrii",
+  "body1: krepy tragarz, szerszy tulow i konczyny, slomkowy kapelusz, kosz z owocami, szelki przy klatce",
+  "body2: starszyzna, dluga szata, narzuta, pioropusz, broda",
+  "wspolny szkielet 24 kosci, klipy walk i run oraz jedna tekstura 1024x1152 (atlas oryginalu + pasek 8 materialow)"
+ ],
+ "skrypt": "tools/assets/forge_villager.py --kind nemea (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "poziomyLOD": [
+  {
+   "plik": "npc_nemea.glb",
+   "KB": 1016.9,
+   "trojkaty": 29478,
+   "wierzcholki": 43150,
+   "tekstury": [
+    "webp 1024x1152 193.6 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+   ],
+   "bbox": [
+    63342,
+    65534,
+    29362
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.7399,
+   1.8,
+   0.3867
+  ],
+  "obwiedniaNowa": [
+   63342,
+   65534,
+   29362
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "jak w oryginale",
+ "kosci": {
+  "oryginal": [
+   "Hips",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase"
+  ],
+  "nowe": [
+   "Hips",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand",
+   "Hips",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand",
+   "Hips",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand"
+  ],
+  "zgodne": false,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [
+   {
+    "nazwa": "walk",
+    "s": 1.067
+   },
+   {
+    "nazwa": "run",
+    "s": 0.667
+   }
+  ],
+  "nowe": [
+   {
+    "nazwa": "run",
+    "s": 0.667
+   },
+   {
+    "nazwa": "walk",
+    "s": 1.067
+   }
+  ],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "Material_0",
+   "metal": 0,
+   "szorstkosc": 0.800000011920929,
+   "mapy": [
+    "base"
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 1003.7,
+  "nowyKB": 1016.9,
+  "zmianaProc": 1.3,
+  "wszystkieGlbKB": 1016.9
+ },
+ "optymalizacja": {
+  "zrodlo": "npc_nemea_raw.glb",
+  "zrodloKB": 2664.1,
+  "meshopt": true,
+  "kwantyzacja": true,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "npc_nemea.glb",
+    "KB": 1016.9,
+    "trojkaty": 29478,
+    "wierzcholki": 43150
+   }
+  ],
+  "zrodloTrojkaty": 29478,
+  "zrodloWierzcholki": 43212
+ },
+ "walidacja": [
+  {
+   "plik": "npc_nemea.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 29478,
+   "msWczytania": 89.3,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok wagi skory body0",
+    "ok wagi skory body1",
+    "ok wagi skory body2",
+    "ok obwiednia",
+    "ok klip walk obecny",
+    "ok klip run obecny",
+    "ok klip run poprawny",
+    "ok odtwarzanie run",
+    "ok klip walk poprawny",
+    "ok odtwarzanie walk",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: postac cast.js (walk+run, wysokosc)",
+    "ok kosci zgodne z oryginalem",
+    "ok poza spoczynkowa zgodna",
+    "ok warianty: siatka bazowa body0 i co najmniej 3 siatki",
+    "ok skala i orientacja (obwiednia)",
+    "ok klipy zgodne z oryginalem",
+    "ok poza klipu walk zgodna",
+    "ok poza klipu run zgodna"
+   ]
+  }
+ ],
+ "integracja": "motion/cast.js (VARIANTS), motion/habitat.js (castKind)"
+}

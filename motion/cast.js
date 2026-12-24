@@ -10,6 +10,9 @@ export const CAST={npc_nemea:7.4,npc_sarga:7.4,npc_velin:7.4,npc_guard:8.2,mob_r
 export const TREES=['tree_jungle','tree_broad','tree_desert','tree_ice'];
 // modele poprawione w FORGE (assets/forge/<nazwa>/<nazwa>.glb, meshopt); reszta z assets/meshy
 const FORGE={animal_grazer:1,tree_broad:1};
+// FORGE3: sylwetki – jeden GLB z siatkami body0 (oryginal), body1, body2 na wspolnym szkielecie; vs = skala wizualna wariantu (trafienia i sc bez zmian).
+// Brak pliku = stary model w jednej sylwetce. inst.n zostaje nazwa bazowa, inst.key wskazuje wariant (pula osobna).
+const VARIANTS={npc_nemea:{file:'npc_nemea',vs:[1,.97,1.02]},npc_sarga:{file:'npc_sarga',vs:[1,.97,1.02]},npc_velin:{file:'npc_velin',vs:[1,.97,1.02]},animal_grazer:{file:'animal_herd',vs:[1,.62,1.12]}};
 const src=n=>FORGE[n]?'assets/forge/'+n+'/'+n+'.glb':'assets/meshy/'+n+'.glb';
 // FORGE2: proceduralne drzewa z Blendera (tools/assets/forge_flora.py) zamiast drzew Meshy, z LOD1/LOD2
 // (pliki <gatunek>_lod1.glb, _lod2.glb; geometria LOD normalizowana ta sama transformacja co LOD0)
@@ -18,7 +21,7 @@ const flora=(n,l)=>'assets/forge/'+FLORA[n].id+'/'+FLORA[n].id+(l?'_lod'+l:'')+'
 // predkosc (j./s), przy ktorej klip idzie w tempie 1:1
 const WALK=5.4,RUN=15;
 export function cast(G){
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),lib={},trees={},pool={};let pending=0;
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),lib={},alt={},trees={},pool={};let pending=0;
  const box=new T.Box3(),tmp=new T.Box3();
  function measure(root){
   root.updateMatrixWorld(true);box.makeEmpty();
@@ -31,11 +34,17 @@ export function cast(G){
  }
  for(const n of Object.keys(CAST)){
   pending++;
-  loader.load(src(n),g=>{
-   const bb=measure(g.scene),h=bb.max.y-bb.min.y;
-   g.scene.traverse(o=>{if(o.isMesh){o.material=toon(o.material);o.frustumCulled=false;o.castShadow=false}});
-   lib[n]={scene:g.scene,clips:Object.fromEntries(g.animations.map(a=>[a.name,a])),norm:CAST[n]/h,base:-bb.min.y,rig:g.animations.length>0};pending--
-  },undefined,()=>{pending--;lib[n]=null});
+  const set=(g,vs)=>{
+   const mats=new Map(),one=m=>mats.get(m)||(mats.set(m,toon(m)),mats.get(m));
+   g.scene.traverse(o=>{if(o.isMesh){o.material=one(o.material);o.frustumCulled=false;o.castShadow=false}});
+   const body=i=>{const s=skClone(g.scene),del=[];s.traverse(o=>{if(o.isMesh&&o.name!=='body'+i)del.push(o)});for(const o of del)o.removeFromParent();return s};
+   const base=vs?body(0):g.scene,bb=measure(base),h=bb.max.y-bb.min.y,clips=Object.fromEntries(g.animations.map(a=>[a.name,a]));
+   const entry=(scene,k)=>({scene,clips,norm:CAST[n]/h,base:-bb.min.y,rig:g.animations.length>0,vs:k});
+   lib[n]=entry(base,1);if(vs)alt[n]=vs.map((k,i)=>i?entry(body(i),k):lib[n]);pending--
+  },old=()=>loader.load(src(n),g=>set(g,null),undefined,()=>{pending--;lib[n]=null});
+  const v=VARIANTS[n];
+  if(v)loader.load('assets/forge/'+v.file+'/'+v.file+'.glb',g=>{const names=new Set();g.scene.traverse(o=>{if(o.isMesh)names.add(o.name)});if(v.vs.every((k,i)=>names.has('body'+i)))set(g,v.vs);else old()},undefined,old);
+  else old();
  }
  function firstMesh(g){let mesh=null;g.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(mesh)mesh.updateWorldMatrix(true,false);return mesh}
  for(const n of TREES){
@@ -55,17 +64,19 @@ export function cast(G){
   },undefined,()=>{pending--;trees[n]=null});
  }
  // egzemplarz postaci z puli
- function take(n){
-  const L=lib[n];if(!L)return null;
-  const free=pool[n]||(pool[n]=[]);if(free.length)return free.pop();
-  const obj=skClone(L.scene),mixer=new T.AnimationMixer(obj),inst={n,obj,mixer,norm:L.norm,base:L.base,act:{}};
-  for(const k of ['walk','run'])if(L.clips[k]){const a=mixer.clipAction(L.clips[k]);a.play();a.setEffectiveWeight(0);inst.act[k]=a}
+ // klucz egzemplarza: nazwa albo nazwa#wariant (gdy wariant wczytany)
+ const key=(n,v)=>v&&alt[n]?.[v]?n+'#'+v:n;
+ function take(k){
+  const [n,v]=k.split('#'),L=v?alt[n]?.[v]:lib[n];if(!L)return null;
+  const free=pool[k]||(pool[k]=[]);if(free.length)return free.pop();
+  const obj=skClone(L.scene),mixer=new T.AnimationMixer(obj),inst={n,key:k,vs:L.vs,obj,mixer,norm:L.norm,base:L.base,act:{}};
+  for(const c of ['walk','run'])if(L.clips[c]){const a=mixer.clipAction(L.clips[c]);a.play();a.setEffectiveWeight(0);inst.act[c]=a}
   obj.name='cast_'+n;return inst
  }
- function give(inst){if(!inst)return;inst.obj.removeFromParent();(pool[inst.n]||(pool[inst.n]=[])).push(inst)}
+ function give(inst){if(!inst)return;inst.obj.removeFromParent();(pool[inst.key]||(pool[inst.key]=[])).push(inst)}
  // ustawienie egzemplarza: pozycja lokalna w ukladzie osady, kurs, skala, predkosc do mieszania chod/bieg
  function drive(inst,parent,x,y,z,yaw,sc,speed,dt,lean=0){
-  if(inst.obj.parent!==parent)parent.add(inst.obj);
+  if(inst.obj.parent!==parent)parent.add(inst.obj);sc*=inst.vs;
   inst.obj.visible=true;inst.obj.position.set(x,y+inst.base*inst.norm*sc,z);inst.obj.rotation.set(lean,yaw,0,'YXZ');inst.obj.scale.setScalar(inst.norm*sc);
   const {walk,run}=inst.act;
   if(walk){
@@ -78,5 +89,5 @@ export function cast(G){
    inst.mixer.update(dt)
   }
  }
- return {take,give,drive,lib,trees,get ready(){return pending===0},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
+ return {take,give,drive,key,alt,lib,trees,get ready(){return pending===0},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
 }

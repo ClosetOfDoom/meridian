@@ -1,0 +1,183 @@
+{
+ "nazwa": "sun_spirit",
+ "zrodlo": {
+  "plik": "assets/forge/sun_spirit/sun_spirit.glb",
+  "KB": 269.3,
+  "trojkaty": 9800,
+  "wierzcholki": 8536,
+  "materialy": 1,
+  "tekstury": [],
+  "kosci": 31,
+  "klipy": []
+ },
+ "zrodloBlend": null,
+ "zmiany": [
+  "nowy model ptaka: tulow, glowa, dziob, lotki, pokrywy, ogon z oczami zamiast 57 siatek proceduralnych",
+  "31 kosci, bez klipow; ruch liczy motion/sun-spirit.js",
+  "kolory w wierzcholkach, bez tekstur, 1 draw call"
+ ],
+ "skrypt": "tools/assets/forge_phoenix.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "poziomyLOD": [
+  {
+   "plik": "sun_spirit.glb",
+   "KB": 269.3,
+   "trojkaty": 9800,
+   "wierzcholki": 8536,
+   "tekstury": [],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "KHR_materials_unlit"
+   ],
+   "bbox": [
+    13.4976,
+    3.6357,
+    11.5046
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   13.4976,
+   3.6357,
+   11.5046
+  ],
+  "obwiedniaNowa": [
+   13.4976,
+   3.6357,
+   11.5046
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "jak w oryginale",
+ "kosci": {
+  "oryginal": [
+   "root",
+   "chest",
+   "armL",
+   "foreL",
+   "handL",
+   "armR",
+   "foreR",
+   "handR",
+   "neck1",
+   "neck2",
+   "head",
+   "jaw",
+   "leg",
+   "tailA0",
+   "tailA1",
+   "tailA2",
+   "tailA3",
+   "tailA4",
+   "tailA5",
+   "tailB0",
+   "tailB1",
+   "tailB2",
+   "tailB3",
+   "tailB4",
+   "tailB5",
+   "tailC0",
+   "tailC1",
+   "tailC2",
+   "tailC3",
+   "tailC4",
+   "tailC5"
+  ],
+  "nowe": [
+   "root",
+   "chest",
+   "armL",
+   "foreL",
+   "handL",
+   "armR",
+   "foreR",
+   "handR",
+   "neck1",
+   "neck2",
+   "head",
+   "jaw",
+   "leg",
+   "tailA0",
+   "tailA1",
+   "tailA2",
+   "tailA3",
+   "tailA4",
+   "tailA5",
+   "tailB0",
+   "tailB1",
+   "tailB2",
+   "tailB3",
+   "tailB4",
+   "tailB5",
+   "tailC0",
+   "tailC1",
+   "tailC2",
+   "tailC3",
+   "tailC4",
+   "tailC5"
+  ],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [],
+  "nowe": [],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "sun_spirit",
+   "metal": 0,
+   "szorstkosc": 0.9,
+   "mapy": [],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": [
+    "KHR_materials_unlit"
+   ]
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 269.3,
+  "nowyKB": 269.3,
+  "zmianaProc": 0,
+  "wszystkieGlbKB": 269.3
+ },
+ "optymalizacja": {
+  "zrodlo": "sun_spirit_raw.glb",
+  "zrodloKB": 564.5,
+  "meshopt": true,
+  "kwantyzacja": false,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "sun_spirit.glb",
+    "KB": 269.3,
+    "trojkaty": 9800,
+    "wierzcholki": 8536
+   }
+  ],
+  "zrodloTrojkaty": 9800,
+  "zrodloWierzcholki": 8536
+ },
+ "walidacja": [
+  {
+   "plik": "sun_spirit.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 9800,
+   "msWczytania": 30.3,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok wagi skory sun_spirit",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL"
+   ]
+  }
+ ],
+ "integracja": "motion/sun-spirit.js, free.js"
+}

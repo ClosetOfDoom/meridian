@@ -1,0 +1,260 @@
+{
+ "nazwa": "npc_velin",
+ "zrodlo": {
+  "plik": "assets/meshy/npc_velin.glb",
+  "KB": 896.4,
+  "trojkaty": 9000,
+  "wierzcholki": 10304,
+  "materialy": 1,
+  "tekstury": [
+   "jpeg 1024x1024 244 KB"
+  ],
+  "kosci": 24,
+  "klipy": [
+   "walk",
+   "run"
+  ]
+ },
+ "zrodloBlend": null,
+ "zmiany": [
+  "body0 = oryginal Meshy bez zmian geometrii",
+  "body1: krepy tragarz z plecakiem i zrolowanym poslaniem",
+  "body2: starszyzna, dluga szata, futrzana czapa, narzuta",
+  "wspolny szkielet, klipy i jedna tekstura 1024x1152"
+ ],
+ "skrypt": "tools/assets/forge_villager.py --kind velin (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "poziomyLOD": [
+  {
+   "plik": "npc_velin.glb",
+   "KB": 915.6,
+   "trojkaty": 28860,
+   "wierzcholki": 32724,
+   "tekstury": [
+    "webp 1024x1152 279.9 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp",
+    "KHR_mesh_quantization"
+   ],
+   "bbox": [
+    60126,
+    65534,
+    23818
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.6515,
+   1.8,
+   0.4738
+  ],
+  "obwiedniaNowa": [
+   60126,
+   65534,
+   23818
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "jak w oryginale",
+ "kosci": {
+  "oryginal": [
+   "Hips",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase"
+  ],
+  "nowe": [
+   "Hips",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand",
+   "Hips",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand",
+   "Hips",
+   "LeftUpLeg",
+   "LeftLeg",
+   "LeftFoot",
+   "LeftToeBase",
+   "RightUpLeg",
+   "RightLeg",
+   "RightFoot",
+   "RightToeBase",
+   "Spine02",
+   "Spine01",
+   "Spine",
+   "LeftShoulder",
+   "LeftArm",
+   "LeftForeArm",
+   "LeftHand",
+   "neck",
+   "Head",
+   "head_end",
+   "headfront",
+   "RightShoulder",
+   "RightArm",
+   "RightForeArm",
+   "RightHand"
+  ],
+  "zgodne": false,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [
+   {
+    "nazwa": "walk",
+    "s": 1.067
+   },
+   {
+    "nazwa": "run",
+    "s": 0.667
+   }
+  ],
+  "nowe": [
+   {
+    "nazwa": "run",
+    "s": 0.667
+   },
+   {
+    "nazwa": "walk",
+    "s": 1.067
+   }
+  ],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "Material_0",
+   "metal": 0,
+   "szorstkosc": 0.800000011920929,
+   "mapy": [
+    "base"
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 896.4,
+  "nowyKB": 915.6,
+  "zmianaProc": 2.1,
+  "wszystkieGlbKB": 915.6
+ },
+ "optymalizacja": {
+  "zrodlo": "npc_velin_raw.glb",
+  "zrodloKB": 2219.6,
+  "meshopt": true,
+  "kwantyzacja": true,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "npc_velin.glb",
+    "KB": 915.6,
+    "trojkaty": 28860,
+    "wierzcholki": 32724
+   }
+  ],
+  "zrodloTrojkaty": 28860,
+  "zrodloWierzcholki": 32753
+ },
+ "walidacja": [
+  {
+   "plik": "npc_velin.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 28860,
+   "msWczytania": 95.7,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok wagi skory body0",
+    "ok wagi skory body1",
+    "ok wagi skory body2",
+    "ok obwiednia",
+    "ok klip walk obecny",
+    "ok klip run obecny",
+    "ok klip run poprawny",
+    "ok odtwarzanie run",
+    "ok klip walk poprawny",
+    "ok odtwarzanie walk",
+    "ok render",
+    "ok bledy GL",
+    "ok sciezka gry: postac cast.js (walk+run, wysokosc)",
+    "ok kosci zgodne z oryginalem",
+    "ok poza spoczynkowa zgodna",
+    "ok warianty: siatka bazowa body0 i co najmniej 3 siatki",
+    "ok skala i orientacja (obwiednia)",
+    "ok klipy zgodne z oryginalem",
+    "ok poza klipu walk zgodna",
+    "ok poza klipu run zgodna"
+   ]
+  }
+ ],
+ "integracja": "motion/cast.js (VARIANTS), motion/habitat.js (castKind)"
+}

@@ -55,7 +55,7 @@ try{
  }
  ok('0 bledow strony (takze przy zmianie planety)',s.errors.length===0,s.errors.slice(0,3));
  // bez plikow Meshy: postacie proceduralne
- await p.route('**/assets/meshy/**',r=>r.abort());
+ await p.route(/assets\/(meshy|forge\/(npc_|animal_))/,r=>r.abort());
  await p.reload({waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);await p.evaluate(()=>window.__M.startFree());
  await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free'&&F.cast?.ready,null,{timeout:120000});

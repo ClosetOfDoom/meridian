@@ -9,6 +9,9 @@ const spr=(color,size)=>{const s=new T.Sprite(new T.SpriteMaterial({map:glow(),c
 const SPEC={
  station_ring:{len:1800,fix:null},station_spire:{len:2300,fix:null},fighter:{len:120,fix:[0,Math.PI/2,0],ship:1},freighter:{len:560,fix:[0,Math.PI/2,0],ship:1},
  mothership:{len:3600,fix:[0,-Math.PI/2,0],ship:1},satellite:{len:110,fix:null},miner:{len:230,fix:[0,-Math.PI/2,0],ship:1},warpgate:{len:2100,fix:null}};
+// FORGE3: modele z tools/assets/forge_{freighter,satellite,miner}.py (te same osie i proporcje najdłuższego wymiaru); glow = mnożnik poświaty silnika,
+// żeby nie zakrywała rufy. Brak pliku = model z assets/cosmos.
+const FORGE={freighter:{glow:.5},satellite:{glow:1},miner:{glow:.6}};
 export function cosmos(G,F,opt={}){
  const FIX=opt.fix||{},root=new T.Group();root.name='Cosmos';G.scene.add(root);
  const protos={},ents=[],H=G.H,rnd=(a,b)=>a+Math.random()*(b-a);
@@ -34,7 +37,7 @@ export function cosmos(G,F,opt={}){
  /* — światła i silniki — */
  function rig(en,o={}){
   const sz=en.m.userData.size,L=sz.z||sz.length(),lights=[];
-  if(o.engine){const n=o.engine,col=o.eCol||0x7fd8ff;en.eng=[];for(let i=0;i<n;i++){const s=spr(col,L*(o.eSize||.5));s.position.set((i-(n-1)/2)*sz.x*(o.eSpread||.28),0,-L*.5);en.m.add(s);en.eng.push(s)}}
+  if(o.engine){const n=o.engine,col=o.eCol||0x7fd8ff;en.eng=[];for(let i=0;i<n;i++){const s=spr(col,L*(o.eSize||.5)*(en.m.userData.glow||1));s.position.set((i-(n-1)/2)*sz.x*(o.eSpread||.28),0,-L*.5);en.m.add(s);en.eng.push(s)}}
   if(o.nav){for(const [x,c] of [[-1,0xff3a3a],[1,0x3aff6a]]){const s=spr(c,L*.1);s.position.set(x*sz.x*.5,0,-L*.1);s.userData.ph=Math.random()*6;lights.push(s);en.m.add(s)}}
   if(o.beacon){const s=spr(0xff7a30,L*.07);s.position.set(0,sz.y*.5,0);s.userData.ph=Math.random()*6;lights.push(s);en.m.add(s)}
   en.lights=lights}
@@ -169,10 +172,12 @@ export function cosmos(G,F,opt={}){
    else if(en.kind==='miner'){minerStep(en,dt,false);if(en.pos)steer(en,dt,en.pos)}
    if(en.kind==='miner')mineFx(en,dt);
    if(en.lights)for(const s of en.lights){const on=Math.sin(t*3+s.userData.ph)>.55?1:.25;s.material.opacity=on}
-   if(en.eng)for(const s of en.eng)s.scale.setScalar(m.userData.size.z*(.45+.05*Math.sin(t*30+s.id)))}
+   if(en.eng)for(const s of en.eng)s.scale.setScalar(m.userData.size.z*(m.userData.glow||1)*(.45+.05*Math.sin(t*30+s.id)))}
   trailStep(dt)}
  /* — ładowanie — */
  const names=Object.keys(SPEC);let left=names.length;
- for(const n of names){G.gl.load('assets/cosmos/'+n+'.glb',g=>{protos[n]=prep(n,g);if(--left===0){protos._ready=1;populate()}},undefined,err=>{console.warn('cosmos',n,err);protos[n]=new T.Group();protos[n].userData.size=V(1,1,1);if(--left===0){protos._ready=1;populate()}})}
+ for(const n of names){const load=(forge,fail)=>G.gl.load(forge?'assets/forge/'+n+'/'+n+'.glb':'assets/cosmos/'+n+'.glb',g=>{protos[n]=prep(n,g);protos[n].userData.glow=forge?FORGE[n].glow:1;if(--left===0){protos._ready=1;populate()}},undefined,fail);
+  const old=()=>load(false,err=>{console.warn('cosmos',n,err);protos[n]=new T.Group();protos[n].userData.size=V(1,1,1);if(--left===0){protos._ready=1;populate()}});
+  if(FORGE[n])load(true,old);else old()}
  return {update,ents,root,protos,spawn,drop,make,rig,add}
 }

@@ -75,7 +75,7 @@ async function run(){
  }
  // render: czy model faktycznie sie rysuje i nie ma bledow GL
  const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xffffff,0x334455,2));const dl=new THREE.DirectionalLight(0xffffff,2);dl.position.set(2,3,4);scene.add(dl);scene.add(g.scene);
- const ctr=box0.getCenter(new THREE.Vector3()),R=size0.length()/2;const cam=new THREE.PerspectiveCamera(40,1,R*.01,R*20);cam.position.copy(ctr).add(new THREE.Vector3(.6,.35,1).normalize().multiplyScalar(R*2.9));cam.lookAt(ctr);
+ const ctr=box0.getCenter(new THREE.Vector3()),R=size0.length()/2;const cam=new THREE.PerspectiveCamera(40,1,R*.01,R*20);cam.position.copy(ctr).add((q.get('view')==='gora'?new THREE.Vector3(.4,1,.5):new THREE.Vector3(.6,.35,1)).normalize().multiplyScalar(R*2.9));cam.lookAt(ctr);
  glErr();const t0=performance.now();for(let i=0;i<10;i++)renderer.render(scene,cam);gl.finish();info.msRenderu10=+(performance.now()-t0).toFixed(1);
  const px=new Uint8Array(384*384*4);gl.readPixels(0,0,384,384,gl.RGBA,gl.UNSIGNED_BYTE,px);let lit=0;for(let i=0;i<px.length;i+=4)if(px[i]+px[i+1]+px[i+2]>30)lit++;
  const errs=glErr();check('render',lit>384*384*.03,{pikseleModelu:lit});check('bledy GL',errs.length===0,{bledy:errs});
@@ -92,7 +92,10 @@ async function run(){
   let dp=0,dq=0;for(const n of rb)if(rest[n]){dp=Math.max(dp,rest[n].p.distanceTo(rr[n].p));dq=Math.max(dq,rest[n].q.angleTo(rr[n].q))}
   const rbox=skinnedBox(r.scene).getSize(new THREE.Vector3());
   if(rb.length)check('poza spoczynkowa zgodna',dp<1e-3*rbox.length()&&dq<THREE.MathUtils.degToRad(.5),{maksPrzesuniecie:+dp.toFixed(6),maksKatStopnie:+THREE.MathUtils.radToDeg(dq).toFixed(4)});
-  const ratio=size0.toArray().map((v,i)=>+(v/rbox.getComponent(i)).toFixed(4));
+  // --base body0: plik z wariantami sylwetki (body0..2); gra normalizuje rozmiar wedlug siatki bazowej, wiec z oryginalem porownujemy ja
+  const base=q.get('base');let sizeB=size0;
+  if(base){let m=null,n=0;g.scene.traverse(o=>{if(o.isMesh){n++;if(o.name===base)m=o}});check('warianty: siatka bazowa '+base+' i co najmniej 3 siatki',!!m&&n>=3,{siatek:n});if(m)sizeB=skinnedBox(m).getSize(new THREE.Vector3())}
+  const ratio=sizeB.toArray().map((v,i)=>+(v/rbox.getComponent(i)).toFixed(4));
   check('skala i orientacja (obwiednia)',ratio.every(x=>Math.abs(x-1)<.03),{stosunekXYZ:ratio,oryginal:rbox.toArray().map(v=>+v.toFixed(4))});
   if(mode==='being'){const a=gameBeing(g).rozmiar,b=gameBeing(r).rozmiar;check('sciezka gry: obwiednia istoty jak oryginal',a.every((v,i)=>Math.abs(v/b[i]-1)<.03),{nowa:a,oryginal:b})}
   if(mode==='tree'){const a=gameTree(g),b=gameTree(r);check('sciezka gry: proporcje jak oryginal',Math.abs(a.szerokosc/b.szerokosc-1)<.03,{nowa:a.szerokosc,oryginal:b.szerokosc})}

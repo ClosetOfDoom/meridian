@@ -1,0 +1,130 @@
+{
+ "nazwa": "satellite",
+ "zrodlo": {
+  "plik": "assets/cosmos/satellite.glb",
+  "KB": 1146.4,
+  "trojkaty": 20000,
+  "wierzcholki": 21795,
+  "materialy": 1,
+  "tekstury": [
+   "webp 1024x1024 229.5 KB"
+  ],
+  "kosci": 0,
+  "klipy": []
+ },
+ "zrodloBlend": null,
+ "zmiany": [
+  "czytelny satelita: czasza z promiennikiem, panele sloneczne z komorkami, korpus w folii, dysza",
+  "atlas UV, wypalone AO i normalne, jeden material"
+ ],
+ "skrypt": "tools/assets/forge_satellite.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "poziomyLOD": [
+  {
+   "plik": "satellite.glb",
+   "KB": 467.9,
+   "trojkaty": 5270,
+   "wierzcholki": 6870,
+   "tekstury": [
+    "webp 1024x1024 6.5 KB",
+    "webp 1024x1024 179.5 KB",
+    "webp 1024x1024 73.3 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    1.8013,
+    0.801,
+    0.915
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.8993,
+   1.0009,
+   1.2257
+  ],
+  "obwiedniaNowa": [
+   1.8013,
+   0.801,
+   0.915
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "jak w oryginale",
+ "kosci": {
+  "oryginal": [],
+  "nowe": [],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [],
+  "nowe": [],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "satellite",
+   "metal": 1,
+   "szorstkosc": 1,
+   "mapy": [
+    "base",
+    "mr",
+    "emis"
+   ],
+   "emisja": [
+    1,
+    1,
+    1
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 1146.4,
+  "nowyKB": 467.9,
+  "zmianaProc": -59.2,
+  "wszystkieGlbKB": 467.9
+ },
+ "optymalizacja": {
+  "zrodlo": "satellite_raw.glb",
+  "zrodloKB": 591,
+  "meshopt": true,
+  "kwantyzacja": false,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "satellite.glb",
+    "KB": 467.9,
+    "trojkaty": 5270,
+    "wierzcholki": 6870
+   }
+  ],
+  "zrodloTrojkaty": 5270,
+  "zrodloWierzcholki": 6870
+ },
+ "walidacja": [
+  {
+   "plik": "satellite.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 5270,
+   "msWczytania": 133.9,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL"
+   ]
+  }
+ ],
+ "integracja": "motion/cosmos.js"
+}

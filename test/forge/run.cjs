@@ -12,6 +12,10 @@ const cases=[
  {n:'tree_canopy',args:['--game','tree']},
  {n:'tree_desert',args:['--game','tree']},
  {n:'stellar_bow',args:['--clips','Rest,Draw,Release']},
+ // FORGE3: warianty sylwetki na wspolnym szkielecie oryginalu, statki, Duch Slonca
+ ...['nemea','sarga','velin'].map(k=>({n:'npc_'+k,ref:'assets/meshy/npc_'+k+'.glb',args:['--game','cast','--clips','walk,run','--base','body0']})),
+ {n:'animal_herd',ref:'assets/forge/animal_grazer/animal_grazer.glb',args:['--game','cast','--clips','walk,run,idle','--base','body0']},
+ {n:'freighter',args:[]},{n:'satellite',args:[]},{n:'miner',args:[]},{n:'sun_spirit',args:['--view','gora']},
 ];
 let fail=0;
 for(const c of cases){

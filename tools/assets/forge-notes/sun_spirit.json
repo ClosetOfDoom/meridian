@@ -1,0 +1,10 @@
+{
+ "skrypt": "tools/assets/forge_phoenix.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "zmiany": [
+  "nowy model ptaka: tulow, glowa, dziob, lotki, pokrywy, ogon z oczami zamiast 57 siatek proceduralnych",
+  "31 kosci, bez klipow; ruch liczy motion/sun-spirit.js",
+  "kolory w wierzcholkach, bez tekstur, 1 draw call"
+ ],
+ "orientacja": "jak w oryginale",
+ "integracja": "motion/sun-spirit.js, free.js"
+}

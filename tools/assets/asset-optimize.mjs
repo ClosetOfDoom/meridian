@@ -35,9 +35,11 @@ const io=new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({'
 const tris=doc=>{let n=0;for(const m of doc.getRoot().listMeshes())for(const p of m.listPrimitives()){const i=p.getIndices(),pos=p.getAttribute('POSITION');n+=(i?i.getCount():pos.getCount())/3}return Math.round(n)};
 const verts=doc=>{let n=0;for(const m of doc.getRoot().listMeshes())for(const p of m.listPrimitives())n+=p.getAttribute('POSITION').getCount();return n};
 
+// --keep-attrs: zostaw uv i normalne nieuzywane przez material z pliku (gdy gra podstawia wlasny shader, np. motion/sun-spirit.js)
+const KEEP=a.includes('--keep-attrs');
 async function base(){
  const doc=await io.read(inp);
- const tf=[F.dedup(),F.prune({keepAttributes:false,keepLeaves:false}),F.weld()];
+ const tf=[F.dedup(),F.prune({keepAttributes:KEEP,keepLeaves:false}),F.weld()];
  if(doc.getRoot().listAnimations().length)tf.push(F.resample({tolerance:1e-4}));
  if(opt('--tex')||opt('--webp')){
   if(!sharp)throw Error('brak sharp (potrzebny do tekstur)');

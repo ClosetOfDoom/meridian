@@ -1,0 +1,131 @@
+{
+ "nazwa": "miner",
+ "zrodlo": {
+  "plik": "assets/cosmos/miner.glb",
+  "KB": 1300.5,
+  "trojkaty": 20000,
+  "wierzcholki": 28638,
+  "materialy": 1,
+  "tekstury": [
+   "webp 1024x1024 169.8 KB"
+  ],
+  "kosci": 0,
+  "klipy": []
+ },
+ "zrodloBlend": null,
+ "zmiany": [
+  "statek gorniczy z ramionami i ladownia zamiast lazika na kolach",
+  "atlas UV, wypalone AO i normalne, jeden material",
+  "ta sama os nosa i najdluzszy wymiar"
+ ],
+ "skrypt": "tools/assets/forge_miner.py (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "poziomyLOD": [
+  {
+   "plik": "miner.glb",
+   "KB": 602.2,
+   "trojkaty": 5766,
+   "wierzcholki": 7544,
+   "tekstury": [
+    "webp 1024x1024 23.3 KB",
+    "webp 1024x1024 237.2 KB",
+    "webp 1024x1024 105.5 KB"
+   ],
+   "rozszerzenia": [
+    "EXT_meshopt_compression",
+    "EXT_texture_webp"
+   ],
+   "bbox": [
+    1.6984,
+    1.1244,
+    1.26
+   ]
+  }
+ ],
+ "skala": {
+  "obwiedniaOryginal": [
+   1.8966,
+   1.4501,
+   1.5648
+  ],
+  "obwiedniaNowa": [
+   1.6984,
+   1.1244,
+   1.26
+  ],
+  "jednostki": "metry modelu (jak oryginal); gra normalizuje wysokosc w kodzie"
+ },
+ "orientacja": "jak w oryginale",
+ "kosci": {
+  "oryginal": [],
+  "nowe": [],
+  "zgodne": true,
+  "uwaga": null
+ },
+ "klipy": {
+  "oryginal": [],
+  "nowe": [],
+  "uwaga": null
+ },
+ "material": [
+  {
+   "nazwa": "miner",
+   "metal": 1,
+   "szorstkosc": 1,
+   "mapy": [
+    "base",
+    "mr",
+    "emis"
+   ],
+   "emisja": [
+    1,
+    1,
+    1
+   ],
+   "alfa": "OPAQUE",
+   "dwustronny": true,
+   "ext": []
+  }
+ ],
+ "rozmiar": {
+  "oryginalKB": 1300.5,
+  "nowyKB": 602.2,
+  "zmianaProc": -53.7,
+  "wszystkieGlbKB": 602.2
+ },
+ "optymalizacja": {
+  "zrodlo": "miner_raw.glb",
+  "zrodloKB": 742.2,
+  "meshopt": true,
+  "kwantyzacja": false,
+  "poziomy": [
+   {
+    "lod": 0,
+    "plik": "miner.glb",
+    "KB": 602.2,
+    "trojkaty": 5766,
+    "wierzcholki": 7544
+   }
+  ],
+  "zrodloTrojkaty": 5766,
+  "zrodloWierzcholki": 7544
+ },
+ "walidacja": [
+  {
+   "plik": "miner.glb",
+   "ok": true,
+   "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 5060 Laptop GPU (0x00002D19) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+   "three": "160",
+   "trojkaty": 5766,
+   "msWczytania": 100.3,
+   "testy": [
+    "ok geometria",
+    "ok pozycje skonczone",
+    "ok normalne jednostkowe",
+    "ok obwiednia",
+    "ok render",
+    "ok bledy GL"
+   ]
+  }
+ ],
+ "integracja": "motion/cosmos.js"
+}

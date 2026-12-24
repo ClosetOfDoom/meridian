@@ -265,9 +265,9 @@ export function habitat(b,G,F,ground){
  const used=new Set(),live=new Set();
  // model z Meshy dla postaci: mieszkancy wedlug klimatu, straznik, moby (na przemian), zwierzeta
  function castKind(o){
-  if(o.person)return o===chief?'npc_guard':['npc_nemea','npc_sarga','npc_velin'][(visual.eco||1)-1]||'npc_nemea';
+  if(o.person)return o===chief?'npc_guard':F.cast.key(['npc_nemea','npc_sarga','npc_velin'][(visual.eco||1)-1]||'npc_nemea',[0,1,2,0,1][o.id%5]); // sylwetki: zwykly, tragarz, starszyzna
   if(o.hostile)return o.raid||o.id%2?'mob_brute':'mob_raider';
-  return 'animal_grazer'
+  return F.cast.key('animal_grazer',o.id===0?2:o.id>5&&o.id%4===2?1:0) // stado: jeden przywodca, trzy mlode, reszta dorosla
  }
  const last=V(),actorKeys=[...limbs,...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
  // Trafienie: wrogowie i zwierzeta (nie mieszkancy). Kierunek ciosu liczony od bohatera, zeby mob tuz przy nim tez obrywal.
@@ -351,7 +351,7 @@ export function habitat(b,G,F,ground){
    const y=height(o.x,o.z),sc=o.sc;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
    const put=(name,a,h,z,rx=0,rz=0,turn=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw+turn,rx,rz);
-   const kind=F.cast&&castKind(o),inst=kind&&(o.rig?.n===kind?o.rig:(F.cast.give(o.rig),o.rig=F.cast.take(kind)));
+   const kind=F.cast&&castKind(o),inst=kind&&(o.rig?.key===kind?o.rig:(F.cast.give(o.rig),o.rig=F.cast.take(kind)));
    if(inst){
     inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(dt,1e-4),gait=Math.min(1,sp/6);
     // zwierze bez szkieletu: podskok i kolysanie w rytmie kroku
@@ -364,7 +364,7 @@ export function habitat(b,G,F,ground){
     const floor=(x,z)=>(height(o.x+sc*(x*c+z*s),o.z+sc*(z*c-x*s))-y)/sc;
     stride(o,put,t,dt,blocked?0:travel,floor)
    }
-   add('shadow',o.x,y+.12,o.z,o.person?2.54:3.64*sc);
+   add('shadow',o.x,y+.12,o.z,o.person?2.54:3.64*sc*(o.rig?.vs||1));
    if(o.warn)add('flame',o.x,y+6,o.z,.99);
   }
   // egzemplarze, ktorych nikt nie uzyl w tej klatce (zabici, po przebudowie, po obronie), wracaja do puli

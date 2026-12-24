@@ -1,0 +1,11 @@
+{
+ "skrypt": "tools/assets/forge_villager.py --kind nemea (Blender 5.2 -b), potem asset-optimize; calosc: tools/assets/forge3-build.sh",
+ "zmiany": [
+  "body0 = oryginal Meshy bez zmian geometrii",
+  "body1: krepy tragarz, szerszy tulow i konczyny, slomkowy kapelusz, kosz z owocami, szelki przy klatce",
+  "body2: starszyzna, dluga szata, narzuta, pioropusz, broda",
+  "wspolny szkielet 24 kosci, klipy walk i run oraz jedna tekstura 1024x1152 (atlas oryginalu + pasek 8 materialow)"
+ ],
+ "orientacja": "jak w oryginale",
+ "integracja": "motion/cast.js (VARIANTS), motion/habitat.js (castKind)"
+}

@@ -10,6 +10,12 @@ Wszystko lokalnie i bezpłatnie: Blender 5.2 (bpy, tryb `-b`), glTF Transform 4.
 | asset-preview | `blender -b --factory-startup --python tools/assets/asset_preview.py -- --in a.glb [b.glb] --out arkusz.jpg [--labels przed po] [--views przod bok tyl34 przod34 gra] [--wire] [--clip X --t 0.3]` | render kontrolny EEVEE z kilku kątów + kamera gameplayowa (FOV 70, zza postaci), kafelek z siatką (Workbench, matcap) |
 | animation-preview | `blender -b --factory-startup --python tools/assets/animation_preview.py -- --in m.glb --clip walk --out arkusz.jpg [--frames 8] [--views bok przod]` | arkusz klatek klipu, stała kamera (widać poślizg stóp i ruch korzenia) |
 | lod-preview | `blender -b --factory-startup --python tools/assets/lod_preview.py -- --in lod0.glb lod1.glb lod2.glb --out arkusz.jpg` | LOD-y obok siebie z liczbą trójkątów i rozmiarem |
+| contact-sheet | `node tools/assets/contact-sheet.cjs --out arkusz.jpg [--toon] [--clip walk --t 0.02] a.glb b.glb#body1` | 3 ujęcia każdego modelu w tym samym świetle co gra (three r160); `#siatka` pokazuje jeden wariant |
+| ingame-shots | `node tools/assets/ingame-shots.cjs http://127.0.0.1:4173/ katalog przedrostek [--only stado,duch]` | ujęcia w grze z odległości gracza + draw calls i trójkąty całej klatki |
+| forge3-build | `bash tools/assets/forge3-build.sh [nazwa ...]` | osadnicy, stado, frachtowiec, górnik, satelita, Duch Słońca: Blender → optymalizacja → walidacja → meta.json; .blend zostają w `%LOCALAPPDATA%\meridian-forge3` |
+| forge_leviathan | `python tools/assets/forge_leviathan.py assets/leviathan.glb assets/forge/leviathan/leviathan.glb` | tylko tekstury, geometria bajt w bajt z oryginału |
+
+Opcje dodane w FORGE3: `asset-validate --base body0` (plik z wariantami porównuje z oryginałem siatkę bazową), `--view gora` (kamera z góry dla płaskich modeli), `asset-optimize --keep-attrs` (zostaw uv i normalne, gdy gra podstawia własny shader).
 
 Blender: `C:\dev\tools\blender-x64\blender.exe`. Kafelki pośrednie podglądów idą do `FORGE_TMP` (domyślnie `%TEMP%\forge-preview`), nie do repo.
 asset-validate: `NODE_PATH` musi wskazywać `node_modules` z `playwright`; three r160 z `test/compat/node_modules` (`cd test/compat && npm ci --legacy-peer-deps`); przeglądarka `MERIDIAN_CHROME` (GPU) albo Chromium Playwright; port `FORGE_PORT` (domyślnie 4181). Pliki spoza repo są serwowane pod `/__abs/…` (tylko `.glb`).
