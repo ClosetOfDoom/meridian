@@ -5,7 +5,7 @@ import {debrisSample} from './ships.js';
 import {growthSample} from './genesis.js';
 // PERF: prekompilacja programów shaderów w tle, zamiast kompilacji w klatce pierwszego cięcia / rozłamu / strzału / bossa.
 // 1) Po starcie (świat gotowy) cała scena, także obiekty ukryte (efekty, broń w dłoni, planety poza kadrem), jest kompilowana
-//    porcjami w kolejnych zadaniach (setTimeout), renderer.compileAsync: z KHR_parallel_shader_compile sterownik kompiluje w tle.
+//    porcjami w kolejnych zadaniach (setTimeout), renderer.compile: z KHR_parallel_shader_compile sterownik kompiluje w tle.
 //    Klucze programów zależą od celu rysowania: gra rysuje do bufora composera (liniowo, bez tone mappingu), więc ten sam cel.
 // 2) Próbki efektów tworzonych dopiero w chwili ciosu (fala/łuk słońca, rozłam planety z czapkami) są trzymane w grupie,
 //    która nigdy nie jest rysowana: trzymają swoje programy, więc po dispose() efektu program nie jest niszczony i kompilowany od nowa.
@@ -31,24 +31,33 @@ export function warmup(G,F){
  const shadowCam=new T.PerspectiveCamera();shadowCam.layers.set(27);
  function compile(o,cam=G.camera){
   const rt=r.getRenderTarget();
-  try{r.setRenderTarget(G.composer?.readBuffer||null);return r.compileAsync(o,cam,G.scene)}
+  // compile(), nie compileAsync(): oba zlecają te same programy sterownikowi (KHR_parallel_shader_compile kompiluje w tle), ale
+  // compileAsync() odpytuje potem co 10 ms MATERIAŁY i rzuca TypeError (currentProgram undefined → isReady) z setTimeout, gdy któryś
+  // zostanie w tym czasie zwolniony. Zwolnienie jest poprawne: do grupy Cosmos należą myśliwce wypuszczone z okrętu-matki, a ich
+  // poświaty silników znikają razem z nimi (cosmos.js drop). Test: test/flota/prekompilacja.cjs
+  try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(o,cam,G.scene)}
   finally{r.setRenderTarget(rt)}
+ }
+ // gotowość liczona po żywych PROGRAMACH: program zwolnionego materiału znika z listy, więc nie ma na co czekać
+ function whenReady(){
+  if((r.info.programs||[]).every(p=>p.isReady())||r.getContext().isContextLost())st.ready=performance.now()-st.started;
+  else setTimeout(whenReady,50)
  }
  function run(){
   st.started=performance.now();st.programs0=r.info.programs?.length??0;
   for(const o of samples())keep.add(o);
   try{F.vfx?.prewarm?.([],false)}catch(e){st.errors++;console.warn('[warm] NOVA',e)}
-  const queue=[keep,...G.scene.children,[G.heroRoot,shadowCam]].filter(Boolean),waits=[];st.objects=queue.length;
+  const queue=[keep,...G.scene.children,[G.heroRoot,shadowCam]].filter(Boolean);st.objects=queue.length;
   (function slice(){
    const t0=performance.now();
    while(queue.length&&performance.now()-t0<SLICE_MS){
     const e=queue.shift(),[o,cam]=Array.isArray(e)?e:[e];if(!o)continue;
-    try{waits.push(compile(o,cam))}catch(e){st.errors++;console.warn('[warm] kompilacja',o.name||o.type,e)}
+    try{compile(o,cam)}catch(e){st.errors++;console.warn('[warm] kompilacja',o.name||o.type,e)}
    }
    const dt=performance.now()-t0;if(dt>st.maxSlice)st.maxSlice=+dt.toFixed(1);st.slices++;
    if(queue.length)return setTimeout(slice,0);
    st.compiled=performance.now()-st.started;st.programs1=r.info.programs?.length??0;
-   Promise.all(waits).then(()=>{st.ready=performance.now()-st.started});
+   whenReady();
   })();
  }
  // start, gdy gra działa w trybie swobodnym i modele Meshy są wczytane (kolejne doładowania i tak kompilują się przy pierwszym użyciu)
