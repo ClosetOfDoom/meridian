@@ -79,6 +79,9 @@ Regresja po wszystkich scaleniach: 36/36 testów rc=0; po scaleniach etapu 5 18/
 ## Wyniki testów
 - regresja 72 testów (runall30) PASS; po każdym scaleniu zestaw dotkniętych obszarów PASS (szczegóły w opisach commitów i VISUAL-QA.md).
 
+## Sprint II (24.12.2026, zrobione)
+- Ostatni kod gry 8aa8356; zmiany, testy, wydajność i materiał wizualny: [MERIDIAN-HANDOFF.md](../MERIDIAN-HANDOFF.md) §5–7. Ten plik opisuje wcześniejsze etapy.
+
 ## Problemy / ryzyka
 - Chromium z Playwright w testach używa prawdziwego GPU (RTX 5060), nie SwiftShadera.
 - tools/qa/run.cjs zapisuje arkusze względem cwd – przy uruchomieniu spoza repo podawać --sheet C:/dev/meridian/docs/visual-qa.

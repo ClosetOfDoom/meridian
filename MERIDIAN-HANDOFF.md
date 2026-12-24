@@ -1,6 +1,6 @@
 # MERIDIAN — HANDOFF (jedno źródło prawdy dla agentów)
 
-Stan: 23.12.2026. Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
+Stan: 24.12.2026 (po sprincie II). Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
 Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realnym outputem testów.
 
 ## 1. Projekt
@@ -8,15 +8,16 @@ Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realny
 Pliki: `index.html`, `game.js` (bohater, animacje, kamera), `free.js` (wolny lot, planety, walka), `motion/*.js` (moduły), `assets/`.
 Zasady stałe: [MERIDIAN-ZASADY.md](MERIDIAN-ZASADY.md). Stan sprintu: [docs/PRODUCTION-STATE.md](docs/PRODUCTION-STATE.md), raport: [docs/AAA-PRODUCTION-REPORT.md](docs/AAA-PRODUCTION-REPORT.md).
 
-## 2. Gałęzie (stan 23.12.2026)
+## 2. Gałęzie (stan 24.12.2026)
 | Gałąź | Rola |
 |---|---|
-| `main` | = produkcja (96d48a7, z `poprawki-gry`) + dokumentacja. Wdrożenie z innej gałęzi kończy się przesunięciem `main` na wdrożony commit. |
-| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint AAA, etapy 1–5); zawiera `main`. Następny deploy idzie stąd. |
-| `naprawa-charged` | 5 commitów z inną treścią niż odpowiedniki w `sprint-aaa` (atak naładowany, HUD bez churnu, histereza strefy, prekompilacja strefy, LF w frontier.js) – do przejrzenia przed usunięciem. |
-| pozostałe `integracja-*`, `sprint-*` (chronicle, forge, forge2, kinetic, pantheon), `glade-naprawy`, `narzedzia-compat`, `poprawki-gry` | w całości zawarte w `sprint-aaa`; tylko historia. |
+| `main` | = produkcja (96d48a7) + dokumentacja. Wdrożenie z innej gałęzi kończy się przesunięciem `main` na wdrożony commit. |
+| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I i II). **Commity sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
+| `sprint2-levi2, -forge3, -present2, -motion2, -combat2, -saga2, -zielona2` | gałęzie agentów sprintu II w klonach `ws-meridian-*`; w całości scalone do `sprint-aaa`. |
+| `naprawa-charged` | przejrzana: a304fa1, ec095fe, 03371fa mają odpowiedniki w `sprint-aaa`, 0264ebb i 37857ed są nieaktualne. Nic do przeniesienia. Nie scalona i nie usunięta; usunięcie to decyzja Filipa. |
+| pozostałe `integracja-*`, `sprint-*`, `glade-naprawy`, `narzedzia-compat`, `poprawki-gry` | zawarte w `sprint-aaa`; tylko historia. |
 
-Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDEROW.md`, plik `.agent-lock` z `base= branch= pr=`). Worktree `meridian-frontier` na liście `git worktree list` pochodzi z innego środowiska (`/sessions/...`) i nie istnieje na tym komputerze.
+Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDEROW.md`, plik `.agent-lock` z `base= branch= pr=`). Worktree `meridian-frontier` na liście `git worktree list` pochodzi z innego środowiska i nie istnieje na tym komputerze.
 
 ## 3. Zasady pracy wielu agentów
 1. **Jeden integrator** (sesja główna) scala gałęzie do gałęzi integracyjnej i wdraża. Pozostali agenci niczego nie scalają ani nie wdrażają: oddają gałąź z raportem (commity, testy, ryzyka scalenia).
@@ -34,60 +35,99 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 |---|---|---|
 | Mysz | kamera | game.js |
 | W A S D | ruch | game.js, free.js |
-| LPM | cięcie / strzał (przytrzymaj: Solar Cut) | free.js |
+| LPM | cięcie / strzał (przytrzymaj: naładowane cięcie) | free.js |
 | PPM | celowanie | free.js |
-| Kółko, R, 1–4 | zmiana broni (R następna, 1–4 wybór) | free.js |
+| Kółko, R, 1–4 | zmiana broni; w rozmowie 1–5 = odpowiedź | free.js |
+| B; Shift+B | wariant broni; typ planety do stworzenia | free.js |
 | Spacja | skok (przytrzymaj: mega skok; w locie zawis) | free.js, game.js |
-| Shift (L/P) | dopalacz / sprint | free.js, game.js |
+| Shift | dopalacz / sprint | free.js, game.js |
 | Ctrl (L) | wolny chód | free.js |
+| **T** | **jedna interakcja zależna od miejsca** (kolejność: strażnik osady, uchodźcy, postacie sagi, dok) i zamknięcie rozmowy | free.js, motion/hints.js |
+| E | start z planety | free.js |
 | Tab | Cosmic Blink – mrugnięcie na orbitę planety w celowniku | motion/blink.js |
 | Q | Stellar Light (Duch Słońca) | free.js |
-| E | start z planety | free.js |
-| T | rozmowa z postacią w pobliżu / zamknięcie rozmowy | free.js |
-| Esc | zamknięcie rozmowy / menu, pominięcie intro | free.js, atlas.js, intro.js |
-| H | pomoc | free.js |
-| M | mapa konstelacji (atlas); w atlasie ←/→ i −/= | atlas.js |
-| P | pauza; O | pauza (tryb O) | free.js |
-| B | poziom Korony (broń 3, po zabiciach) | free.js |
-| C | rodzaj tworzonego obiektu | free.js |
-| V | typ planety do stworzenia | free.js |
-| X | Solar Step | motion/style.js |
-| F | Perfect Parry (w trybie wolnym); w trybie klasycznym strzał | motion/style.js, game.js |
-| Z | Helios Descent | motion/style.js |
-| G | Ascension | motion/style.js |
-| Y | unik w dół (walka z Lewiatanem) | motion/abyss.js |
-| J | następny świat; Shift+J – odpowiedź na Dominium | motion/frontier.js |
+| X / F / Z / G | Solar Step / Perfect Parry / Helios Descent / Ascension | motion/style.js |
+| Y | unik w walce z Lewiatanem (krótkie przytrzymanie: stan klawisza czytany raz na klatkę) | motion/abyss.js |
+| M | mapa konstelacji i cele podróży | atlas.js |
+| J; Shift+J | następny świat; odpowiedź na Dominium | motion/frontier.js |
 | K | następna osada (na planecie eko) | motion/frontier.js |
-| U | powrót do pierwszego świata | motion/frontier.js |
 | N (przytrzymaj) | przewijanie doby na planecie eko | motion/frontier.js |
-| 6 | interakcja w osadzie | motion/frontier.js |
-| 7 | obrona osady | motion/frontier.js |
-| 8 | skok do czarnej dziury (pomocniczy) | free.js |
+| H | pomoc | free.js |
+| P, O | pauza i panel Grafika (presety Niska/Średnia/Wysoka/Ultra) | free.js, motion/gfx.js |
+| Esc | zamknięcie rozmowy / menu, pominięcie intro | free.js, atlas.js, intro.js |
+| F8 | wyciszenie wszystkiego | game.js, atlas.js |
 | I | odwrócenie osi Y myszy | game.js |
-| F8 | wyciszenie | game.js, atlas.js |
-| L | język intro PL/EN | intro.js |
-| Enter / Spacja | dalej w intro | intro.js |
+| L, Enter, Spacja | intro: język, dalej | intro.js |
+| 6, 7, 8, C, V, U, L | skróty z wcześniejszych wersji, działają, ale nie są w podpowiedziach | free.js, motion/frontier.js |
 | ` (Backquote) | reżyser QA – tylko `?dev=1` | motion/director.js |
-Wolne litery (stan 23.12.2026): brak przypisania dla A–Z poza powyższymi oznacza wolne; sprawdź też `keys.Key*` w kodzie (`grep -rn "Key[A-Z]'" *.js motion/`).
+
+Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- Gałąź integracyjna `sprint-aaa` @ `de2d150` (wypchnięta). Produkcja i `main`: `96d48a7` (+ commit dokumentacji).
-- Sprint AAA (etapy 1–5): stabilność, reżyser QA (25 scenariuszy), ruch, VFX, destrukcja posterunku z zapisem, region NEMEA z atmosferą, Lewiatan, fabuła aktu I, kamera, HUD, wydajność. Szczegóły: docs/PRODUCTION-STATE.md.
-- Build lokalny: `_archiwum/MERIDIAN-build-de2d150.zip` (`node tools/build-local.mjs`). Vertical slice: `_archiwum/MERIDIAN-AAA-vertical-slice-v2.mp4` (sprzed etapu 5).
+- `sprint-aaa`, ostatni commit z kodem gry: **8aa8356**; późniejsze commity to tylko dokumentacja. Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- Build lokalny: `_archiwum/MERIDIAN-build-8aa8356.zip` (`node tools/build-local.mjs`; rozpakuj i uruchom `node test/serve.mjs <katalog> <port>`).
+
+### 5a. Co zmienił sprint II (24.12.2026)
+| Obszar | Zmiana | Commity |
+|---|---|---|
+| Flota | eskorta dolatuje i pościg się domyka, prekompilacja shaderów; 90/90 kampanii z ziarnem (przed: 72/90) | 5286994, e0182c6, b4d23c1 |
+| Lewiatan, ciała niebieskie | atak z zasadzki, salwa naprawdę trafia, skamielina i zgaszona czarna dziura zostają w świecie (20 min czasu gry), asysta grawitacyjna, brak przelatywania przez planety; kamera nie wchodzi w ciało bossa | scalenie levi2, 08b6051 |
+| Modele (Blender) | 7 modeli w `assets/forge` (warianty NPC, stado, frachtowiec, satelita, górnik, Duch Słońca); ZIELONA2: 5 kolejnych GLB; źródła .blend w `%LOCALAPPDATA%\meridian-forge3` | 3dd7afd, 5170bb7 |
+| Prezentacja | presety grafiki, jedno T, podpowiedzi, dźwięk, HUD | 1c554ac |
+| Ruch postaci | 19 klipów `MT_*`, inercjalizacja przejść; lądowanie z biegu: skok pozy 171–178° → 29–51° | 1718a1a |
+| Walka | materiałowe trafienia, reakcje, przerwanie ataku; trafienie liczone w widocznym statku; szkody posterunku niezależne od FPS | a1b611f |
+| Fabuła | skutki decyzji widoczne w świecie, spotkania poboczne (Olbrzym, Arka Siewna), przepisany akt I; docs/NARRATIVE-BIBLE.md, docs/INTEGRATION-CHRONICLE.md | 8b72e8f |
+| ZIELONA i osady | runo, strumień, ruiny, wodospad, światło dnia, LOD; 7 stanów osad, plan dnia mieszkańców, stada | 5170bb7 |
+| Integracja | świat bez czarnej dziury zatrzymywał pętlę gry; osada osiada w kraterze (bruk wisiał do 32 j. nad dnem, bohater stał pod nim); licznik kraterów działa ponad 8 | 211d754, d4e8edc |
+| Wydajność | przebieg cieni dnia rysuje z tymi samymi światłami co główny render: three nie liczy co klatkę programów wszystkich materiałów (dżungla 90 → 100 FPS, osada 78 → 84). Nowych świateł sceny nie zagnieżdżaj w grupach: przebieg bierze je z dzieci sceny | 8aa8356 |
+
+Zapis: nadal v4, nowe pola `saga` i `osady` są opcjonalne; stare zapisy się wczytują (test chronicle/saga).
+Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy tych samych HP i obrażeniach (zasadzka 18 obrażeń, celna salwa); trafienie przerywa atak wroga; najazd fabularny czeka na gracza do 150 s; cios mieczem wybiera najpierw najeźdźcę, potem drapieżnika.
 
 ## 6. Testy
-- Środowisko: `test/README.md`; Playwright + Chromium, serwer `node test/serve.mjs <katalog> <port>`, tryb `?test=1`.
-- Ostatnia regresja: wpis z wynikami w §6a (aktualizuje kończący sesję).
+- Środowisko: `test/README.md`; serwer `node test/serve.mjs <katalog> <port>`, `. env` z NODE_PATH (Playwright), MERIDIAN_CHROME, MERIDIAN_THREE.
+- Pełna regresja: `node tools/qa/regresja.cjs <url> --jobs 3 --json plik --log katalog` (testy pracują w katalogu tymczasowym). Uruchamiaj z repo, nie z `git archive`: `forge/run` wymaga `test/compat/node_modules`.
+- Flota z ziarnem: `node test/flota/kampania.cjs <url>`; ziarno strony: `MERIDIAN_RNG=<n>`.
+- Bot grający prawdziwym wejściem: `test/chronicle/gracz.cjs`.
 
-### 6a. Ostatni przebieg (23.12.2026, `sprint-aaa` @ de2d150, GPU RTX 5060, Chromium Playwright)
-- Regresja 42 testów: **42/42 rc=0** – struct ×2, nemea/atmo, kamera ×5, nova ×6, hud/etykiety, pantheon ×4, otchlan ×2, kinetic ×2, krok/gait, glade/walk360, focus ×2, blink, ensemble ×3, wild/flight, chronicle/akt1, forge ×2, vista/land, audit/leaks, sunblade/duel, konstelacje, flota zapis/zniszczenie/ekosystem/uklad.
-- **`flota/reakcje`: 3/5** (niestabilny, nie naprawiany):
-  - przebieg 3: FAIL „fighter: pościg zbliża się do gracza” (`s:idle`, dmin 2515), FAIL „freighter: wzywa eskortę, eskorta dolatuje” (escorts 3, near 0), FAIL „0 pageerror” – `TypeError: Cannot read properties of undefined (reading 'isReady')`;
-  - przebieg 5: FAIL „freighter: wzywa eskortę…” – „brak wolnej eskorty” (escorts 0).
-- Skrypt przebiegu: lista testów jak wyżej, `timeout 600 node test/<t>.cjs` przy serwerze `test/serve.mjs` na 4173.
+### 6a. Ostatni przebieg (24.12.2026, 8aa8356)
+@@TESTY@@
 
-## 7. Następny krok
-- Naprawić niestabilny `flota/reakcje` (pościg myśliwca, dolot eskorty, błąd `isReady`) – cel 5/5.
-- Przejrzeć 5 commitów `naprawa-charged` względem `sprint-aaa` (zostawić, przenieść albo porzucić) – dopiero potem decyzja o usunięciu gałęzi.
+Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na wersji sprzed sprintu), `sunblade/target` (plik `motion/test-only.glb` nigdy nie był w repo), `terra-orbity.mjs` i `dominion/sim.cjs` (osobne wywołanie, test/README.md).
+
+### 6b. Wydajność
+Chrome headless, 1920×1080, RTX 5060 Laptop, ekran ok. 145 Hz, preset domyślny, mediana 3 przebiegów po 12 s; przed = fb40bd8, po = 8aa8356. Zamrożeń: 0.
+
+| Scena | FPS | klatka p99 ms | CPU mediana ms | GPU p95 ms |
+|---|---|---|---|---|
+| Lot | 126 → 121 | 14,0 → 14,0 | 6,2 → 6,9 | 6,4 → 5,3 |
+| Prędkość maksymalna | 132 → 129 | 14,0 → 14,0 | 4,9 → 5,4 | 6,6 → 6,2 |
+| Dżungla | 119 → 100 | 14,0 → 14,2 | 7,3 → 8,9 | 6,5 → 8,4 |
+| Osada | 92 → 84 | 20,9 → 20,9 | 10,4 → 11,5 | 9,1 → 9,4 |
+| Obrona osady | 82 → 88 | 20,9 → 21,0 | 11,7 → 9,9 | 9,9 → 10,2 |
+| Lewiatan | 107 → 96 | 14,0 → 14,1 | 7,9 → 8,9 | 7,2 → 7,4 |
+| Cięcie naładowane | 111 → 106 | 14,1 → 14,1 | 7,1 → 8,2 | 10,5 → 6,6 |
+| Rozcięcie planety | 119 → 113 | 14,0 → 14,0 | 6,8 → 8,1 | 10,1 → 5,6 |
+| Tworzenie planety | 141 → 140 | 13,8 → 13,9 | 5,5 → 5,7 | 4,0 → 3,9 |
+| Odłamki | 121 → 115 | 14,0 → 14,0 | 7,6 → 8,0 | 7,8 → 5,2 |
+
+Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni słońca, którego wcześniej nie miała. Pojedyncze najdłuższe klatki: Lewiatan 83 ms (przed: 20 ms), osada 49 ms (28 ms).
+
+### 6c. Materiał wizualny (`qa-out/sprint2/final/`, poza gitem i buildem, bez dźwięku)
+| Plik | Treść |
+|---|---|
+| 01-demo-rozgrywki.mp4 | 116 s jednego ujęcia: lot, rozcięcie ZIELONEJ, Lewiatan, NEMEA, rozmowa, obrona osady, krater, SARGA. Steruje bot zdarzeniami klawiszy i myszy, bez nietykalności i teleportów poza klawiszem J (`tools/qa/demo.cjs`) |
+| 02-animacja-przed-po.mp4 | chód, zwroty, hamowanie, lot |
+| 03-walka-vfx-przed-po.mp4 | naładowane cięcie, łuk, promień |
+| 04-swiat-przed-po.mp4 | dżungla, osada, woda, wejście w atmosferę |
+| 05-lewiatan-przed-po.mp4 | faza II |
+| 06-zniszczenia-przed-po.mp4 | rozcięcie planety, zawalenie posterunku |
+
+„Przed” = fb40bd8. Najmniej widoczne różnice: rozcięcie planety i posterunek (były gotowe przed sprintem), zmiana broni, hamowanie.
+
+## 7. Ograniczenia i następny krok
+- Gra jest ograniczona przez CPU, presety prawie nie zmieniają liczby klatek w 1080p. Największy zysk: macierze świata ok. 3 tys. obiektów i `projectObject` (docs/BENCHMARK.md).
+- Fala naładowana blada na PIASKOWEJ; wrak ogólny; nowe postacie sagi bez głosu; namioty obozu bez kolizji; rzeka w osadzie nie reaguje na krater; modele FORGE3 bez LOD.
+- Po zmianie `leviathan.glb` uruchom ponownie `forge_leviathan.py`.
 - Deploy `sprint-aaa` na polecenie Filipa, potem przesunięcie `main` na wdrożony commit.
-- Otwarte technicznie: rozmieszczanie strefy przy pokazaniu (20–45 ms), lżejsze drzewo rekwizytów przy cięciu planety, wodospad NEMEI niewidoczny od bramy.
+- Dalej: CPU w dżungli i osadzie, skok klatki 83 ms w walce z Lewiatanem, głosy postaci sagi (płatne, po zgodzie), sterowanie dotykowe, efekt fali na jasnym tle.

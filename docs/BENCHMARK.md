@@ -161,6 +161,25 @@ Wspólny wniosek: duża część CPU to macierze świata (`updateMatrixWorld`/`c
 - `run.cjs` z osobną przeglądarką na każdy preset nie nadaje się tu do porównań: przy tym obciążeniu Niska wypadała raz drożej, raz taniej od wersji bazowej (po 1 przebiegu, wyniki odrzucone).
 - Kamera, podpowiedzi i dźwięk przestrzenny (CPU, osada NEMEA, 5000 wywołań): `cameraFeel` 1,1 µs, `hints` 0,12 µs, `spatial.update` 0,1 µs na klatkę.
 
+## Sprint II, cichy komputer (24.12.2026, przed fb40bd8, po 8aa8356)
+
+Chrome headless, 1920×1080, RTX 5060 Laptop, ekran ok. 145 Hz, preset domyślny, mediana 3 przebiegów po 12 s; przed = fb40bd8, po = 8aa8356. Zamrożeń: 0.
+
+| Scena | FPS | klatka p99 ms | CPU mediana ms | GPU p95 ms |
+|---|---|---|---|---|
+| Lot | 126 → 121 | 14,0 → 14,0 | 6,2 → 6,9 | 6,4 → 5,3 |
+| Prędkość maksymalna | 132 → 129 | 14,0 → 14,0 | 4,9 → 5,4 | 6,6 → 6,2 |
+| Dżungla | 119 → 100 | 14,0 → 14,2 | 7,3 → 8,9 | 6,5 → 8,4 |
+| Osada | 92 → 84 | 20,9 → 20,9 | 10,4 → 11,5 | 9,1 → 9,4 |
+| Obrona osady | 82 → 88 | 20,9 → 21,0 | 11,7 → 9,9 | 9,9 → 10,2 |
+| Lewiatan | 107 → 96 | 14,0 → 14,1 | 7,9 → 8,9 | 7,2 → 7,4 |
+| Cięcie naładowane | 111 → 106 | 14,1 → 14,1 | 7,1 → 8,2 | 10,5 → 6,6 |
+| Rozcięcie planety | 119 → 113 | 14,0 → 14,0 | 6,8 → 8,1 | 10,1 → 5,6 |
+| Tworzenie planety | 141 → 140 | 13,8 → 13,9 | 5,5 → 5,7 | 4,0 → 3,9 |
+| Odłamki | 121 → 115 | 14,0 → 14,0 | 7,6 → 8,0 | 7,8 → 5,2 |
+
+Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni słońca, którego wcześniej nie miała. Pojedyncze najdłuższe klatki: Lewiatan 83 ms (przed: 20 ms), osada 49 ms (28 ms).
+
 ## Potrzebne haki w grze (do decyzji integratora)
 
 Harness ich nie wymaga do obecnych pomiarów; ułatwiłyby dokładniejsze dane (tylko w `?test=1`):
