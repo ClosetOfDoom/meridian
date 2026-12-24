@@ -449,7 +449,7 @@ export function breach(G,F,b,source,animate,finish){
    const rate=phase===1?.34+.16*Math.cos(age*.4):phase===2?.6:.95+.35*Math.sin(age*2.1);
    orbit(dt,R,(phase===1?380:phase===2?210:300)*Math.sin(sw),rate);
    if(phase===3)dest.addScaledVector(H.gv,.6);
-   steer(dt,phase===1?1.15:phase===2?1.45:2,phase===1?820:phase===2?1050:1500,phase===3?3600:2600);
+   steer(dt,phase===1?1.15:phase===2?1.45:2,phase===1?820:phase===2?1050:balls.length?520:1500,phase===3?3600:2600); // III: dopóki leci salwa, bestia nie taranuje gracza (cielsko spychało go z toru pocisków albo z powrotem na nie)
    if(vel.lengthSq()>100)lookV.lerp(tmp.copy(vel).normalize(),.35);
    // głowa żyje osobno: spogląda na gracza falami, przechyla się, co kilka sekund kłapie
    lookV.lerp(tmp.subVectors(H.pos,b.pos).normalize(),.36+.2*Math.sin(age*.9)).normalize();bank=.16*Math.sin(age*1.1+.6);
