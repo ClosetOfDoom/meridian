@@ -17,7 +17,7 @@ const ok=(n,c,d)=>{rows++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(c&&!pr
    const M={T,V};window.M=M;let pin=null;
    const FAR=M.FAR=V(-30000,26000,-60000);
    // liczba wywołań obrażeń na cel w jednej fali
-   M.calls=new Map();const fh=F.fleet.hit;F.fleet.hit=(e,d,...a)=>{const r=fh(e,d,...a);if(d>=99&&r)M.calls.set(e,(M.calls.get(e)||0)+1);return r};
+   M.calls=new Map();const fh=F.fleet.hit;M.rew=new Map();F.fleet.hit=(e,d,...a)=>{const w0=F.fleet.stats.rewards,r=fh(e,d,...a),w=F.fleet.stats.rewards-w0;if(w)M.rew.set(e,(M.rew.get(e)||0)+w);if(d>=99&&r)M.calls.set(e,(M.calls.get(e)||0)+1);return r};
    M.tick=(n=1)=>{for(let i=0;i<n;i++){S.hp=100;H.inv=9;if(M.stay&&!F.landed){H.spd=0;H.boost=0;H.gv.setScalar(0)}pin?.();__M.update(1/hz)}};
    M.sec=s=>M.tick(Math.round(s*hz));
    // cele są przypinane tuż przed sprawdzeniem trafień fali (wavesUpdate zaczyna od F.smash), po ruchu AI i orbit
@@ -35,6 +35,9 @@ const ok=(n,c,d)=>{rows++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(c&&!pr
     const hits=(W.hits||0)-h0,p0=H.pos.clone();keys.KeyW=true;M.sec(1);keys.KeyW=false;const moved=H.pos.distanceTo(p0);M.sec(.4);
     return {left,hits,moved:+moved.toFixed(1),cd:+(W.cd||0).toFixed(2),sc:W.sc||0,cK:+(W.cK||0).toFixed(2),held:F.duel.held,over:!!S.over,fin:[H.pos.x,H.pos.y,H.pos.z,H.q.x,H.q.w].every(Number.isFinite)}};
    M.ship=(ty,k=0)=>F.fleet.all().filter(e=>e.type===ty&&e.m&&e.m.visible&&!e.suck&&F.fleet.available(e)&&!(e.dying>0))[k];
+   // faza orbity jest losowa, a cosmos.js ukrywa statki dalej niż 80 000 j: żywy, ale daleki statek podstawiamy przed bohatera
+   M.shipNear=ty=>{const v=M.ship(ty);if(v)return v;const e=F.fleet.all().find(e=>e.type===ty&&e.m&&!(e.dead>0)&&!(e.dying>0)&&!e.suck);
+    if(e){M.pin(M.hold(e,M.front(1400)));M.tick(3)}return M.ship(ty)};
    M.hold=(e,at)=>()=>{e.m.position.copy(at);e.pp?.copy(at);e.fp?.copy(at);e.free||e.nom?.copy(at);e.off?.set(0,0,0);e.ov?.set(0,0,0)};
    M.gone=e=>e.hp<=0||e.dying>0||e.dead>0;
    M.front=(d,x=0,y=0)=>H.pos.clone().addScaledVector(M.dir(),d).add(V(x,0,0)).add(V(0,y,0));
@@ -46,12 +49,14 @@ const ok=(n,c,d)=>{rows++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+n+(c&&!pr
    if(r.ctl){const c=r.ctl;ok(T+id+': sterowanie po ataku',c.left===0&&c.hits===1&&c.moved>1&&!c.sc&&!c.held&&!c.over&&c.fin&&c.cK===0,c)}};
 
   await row('statki',()=>{const out={};
-   for(const ty of ['mother','fighter','transport','freighter']){M.space();const e=M.ship(ty);if(!e){out[ty]={brak:F.fleet.all().filter(e=>e.type===ty).map(e=>({v:e.m.visible,dead:e.dead,dying:e.dying,suck:e.suck,av:F.fleet.available(e),dock:F.dock===e}))};continue}
-    F.fleet.ensure(e);const max=F.fleet.maxHp(e),k0=F.kills||0,r0=F.fleet.stats.rewards;M.pin(M.hold(e,M.front(1400)));M.calls.clear();
+   for(const ty of ['mother','fighter','transport','freighter']){M.space();const e=M.shipNear(ty);if(!e){out[ty]={brak:F.fleet.all().filter(e=>e.type===ty).map(e=>({v:e.m.visible,dead:e.dead,dying:e.dying,suck:e.suck,av:F.fleet.available(e),dock:F.dock===e}))};continue}
+    F.fleet.ensure(e);const max=F.fleet.maxHp(e),k0=F.kills||0,r0=F.fleet.stats.rewards;M.pin(M.hold(e,M.front(1400)));M.calls.clear();M.rew.clear();
     const fired=M.charge();let hp=null;for(let i=0;i<300&&!M.calls.has(e);i++)M.tick(1);hp=e.hp;const gone=M.gone(e);M.pin(null);M.flush();
-    out[ty]={fired,max,hp,gone,calls:M.calls.get(e)||0,rew:F.fleet.stats.rewards-r0,kills:(F.kills||0)-k0}}
+    // nagrody liczone na statek: okręt-matka zostaje po fali z 1 HP i zwykłe cięcie przed następnym ładowaniem może go dobić (osobna nagroda)
+    const inne=[...M.rew].filter(([x])=>x!==e).map(([x,n])=>[x.type,n]),suma=[...M.rew.values()].reduce((a,b)=>a+b,0);
+    out[ty]={fired,max,hp,gone,inne,suma,moja:M.rew.get(e)||0,calls:M.calls.get(e)||0,rew:F.fleet.stats.rewards-r0,kills:(F.kills||0)-k0}}
    out.ctl=M.controls();return out},(r,t)=>{for(const ty of ['fighter','transport','freighter','mother']){const x=r[ty];
-    t(ty+' trafiony dokładnie raz',x&&x.fired===1&&x.calls===1,x);t(ty+(x?.max<99?' zniszczony, jedna nagroda':' traci HP'),x&&(x.max<99?x.gone&&x.rew===1:x.hp<x.max),x)}});
+    t(ty+' trafiony dokładnie raz',x&&x.fired===1&&x.calls===1,x);t(ty+(x?.max<99?' zniszczony, jedna nagroda':' traci HP'),x&&(x.max<99?x.gone&&x.moja===1&&x.inne.every(i=>i[1]===1)&&x.rew===x.suma:x.hp<x.max),x)}});
 
   await row('konstrukcja stacji',()=>{M.space();const o=F.solids.objects.find(o=>!o.dead&&o.m.visible);const pos0=o.m.position.clone(),k0=F.kills,r0=F.res;
    const at=M.front(900),c=o.parts[o.parts.length>>1].c.clone();o.m.position.add(at.sub(c));o.m.updateMatrixWorld(true);F.solids.reset();
