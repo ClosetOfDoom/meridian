@@ -23,12 +23,12 @@ export function split(mat,u,full){
 }
 export function propLod(b,scene){
  const u={eye:{value:V()},r:{value:0}},group=new T.Group(),kinds=[],last=V().setScalar(1e9),m=new T.Matrix4();
- group.name='propNear';group.visible=false;scene.add(group);let seen=-1;
+ group.name='propNear';group.visible=false;scene.add(group);let seen=-1;const at=V(); // b.off: planeta przesunięta chwytem, macierze sektorów zostają w układzie z budowy
  // sektory jednego rodzaju + ich pełna geometria
  function add(geo,mat,sectors,name){
   const o=new T.InstancedMesh(geo,mat,CAP);o.name='prop_'+name;o.count=0;o.frustumCulled=false;o.matrixAutoUpdate=false;group.add(o);kinds.push({o,sectors})
  }
- function update(eye,on){
+ function update(eye,on){if(b.off){eye=at.copy(eye).sub(b.off);group.position.copy(b.off)}
   on=on&&kinds.length>0;group.visible=on;
   if(!on){u.r.value=0;last.setScalar(1e9);return}
   u.r.value=NEAR;u.eye.value.copy(eye);
