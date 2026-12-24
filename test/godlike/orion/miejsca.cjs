@@ -22,4 +22,11 @@ module.exports={
   edge:[[-158,402],[-300,-42,520]],jump:[0,228],pad:[-122,374],
   start:[-60,190,1800],over:[-122,30,390],land:[-122,-44,380],path:[[-93.75,340,7],[-60,300,7],[0,160,7],[0,97,6],[0,82,6]],spot:[0,82],feet:[[102,150],[-1e3,90]],face:56,quest:false,away:[-900,900,2500],
   old:{obok:[-80,60,110],wieza:[0,120,-84],pod:[40,-20,20],straznik:[0,40,0]},talk:[-10,82],secret:{at:[-9,-3],cam:[236,10,96]},
-  attack:{from:[-60,30,330],shot:[-64,8,-66],body:[0,40,0],sword:[[-72,52],[-86,0,40]],march:[-70,-42,315]}}};
+  attack:{from:[-60,30,330],shot:[-64,8,-66],body:[0,40,0],sword:[[-72,52],[-86,0,40]],march:[-70,-42,315]}},
+ cassio:{id:'cassio',name:'SANKTUARIUM KASJOPEI',mats:'pearl|tile|rose|sand',grid:[-165,170,-125,380,7],points:1000,open:true,
+  pick:[['stem',2],['stem',6],['guardian',0],['rail',0],['rail',1],['coral',0],['coral',2],['coral',4],['shell',0],['shell',1],['shard',0],['pearl',0],['pearl',3],['pearl',4],['cheek',2],['cliff',0]],
+  flights:[['w środkowe lustro',[30,95,-420],[0,88,-102],true],['w lustro na zachodzie',[-420,96,30],[-138,96,30],true],['w krawędź muszli',[-420,-18,150],[0,-18,150],true],['w Kasjopeję',[0,60,420],[0,40,0],true],['od spodu muszli',[10,-330,140],[10,0,140],true],['z boku w wyspę',[420,-20,-30],[0,-20,-30],true]],
+  edge:[[146,362],[270,-10,500]],jump:[0,170],pad:[112,322],
+  start:[140,190,1700],over:[112,60,336],land:[112,-10,326],path:[[66,242.3,7],[39,195.5,7],[0,146,7],[0,66,6]],spot:[0,62],feet:[[126,176],[-1e3,70]],face:56,quest:false,away:[900,900,2500],
+  old:{obok:[60,50,110],wieza:[0,88,-102],pod:[40,-20,20],straznik:[0,40,0]},talk:[-10,64],secret:{at:[-6,9],cam:[-96,-10,186]},
+  attack:{from:[70,30,260],shot:[29,2,51],body:[0,40,0],sword:[[-66,-64],[-66,4,-84]],march:[72,-10,254]}}};
