@@ -45,6 +45,9 @@ btn('CELUJ','l c','right:128px;bottom:20px',70,()=>{SG().aim=true},()=>{SG().aim
 btn('SKOK','l','right:22px;bottom:128px',70,tap('Space'));
 btn('DOPAL.','l c','right:106px;bottom:104px',64,()=>KEY('ShiftLeft',true),()=>KEY('ShiftLeft',false));
 btn('TARCZA','l c','right:178px;bottom:100px',60,()=>KEY('KeyF',true),()=>KEY('KeyF',false));
+// CHWYT: przytrzymanie = V; stuknięcie z łupem w dłoni zatrzaskuje chwyt, żeby ten sam kciuk mógł użyć ATAK (rzut) i CELUJ (druga skała), kolejne puszcza
+let gL=false,gT=0;const gBusy=()=>{const g=window.F&&window.F.grav;return !!g&&(g.busy||g.st.ctl)},bG=btn('CHWYT','l c','right:206px;bottom:24px',60,()=>{if(gL){gL=false;return}gT=performance.now();KEY('KeyV',true)},()=>{if(!gL&&gT&&performance.now()-gT<350&&gBusy())gL=true;else KEY('KeyV',false);gT=0;bG.classList.toggle('on',gL)});
+setInterval(()=>{if(gL&&!gBusy()){gL=false;bG.classList.remove('on');KEY('KeyV',false)}},150);
 btn('BROŃ','s','right:22px;top:96px',46,tap('KeyR'));
 btn('☀ Q','s c','right:76px;top:96px',46,tap('KeyQ'));
 btn('E','s','right:130px;top:96px',46,tap('KeyE'));

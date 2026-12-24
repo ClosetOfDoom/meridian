@@ -45,7 +45,7 @@ export function gravity(G,F){
  const points=()=>st.base+(F.kills|0)+5*(F.beings?.filter(x=>x.ally).length||0)+(F.memory?.has?.('boss_defeated')?12:0);
  const level=()=>{const p=points();return p>=RULE.need[2]?3:p>=RULE.need[1]?2:1};
  const flightOk=()=>!F.landed&&!F.dock;
- const free=()=>S.mode==='free'&&S.running!==false&&!S.over&&!F.talk&&!window.__PAUSE&&!F.dock&&!F.swim&&!F.life?.trip&&!F.jcOn&&!(F.megaT>0)&&!F.style?.active&&!F.depart;
+ const free=()=>S.mode==='free'&&S.running!==false&&!S.over&&!F.talk&&!window.__PAUSE&&!F.dock&&!F.swim&&!F.life?.trip&&!F.jcOn&&!(F.megaT>0)&&!F.style?.active&&!(F.lift>0);
  const held=()=>slots[0]||slots[1],busy=()=>!!(slots[0]||slots[1]||L);
  // nietykalne: scena fabuły, cumowanie, uchodźcy, konwój z zadania, Arka
  function guarded(s){return !!(s.noLock||s===F.dock||F.refugee?.cv?.units.includes(s)||F.storyRaid?.cv?.units.includes(s)||s===F.saga?.dbg?.ark?.e||F.eco?.convoys?.some(k=>(k.refugees||k.hunted)&&k.units.includes(s)))}
@@ -67,7 +67,10 @@ export function gravity(G,F){
   const test=(kind,o,p,r,range,bias=0)=>{const g=p.distanceTo(H.pos);if(g-r>range)return;const s=score(p,r);if(s>RULE.cone)return;const k=Math.max(s,-.02)+g*4e-5+bias;if(k<bs){bs=k;best={kind,o,p,r,d:g}}};
   if(rocks&&flightOk()){for(const o of G.A)if(o.alive&&!o.mine)test('rock',o,o.p,o.s,R);
    for(const o of F.orbits.junk)if(o.alive&&!o.mine){F.orbits.swing(o,b);if(b.distanceToSquared(H.pos)<R*R)test('junk',o,b,o.scale*1.3,R,.03)}}
-  if(foes){for(const t of F.style.targets(RL+900)){if(t.kind==='ship'&&(guarded(t.o)||F.landed))continue;test(t.kind,t.o,t.p,t.r*.85,RL,-.015)}
+  if(foes){for(const t of F.style.targets(RL+2600)){if(t.kind==='ship'&&(guarded(t.o)||F.landed))continue;
+     // długie ciało Lewiatana: liczy się odcinek przy bohaterze, nie środek
+     const rg=t.kind==='beast'&&t.o.encounter?.rig;if(rg?.joint)for(let i=9;i<19;i+=3)test(t.kind,t.o,rg.joint(i,V()),t.o.L*.085,RL,-.015);
+     test(t.kind,t.o,t.p,t.r*.85,RL,-.015)}
    const z=F.life?.zone;if(z&&F.landed){for(const o of z.people||[])if(o.hostile&&!o.person&&o.hp>0&&o.world)test('mob',o,o.world,3.2,190,-.02);
     for(const o of z.sky?.actors||[])if(o.hostile&&o.hp>0&&o.world)test('sky',o,o.world,4,230,-.02)}
    if(F.near||F.landed)supports(test)}
@@ -155,7 +158,8 @@ export function gravity(G,F){
    const m=Math.max(1,Math.ceil(dt/RULE.step-1e-6)),h=dt/m;let gone=false;
    for(let i=0;i<m&&!gone;i++){c.copy(B.p);B.v.addScaledVector(pullOf(B.p,g0),h);B.p.addScaledVector(B.v,h);
     for(const t of foes){if(f.hit.has(t.o)||segDist(t.p,c,B.p)>B.r*1.05+t.r*.72)continue;f.hit.add(t.o);
-     if(t.kind==='ship'&&guarded(t.o)){gone=true;shatter(B);break}
+     // statek fabuły: skała odbija się cała (odłamki też ranią), wytraca pęd i odpływa
+     if(t.kind==='ship'&&guarded(t.o)){n.subVectors(B.p,t.p).normalize();B.p.copy(t.p).addScaledVector(n,t.r*.72+B.r*1.1);B.v.reflect(n);if(B.v.dot(n)<0)B.v.negate();flying.splice(j,1);drift(B,120);F.vfx?.ring(B.p,n,{size:B.r*4,life:.4,color:0x9fd0ff,prio:2});tone(420,180,.25,'triangle',.1);gone='odbita';break}
      n.copy(B.v).normalize();const v=B.v.length(),dmg=damageOf(B.m,v,f.k);e.copy(B.p).addScaledVector(n,B.r*.8);impact(e,n,B.r,1+f.k);wound(t,dmg,e,n,f.id);st.count.hit++;st.last={dmg,kind:t.kind,type:t.o.type,m:B.m,v};
      if(t.kind==='ship')t.o.ov?.addScaledVector(n,clamp(v*B.m*.5,60,520));
      // ciężka skała przechodzi przez lekki statek i traci pęd; każda inna rozbija się na celu
@@ -166,6 +170,7 @@ export function gravity(G,F){
     if(!gone)for(const w of F.bhs||[])if(B.p.distanceTo(w.ctr)<w.Rs*1.1){shatter(B);gone=true;break}}
    if(!gone)for(const o of G.A){if(!o.alive||o===B.o||o.p.distanceTo(B.p)>=(o.s+B.r)*.95)continue;const other=o.mine?flying.find(x=>x.b.o===o)?.b:null;if(o.mine&&!other)continue;
     clash(B,other||{kind:'rock',o,p:o.p,v:V(),r:o.s,m:massOf(o.s)},f.id);gone=true;break}
+   if(gone==='odbita')continue;
    if(gone){free0(B);const k=flying.indexOf(f);if(k>=0)flying.splice(k,1);continue}
    trail(B,f,dt);if(f.t>7){flying.splice(j,1);drift(B,120)}}}
  function trail(B,f,dt){if(!F.vfx||B.p.distanceTo(camera.position)>3000)return;const k=Math.min(9,Math.round(300*dt)+1);for(let i=0;i<k;i++){a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(B.r*.85);const u=Math.random()*dt,g=.35+.45*Math.random();
@@ -282,6 +287,7 @@ export function gravity(G,F){
   for(const i of [0,1]){const s=slots[i];if(!s||s.mode!=='hold'||s.wind>=0)continue;if(tap&&s.b.m<=1.8){s.tug=true;continue}release(i)}}
  // ————— klatka: decyzje przed bronią —————
  function pre(dt){
+  if(window.__PAUSE)return; // pauza zamraża chwyt; puszczone w niej V odkłada skałę po powrocie
   st.noteT=Math.max(0,st.noteT-dt);st.bossCd=Math.max(0,st.bossCd-dt);st.fling=Math.max(0,st.fling-dt);st.recoil*=Math.exp(-5*dt);if(st.cut&&(st.cut.t-=dt)<=0)st.cut=null;if(st.key)st.t+=dt;
   // zgromadzony pęd nie przeżywa magazynu: impuls tarczy go zużywa, czas go gasi
   if((st.chargeT-=dt)<=0)st.charge=Math.max(0,st.charge-RULE.charge.decay*dt);st.charge=Math.min(st.charge,A.st.store);if(st.charge<1)st.charge=0;
@@ -369,5 +375,5 @@ export function gravity(G,F){
  function reset(){dropAll();clearShield();st.halo=false;st.key=false;st.charge=0;st.cut=null;st.noteT=0;swarm.reset();lastH.copy(H.pos)}
  const live=()=>({slots:(slots[0]?1:0)+(slots[1]?1:0),rope:L?1:0,shield:shield.length,flying:flying.length,loose:loose.length,swarm:swarm.list.length});
  return {st,fx,RULE,swarm,slots,shield,flying,loose,hands,get rope(){return L},get level(){return level()},get points(){return points()},get busy(){return busy()},pick,press,lift,dropAll,guarded,live,clear,reset,steal,incoming,
-  save:()=>({v:1,k:Math.min(9999,st.base+(F.kills|0))}),load:o=>{st.base=o&&Number.isFinite(o.k)?clamp(o.k|0,0,9999):0}}
+  save:()=>({v:1,k:Math.min(9999,st.base+(F.kills|0))}),load:o=>{st.base=o&&Number.isFinite(o.k)?clamp((o.k|0)-(F.kills|0),0,9999):0}}
 }
