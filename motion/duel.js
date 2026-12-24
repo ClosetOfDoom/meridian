@@ -92,6 +92,8 @@ export function duel(G,F,{strike,nova,salvo}){
    if(W.cK>=1&&!W.sunReady){W.sunReady=true;G.SFX.seal?.()}
   }else W.sunReady=false;
   label.style.display=step||focus?'block':'none';
+  // napis serii stoi nad podpowiedzią klawisza (E, Q), nie na niej
+  if(step||focus){const ph=window.F?.prompt?._h||0,b=ph?96+ph+8+'px':'16%';if(label._b!==b){label._b=b;label.style.bottom=b}}
   setText(label,focus?(W.cK>=1?'✦  SUPERNOWA   ·   PUŚĆ LPM':'KORONA   '+Math.floor(W.cK*100)+'%'):step===2?'◆ ◆ ◇   KORONA   /   '+(W.wpn===0?'PPM + LPM   SALWA':'PRZYTRZYMAJ LPM'):'◆ ◇ ◇   ŚWIT');
  }
  function down(){

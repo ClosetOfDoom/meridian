@@ -1104,7 +1104,7 @@ F.lockT=test=>{
 const hud=$('hud'),box=document.createElement('div');box.style.cssText='position:absolute;inset:0;pointer-events:none';hud.appendChild(box);
 const mk=(t,col)=>{const d=document.createElement('div');d.className='ink';d.style.cssText='position:absolute;left:0;top:0;font-size:10.5px;letter-spacing:.06em;color:'+col+';text-align:center;white-space:nowrap;transform:translate(-50%,-50%);pointer-events:none';d.innerHTML='<div style="font-size:12px;line-height:1">◆</div><div class="n" style="opacity:.85"></div>';box.appendChild(d);return d};
 const targets=[...defs.map(b=>({o:b,el:mk(0,'#8fe6ff'),pos:b.ctr,name:b.n})),...bhs.map(b=>({o:b,el:mk(0,'#ff8ad8'),pos:b.ctr,name:'CZARNA DZIURA · '+b.n}))];
-const pr=document.createElement('div');pr.className='ink';pr.style.cssText='position:absolute;left:50%;bottom:96px;transform:translateX(-50%);text-align:center;font-size:13px;color:#ffe08a;line-height:1.7;white-space:nowrap';box.appendChild(pr);
+const pr=document.createElement('div');pr.className='ink';pr.style.cssText='position:absolute;left:50%;bottom:96px;transform:translateX(-50%);text-align:center;font-size:13px;color:#ffe08a;line-height:1.7;white-space:nowrap';box.appendChild(pr);F.prompt=pr;
 const warn=document.createElement('div');warn.className='ink';warn.style.cssText='position:absolute;left:50%;top:150px;transform:translateX(-50%);font-size:22px;color:#ff4a6a;opacity:0;transition:opacity .2s';box.appendChild(warn);
 $('help').innerHTML='<b>MYSZ</b> kamera · <b>WASD</b> ruch · <b>PPM</b> celuj · <b>LPM</b> cięcie / strzał (przytrzymaj: Solar Cut) · <b>KÓŁKO</b> broń · <b>H</b> pomoc · <b>SPACJA</b> skok (przytrzymaj: mega skok; w locie zawis) · <b>SHIFT</b> dopalacz · <b>Q</b> Stellar Light · <b>E</b> start · <b>M</b> mapa · <b>TAB</b> mrugnięcie na orbitę (celuj w planetę) · <b>F8</b> wyciszenie';
 const _p=V(),hint=hints(G,F,{nearChief,nearRefugee});F.hint=hint;
@@ -1132,7 +1132,7 @@ F.hud=function(dt){
   let txt=hint.text(dt||0);
   const tb=beasts.find(b=>b.trust>0&&b.state!=='tamed'&&!b.angry);if(tb&&!F.landed)txt+=(txt?'<br>':'')+'<span style="color:#e8d0ff">Zaufanie bestii: '+Math.round(tb.trust*100)+'%</span>';
   if(hint.stellar()&&!F.talk)txt+=(txt?'<br>':'')+'<span style="color:#fff;opacity:.8">Q · Duch Słońca</span> <span style="display:inline-block;width:90px;height:7px;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #ffe08a;vertical-align:middle"><i style="display:block;height:100%;width:'+Math.round(F.sl)+'%;background:#ffe9a0"></i></span>';
-  if(pr._html!==txt){pr._html=txt;pr.innerHTML=txt}
+  if(pr._html!==txt){pr._html=txt;pr.innerHTML=txt;pr._h=txt?pr.offsetHeight:0}
   let w=0;if(F.nearBH){const r=F.dBH/F.nearBH.Rs;if(r<9)w=r<3.2?1:.6;setText(warn,r<3.2?'POLE GRAWITACYJNE · ZAWRÓĆ ALBO ODPAL SHIFT':'CZARNA DZIURA W ZASIĘGU');warn.style.opacity=w}
   if(!F.nearBH||F.dBH>F.nearBH.Rs*9)warn.style.opacity=0;
   H.gvLen=H.gv.length();

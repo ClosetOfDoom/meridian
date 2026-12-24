@@ -59,7 +59,7 @@ export function blink(G,F,{flash,burst,SFX,ring,box}){
  function update(dt){
   cool=Math.max(0,cool-dt);
   cand=S.mode==='free'&&!S.over?find():null;
-  const show=!!cand&&!window.__PAUSE&&!window.__atlasOpen;
+  const show=!!cand&&!window.__PAUSE&&!window.__atlasOpen&&!window.F?.aim?.lock?.o&&!window.F?.grav?.busy; // cel namierzony albo skała w dłoni: środek ekranu wolny
   hint.style.opacity=show?1:0;
   if(show)setText(hint,cand.wall?'MRUGNIĘCIE · zasłania '+cand.wall:cool>0?'MRUGNIĘCIE · '+Math.ceil(cool)+' s':'TAB · MRUGNIĘCIE · '+cand.b.n);
  }

@@ -26,7 +26,7 @@ export function armada(G,F,ships,derel,box){
    fleet.push(e);ships.push(e)
   }
  }
- const hud=document.createElement('div');hud.style.cssText='position:absolute;top:60%;left:50%;transform:translateX(-50%);color:#fff3cd;background:#091423cc;border-bottom:2px solid #ffbd45;font:600 13px system-ui;padding:6px 12px;display:none';box.append(hud);
+ const hud=document.createElement('div');hud.style.cssText='position:absolute;top:18.5%;left:50%;transform:translateX(-50%);color:#fff3cd;background:#091423cc;border-bottom:2px solid #ffbd45;font:600 13px system-ui;padding:6px 12px;display:none';box.append(hud);
  function update(dt){
   for(const e of fleet){
    if(e.suck>0||e.dead>0||e.dying>0||e.free)continue;
