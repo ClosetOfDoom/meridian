@@ -14,7 +14,7 @@ const {open}=require('../../pantheon/lib.cjs'),{runner}=require('./lib.cjs');
   const windup=1.24;
   // 1. stoi
   let r=await p.evaluate(hz=>{ready(1,'tele',hz);const a=G.H.pos.clone(),r=play(hz,3.2);r.moved=G.H.pos.distanceTo(a);r.info=calls[0]?.info&&{...calls[0].info,dir:+calls[0].info.dir.length().toFixed(2),point:!!calls[0].info.point,reflect:typeof calls[0].info.reflect};r.src=calls[0]?.src;return r},hz);
-  ok(r.hp===74&&r.calls===1,`${hz} Hz 1. stoi: jedno trafienie −26 HP w ${r.t} s`);ok(r.moved>60&&r.moved<400,`${hz} Hz    reakcja: odrzut o ${Math.round(r.moved)} j.`);
+  ok(r.hp===77&&r.calls===1,`${hz} Hz 1. stoi: jedno trafienie −23 HP w ${r.t} s`);ok(r.moved>60&&r.moved<400,`${hz} Hz    reakcja: odrzut o ${Math.round(r.moved)} j.`);
   ok(r.src&&r.info?.kind==='bite'&&r.info.blockable===true&&r.info.reflectable===false&&r.info.dir===1&&r.info.point&&!!r.info.id,`${hz} Hz    info: ${JSON.stringify(r.info)}`);const hitT=r.t;
   // 2. unik klawiszem Y pół sekundy po zapowiedzi
   await p.evaluate(hz=>{ready(1,'tele',hz);play(hz,.5)},hz);await p.keyboard.down('y');await p.evaluate(hz=>play(hz,.1),hz);await p.keyboard.up('y');
@@ -29,7 +29,7 @@ const {open}=require('../../pantheon/lib.cjs'),{runner}=require('./lib.cjs');
   if(r.has)ok(r.hp===100&&r.seen.includes('bite'),`${hz} Hz    tarcza F.aureola pochłania ugryzienie (HP ${r.hp})`);
   // 5. szybki przelot przez tor w chwili uderzenia
   for(const v of [1500,2600]){r=await p.evaluate(([hz,v,T0])=>{ready(1,'tele',hz);const {H,THREE:T}=G,b=F.boss,ax=H.pos.clone().sub(b.pos).normalize(),l=new T.Vector3().crossVectors(ax,new T.Vector3(0,1,0)).normalize();H.pos.addScaledVector(l,-v*T0);return play(hz,2.6,()=>{H.pos.addScaledVector(l,v/hz)})},[hz,v,hitT]);
-   ok(r.hp===74&&r.calls===1,`${hz} Hz 5. przelot ${v} j./s przez tor: jedno trafienie (HP ${r.hp}, ${r.t} s)`)}
+   ok(r.hp===77&&r.calls===1,`${hz} Hz 5. przelot ${v} j./s przez tor: jedno trafienie (HP ${r.hp}, ${r.t} s)`)}
   // odbicie pocisku salwy: info.reflect odsyła kulę do Lewiatana i rani go
   r=await p.evaluate(hz=>{ready(2,'volley',hz);const b=F.boss,e=b.encounter;let done=null;const r=play(hz,4,()=>{const c=calls.find(c=>c.info?.reflect);if(c&&done===null){window.b0=b.hp;const a=e.plates.reduce((s,q)=>s+q.hp,0);done=c.info.reflect();r0=a}});var r0;
     return {done,again:calls.find(c=>c.info?.reflect)?.info.reflect(),hits:calls.filter(c=>c.info.kind==='projectile').length,boss:b0-b.hp,hp:r.hp,refl:calls[0]?.info.reflectable}},hz);

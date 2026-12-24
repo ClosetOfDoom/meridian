@@ -5,7 +5,7 @@ const browser=await chromium.launch({executablePath:process.env.MERIDIAN_CHROME,
 const p=await browser.newPage({viewport:{width:800,height:450}});const errs=[];p.on('pageerror',e=>errs.push(e.message));
 await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',route=>{const f=route.request().url().split('@0.160.0/')[1].split('?')[0];return route.fulfill({path:path.join(process.env.MERIDIAN_THREE,f),headers:{'Access-Control-Allow-Origin':'*','content-type':'application/javascript'}})});
 await p.addInitScript(()=>{window.__NORAF=true;window.__NOREN=true;window.__MUSOFF=true});
-await p.goto('http://127.0.0.1:4173/?test=1',{waitUntil:'domcontentloaded'});
+await p.goto((process.argv[2]||'http://127.0.0.1:4173/').replace(/\/?$/,'/')+'?test=1',{waitUntil:'domcontentloaded'});
 await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
 await p.evaluate(()=>window.__M.startFree());
 await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');

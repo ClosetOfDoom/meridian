@@ -119,7 +119,7 @@ try{
  await run(()=>{const {S}=G;S.lmb=false;S.lmbUp=true;tick(60,60);S.aim=false;S.lmbDown=S.lmb=true;tick(9,60);check(F.blade().visible,'sword');return report()});await save('slash');
  await run(()=>{const {S}=G;S.lmb=false;S.lmbUp=true;tick(200,60);check(!F.blade().visible,'sheathe');return report()});
  await run(()=>{const {S}=G;F.W.wpn=1;S.aim=true;S.lmbDown=S.lmb=true;tick(177,60);S.lmb=false;S.lmbUp=true;tick(1,60);
- const s=F.sparks.at(-1),v=s.v.clone(),p=s.g.position.clone();tick(60,60);const err=p.add(v).distanceTo(s.g.position);check(err<.01,'trajectory '+err);return [s.big,err]});
+ const s=F.sparks.at(-1),v=s.v.clone(),p=s.g.position.clone();tick(48,60);const err=p.addScaledVector(v,.8).distanceTo(s.g.position);check(err<.01,'trajectory '+err);return [s.big,err]});
  await run(()=>{
  const s=F.sparks.at(-1),q=F.planets[1],other=F.planets[2],axis=other.ctr.clone().sub(q.ctr).normalize();
  s.g.position.copy(q.ctr).addScaledVector(axis,-q.R-s.rc-135);s.v.copy(axis).multiplyScalar(2600);
@@ -140,7 +140,7 @@ try{
  const {H,S}=G;H.pos.set(4200,14000,2300);H.spd=0;H.gv.set(0,0,0);
  F.W.wpn=1;F.W.cd=0;S.aim=true;S.lmbDown=S.lmb=true;tick(3*hz,hz);S.lmb=false;S.lmbUp=true;tick(1,hz);
  const s=F.sparks.at(-1);check(s?.big&&s.t<.1,'launch');const p=s.g.position.clone(),v=s.v.clone();
- H.gv.x+=60;tick(hz,hz);const e=p.add(v).distanceTo(s.g.position);check(e<.01,'trajectory');stats.push([hz,e]);
+ H.gv.x+=60;const n=Math.floor(.8*hz),dir=v.clone().normalize();tick(n,hz);const e=p.addScaledVector(v,n/hz).distanceTo(s.g.position);tick(hz,hz);check(s.v.clone().normalize().distanceTo(dir)<1e-4&&s.v.length()>v.length()*1.05,'acceleration');/* po 1 s strzała przyspiesza po tej samej prostej (GODLIKE §12) */check(e<.01,'trajectory');stats.push([hz,e]);
  s.life=0;tick(hz,hz)
  }
  return stats

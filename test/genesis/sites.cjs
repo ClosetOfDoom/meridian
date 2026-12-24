@@ -99,7 +99,7 @@ try{
  if(!z||F.landed!==F.life.worlds[i]||z.site?.id!==j||z.people.length<20||F.swim)throw Error('arrival '+JSON.stringify([i,j,state()]));
  if(!j){
  const fire=()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Digit7'}));
- const waves=()=>z.people.filter(o=>o.raid);
+ const waves=()=>z.people.filter(o=>o.raid&&!F.deaths.lying(o))/* ciała leżą kilkanaście sekund, nie należą do fali */;
  const move=()=>{G.H.pos.copy(z.people[0].world);tick(2,30)};
  move();fire();tick(2,30);if(waves().length!==3)throw Error('start');
  G.H.pos.copy(z.people[0].world).addScaledVector(z.site.north,240);tick(2,30);

@@ -27,7 +27,7 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
  ok('suwak „debris” ogranicza rysowane odłamki, nie ich liczbę w symulacji',Dl[0][0]>5&&Dl[0][0]===Dl[1][0]&&Dl[0][1]===Dl[0][0]&&Dl[1][1]<Dl[0][1]*.5,Dl);
  // pauza: przyciski i zapis osobno
  await p.keyboard.press('KeyP');await p.click('.gfx button[data-gfx=low]');
- const P=await p.evaluate(()=>{const o=JSON.parse(localStorage.getItem('mer_gfx_v1'));F.save();return {preset:G.gfx.preset,stored:o.preset,pressed:document.querySelector('.gfx [aria-pressed=true]').dataset.gfx,inGame:'gfx' in JSON.parse(localStorage.getItem('mer_save_v1')),w:G.composer.readBuffer.width}});
+ const P=await p.evaluate(()=>{const o=JSON.parse(localStorage.getItem('mer_gfx_v1'));F.save();return {preset:G.gfx.preset,stored:o.preset,pressed:document.querySelector('.gfx [data-gfx][aria-pressed=true]').dataset.gfx,inGame:'gfx' in JSON.parse(localStorage.getItem('mer_save_v1')),w:G.composer.readBuffer.width}});
  ok('klik „Niska” w pauzie: działa od razu, zapis pod mer_gfx_v1, nie w zapisie gry',P.preset==='low'&&P.stored==='low'&&P.pressed==='low'&&!P.inGame&&P.w===Math.floor(1280*.7*Math.min(A.dpr,1.5)),P);
  await p.click('.gfx summary');await p.evaluate(()=>{const i=document.querySelector('.gfx input[data-gfx=veg]');i.value=.6;i.dispatchEvent(new Event('input'));i.dispatchEvent(new Event('change'));const v=document.querySelector('#sv > div[data-k=m] input');v.value=.35;v.oninput()});
  const C=await p.evaluate(()=>{const box=document.querySelector('.gfx').parentElement.getBoundingClientRect();return {preset:G.gfx.preset,veg:G.gfx.veg,scale:G.gfx.scale,fits:box.bottom<=innerHeight&&box.top>=0}});
