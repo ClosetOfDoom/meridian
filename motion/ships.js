@@ -259,6 +259,9 @@ export function shipSystem(G,F,env){
   m.scale.set(s*rnd(.6,1.5),s*rnd(.5,1.1),s*rnd(.6,1.6));m.position.copy(e.m.position).addScaledVector(t2.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)),rad(e)*.35);scene.add(m);
   t1.copy(c).sub(m.position).normalize();DEB.push({m,v:e.vl.clone().multiplyScalar(.9).addScaledVector(t1,rnd(60,200)),w:V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(rnd(1,5)),t:0,life:rnd(1.6,3),r:s,hot:.8,bh:{c:c.clone(),Rs}})}
  /* ——— kolizje ——— */
+ // daleko od gracza: tylko wypchnięcie z planety, bez rozbijania (inaczej górnik w pościgu za skałą przelatuje przez wnętrze)
+ function planetOut(e){const pos=e.m.position,r=rad(e);for(const b of env.defs){if(b.absT>0||b.made&&!b.R)continue;t1.copy(pos).sub(b.ctr);const L=t1.length(),R=b.R+5+r*.6;if(L>=R)continue;
+  t1.multiplyScalar(1/Math.max(L,1));pos.copy(b.ctr).addScaledVector(t1,R);e.off.copy(pos).sub(e.nom||pos);const vn=e.ov.dot(t1);if(vn<0)e.ov.addScaledVector(t1,-vn)}}
  function collide(e,dt,near){
   if(!near||e.dying>0)return;const r=rad(e),pos=e.m.position;
   /* planety */
@@ -328,7 +331,7 @@ export function shipSystem(G,F,env){
    if(e.free){integrate(e,dt);if(!e.bh)driftBack(e,dt,d0);e.fp.copy(e.m.position);e.fq?.copy(e.m.quaternion)}
    else if(e.type!=='wreck'){think(e,dt,isNear);if(!e.free){if(e.ov.lengthSq()>2.25e6)e.ov.setLength(1500);e.off.addScaledVector(e.ov,dt);e.m.position.copy(e.nom).add(e.off)}}
    if(e.gone)continue;
-   if(isNear){near.push(e);collide(e,dt,true)}
+   if(isNear){near.push(e);collide(e,dt,true)}else if(!e.free&&!e.bh&&!e.ctl&&e.type!=='wreck'&&!(e.dying>0))planetOut(e)
    if(!e.free&&e.type!=='wreck'&&e.off.lengthSq()>25)faceFromMotion(e,dt);
    // statek bez napędu ma własną prędkość (integrate, odbicia, taran); pozostałe: prędkość z przesunięcia
    if(!(e.free&&!e.bh)){e.vl.copy(e.m.position).sub(e.pp).multiplyScalar(1/Math.max(dt,1e-3));if(e.vl.lengthSq()>4e6)e.vl.set(0,0,0)}

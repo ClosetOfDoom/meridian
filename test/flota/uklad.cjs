@@ -26,5 +26,10 @@ const {open}=require('./lib.cjs');const out=[],ok=(n,c,x)=>{out.push(!!c);consol
  ok('start gracza poza atmosferami',r.startAlt>0,r.startAlt);
  await s.ev(()=>{G.S.hover=true;step(3600)});const r2=await probe();
  ok('po 60 s: nic we wnętrzu planety',r2.inside.length===0,r2.inside);
+ // statek poza zasięgiem dokładnej symulacji, zepchnięty w głąb planety: wraca na powierzchnię w jednym kroku
+ const far=await s.ev(()=>{const b=F.planets.find(b=>b.n==='ZIELONA'),e=F.fleet.all().find(e=>F.fleet.available(e)&&!e.free&&!e.bh&&e.type!=='wreck'&&e.off&&e.nom);
+  G.H.pos.copy(b.ctr).add(new G.THREE.Vector3(0,b.R+60000,0));G.H.gv.set(0,0,0);G.H.spd=0;step(1);
+  e.off.copy(b.ctr).sub(e.nom);e.off.x+=b.R*.3;e.ov.set(0,0,0);step(1);return {typ:e.type,gleb:Math.round(e.m.position.distanceTo(b.ctr)-b.R),d:Math.round(e.m.position.distanceTo(G.H.pos)),free:!!e.free}});
+ ok('daleki statek nie zostaje we wnętrzu planety',far.gleb>=0&&!far.free&&far.d>20000,far);
  ok('0 pageerror',s.errors.length===0,s.errors);
  await s.close();const bad=out.filter(x=>!x).length;console.log(bad?'FAILED '+bad:'ALL PASS');process.exit(bad?1:0)})().catch(e=>{console.error('FAIL',e);process.exit(1)});
