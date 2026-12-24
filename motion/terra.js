@@ -82,6 +82,8 @@ export function ground(b,n,fallback){
  for(const c of b.pits||[])r+=offset(c,n,b.R);
  return b.sea===undefined?r:Math.max(r,b.R*(1+b.sea))
 }
+/* przesunięcie gruntu przez jeden krater (j.); osady osiadają o tę samą wartość (habitat.js sink) */
+export const pitOffset=(c,n,R)=>offset(c,n,R);
 function offset(c,n,R){
  let q=n.distanceTo(c.n)*R/c.r;
  if(q>1.3)return 0;
@@ -97,7 +99,7 @@ export function excavate(b,normal,power,G,water){
   b.reference??=b.mesh.geometry;b.pits??=[];
   if(!b.pits.some(c=>n.distanceTo(c.n)*b.R<c.r*.55)){
    if(b.pits.length===8)b.pits.shift();
-   const ax=V().crossVectors(n,Math.abs(n.y)<.9?V(0,1,0):V(1,0,0)).normalize();b.pits.push({n,r,u:ax,v:V().crossVectors(n,ax)});retessellate(b)
+   const ax=V().crossVectors(n,Math.abs(n.y)<.9?V(0,1,0):V(1,0,0)).normalize();b.pits.push({n,r,u:ax,v:V().crossVectors(n,ax)});b.pitRev=(b.pitRev||0)+1;retessellate(b)
   }
  }
  const u=V().crossVectors(n,Math.abs(n.y)<.94?V(0,1,0):V(1,0,0)).normalize(),v=V().crossVectors(n,u);

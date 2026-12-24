@@ -12,6 +12,7 @@ import {woodland} from './woodland.js';
 import {canopy} from './canopy.js';
 import {aerie} from './aerie.js';
 import {channel,grow} from './green.js';
+import {pitOffset} from './terra.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
@@ -132,14 +133,42 @@ export function habitat(b,G,F,ground){
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
  }
  function flush(){for(const o of Object.values(groups))o.instanceMatrix.needsUpdate=true}
+ let bare=false; // budowa osady liczy grunt sprzed kraterów, potem całość osiada w sink(): tak samo na żywo i po powrocie
  function height(x,z){
-  const d=V(x,b.R*(site?1.013:1),z).transformDirection(frame),r=ground(b,d);
+  const d=V(x,b.R*(site?1.013:1),z).transformDirection(frame);let r=ground(b,d);if(bare)for(const p of b.pits||[])r-=pitOffset(p,d,b.R);
   return V().copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv).y
  }
  function solid(x,y,z,r,h){
   const p=V(x,y,z).applyMatrix4(frame);colliders.push(p.x,p.y,p.z,r,h)
  }
  const flags=b.eco?standards(root,height):null;
+ // krater w osadzie: bruk, latarnie, domy, płoty i kolizje osiadają razem z gruntem i pochylają się na zboczu (dawniej wisiały nad dołem,
+ // a bohater stał pod brukiem). Mieszkańcy, stragan ognia i chorągwie liczą wysokość na bieżąco; rzeka zachowuje poziom wody.
+ const pitKey=()=>(b.pitRev||0)+'/'+(b.pits?.length||0);let settled=[];
+ const LIVE=/^(grass|leaves|fern|stone|tree|palm|shade|bush|bluet|log|shroom|ruin|rune|tuft|skyline|scree|cliff)/;
+ function sink(){
+  const now=b.pits||[],fresh=now.filter(p=>!settled.includes(p)),gone=settled.filter(p=>!now.includes(p));settled=now.slice();
+  if(!site||!fresh.length&&!gone.length)return;
+  const d=V(),shift=(x,z)=>{d.set(x,b.R*1.013,z).transformDirection(frame);let y=0;for(const p of fresh)y+=pitOffset(p,d,b.R);for(const p of gone)y-=pitOffset(p,d,b.R);return y};
+  const skip=new Set([...actorKeys,...(vill?.dynamic||[])]),m=new T.Matrix4(),r=new T.Matrix4(),q=new T.Quaternion(),up=V(),arm=V();
+  for(const [k,o] of Object.entries(groups)){
+   if(LIVE.test(k)||skip.has(k)||!o.isInstancedMesh)continue;
+   if(o.geometry.userData.merged){ // scalony wystrój NEMEI: wierzchołek po wierzchołku
+    const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){const y=shift(a.getX(i),a.getZ(i));if(y)a.setY(i,a.getY(i)+y)}
+    a.needsUpdate=true;o.geometry.computeBoundingSphere();continue}
+   for(let i=0,n=k==='flame'?8:o.count;i<n;i++){
+    o.getMatrixAt(i,m);const e=m.elements,x=e[12],z=e[14],y=shift(x,z);
+    if(Math.abs(y)<.02)continue;
+    const g=height(x,z);up.set(shift(x-2,z)-shift(x+2,z),0,shift(x,z-2)-shift(x,z+2)).multiplyScalar(.25);if(up.length()>.36)up.setLength(.36);up.y=1;
+    q.setFromUnitVectors(UP,up.normalize());arm.set(0,e[13]+y-g,0).applyQuaternion(q);
+    m.setPosition(0,0,0).premultiply(r.makeRotationFromQuaternion(q)).setPosition(x+arm.x,g+arm.y,z+arm.z);o.setMatrixAt(i,m)}
+   o.instanceMatrix.needsUpdate=true}
+  const w=V(0,1,0).transformDirection(frame);
+  for(let i=0;i<colliders.length;i+=5){up.set(colliders[i],colliders[i+1],colliders[i+2]).applyMatrix4(inv);const y=shift(up.x,up.z);colliders[i]+=w.x*y;colliders[i+1]+=w.y*y;colliders[i+2]+=w.z*y}
+  for(const t of tokens)t.y+=shift(t.x,t.z);
+  for(const h of vill?.homes||[]){const y=shift(h.x,h.z);if(h.chim)h.chim[1]+=y;if(h.top)h.top[1]+=y}
+  vill?.lay(true)
+ }
  let raid=null;
  // ZIELONA2: mieszkańcy i stan osady (motion/settlement.js), stada i drapieżniki (motion/herd.js)
  const vill=b.eco?village({G,F,b,add,groups,height,frame,toLocal:p=>p.clone().applyMatrix4(inv)}):null,herd=herds();let frameNo=0,watchT=0;
@@ -154,7 +183,7 @@ export function habitat(b,G,F,ground){
  }
  function rebuild(s,n){
   if(raid)F.dominion.finish(site,false);
-  raid=null;
+  raid=null;settled=s?[]:(b.pits||[]).slice();bare=!!s;
   if(root.userData.river){const m=root.userData.river;m.removeFromParent();m.geometry.dispose();m.material.dispose();root.userData.river=null}site=s;center=n.clone();colliders=[];people=[];tokens=[];chief=null;fall=null;
   const axis=s?s.axis:n,e=s?s.east:V(0,1,0).cross(axis);
   if(e.lengthSq()<.001)e.set(1,0,0).cross(axis);e.normalize();
@@ -203,7 +232,7 @@ export function habitat(b,G,F,ground){
    if((s||wild).defeated.has(i)||(!s&&ground(b,V(x,b.R,z).transformDirection(frame))<=tide+.65))continue;
    people.push({x,z,id:i,home:{x,z},hostile,phase:a,yaw:a,sc:hostile?1.4:1,walk:0,hp:3,cool:0,warn:0})
   }
-  herd.init(people,s);
+  herd.init(people,s);bare=false;sink();
   b.col=colliders;refresh=0;flush()
  }
  // Cache only sampled elevations. Site masks and transforms are always evaluated afresh.
@@ -219,7 +248,8 @@ export function habitat(b,G,F,ground){
  function cellGround(grass,sg,ax,x,y,d){const key=(((ax*2+(sg>0))*2+Number(grass))*65536+x+32768)*65536+y+32768;let h=nearH.get(key);if(h===undefined)nearH.set(key,h=ground(b,d));return h}
  const farAt=V();
  function scatter(n){
-  const rev=b.pits?.length||0;
+  const rev=pitKey();
+  if(rev!==pitVersion)sink();
   if(rev!==pitVersion||heights.size>60000){heights.clear();pitVersion=rev;nearH.clear();farAt.setScalar(9)}
   if(nearH.size>60000)nearH.clear();
   for(const [key,o] of Object.entries(groups))if(/^(grass|leaves|fern|stone|tree|palm|shade|bush|bluet|log|shroom|ruin|rune)/.test(key))o.count=0;
@@ -329,7 +359,7 @@ export function habitat(b,G,F,ground){
   }
   // opuszczona osada zarasta: paprocie i trawa na trakcie i placu
   if(site&&vill?.st===ABANDONED){const r=random(site.seed+51);for(let i=0;i<150;i++){const a=r()*tau,q=8+34*r(),x=i%2?(r()-.5)*24:q*Math.sin(a),z=i%2?24+r()*118:q*Math.cos(a),s=r();if(x<-33)continue;add(i%5===0&&!D?'fern'+(i%4):'grass'+(i%3),x,height(x,z)-.05,z,i%5?1.1+s*.9:.6+s*.6,s*tau)}}
-  root.userData.pits=b.pits?.length||0;b.col=baseCols.concat(cols);refresh=1;last.copy(n);flush()
+  root.userData.pits=pitKey();b.col=baseCols.concat(cols);refresh=1;last.copy(n);flush()
  }
  const _yf=new T.Matrix4(),_yv=V();
  function yawIn(f){_yv.set(0,0,1).transformDirection(_yf.multiplyMatrices(inv,f));return Math.atan2(_yv.x,_yv.z)}
@@ -379,7 +409,7 @@ export function habitat(b,G,F,ground){
   if(!root.visible){b.col=baseCols;refresh=0;return hint}
   if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
   flags?.(site,S.t,F.dominion);
-  if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==(b.pits?.length||0)||root.userData.gfx!==gfx.ver){root.userData.gfx=gfx.ver;scatter(n)}
+  if(!refresh||last.distanceTo(n)*b.R>42||root.userData.pits!==pitKey()||root.userData.gfx!==gfx.ver){root.userData.gfx=gfx.ver;scatter(n)}
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
   for(const o of Object.values(groups)){
    if(o.userData.glow)o.material.color.setScalar(o.name==='lights'&&vill?vill.windows(b.hour??12,day):1.37+1.6*(1-day));else o.material.color.copy(light.value)

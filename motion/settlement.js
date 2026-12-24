@@ -230,5 +230,5 @@ export function village({G,F,b,add,groups,height,frame,toLocal}){
  }
  // jasność okien wg godziny: wieczorem wszystkie, głęboką nocą przygasają, w dzień słabe odbicie
  const windows=(h,day)=>h>=17&&h<22.5||h>=5&&h<7.5?1.25+1.5*(1-day):day>.6?.62:.5;
- return {settle,tick,think,props,scene,scare,windows,lay,wrecked,get mood(){return mood},get state(){return STATES[st]},get st(){return st},get phase(){return phase},get fallen(){return fallen},get rec(){return rec},get homes(){return homes},FIRE,get fire(){return lit?fireAt:null},get dark(){return st===RUINED||st===ABANDONED}}
+ return {dynamic:[...own,'crate','sack','plank','torch','blaze','smoke','campfire','stool'],settle,tick,think,props,scene,scare,windows,lay,wrecked,get mood(){return mood},get state(){return STATES[st]},get st(){return st},get phase(){return phase},get fallen(){return fallen},get rec(){return rec},get homes(){return homes},FIRE,get fire(){return lit?fireAt:null},get dark(){return st===RUINED||st===ABANDONED}}
 }

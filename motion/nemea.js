@@ -101,7 +101,7 @@ function bake(o,list){
   for(let i=0;i<a.count;i++,at++){P.fromBufferAttribute(a,i).applyMatrix4(M);pos[at*3]=P.x;pos[at*3+1]=P.y;pos[at*3+2]=P.z;col[at*3]=c.getX(i);col[at*3+1]=c.getY(i);col[at*3+2]=c.getZ(i)}
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3));geo.computeBoundingSphere();
- o.geometry.dispose();o.geometry=geo;o.setMatrixAt(0,I);o.count=1;o.instanceMatrix.needsUpdate=true
+ geo.userData.merged=true;o.geometry.dispose();o.geometry=geo;o.setMatrixAt(0,I);o.count=1;o.instanceMatrix.needsUpdate=true
 }
 
 // ctx: {add,solid,height,fall,homes,seed,parts,mesh}
