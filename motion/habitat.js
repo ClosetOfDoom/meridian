@@ -13,6 +13,7 @@ import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
 import {atmosphere} from './nemea-atmo.js';
+import {undergrowth,clearing,patch,landmarks,glen,EXTRA,VCAP,VSWAY,hashKey} from './verdure.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(location.search)); // ?perf2=0 (albo ?perf=0): poprzednia ścieżka do porównań
 // PERF2: geometria strefy (bank modeli osad, drzew, zwierząt, sylwetka lasu) zależy tylko od klimatu i ziarna planety,
@@ -21,7 +22,7 @@ const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(l
 const visualOf=b=>b.eco?b:{...b,eco:({ZIELONA:1,PIASKOWA:2,LODOWA:3})[b.n]||1};
 function* bankSteps(b,out){
  const visual=visualOf(b),bank=out.bank=catalog(visual);yield;
- court(bank,visual);fauna(bank,visual);horizon(bank,visual);grow(bank,visual);out.parts=b.eco?dress(bank,visual):null;yield;
+ court(bank,visual);fauna(bank,visual);horizon(bank,visual);grow(bank,visual);undergrowth(bank,visual);out.parts=b.eco?dress(bank,visual):null;yield;
  if(visual.eco===1)canopy(bank,b.seed);yield;
  woodland(bank,visual);yield;
  const grove=out.grove=silhouette(visual.eco);
@@ -64,8 +65,12 @@ export function habitat(b,G,F,ground){
  const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
  const pre=zonePrep.take(b)||(()=>{const out={};for(const _ of bankSteps(b,out));return out})();
  const {scene,S,H}=G,root=new T.Group(),bank=pre.bank,mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
- const ambience=soundscape(G,b);scene.add(root);const parts=pre.parts;const walker={value:V()};
+ const ambience=soundscape(G,visual);scene.add(root);const parts=pre.parts;const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
+ // ZIELONA2: dzika dżungla (bez osad) – polany/gęstwina, poszycie, punkty orientacyjne (motion/verdure.js)
+ const Zw=J&&!b.eco,lm=Zw?landmarks(b,ground):null,LODR={value:new T.Vector4(-2,-1,186,216)};
+ // zasięgi (j. od bohatera) płynnego wygaszania roślin w shaderze: nic nie pojawia się skokiem przy rozstawianiu co 42 j.
+ const GRASS_LIM=46,fadeOf=n=>/^(grass|bluet)/.test(n)?[96,127]:/^(bush|shroom|log)/.test(n)?[112,146]:n.startsWith('fern')&&!D?[138,176]:n==='shade'?[104,135]:n==='tuft'?[-122,-92]:/^stone/.test(n)?[400,441]:null;
  // GAIA2: mgiełka wodospadu, poświata, dym z kominów (motion/nemea-atmo.js); ?atmo=0 wyłącza (porównania wydajności)
  const atmo=J&&parts&&new URLSearchParams(location.search).get('atmo')!=='0'?atmosphere(G,root):null;
  const grove=pre.grove,climate=weather(root,b,visual.eco);
@@ -73,14 +78,18 @@ export function habitat(b,G,F,ground){
  bank.shade=bank.shadow.clone();
  const sky=aerie(G,F,visual,root,frame);
  function batch(name,count,anim=0){
-  const glow=['flame','lights','gem','beacon','lantern'].includes(name);
+  const glow=['flame','lights','gem','beacon','lantern','rune'].includes(name);
   const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade',depthWrite:name!=='shadow'&&name!=='shade',opacity:name==='shade'?.25:.34});
-  if(/^(grass|leaves|fern)/.test(name))mat.side=T.DoubleSide;
+  if(/^(grass|leaves|fern|bush|bluet)/.test(name))mat.side=T.DoubleSide;
   if(name==='skyline'||name.startsWith('treeFar')){
    mat.map=grove.tex;mat.alphaTest=.29;mat.vertexColors=false;mat.side=T.DoubleSide
   }
   if(!mat.transparent)mat.opacity=1;
+  const fd=fadeOf(name),lod=/^(tree\d|leaves)/.test(name)?1:name.startsWith('treeFar')?2:0;
   mat.onBeforeCompile=sh=>{
+   if(lod){sh.uniforms.lodR=LODR;sh.vertexShader='uniform vec4 lodR;varying vec2 vLod;\n'+sh.vertexShader;
+    sh.fragmentShader='varying vec2 vLod;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+    {float lg=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(lg<1.-vLod.x||lg>=1.-vLod.y)discard;}`)}
    sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.vertexShader='uniform float clock;uniform vec3 walker;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 base=instanceMatrix[3].xyz;
@@ -95,20 +104,23 @@ export function habitat(b,G,F,ground){
    transformed.y*=1.-weight*.49;`:""}
    transformed.x+=${anim.toFixed(3)}*max(0.,position.y)*gust*(sin(flow)+.44*sin(flow*1.77));
    transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
+   ${fd?`transformed*=${fd[0]<0?`smoothstep(${-fd[1]}.,${-fd[0]}.,distance(base,walker))`:`1.-smoothstep(${fd[0]}.,${fd[1]}.,distance(base,walker))`};`:''}
+   ${lod?`{float ld=distance(base,walker);vLod=vec2(${lod===1?'smoothstep(lodR.x,lodR.y,ld)':'smoothstep(lodR.z,lodR.w,ld)'},${lod===1?'smoothstep(lodR.z,lodR.w,ld)':'0.'});if(vLod.x<=0.||vLod.y>=1.)transformed*=0.;}`:''}
    `)
   };
   // PERF2: klucz programu = wariant kodu wstrzykniętego wyżej (trawa/paproć z odpychaniem + amplituda wiatru), nie nazwa partii:
   // te same shadery dzieliły dotąd ok. 70 programów na strefę (x2 z przebiegiem cieni) kompilowanych w klatce wejścia w strefę.
   // Parametry materiału (mapa, alphaTest, strona, przezroczystość, instancing) three.js i tak dokłada do klucza sam.
-  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3);mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name;
-  if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
+  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
+  if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft|bush|bluet)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:0);
   if(name==='dirt'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2}
   mats.push(mat);
-  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=name.startsWith('grass');o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';
+  const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=/^(grass|bluet)/.test(name);o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';
   if(PERF2)o.matrixAutoUpdate=false; // PERF2: partia instancji stoi w początku układu strefy (ruch: root), macierz lokalna = jednostkowa
   root.add(o)
  }
- for(const k in bank)batch(k,CAP[k]??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
+ for(const k in bank)batch(k,CAP[k]??VCAP[k]??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??VSWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
+ const vale=lm?glen(G,root,b,bank,clock,light):null;
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(o.count>=o.instanceMatrix.count)return;
   offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();o.setMatrixAt(o.count++,offset.matrix)
@@ -141,7 +153,7 @@ export function habitat(b,G,F,ground){
   const south=e.clone().cross(axis),r=ground(b,axis);
   frame.makeBasis(e,axis,south).setPosition(axis.clone().multiplyScalar(r).add(b.ctr));inv.copy(frame).invert();
   root.position.setFromMatrixPosition(frame);root.quaternion.setFromRotationMatrix(frame);
-  for(const o of Object.values(groups))o.count=0;
+  for(const o of Object.values(groups))o.count=0;vale?.place();
   const rand=random(s?s.seed:b.seed);
   const homes=[];
   if(s){
@@ -193,37 +205,57 @@ export function habitat(b,G,F,ground){
   if(heights.has(key))return heights.get(key);
   const h=ground(b,dir);heights.set(key,h);return h
  }
+ const nearH=new Map(),dv=V();
+ // teren pod stałym punktem siatki (ten sam przy każdym rozstawianiu)
+ function cellGround(grass,sg,ax,x,y,d){const key=(((ax*2+(sg>0))*2+Number(grass))*65536+x+32768)*65536+y+32768;let h=nearH.get(key);if(h===undefined)nearH.set(key,h=ground(b,d));return h}
+ const farAt=V();
  function scatter(n){
   const rev=b.pits?.length||0;
-  if(rev!==pitVersion||heights.size>40000){heights.clear();pitVersion=rev}
-  for(const [key,o] of Object.entries(groups))if(/^(grass|leaves|fern|stone|tree|palm|shade)/.test(key))o.count=0;
+  if(rev!==pitVersion||heights.size>60000){heights.clear();pitVersion=rev;nearH.clear();farAt.setScalar(9)}
+  if(nearH.size>60000)nearH.clear();
+  for(const [key,o] of Object.entries(groups))if(/^(grass|leaves|fern|stone|tree|palm|shade|bush|bluet|log|shroom|ruin|rune)/.test(key))o.count=0;
   const cols=colliders.slice(),origin=H.pos.clone().applyMatrix4(inv);
   // Stable global directions on a cube grid around the current view.
   const major=Math.abs(n.x)>Math.abs(n.y)?0:1,ax=Math.abs(n.getComponent(major))>Math.abs(n.z)?major:2;
   const i=(ax+1)%3,j=(ax+2)%3,a=Math.abs(n.getComponent(ax)),sign=Math.sign(n.getComponent(ax));
-  for(const name of ['skyline','scree','tuft'])groups[name].count=0;
-  distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,heightAtCell});
+  // pas daleki (sylwetki do 4500 j., od 305 j.) co 130 j., kępki trawy przy każdym rozstawianiu
+  groups.tuft.count=0;distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'tuft'});
+  if(farAt.distanceTo(n)*b.R>130||root.userData.farRev!==rev){farAt.copy(n);root.userData.farRev=rev;for(const name of ['skyline','scree'])groups[name].count=0;distanceBand({n,ax,i,j,a,sign,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'far'})}
+  const spots=lm?lm.near(n,1050):[],q0=G.gfx?.flora??1,open=[];
+  if(vale){vale.select(spots,n,lm);vale.cols(cols)}
   const d=V(),pos=V();
   for(const grass of [false,true]){
    const step=grass?3.7:D?36:J?22:27,N=b.R/step,X=Math.floor(n.getComponent(i)/a*N),Y=Math.floor(n.getComponent(j)/a*N);
-   const lim=grass?38:22;
+   const lim=grass?GRASS_LIM:22;
    for(let x=X-lim;x<=X+lim;x++)for(let y=Y-lim;y<=Y+lim;y++){
     const rand=random(Math.imul(x,73856093)^Math.imul(y,19349663)^b.seed);
     if(rand()<(grass?(D?.78:.19):.21))continue;
+    if(grass&&q0<1&&(Math.imul(x*7+y*131,2654435761)>>>0)/4294967296>q0)continue; // G.gfx.flora: tylko gęstość trawy (obraz)
     d.setComponent(ax,sign).setComponent(i,(x+rand())/N).setComponent(j,(y+rand())/N).normalize();
-    const r=ground(b,d);if(r<tide+.6||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05))continue;
+    if(d.distanceTo(n)*b.R>step*lim+2)continue;
+    const r=cellGround(grass,sign,ax,x,y,d);if(r<tide+.6||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05))continue;
     pos.copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv);
     const X0=pos.x,Z0=pos.z,dist=Math.hypot(X0-origin.x,Z0-origin.z);
     if(dist>step*lim)continue;
     if(site&&((Math.abs(Math.hypot(X0,Z0)-39)<6)||(Math.abs(X0)<(grass?13:43)&&Z0>0&&Z0<214)||Math.hypot(X0,Z0)<(grass?21:110)||(!D&&Math.abs(X0+49)<(grass?15:23)&&Z0<274&&Z0> -156)||(J&&Math.abs(X0+66)<(grass?3:12)&&Z0>110&&Z0<305)))continue;
-    const k=rand()*4|0,tree=!grass&&rand()<(J?.9:D?.23:.68),scale=(.74+rand()*.82)*(tree&&J?1.43:1);
+    const air=Zw?clearing(b,d):0,pt=Zw&&grass?patch(b,d):0;
+    if(Zw&&lm.blocked(spots,d,grass))continue;
+    if(Zw&&grass&&rand()<.52*(1-air))continue; // dno gęstwiny: mniej trawy, więcej paproci i krzewów
+    let k=rand()*4|0;if(J&&grass&&k===3&&(Zw?air<.35&&pt<.62:rand()<.45))k=x&1;
+    const tree=!grass&&rand()<(J?.9:D?.23:.68),scale=(.74+rand()*.82)*(tree&&J?1.43:1);
     // Thin the extra wild layer by stable grid cell, never by frame.
-    if(tree&&J&&!b.eco&&random(Math.imul(x,133681)^Math.imul(y,828553)^b.seed)()<.56)continue;
-    const tg=groups.treeMeshyB&&(k&1)?groups.treeMeshyB:groups.treeMeshy,detailed=tree&&tg&&dist<(b.eco&&tg.instanceMatrix.count<=180?112:158)&&tg.count<tg.instanceMatrix.count;
+    if(tree&&J&&!b.eco&&random(Math.imul(x,133681)^Math.imul(y,828553)^b.seed)()<.5+.5*air)continue;
+    const tg=groups.treeMeshyB&&(k&1)?groups.treeMeshyB:groups.treeMeshy,detailed=tree&&tg&&dist<LODR.value.y+43&&tg.count<tg.instanceMatrix.count-6;
     // Smaller wild groves leave room for the actor, with colliders scaled to match.
     const treeScale=tree&&J&&!b.eco?scale*.81:scale;
-    add(detailed?tg.name:(grass?'grass':tree?(dist>218?'treeFar':'tree'):'stone')+k,X0,pos.y-(tree?.85:.06),Z0,treeScale,rand()*tau);
-    if(tree&&!detailed&&dist<=218&&groups['tree'+k].count<320)add('leaves'+k,X0,pos.y-.85,Z0,treeScale,offset.rotation.y);
+    const spin=rand()*tau,L=LODR.value;
+    if(!tree)add(grass?(k===3&&pt>.54?'bluet':'grass'+k):'stone'+k,X0,pos.y-.06,Z0,treeScale,spin);
+    else{ // sąsiednie poziomy szczegółu stoją razem w pasie przejścia (dithering wg bieżącej odległości, bez skoku)
+     if(detailed)add(tg.name,X0,pos.y-.85,Z0,treeScale,spin);
+     if(L.z>L.y&&dist<L.w+43&&(dist>L.x-43||!detailed)){add('tree'+k,X0,pos.y-.85,Z0,treeScale,spin);add('leaves'+k,X0,pos.y-.85,Z0,treeScale,spin)}
+     if(dist>L.z-43)add('treeFar'+k,X0,pos.y-.85,Z0,treeScale,spin)
+    }
+    if(Zw&&!grass&&dist<192)open.push(x,y,air);
     if(!grass&&J){
      if(dist<220)add('fern'+k,X0+5,pos.y-.24,Z0+2,.65+rand()*.78,rand()*tau);
      if(tree&&!detailed&&dist<280)add('fern'+k,X0,pos.y+scale*14,Z0,scale*1.38,rand()*tau)
@@ -231,6 +263,34 @@ export function habitat(b,G,F,ground){
     if(grass&&!D&&site&&Math.abs(X0+49)<31&&rand()<.081)add('fern'+k,X0,pos.y,Z0,.49+rand()*.59,rand()*tau);
     if(tree&&dist<179)add('shade',X0+scale*1.6,pos.y+.093,Z0,scale*(D?5:9),rand()*tau);
     if(tree&&dist<204){const q=pos.applyMatrix4(frame);cols.push(q.x,q.y,q.z,treeScale*(detailed&&tg.userData.trunk||1.43),treeScale*18)}
+   }
+  }
+  if(Zw){
+   // poszycie: 2–5 sztuk na oczko siatki drzew, własny teren pod każdą
+   const N=b.R/(J?22:27),span=22/b.R,e1=V(),e2=V();
+   for(let o=0;o<open.length;o+=3){
+    const x=open[o],y=open[o+1],air=open[o+2],rnd=random(Math.imul(x,83492791)^Math.imul(y,297121507)^b.seed);rnd();
+    const cnt=2+(rnd()*(air>.6?1.5:4)|0);
+    for(let q=0;q<cnt;q++){
+     d.setComponent(ax,sign).setComponent(i,(x+rnd())/N).setComponent(j,(y+rnd())/N).normalize();
+     const u=rnd(),sc=rnd(),yaw=rnd()*tau,key=q*7+1,r=cellGround(false,sign,ax,x*8+key-20000,y,d);
+     if(r<tide+1.4||q0<1&&rnd()>q0+.25||lm.blocked(spots,d,true))continue;
+     pos.copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv);
+     const kind=air>.6?(u<.55?'bush0':u<.8?'bush1':'fern1'):u<.34?'fern1':u<.62?'fern3':u<.8?'bush0':u<.87?'bush1':u<.95?'shroom':'log';
+     add(kind,pos.x,pos.y-(kind==='log'?.5:.12),pos.z,kind==='log'?.85+sc*.5:kind==='shroom'?1.1+sc*1.3:kind[0]==='f'?.62+sc*.75:.75+sc*1.05,yaw)
+    }
+   }
+   for(const c of spots){
+    pos.setFromMatrixPosition(c.frame);const w=pos.clone(),far=c.n.distanceTo(n)*b.R;pos.applyMatrix4(inv);
+    if(c.kind==='ruin'&&far<1000){
+     const yaw=yawIn(c.frame);add('ruin',pos.x,pos.y-.5,pos.z,1,yaw);add('rune',pos.x,pos.y-.5,pos.z,1,yaw);
+     if(far<330){const h=c.h??=lm.heightIn(c.frame),at=(x,z,r,hh)=>{const p=V(x,h(x,z),z).applyMatrix4(c.frame);cols.push(p.x,p.y,p.z,r,hh)};for(let k=0;k<8;k++)at(22*Math.sin(k*tau/8),22*Math.cos(k*tau/8),2.2,14);at(0,0,3.9,14)}
+    }else if(c.kind==='giant'&&far<1000){
+     const g=c.which&&groups.treeMeshyB||groups.treeMeshy;if(!g)continue;
+     add(g.name,pos.x,pos.y-2.4,pos.z,c.scale,yawIn(c.frame));if(far<330)cols.push(w.x,w.y,w.z,(g.userData.trunk||1.6)*c.scale*.92,c.scale*18);
+     const rnd=random(hashKey(c.key));
+     for(let k=0;k<14&&far<330;k++){const a=k*2.4+rnd(),r=c.scale*(3.4+rnd()*3.5),p=V(Math.sin(a)*r,0,Math.cos(a)*r),h=(c.h??=lm.heightIn(c.frame))(p.x,p.z);p.y=h;p.applyMatrix4(c.frame).applyMatrix4(inv);add(k%4===3?'shroom':k%2?'fern1':'fern3',p.x,p.y-.2,p.z,1+rnd()*.8,rnd()*tau)}
+    }
    }
   }
   if(site&&fall){
@@ -262,6 +322,8 @@ export function habitat(b,G,F,ground){
   }
   root.userData.pits=b.pits?.length||0;b.col=baseCols.concat(cols);refresh=1;last.copy(n);flush()
  }
+ const _yf=new T.Matrix4(),_yv=V();
+ function yawIn(f){_yv.set(0,0,1).transformDirection(_yf.multiplyMatrices(inv,f));return Math.atan2(_yv.x,_yv.z)}
  const used=new Set(),live=new Set();
  // model z Meshy dla postaci: mieszkancy wedlug klimatu, straznik, moby (na przemian), zwierzeta
  function castKind(o){
@@ -297,8 +359,8 @@ export function habitat(b,G,F,ground){
   if(!groups.treeMeshy&&(PERF2||root.visible)){
    // drzewa z Meshy wedlug klimatu (dzungla: dwa gatunki na przemian); bez nich stare drzewo vista na dzungli
    const tr=F.cast?.trees,names=J?['tree_jungle','tree_broad']:D?['tree_desert']:visual.eco===3?['tree_ice']:['tree_broad'],got=names.map(n=>tr?.[n]);
-   if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm);root.add(groups[nm])});refresh=0}
-   else if(J&&F.vistaTree?.map&&(!F.cast||F.cast.ready)){groups.treeMeshy=detailedTree(F.vistaTree,H);root.add(groups.treeMeshy);refresh=0}
+   if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm,{walker,lodR:LODR});root.add(groups[nm])});LODR.value.set(...(J?[226,256,226,256]:b.eco?[130,154,186,216]:[130,154,186,216]));refresh=0}
+   else if(J&&F.vistaTree?.map&&(!F.cast||F.cast.ready)){groups.treeMeshy=detailedTree(F.vistaTree,H,180,'treeMeshy',{walker,lodR:LODR});LODR.value.set(130,154,186,216);root.add(groups.treeMeshy);refresh=0}
   }
   if(!root.visible){b.col=baseCols;refresh=0;return hint}
   if(!center||here!==site||(!site&&n.distanceTo(center)*b.R>215))rebuild(here,n);
@@ -309,7 +371,7 @@ export function habitat(b,G,F,ground){
    if(o.userData.glow)o.material.color.setScalar(1.37+1.6*(1-day));else o.material.color.copy(light.value)
   }
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site?8:0;
-  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
+  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
   for(const o of people){
    if(o.hp<=0)continue;
    const h=o.home,dx=local.x-o.x,dz=local.z-o.z,L=Math.hypot(dx,dz),close=L<83&&F.landed===b;
@@ -422,14 +484,15 @@ export function habitat(b,G,F,ground){
   return text
  }
  function stream(pos){
+  if(vale?.now&&root.visible&&F.landed===b&&F.ja<=.55)return vale.flow(pos);
   if(!fall||!site||!root.visible||F.landed!==b||F.ja>.55)return;
   const q=pos.clone().applyMatrix4(inv),v=fall.flow(q);
   if(!v)return;
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
- return {update,hit,sky,stream,defend,atmo,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {update,hit,sky,stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,LODR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  grove.tex.dispose();ambience.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
+  grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały
   // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
   setTimeout(()=>{for(const m of old)m.dispose()},0)

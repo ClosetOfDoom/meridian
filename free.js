@@ -22,6 +22,8 @@ import {ecology} from './motion/ecology.js';
 import {frontier,frontierLife,elevation,globe} from './motion/frontier.js';
 import {phoenix,casting,reveal,constellation} from './motion/corona.js';
 import {startGrowth} from './motion/genesis.js';
+import {groundSkin} from './motion/verdure.js';
+import {propLod,split} from './motion/prop-lod.js';
 import {unfinished,air,gravity,skyLayer,ground,excavate} from './motion/terra.js';
 /* WOLNY LOT: planety z grawitacją i lądowaniem, czarne dziury, bestie. Ładowany leniwie z game.js (window.G). */
 import {cosmos} from './motion/cosmos.js';
@@ -111,6 +113,7 @@ float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
 {float d=length(vCameraPos0);}`.replace('{float d=length(vCameraPos0);}',`{float a=vn(vLP*.02),b2=vn(vLP*.11),c2=vn(vLP*.6),e=vn(vLP*2.6);float st=vn(vec3(vLP.x*.9,vLP.y*.9,vLP.z*.9)+vec3(c2*3.));
  float k=.5+.5*a*.6+.28*b2+.22*c2+.16*e;diffuseColor.rgb*=k;diffuseColor.rgb*=.9+.2*smoothstep(.35,.75,st);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.03,.92),smoothstep(.45,.8,b2)*.3);}`))};
+  if(b.n==='ZIELONA')groundSkin(mat,b);
   b.cutU={value:new THREE.Vector4(0,0,0,1)};cutify(mat,b.cutU);
   const mesh=new THREE.Mesh(g,mat);
   if(b.sea!==undefined){const wm=new THREE.Mesh(new THREE.SphereGeometry(R*(1+b.sea),256,160),mkWater(b));wm.renderOrder=.5;mesh.add(wm);b.wm=wm}
@@ -880,7 +883,7 @@ function chargeFx(k,melee){texInit();const p=melee?T3.copy(H.pos).addScaledVecto
   for(let i=0,N=2+Math.round(k*5);i<N;i++){const a=rnd(0,6.283),u=rnd(-1,1),r=Math.sqrt(1-u*u),R=rnd(30,56)*(1.2-k*.5);emit(p.x+Math.cos(a)*r*R,p.y+u*R,p.z+Math.sin(a)*r*R,-Math.cos(a)*r*R*2.6,-u*R*2.6,-Math.sin(a)*r*R*2.6,.45,1.2+k*1.4,i%3?0xffd070:0xffffff,.3)}
 }
 // ===== rozpołowienie planety =====
-function dupeMat(m,U){const c=m.clone();if(m.isShaderMaterial){c.uniforms.uCut=U;return c}return cutify(c,U,m.__base)}
+function dupeMat(m,U){const c=m.clone();if(m.isShaderMaterial){c.uniforms.uCut=U;return c}if(m.__key){c.__key=m.__key;c.customProgramCacheKey=()=>m.__key}return cutify(c,U,m.__base)}
 const CUT_HOLD=5.5,CUT_BACK=1.4;
 // Druga polowa grupy rekwizytow: instancje (z kolorami), zwykle siatki (budowle F.mkProp) i grupy zagniezdzone.
 // Klon zachowuje lokalne transformacje, widocznosc i kolejnosc; geometria wspolna, materialy wlasne (uCut drugiej polowy).
@@ -1707,7 +1710,7 @@ for(const b of defs){
  const grp=new THREE.Group();grp.userData.b=b;scene.add(grp);propGroups.push(grp);b.col=[];b.grp=grp
 }
 (async()=>{const dummy=new THREE.Object3D(),up0=V(0,1,0);
- const loadProp=n=>new Promise(res=>gl.load('assets/p_'+n+'.glb',gt=>{let mesh=null;gt.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(!mesh)return res(null);
+ const loadProp=(n,src)=>new Promise(res=>gl.load(src||'assets/p_'+n+'.glb',gt=>{let mesh=null;gt.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(!mesh)return res(null);
    mesh.updateWorldMatrix(true,false);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);geo.computeBoundingBox();const bb=geo.boundingBox,ct=bb.getCenter(V());
    geo.translate(-ct.x,-bb.min.y,-ct.z);geo.scale(1/(bb.max.y-bb.min.y),1/(bb.max.y-bb.min.y),1/(bb.max.y-bb.min.y));
    const sm=mesh.material,map=sm.map;if(map)map.colorSpace=THREE.SRGBColorSpace;
@@ -1715,8 +1718,10 @@ for(const b of defs){
  const T={};T.tree=await loadProp('tree');
  F.vistaTree=T.tree;
  await Promise.all(['crystal','boulder','pillar','mushroom'].map(async n=>{T[n]=await loadProp(n)}));
+ // ZIELONA2: lekka geometria rekwizytów poza 430 j. (motion/prop-lod.js); ?proplod=0 = pełna wszędzie (porównania)
+ if(new URLSearchParams(location.search).get('proplod')!=='0')await Promise.all(Object.keys(T).map(async n=>{const l=await loadProp(n,'assets/forge/prop_lod/'+n+'.glb');if(l&&T[n])T[n].lod=l.geo}));
  const CF={tree:.2,mushroom:.42,boulder:.8,crystal:.55,pillar:.7};
- const mk=(n,tint,glow,b)=>{const t=T[n];if(!t)return null;const mat=cutify(new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow}),b.cutU);return {geo:t.geo,wid:t.wid,mat:(n==='tree'||n==='mushroom')?clearView(mat,H,1):mat}};
+ const mk=(n,tint,glow,b,part)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:(n==='tree'||n==='mushroom')?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]
  const kinds={
   ZIELONA:[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]],
@@ -1724,7 +1729,8 @@ for(const b of defs){
   PIASKOWA:[['pillar',0xe8b078,.25,95,45],['boulder',0xe0a070,.05,38,70],['crystal',0xffb060,.45,60,22],['mushroom',0xffa860,.4,40,10]]};
  for(const b of defs){if(b.made||b.eco)continue;let seed=b.seed*977;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
   const grp=b.grp;b.ci=[];
-  for(const [n,tint,glow,hh,cnt] of kinds[b.n]){const k=mk(n,tint,glow,b);if(!k)continue;const N=Math.round(cnt*3.6*STORY_K*STORY_K);const cells=new Map();const cc=[];for(let c=0;c<Math.max(4,N/22);c++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);cc.push(V(r*Math.cos(a),u,r*Math.sin(a)))}
+  b.propLod=propLod(b,scene);
+  for(const [n,tint,glow,hh,cnt] of kinds[b.n]){const k=mk(n,tint,glow,b,T[n]?.lod?false:undefined);if(!k)continue;const sectors=[];const N=Math.round(cnt*3.6*STORY_K*STORY_K);const cells=new Map();const cc=[];for(let c=0;c<Math.max(4,N/22);c++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);cc.push(V(r*Math.cos(a),u,r*Math.sin(a)))}
    for(let i=0;i<N;i++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);const d=V(r*Math.cos(a),u,r*Math.sin(a));
     if(i%5<3){const c=cc[Math.floor(R()*cc.length)],sp=.012+R()*.05;d.copy(c).add(V((R()-.5)*sp*2,(R()-.5)*sp*2,(R()-.5)*sp*2)).normalize()}
     if(Math.abs(u)>.985){d.set(Math.cos(a),0,Math.sin(a))}
@@ -1733,10 +1739,11 @@ for(const b of defs){
     const sc=hh*(.6+R()*.9);dummy.scale.set(sc*(.85+R()*.3),sc,sc*(.85+R()*.3));dummy.updateMatrix();
     const key=propCell(d);let L=cells.get(key);if(!L)cells.set(key,L=[]);L.push({m:dummy.matrix.clone(),d,top:h+sc,c:[dummy.position.x,dummy.position.y,dummy.position.z,k.wid*.5*CF[n]*sc,sc*.85]})}
    // sektory sfery: każdy ma własne granice (frustum culling) i kierunek (odcinanie za horyzontem w propCull)
-   for(const L of cells.values()){const im=new THREE.InstancedMesh(k.geo,k.mat,L.length);const cd=V();let top=0;
+   for(const L of cells.values()){const im=new THREE.InstancedMesh(k.lod||k.geo,k.mat,L.length);sectors.push(im);const cd=V();let top=0;
     L.forEach((e,i)=>{im.setMatrixAt(i,e.m);b.col.push(...e.c);b.ci.push(im,i,n);cd.add(e.d);top=Math.max(top,e.top)});cd.normalize();
     let ca=1;for(const e of L)ca=Math.min(ca,e.d.dot(cd));im.userData.hz={x:cd.x,y:cd.y,z:cd.z,a:Math.acos(clamp(ca,-1,1)),top};
-    im.computeBoundingSphere();if(PERF2){im.updateMatrix();im.matrixAutoUpdate=false}grp.add(im)}}
+    im.computeBoundingSphere();if(PERF2){im.updateMatrix();im.matrixAutoUpdate=false}grp.add(im)}
+   if(k.lod)b.propLod.add(k.geo,mk(n,tint,glow,b,true).mat,sectors,n)}
   b.occR=propOccluder(b);b.pcol=b.col}
 const up0b=V(0,1,0);
 // sektor kostki-sfery (6 ścian x 3x3) dla kierunku d
@@ -1753,7 +1760,7 @@ function propOccluder(b){let m=Infinity;const d=V();for(let i=0;i<4000;i++){cons
   b.grp.add(m);const c=[m.position.x,m.position.y,m.position.z,k.wid*.5*CF[n]*sc,sc*.85];b.built.push({mesh:m,c,n});b.col=[].concat(...b.built.map(z=>z.c));return m};
  F.props=propGroups})();
 // props widoczne tylko w pobliżu planety (oszczędza GPU)
-const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;F.propStat.vis=F.propStat.all=0;for(const g of propGroups){const b=g.userData.b;g.visible=!unfinished(b)&&b.absPh!==2&&camera.position.distanceTo(b.ctr)<b.R*2.6;if(g.visible)propCull(g,b)}};
+const _pu=F.sky;F.sky=function(){_pu();stime.value=S.t;F.propStat.vis=F.propStat.all=0;for(const g of propGroups){const b=g.userData.b;g.visible=!unfinished(b)&&b.absPh!==2&&camera.position.distanceTo(b.ctr)<b.R*2.6;if(g.visible)propCull(g,b);if(g===b.grp)b.propLod?.update(H.pos,g.visible&&!(b.cutT>0)&&!(b.absT>0)&&!b.absP&&H.pos.distanceTo(b.ctr)<b.R*1.3)}};
 // sektor niewidoczny, gdy cały leży za horyzontem kuli zasłaniającej (b.occR); wyłączone przy cięciu i pochłanianiu (bryła nie jest wtedy pełna)
 const _hc=V();F.propStat={vis:0,all:0};
 // PERF2: przy cięciu planety każda połowa rysowała wszystkie sektory rekwizytów całej planety (shader odrzuca fragmenty po złej
