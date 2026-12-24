@@ -380,7 +380,7 @@ function updApep(dt){if(!apep.active)return;const P=apep.pos,hd=P[0];apep.t+=dt;
   if(apep.state==='dive'&&H.inv<=0&&hd.distanceTo(H.pos)<70){hurt(18);const k=T1.copy(H.pos).sub(hd).normalize();H.pos.addScaledVector(k,60);H.spd=60;apep.state='back';apep.tele=2.5;burst(H.pos,40,200,.7,6,0xff5a2e)}}
 const spits=[];const spitGeo=new THREE.IcosahedronGeometry(7,1),spitMat=new THREE.MeshBasicMaterial({color:0xff3a3a});
 function apepSpit(){apep.fired=true;SFX.spit();const m=new THREE.Mesh(spitGeo,spitMat);m.position.copy(apep.pos[0]);scene.add(m);spits.push({m,v:T1.copy(H.pos).sub(apep.pos[0]).normalize().multiplyScalar(150).clone(),life:7})}
-function hurt(n){if(S.over)return;if(window.F?.style?.onHurt(n))return;if(H.inv>0)return;SFX.hurt();S.hp-=n*S.dmgMul;H.inv=.8;S.shake=Math.max(S.shake,.5);flash(.35,'#ff3a1a');if(S.hp<=0){S.hp=0;die()}}
+function hurt(n,src){if(S.over)return;if(window.F?.style?.onHurt(n))return;if(H.inv>0)return;SFX.hurt();S.hp-=n*S.dmgMul;window.F?.combat?.onHurt(n*S.dmgMul,src);H.inv=.8;S.shake=Math.max(S.shake,.5);flash(.35,'#ff3a1a');if(S.hp<=0){S.hp=0;die()}}
 S.dmgMul=1;
 function die(){SFX.die();S.over=true;msg('Padłeś','Pierścień Zenitu cię wskrzesza…');setTimeout(()=>{S.hp=100;S.over=false;if(S.mode==='free')F.respawn();else{H.pos.set(0,120,1900);H.q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI)}H.spd=110;H.inv=3;msg(null)},2600)}
 
@@ -694,6 +694,7 @@ function update(dt){transitLine.start.copy(H.pos);
   camera.position.copy(camPos);camera.quaternion.copy(camQ);
   if(S.mode==='free')F.clipCamera?.(camera,dt);if(window.__CAM)window.__CAM(camera,H);
   if(S.shake>0){const ks=window.F?.vol?.k??1;camera.position.x+=rnd(-1,1)*S.shake*4*ks;camera.position.y+=rnd(-1,1)*S.shake*4*ks;S.shake=Math.max(0,S.shake-dt*2.2)}
+  if(S.mode==='free')window.F?.combat?.camera(camera,dt);
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
   const msLens=MS.ok?66+4*pushIn*(1-S.aimK):66+H.boost*48+Math.max(0,(H.spd-130)/60);
   camera.fov=lerp(camera.fov,msLens,MS.ok?1-Math.exp(-8*dt):clamp(dt*3.5,0,1));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
@@ -712,7 +713,7 @@ function update(dt){transitLine.start.copy(H.pos);
 }
 function sealBreak(s){if(!s.alive)return;SFX.seal();s.alive=false;s.g.visible=false;S.seals++;burst(s.wpos,90,260,1.2,9,0xff4a2a,1);burst(s.wpos,60,200,1.4,7,0xffc928,1);S.shake=Math.max(S.shake,.6);flash(.25,'#ffb060');
   const w=LV[LVI].boss==='fenrir'?'Łańcuch zerwany':'Pieczęć zerwana';msg(w,S.seals+' / '+S.sealsTotal)}
-function astBreak(i,dmg){const o=A[i];if(!o.alive)return;SFX.boom(.3+o.s/60);o.alive=false;burst(o.p,36,160+o.s*2,1.1,6+o.s*.1,0xb89ad0,1.4);burst(o.p,10,120,.7,5,0xffc060,1.2);if(dmg)hurt(dmg);S.shake=Math.max(S.shake,.15+o.s*.004);S.kills++}
+function astBreak(i,dmg){const o=A[i];if(!o.alive)return;if(S.mode==='free')window.F?.combat?.rocks.spawn(o);SFX.boom(.3+o.s/60);o.alive=false;burst(o.p,36,160+o.s*2,1.1,6+o.s*.1,0xb89ad0,1.4);burst(o.p,10,120,.7,5,0xffc060,1.2);if(dmg)hurt(dmg);S.shake=Math.max(S.shake,.15+o.s*.004);S.kills++}
 function planetImpact(p){const n=p.clone().normalize();for(let i=0;i<24;i++){const v=T3.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).addScaledVector(n,1.6).normalize().multiplyScalar(rnd(40,160));emit(p.x,p.y,p.z,v.x,v.y,v.z,rnd(.6,1.4),rnd(4,9),0xd98a2b,1.2)}}
 function igniteShatter(){S.phase='ignite';let t=0;const sh=setInterval(()=>{t+=.1;S.shake=.5+t*.35;planet.position.set(rnd(-1,1)*t*3,rnd(-1,1)*t*3,rnd(-1,1)*t*3);if(t>2.6){clearInterval(sh);planet.position.set(0,0,0);shatterPlanet()}},100)}
 function apepDie(){if(apep.state==='dead')return;apep.state='dead';window.F?.memory?.record('boss_defeated',{id:'apep'});boss(false);msg('Apep pokonany','Zapłon…');let i=0;const iv=setInterval(()=>{for(let k=0;k<3&&i<APN;k++,i++)apepKillSeg(i);burst(apep.pos[Math.min(i,APN-1)],20,200,.8,8,0xffc060);S.shake=.4;if(i>=APN){clearInterval(iv)}},60);

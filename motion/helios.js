@@ -178,7 +178,12 @@ export function solar(G,F,targets){
  z.hit=hit?.type;z.len=len;
  if(hit&&t-last>.065){
  last=t;const m=decals[stamp++%decals.length];m.visible=true;m.position.copy(end).addScaledVector(dir,-.3);
- m.userData.until=t+1.15;m.scale.setScalar(15+8*tier);m.material.color.setHex(col);m.material.opacity=.85;
+ m.userData.until=t+1.15;m.scale.setScalar(15+8*tier);m.material.color.setHex(col);m.material.opacity=.55;
+ if(F.combat){// miejscowy ślad cieplny na powierzchni, w normalnej trafionego obiektu; na statku i stacji przypięty do bryły
+  const o=hit.o,H2=F.combat.heat,sz=4+2.2*tier;
+  if(hit.type==='planet')H2.onPlanet(o,end,sz*1.6,{power:1});
+  else if(hit.type==='ship')F.combat.scorch(o.m,end,dir,Math.min(sz*1.4,(o.hr||20)*.16));
+  else if(hit.type==='solid')H2.mark(end,side.copy(dir).negate(),sz,{parent:o.m,life:6})}
  burst(end,8,66,.34,1.8,col)}
  z.acc+=dt;
  while(z.acc+1e-8>=.2){z.acc-=.2;if(!hit)continue;

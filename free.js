@@ -29,6 +29,7 @@ import {perform,leviathan} from './motion/actors.js';
 import {orbits} from './motion/orbits.js';
 import {sunArc,disposeArc} from './motion/sunsteel.js';
 import {novaBlade,surfaceMaterial,PROP_MATERIAL} from './motion/nova-blade.js';
+import {combatFeel} from './motion/combat-feel.js';
 import {solar,entry} from './motion/helios.js';
 import {warmup} from './motion/warmup.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
@@ -250,7 +251,7 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
     if(be.t>1.25){be.state='lunge';be.t=0;be.vel.copy(T1).multiplyScalar(be.boss?1050:620);SFX.dive&&SFX.dive()}}
   else if(be.state==='lunge'){be.pos.addScaledVector(be.vel,dt);be.fwdv.copy(be.vel).normalize();
     const head=T1.copy(be.fwdv).multiplyScalar(be.L*.32).add(be.pos);
-    if(head.distanceTo(H.pos)<be.L*.16+10||be.pos.distanceTo(H.pos)<be.L*.22){hurt(be.boss?38:22);H.gv.addScaledVector(be.fwdv,be.boss?320:160);burst(H.pos,40,200,.8,7,0xff3aa0);be.state='recover';be.t=0}
+    if(head.distanceTo(H.pos)<be.L*.16+10||be.pos.distanceTo(H.pos)<be.L*.22){hurt(be.boss?38:22,be.pos);H.gv.addScaledVector(be.fwdv,be.boss?320:160);burst(H.pos,40,200,.8,7,0xff3aa0);be.state='recover';be.t=0}
     else if(be.t>1.5||be.pos.distanceTo(b.ctr)<Rs*1.3){be.state='recover';be.t=0}}
   else if(be.state==='recover'){be.mats.forEach(m=>m.emissiveIntensity=lerp(m.emissiveIntensity,0,dt*2));
     T1.copy(b.ctr).addScaledVector(b.u,Math.cos(be.a)*circleR).addScaledVector(b.v,Math.sin(be.a)*circleR);be.pos.lerp(T1,clamp(dt*1.4,0,1));be.fwdv.lerp(T2.copy(T1).sub(be.pos).normalize(),clamp(dt*3,0,1));if(be.t>2.4){be.state='circle';be.t=0;be.rest=be.boss?rnd(1.1,2):rnd(2.5,4.5)}}
@@ -478,7 +479,9 @@ function aimDir(o,from,range=1400){
  return o.copy(_ap).sub(from).normalize()
 }
 const beastOK=be=>be.state!=='hidden'&&be.state!=='dead'&&be.state!=='tamed'&&be.sc>.5;
-function hitBeast(be,dmg,p){if(be.encounter)return be.encounter.hit(dmg,p);be.hp-=dmg;be.angry=true;be.trust=0;((W.swing>0||S.t-(W.lastHit||-9)<.4)?SFX.swordHit():SFX.hit());burst(p,22,200,.6,6,0xff3aa0);if(W.swing>0||S.t-(W.lastHit||-9)<.4){burst(p,18,320,.35,3,0xffffff);burst(p,10,260,.5,5,0xffd070)}S.shake=Math.max(S.shake,.2);
+// COMBAT2: obrażenia liczy hitBeastRaw (bez zmian), F.combat dostaje wynik i pokazuje reakcję
+function hitBeast(be,dmg,p){F.combat?.preBeast(be);const r=hitBeastRaw(be,dmg,p);F.combat?.beastHit(be,dmg,p,W.lz?'beam':W.swing>0||waves.length?'blade':'arrow');return r}
+function hitBeastRaw(be,dmg,p){if(be.encounter)return be.encounter.hit(dmg,p);be.hp-=dmg;be.angry=true;be.trust=0;((W.swing>0||S.t-(W.lastHit||-9)<.4)?SFX.swordHit():SFX.hit());burst(p,22,200,.6,6,0xff3aa0);if(W.swing>0||S.t-(W.lastHit||-9)<.4){burst(p,18,320,.35,3,0xffffff);burst(p,10,260,.5,5,0xffd070)}S.shake=Math.max(S.shake,.2);
   if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}if(be.hp<=0)beastDie(be)}
 const sunFire=bladeCharge();
 // NOVA: ślad cięcia, ładowanie, kontakt materiałowy, rozpad miecza (motion/nova-blade.js); próbkowanie po finalnej pozie dłoni
@@ -486,8 +489,8 @@ const nova=novaBlade(G,F);F.nova=nova;F.vfx=nova.vfx;
 F.sampleBlade=dt=>{sunFire(blade,W.cK,S.t);nova.sample(dt,blade)};
 const swings=[],waves=[];window.__WV=waves;
 // NOVA: te same trafienia i obrażenia; dodatkowo zbiera punkty kontaktu z materiałem (do 2 efektów na cios, jeden hitstop)
-function meleeHit(c,dir,reach,dmg){const fx=[];const ss=new Set();F.solids.area(c,reach,dmg,ss);if(ss.size)fx.push(['metal',c.clone()]);if(F.life.hit(c,reach,dmg*1.6,dir))fx.push(['flesh',c.clone()]);const rk=meleeRocks(c,dir,reach);if(rk)fx.push(['rock',rk]);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2)){if(hitShip(e,dmg*1.5,e.m.position,'blade'))fx.push([e.type==='mother'?'shield':'metal',e.m.position.clone().addScaledVector(_p1.copy(H.pos).sub(e.m.position).normalize(),FS.rad(e)*.55)])}}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p);fx.push(['flesh',p.clone()])}}
-  for(let i=0;i<Math.min(2,fx.length);i++)nova.contact(fx[i][0],fx[i][1],dir,{stop:i===0});return fx}
+function meleeHit(c,dir,reach,dmg){const fx=[];const ss=new Set();F.solids.area(c,reach,dmg,ss);if(ss.size)fx.push(['metal',c.clone()]);if(F.life.hit(c,reach,dmg*1.6,dir))fx.push(['flesh',c.clone()]);const rk=meleeRocks(c,dir,reach);if(rk)fx.push(['rock',rk]);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2)){if(hitShip(e,dmg*1.5,e.m.position,'blade'))fx.push([e.type==='mother'?'shield':'metal',e.m.position.clone().addScaledVector(_p1.copy(H.pos).sub(e.m.position).normalize(),FS.rad(e)*.55),F.combat?.stopFor('ship',e,reach/58)])}}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);hitBeast(be,dmg,p);fx.push(['flesh',p.clone(),F.combat?.stopFor('beast',be,reach/58)])}}
+  for(let i=0;i<Math.min(2,fx.length);i++)nova.contact(fx[i][0],fx[i][1],dir,{stop:i===0,sec:Math.max(...fx.map(f=>f[2]||0))||undefined,power:Math.max(1,reach/58)});return fx}
 function meleeRocks(c,dir,reach){const A=G.A;let hit=null;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive)continue;const v=_p1.copy(o.p).sub(c),d=v.length();if(d<reach+o.s*1.05+30&&(d<o.s||v.dot(dir)/Math.max(d,1)>.1)){if(!hit)hit=o.p.clone().addScaledVector(_p2.copy(H.pos).sub(o.p).normalize(),o.s*.8);G.astBreak(i,0)}}
   F.orbits?.hitJunk(T3.copy(c).addScaledVector(dir,reach*.4),reach+20);return hit}
 const SLASH={n:'Sun_Dawn',from:0,dur:.62,ts:1,hits:[.31],k:1,tl:-.78};
@@ -501,7 +504,8 @@ function slashHit(legacy,k,tlo,side=0){k=k||1;smashAhead(k);W.hits=(W.hits||0)+1
   swings.push({m,t:0,life:.29,tl,k,offset:F.landed?null:m.position.clone().sub(H.pos),last:H.pos.clone()})}
   nova.strike(dir,k);SFX.sword&&SFX.sword(W.cnt%3);
   const c=V().copy(H.pos).addScaledVector(dir,34);
-  S.shake=Math.max(S.shake,.12);const fx=meleeHit(c,dir,58*k,(k>1.2?3:2)*(F.style?.mul()||1));F.style?.strike();
+  S.shake=Math.max(S.shake,.04);const fx=meleeHit(c,dir,58*k,(k>1.2?3:2)*(F.style?.mul()||1));F.style?.strike();
+  if(fx.length)F.duel.extend?.(.25);
   if(!fx.length&&F.landed&&(W.sunMove==='Fall'||W.sunMove==='Crown'))nova.ground(F.landed,dir);
   for(const s of sparks){if(s.captured||s.ph!==0)continue;const rc=s.rc||s.r;if(s.g.position.distanceTo(H.pos)<rc*1.25+170+(s.big?0:40)){s.v.copy(dir).multiplyScalar(Math.max(s.v.length()*1.4,s.big?1100:1500));s.t=Math.max(0,s.t-.8);burst(s.g.position,24,300,.6,7,0xffd070);flash(.18,'#ffe7a0');S.shake=Math.max(S.shake,.5);SFX.hit&&SFX.hit()}}}
 function solarCut(){if(!W.sc)F.duel.start('Nova')}
@@ -529,7 +533,7 @@ function solarCutFx(){W.cd=Math.max(W.cd,1.1);W.rec=4;W.swing=.36;W.var=2;const 
   const m=sunArc(true);m.position.copy(H.pos).addScaledVector(dir,70).addScaledVector(up,10);m.up.copy(camera.up).applyQuaternion(camera.quaternion);m.lookAt(V().copy(m.position).add(dir));const vert=!!(keys.KeyW||keys.KeyS||keys.ArrowUp||keys.ArrowDown);W.cnt++;m.rotateZ(vert?Math.PI/2:.42);m.scale.setScalar(.5);scene.add(m);
   const axis=V(1,0,0).applyQuaternion(m.quaternion).normalize();
   waves.push({m,dir,axis,vert,t:0,g:1,dist:0,hit:new Set(),fx:0});
-  nova.release(tipPos(V()),dir);burst(m.position,15,145,.23,1.35,0xffd070);SFX.boom&&SFX.boom(1)}
+  nova.release(tipPos(V()),dir,axis);F.combat?.kick(dir,1.9);burst(m.position,15,145,.23,1.35,0xffd070);SFX.boom&&SFX.boom(1)}
 function wavesUpdate(dt){
   for(let i=swings.length-1;i>=0;i--){const s=swings[i];
     if(s.offset){
@@ -538,7 +542,7 @@ function wavesUpdate(dt){
     }
     s.t+=dt;const k=s.t/s.life;s.m.material.uniforms.uA.value=Math.max(0,1-k*k);s.m.material.uniforms.uT.value=S.t;s.m.material.uniforms.age.value=s.t;s.m.scale.setScalar((.096+.119*(1-(1-k)**2))*(s.k||1));
     if(k>=1){disposeArc(s.m);swings.splice(i,1)}}
-  for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;F.smash(w.m.position,Math.min(450,40+w.g*9),120);
+  for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;F.smash(w.m.position,Math.min(450,40+w.g*9),120,undefined,dt);
     /* proceduralny wzrost: im dalej i szybciej leci, tym większe ostrze (do rozmiaru planet) */
     const spd=2300*(1+w.t*1.1);w.m.position.addScaledVector(w.dir,spd*dt);w.dist+=spd*dt;
     w.g=Math.min(70,Math.exp(w.t*1.55));const k=w.t/3.2;w.m.material.uniforms.uA.value=Math.min(1,w.t*18)*(1-Math.pow(Math.max(0,k-.6)/.4,2));w.m.material.uniforms.uT.value=S.t;w.m.material.uniforms.age.value=w.t;
@@ -555,7 +559,7 @@ function wavesUpdate(dt){
       if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();w.hit.add(b);
         // NOVA: płaszczyzna cięcia przez miejsce trafienia fali (nie zawsze przez środek); kontakt i pęknięcie startują z punktu wejścia
         const d0=n.dot(T1.copy(p).sub(b.ctr));F.cleave(b,n,w.axis,d0);if(b.cutT>0)nova.planetHit(b,p,w.dir,n)}}
-    if(w.t>3.2){disposeArc(w.m);waves.splice(i,1)}}}
+    nova.wave(w,dt);if(w.t>3.2){w.done=true;disposeArc(w.m);waves.splice(i,1)}}}
 // stan dla bufora klatek diagnostyki (motion/diag.js)
 F.diagState=()=>({waves:waves.length,swings:swings.length,cuts:defs.filter(b=>b.cutT>0).length,abs:defs.filter(b=>b.absT>0).length,sparks:sparks.length});
 // Czarna Dziura (ładowana): tap = mała iskra, pełne naładowanie = ogromna, pochłania bestie i planety
@@ -660,7 +664,7 @@ const ships=[],derel=[];
 const tgtsShips=()=>ships.concat(derel);
 const FS=shipSystem(G,F,{ships,derel,defs,bhs,undock:()=>undock(),qProg:()=>qProg()});F.fleet=FS;
 const available=e=>FS.available(e);
-function hitShip(e,dmg,p,kind,src){return FS.hit(e,dmg,p,kind,src)}
+function hitShip(e,dmg,p,kind,src){const h0=e.hp??FS.maxHp(FS.ensure(e)),r=FS.hit(e,dmg,p,kind,src);if(r&&(src||'player')==='player')F.combat?.shipHit(e,dmg,h0,p||e.m.position,kind);return r}
 F.kills=0;F.quest=null;F.killShip=(e)=>FS.kill(e,false);
 function killShip(e,sucked){FS.kill(e,sucked)}
 function grantTitan(b){TITAN_PK();S.stk=Math.min(3,(S.stk||0)+1);S.buffs.titan=60;S.buffs.light=Math.max(S.buffs.light||0,60);S.hp=100;F.sl=100;
@@ -735,6 +739,7 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
       F.solids.area(p,rc*s.g.scale.x,99);
       for(const e of tgtsShips()){if(!e.m.visible||e.dying>0||e.dead>0||e===F.dock)continue;const d=p.distanceTo(e.m.position),zone=rc*s.g.scale.x*4+300;
         if(d<zone)FS.attract(e,p,(rc*s.g.scale.x*.7+FS.rad(e)*.5)/1.04,5,s)}
+      F.combat?.pull(p,rc*s.g.scale.x,dt);
       if(G.A)for(let k2=0;k2<G.AN;k2++){const o=G.A[k2];if(o.alive&&p.distanceTo(o.p)<rc*1.6+60)G.astBreak(k2,0)}
     }else{
       if(!hit&&!s.boss){for(const g of sparks){if(g.big&&g.ph===0&&!g.boss&&g!==s&&g.t>1.2&&p.distanceTo(g.g.position)<(g.rc||g.r)*1.05){g.boss=true;g.life=0;summonBoss(g.g.position,g.rc||g.r);hit=true;break}}
@@ -963,7 +968,7 @@ function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
   sunUpdate(dt,want);
   if(!beasts.some(b=>b.state==='tamed'))lanternLight.intensity=lerp(lanternLight.intensity,0,dt*3)}
 const _ga=[0,0,0];
-F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow);F.dominion.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);combat(dt);F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
+F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow);F.dominion.update(dt);F.life.update(dt);F.armada.update(dt);F.orbits.update(dt);F.cosmos?.update(dt);for(const b of defs){if(b.cl)b.cl.material.uniforms.uT.value=S.t;if(b.wm)b.wm.material.uniforms.uT.value=S.t;if(b.cl2)b.cl2.material.uniforms.uT.value=S.t;if(b.wm2)b.wm2.material.uniforms.uT.value=S.t}stellar(dt);madeUpdate(dt);pkUpdate(dt);FS.showSeen();combat(dt);FS.hideSeen();F.boss?.encounter?.update(dt);cleaveUpdate(dt);if(F.sec)F.sec(dt);F.eco?.update(dt);FS.update(dt);F.echoes.update(dt);F.blink?.update(dt);F.sea?.update(dt);if(F.vd)F.vd(dt);
   // wygaszenie efektów
   let nearBH=null,dBH=1e9;
   for(const b of bhs){const d=H.pos.distanceTo(b.ctr);if(d<dBH){dBH=d;nearBH=b}}
@@ -1060,9 +1065,9 @@ F.shotHit=(p,r,prev=p)=>{
   for(const b of bhs)if(p.distanceTo(b.ctr)<b.Rs*1.05)return true;
   for(const be of beasts){if(be.encounter||be.state==='hidden'||be.state==='dead'||be.state==='tamed'||be.sc<.5)continue;
     const head=T1.copy(be.fwdv).multiplyScalar(be.L*.3).add(be.pos);
-    if(p.distanceTo(head)<be.L*.2+r||p.distanceTo(be.pos)<be.L*.28+r){be.hp--;be.angry=true;be.trust=0;SFX.hit();burst(p,22,200,.6,6,0xff3aa0);S.shake=Math.max(S.shake,.2);
+    if(p.distanceTo(head)<be.L*.2+r||p.distanceTo(be.pos)<be.L*.28+r){F.combat?.preBeast(be);be.hp--;be.angry=true;be.trust=0;SFX.hit();burst(p,22,200,.6,6,0xff3aa0);S.shake=Math.max(S.shake,.2);
       if(be.state==='circle'&&Math.random()<.3){be.state='tele';be.t=0;be.tgt.copy(H.pos)}
-      if(be.hp<=0)beastDie(be);return true}}
+      if(be.hp<=0)beastDie(be);F.combat?.beastHit(be,1,p.clone(),'arrow');return true}}
   return false};
 F.lockT=test=>{
   for(const e of tgtsShips())if(available(e))test(e.m.position,FS.rad(e)*.82,'ship');
@@ -1601,7 +1606,7 @@ function voidUpdate(dt){
     if(inL){e.burn+=dt;T1.normalize().multiplyScalar(-260*dt);e.pos.add(T1);e.a=Math.max(0,e.a-dt*1.8);if(Math.random()<dt*10)burst(e.pos,4,50,.5,3,0xffb060);if(e.burn>1.1||e.a<=0)kill(e)}
     else{const lamp=beasts.some(b=>b.state==='tamed');const sp=lamp&&d<900?-70:(L?-10:34+D*28);T1.normalize().multiplyScalar(sp*dt);e.pos.add(T1);
       const blink=1;e.a=lerp(e.a,(L?.35:1)*blink*clamp(D*2,0,1),clamp(dt*4,0,1));
-      if(d<110&&!L){e.hit-=dt;if(e.hit<=0){e.hit=1.1;hurt(8);flash(.25,'#400018')}}
+      if(d<110&&!L){e.hit-=dt;if(e.hit<=0){e.hit=1.1;hurt(8,e.pos);flash(.25,'#400018')}}
       if(d>1500||D<.2)kill(e)}
     e.sp.position.copy(e.pos);e.sp.material.opacity=e.a;{const bl=Math.abs(Math.sin(e.t*1.7+e.t*e.t*.05));e.sp.scale.set(e.w,e.w/2*(bl>.97?.15:1),1)}}
 }
@@ -1791,6 +1796,8 @@ F.storyNpc={};
 const shipBlast=e=>{const p=e.m.position,r=e.m.scale.x;FS.pulse(p,r*1.4,0xffd070);G.burst(p,30,200,.7,6,0xffb050);SFX.boom&&SFX.boom(.8)};
 F.solids=solids(G,F,tgtsShips,shipBlast);
 F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area
+// COMBAT2: reakcje mas, przerwanie ataku, impuls kamery, liczby obrażeń, odłamki i ślady cieplne (motion/combat-feel.js)
+F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{

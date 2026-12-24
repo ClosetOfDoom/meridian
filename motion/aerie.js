@@ -103,7 +103,7 @@ export function aerie(G,F,b,group,frame){
  }
  function harm(o,dmg){
   if(!o.hostile||o.hp<=0)return false;
-  o.hp-=dmg;G.burst(o.world,5,45,.28,1.4,0xff9a4f);
+  const h0=o.hp;o.hp-=dmg;F.combat?.mobHit(o,dmg,h0);G.burst(o.world,5,45,.28,1.4,0xff9a4f);
   if(o.hp<=0){o.m.visible=false;region.skyDead.add(o.i);F.res+=10;G.burst(o.world,19,66,.65,1.8,0x68dbff)}
   return true
  }

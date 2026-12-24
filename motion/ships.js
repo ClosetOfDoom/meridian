@@ -59,8 +59,8 @@ export function shipSystem(G,F,env){
  /* awaria napędu: statek traci sterowność, leci dalej z odziedziczoną prędkością i wiruje */
  function cripple(e){
   if(e.free||e.type==='wreck')return;toFree(e);
-  e.w.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(.35,1.1));e.crip=true}
- function toFree(e){if(e.free)return;e.free=true;e.fp.copy(e.pp);e.m.position.copy(e.pp)}
+  e.w.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(rnd(.35,1.1));e.crip=true;if(e.lastSrc==='player')F.combat?.spin(e)}
+ function toFree(e){if(e.free)return;e.free=true;e.fp.copy(e.pp);e.m.position.copy(e.pp);(e.fq||=new T.Quaternion()).copy(e.m.quaternion)}
  /* ——— zniszczenie ——— */
  function kill(e,sucked){
   ensure(e);if((!e.m.visible&&!e.sim)||e.dead>0||e.dying>0||e.rew)return;
@@ -82,11 +82,12 @@ export function shipSystem(G,F,env){
   if(!out.length)out.push(0x7f8998);out.push(0x2a2d36);return e.hc=out}
  function breakup(e){
   if(e.m.position.distanceTo(H.pos)>LOD_SIM)return;
+  F.combat?.explode(e);
   const q=e.m.position.clone(),r=rad(e),n=Math.min(e.tp.chunks,onScreenBudget()),cols=hullColors(e),vin=e.vl;
   /* błysk i powłoka iskier: kulista, bez dymu i słupów ognia */
   burst(q,26,r*2.4,.55,Math.max(3,r*.05),0xffc070);burst(q,14,r*3.2,.4,Math.max(2,r*.04),0xffffff);
   for(let i=0;i<Math.min(60,10+n*2);i++){const d=t1.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize(),s=r*rnd(.6,2.4);emit(q.x+d.x*r*.3,q.y+d.y*r*.3,q.z+d.z*r*.3,vin.x+d.x*s,vin.y+d.y*s,vin.z+d.z*s,rnd(.5,1.3),Math.max(1.6,r*.03),i%3?0xffb060:0xfff0d0,.15)}
-  const ring=sprite(0xffd090,r*1.2,.8);ring.position.copy(q);scene.add(ring);DEB.push({m:ring,sp:1,t:0,life:.7,r:r*1.2,v:V(),w:V()});
+  const ring=sprite(0xffd090,r*(F.combat?.6:1.2),F.combat?.45:.8);ring.position.copy(q);scene.add(ring);DEB.push({m:ring,sp:1,t:0,life:F.combat?.35:.7,r:r*(F.combat?.6:1.2),v:V(),w:V()});
   for(let i=0;i<n;i++){
    const g=geos[i%geos.length],m=new T.Mesh(g,lamb(cols[i%cols.length]));const s=r*rnd(.07,.2);
    m.scale.set(s*rnd(.6,1.6),s*rnd(.5,1.2),s*rnd(.6,1.6));
@@ -106,7 +107,7 @@ export function shipSystem(G,F,env){
  /* ——— odłamki, surowce, pociski ——— */
  function debrisUpdate(dt){
   for(let i=DEB.length-1;i>=0;i--){const d=DEB[i];d.t+=dt;const k=d.t/d.life;
-   if(d.sp){d.m.scale.setScalar(d.r*(1+k*7));d.m.material.opacity=.8*(1-k)}
+   if(d.sp){d.m.scale.setScalar(d.r*(1+k*3.2));d.m.material.opacity=.7*(1-k)*(1-k)} // COMBAT2: poświata nie zalewa kadru
    else{if(d.bh){t1.copy(d.bh.c).sub(d.m.position);const L=t1.length();if(L<d.bh.Rs*1.02)d.t=d.life;else d.v.addScaledVector(t1.multiplyScalar(1/L),BHK*Math.pow(d.bh.Rs/L,2)*dt)}
     d.m.position.addScaledVector(d.v,dt);angStep(d.m.quaternion,d.w,dt);
     if(d.hulk){d.m.visible=d.m.position.distanceTo(H.pos)<LOD_SIM}
@@ -273,6 +274,17 @@ export function shipSystem(G,F,env){
    for(const [u,sg,w] of [[a,1,rb/(ra+rb)],[b,-1,ra/(ra+rb)]]){const dv=Math.min(380,push*2.2)*w*kq;if(u.free)u.vl.addScaledVector(t1,sg*dv*1.4);else u.ov.addScaledVector(t1,sg*dv)}
    if(S.t-(a.colT||0)>1.2&&S.t-(b.colT||0)>1.2){a.colT=b.colT=S.t;stats.collisions++;const rel=a.vl.distanceTo(b.vl);if(rel>30||a.free||b.free){hit(a,1,null,'collision','env');hit(b,1,null,'collision','env')}}}}}
  /* ——— główna aktualizacja ——— */
+ /* COMBAT2: trafienia liczone na pozycji widocznej. combat() biegnie po kontrolerach tras (cosmos, life, armada), a przed update(),
+    więc e.m.position to wtedy punkt trasy bez uniku/odrzutu (off) albo bez dryfu (fp). showSeen() podstawia pozycję widoczną na czas
+    combat(), hideSeen() oddaje kontrolerowi jego punkt. Statek bez zapisu z kontrolera w tej klatce stoi już na swoim miejscu (pp). */
+ const seen=[];let seenN=0;
+ function showSeen(){seenN=0;const put=e=>{
+   if(!e.tp||e.gone||!e.m.visible||e.dead>0||e.dying>0||e.m.position.equals(e.pp))return;
+   if(!e.free&&(e.type==='wreck'||e.off.lengthSq()<1e-6))return;
+   const r=seen[seenN]||(seen[seenN]={e:null,nom:V(),at:V()});seenN++;r.e=e;r.nom.copy(e.m.position);
+   if(e.free)e.m.position.copy(e.fp);else e.m.position.add(e.off);r.at.copy(e.m.position)};
+  for(const e of ships)put(e);for(const e of derel)put(e)}
+ function hideSeen(){for(let i=0;i<seenN;i++){const r=seen[i];if(r.e.m.position.equals(r.at)&&!(r.e.dead>0))r.e.m.position.copy(r.nom);r.e=null}seenN=0}
  const attractors=[];
  function attract(e,c,Rs,k=1,src){ensure(e);attractors.push([e,c.clone?c.clone():c,Rs,k,src])}
  function update(dt){
@@ -287,7 +299,7 @@ export function shipSystem(G,F,env){
    if(e.ctl)e.ctl(dt);
    /* pozycja nominalna = to, co ustawił kontroler w tej klatce */
    e.nom.copy(e.m.position);
-   if(e.free)e.m.position.copy(e.fp);
+   if(e.free){e.m.position.copy(e.fp);if(e.crip&&e.fq)e.m.quaternion.copy(e.fq)} // COMBAT2: kontroler trasy nie prostuje obrotu statku bez napędu
    /* grawitacja czarnych dziur */
    let bhDone=false;
    {const at=attractors.find(x=>x[0]===e);if(at){bhStep(e,dt,at[1],at[2],at[3],false,at[4]);bhDone=true}}
@@ -299,7 +311,7 @@ export function shipSystem(G,F,env){
    if(!bhDone&&e.bh)releaseBH(e);
    if(!e.bh)stageFx(e,dt,isNear);
    if(e.eph&&e.free&&S.t-e.born>150){dispose(e);continue}
-   if(e.free){integrate(e,dt);if(!e.bh)driftBack(e,dt,d0);e.fp.copy(e.m.position)}
+   if(e.free){integrate(e,dt);if(!e.bh)driftBack(e,dt,d0);e.fp.copy(e.m.position);e.fq?.copy(e.m.quaternion)}
    else if(e.type!=='wreck'){think(e,dt,isNear);if(!e.free){if(e.ov.lengthSq()>2.25e6)e.ov.setLength(1500);e.off.addScaledVector(e.ov,dt);e.m.position.copy(e.nom).add(e.off)}}
    if(e.gone)continue;
    if(isNear){near.push(e);collide(e,dt,true)}
@@ -366,6 +378,6 @@ export function shipSystem(G,F,env){
   if(hp!==undefined&&(opts.hpExplicit||!opts.type)){e.max=hp;e.maxSet=true}
   Object.assign(e,opts.extra||{});ensure(e);ships.push(e);return e}
  function hudLine(e){ensure(e);const mh=maxHp(e);return e.tp.n+(e.faction==='pirate'?' · PIRAT':'')+'   ·   '+Math.max(0,Math.ceil(e.hp??mh))+' / '+mh+'   ·   '+Math.round(H.pos.distanceTo(e.m.position))+' m'+(STAGE[Math.min(e.stg||0,4)]||'')}
- const api={TYPES,log:LOG,logOn:false,dispose,pulse,releaseBH,ensure,available,hit,kill,update,attract,register,rad,stageOf,hpFrac,breakup,tracer,addMat,bhStep,callEscort,launch,hudLine,stats,debris:DEB,pickups:PKM,tracers:TRC,toFree,cripple,maxHp,LOD_FULL,LOD_SIM,all,respawn,vanish};
+ const api={TYPES,showSeen,hideSeen,log:LOG,logOn:false,dispose,pulse,releaseBH,ensure,available,hit,kill,update,attract,register,rad,stageOf,hpFrac,breakup,tracer,addMat,bhStep,callEscort,launch,hudLine,stats,debris:DEB,pickups:PKM,tracers:TRC,toFree,cripple,maxHp,LOD_FULL,LOD_SIM,all,respawn,vanish};
  return api
 }

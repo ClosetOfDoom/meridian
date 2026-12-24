@@ -49,7 +49,7 @@ export function solids(G,F,ships,blast){
  }
  function hit(o,d,p){
   if(o.dead||!o.m.visible)return false;
-  o.hp-=d;G.burst(p,12,100,.32,4,0xffae3e);
+  const h0=o.hp;o.hp-=d;G.burst(p,12,100,.32,4,0xffae3e);F.combat?.solidHit(o,d,h0,p);
   if(o.hp<=0){
    o.dead=o.respawn;o.m.visible=false;F.res+=8;F.kills++;
    for(let i=0;i<Math.min(3,o.parts.length);i++){

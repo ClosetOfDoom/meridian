@@ -270,7 +270,7 @@ export function structures(G,F,opt={}){
   // smashAhead (cięcie miecza, 2 argumenty) pomijane: to samo cięcie trafia przez F.solids.area z punktu ostrza
   if(arguments.length>=3&&list.length){
    if(maxN>=200)hit(pos,rad,12,{core:rad*.8});            // wybuch (czarna dziura / kula)
-   else if(maxN>=120)hit(pos,rad,.35,{core:rad});          // fala naładowanego cięcia: co klatkę wzdłuż drogi fali
+   else if(maxN>=120)hit(pos,rad,.35*(arguments[4]>0?arguments[4]*60:1),{core:rad}); // fala naładowanego cięcia: co klatkę wzdłuż drogi fali; COMBAT2: 5. argument = dt, wartość jak przy 60 Hz niezależnie od liczby klatek
    else if(maxN>=80)hit(pos,rad,2,{core:rad*.45});         // uderzenie przy lądowaniu
    else hit(pos,rad,1.2,{core:Math.min(rad,24)})}          // promień słoneczny (co 0,2 s wzdłuż wiązki)
   return n};
