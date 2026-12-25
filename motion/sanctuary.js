@@ -173,14 +173,17 @@ export function sanctuaries(G,F,ui){
 
  /* ————— kamera: mur, słup ani posadzka nie wchodzą między bohatera a obiektyw ————— */
  let arm=1;const c0=V(),c1=V(),cp=V();
+ // nad wodą, nie pod nią: obiektyw pod taflą widzi tylko barwę morza; próg narasta od brzegu, żeby kadr nie skakał
+ function dry(s,cam){const W=s.D.sea;if(!W)return;s.local(cam.position,c1);const e=Math.min(1,Math.max(0,(W.r+6-Math.hypot(c1.x-W.x,c1.z-W.z))/14)),up=W.y+3-c1.y;if(e>0&&up>0){c1.y+=up*e;cam.position.copy(s.world(c1,t))}}
  function camera(cam,dt){
   const s=near();if(!s||s.dist>s.D.bounds+s.D.top){arm=1;return}
-  s.local(H.pos,c0);c0.y+=3.2;s.local(cam.position,c1);const L=c0.distanceTo(c1);if(L<1){return}
+  s.local(H.pos,c0);c0.y+=3.2;s.local(cam.position,c1);
+  dry(s,cam);const L=c0.distanceTo(c1);if(L<1){return}
   let k=1;const N=Math.ceil(L/1.5);
   for(let i=1;i<=N&&k===1;i++){cp.lerpVectors(c0,c1,i/N);if(s.P.floor(cp.x,cp.z)>cp.y-1.6&&s.P.floor(cp.x,cp.z)<cp.y+24){k=(i-1)/N;break}
    for(const o of s.P.solids){if(cp.y>o.y1+1.4||cp.y<o.y0-1.4||Math.hypot(cp.x-o.cx,cp.z-o.cz)>o.rad+1.4)continue;if(s.P.side(o,cp.x,cp.z,out)<1.4){k=(i-1)/N;break}}}
   k=Math.max(k,Math.min(1,9/L));arm=k<arm?k:arm+(k-arm)*(1-Math.exp(-3*Math.min(.1,dt||0)));
-  if(arm<.999)cam.position.copy(s.world(cp.lerpVectors(c0,c1,arm),t))}
+  if(arm<.999)cam.position.copy(s.world(cp.lerpVectors(c0,c1,arm),t));dry(s,cam)}
 
  /* ————— ataki: kamień chroni gwiezdna osłona; czytelna odpowiedź zamiast zniszczenia ————— */
  function ward(s,p,k=1){
