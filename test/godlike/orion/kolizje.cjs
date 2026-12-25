@@ -7,7 +7,7 @@
 const {run}=require('./lib.cjs');
 const test=id=>run(id+'/kolizje',async({p,ok,M})=>{
  const a=await p.evaluate(()=>{const T=G.THREE,s=SC,g=s.view.lods[0];g.visible=true;s.be.g.updateMatrixWorld(true);const rc=new T.Raycaster(),bad=[],o={x:0,z:0};let n=0,mx=0;const ms=[];g.traverse(m=>{if(m.isMesh&&new RegExp(MD.mats).test(m.material.name))ms.push(m)});
-  for(let x=MD.grid[0];x<=MD.grid[1];x+=MD.grid[4]||11.3)for(let z=MD.grid[2];z<=MD.grid[3];z+=MD.grid[4]||11.3){const f=s.P.floor(x,z,true);if(f<=-400)continue;let near=false;for(const b of s.P.solids)if(s.P.side(b,x,z,o)<2.2){near=true;break}if(near)continue;
+  for(let x=MD.grid[0];x<=MD.grid[1];x+=MD.grid[4]||11.3)for(let z=MD.grid[2];z<=MD.grid[3];z+=MD.grid[4]||11.3){const f=s.P.floor(x,z,true);if(f<=-400)continue;let near=false;/* bryła obok, ale nie ta pod posadzką (przęsło mostu) */for(const b of s.P.solids)if(b.y1>f-.5&&s.P.side(b,x,z,o)<2.2){near=true;break}if(near)continue;
    /* krawędź stopnia (nosek wystaje 0,3 j.) nie ma jednej wysokości */
    if([[.45,0],[-.45,0],[0,.45],[0,-.45]].some(([a,b])=>Math.abs(s.P.floor(x+a,z+b,true)-f)>.3))continue;
    rc.set(W(x,f+7,z),s.up.clone().negate());rc.far=40;const h=rc.intersectObjects(ms,false)[0];n++;const y=h?f+7-h.distance:-999,d=Math.abs(y-f);if(d>mx&&d<900)mx=d;if(d>.6)bad.push([+x.toFixed(1),+z.toFixed(1),f,+y.toFixed(2)])}
@@ -16,7 +16,7 @@ const test=id=>run(id+'/kolizje',async({p,ok,M})=>{
  const walls=await p.evaluate(()=>{const s=SC,D=s.D,o={x:0,z:0},pick=MD.pick;const out=[];
   for(const hz of [60,15])for(const [k,i] of pick){const b=D.solids.filter(x=>x.k===k)[i];let c=[b.x,b.z];if(b.t==='arc'){const a=(b.a0+b.a1)/2*Math.PI/180;c=[b.x+b.r*Math.sin(a),b.z+b.r*Math.cos(a)]}
    /* start: 26–70 j. od środka bryły na wolnej posadzce tej samej wysokości */
-   const R0=Math.max(26,b.t==='cyl'?b.r+14:0);/* gruba bryła: start dalej od środka */let st=null;for(let r=R0;r<R0+44&&!st;r+=4)for(let a=0;a<6.28&&!st;a+=.26){const x=c[0]+Math.sin(a)*r,z=c[1]+Math.cos(a)*r,f=s.P.floor(x,z);if(f<=-400||Math.abs(f-s.P.floor(c[0]+Math.sin(a)*8,c[1]+Math.cos(a)*8))>25)continue;if(s.P.solids.every(q=>f>q.y1||q.y0>f+8||s.P.side(q,x,z,o)>4)){let free=true,hp=f;for(let t=0;t<(b.t==='cyl'?Math.max(r-14,r-b.r-3):r-14)&&free;t+=2){const X=x-Math.sin(a)*t,Z=z-Math.cos(a)*t,h=s.P.floor(X,Z);/* próg wyższy niż krok zatrzymałby bieg przed bryłą */if(h>hp+2.4)free=false;hp=h;if(s.P.floor(X,Z)<=-400||s.P.solids.some(q=>q.k!==k&&q.y0<f+8&&s.P.side(q,X,Z,o)<3))free=false}if(free)st=[x,z]}}
+   const R0=Math.max(26,b.t==='cyl'?b.r+14:0);/* gruba bryła: start dalej od środka */let st=null;for(let r=R0;r<R0+44&&!st;r+=4)for(let a=0;a<6.28&&!st;a+=.26){const x=c[0]+Math.sin(a)*r,z=c[1]+Math.cos(a)*r,f=s.P.floor(x,z);if(f<=-400||Math.abs(f-s.P.floor(c[0]+Math.sin(a)*8,c[1]+Math.cos(a)*8))>25)continue;if(s.P.solids.every(q=>f>q.y1||q.y0>f+8||s.P.side(q,x,z,o)>4)){let free=true,hp=f;for(let t=0;t<(b.t==='cyl'?Math.max(r-14,r-b.r-3):r-14)&&free;t+=2){const X=x-Math.sin(a)*t,Z=z-Math.cos(a)*t,h=s.P.floor(X,Z);/* próg wyższy niż krok zatrzymałby bieg przed bryłą */if(h>hp+2.4)free=false;hp=h;if(s.P.floor(X,Z)<=-400||s.P.solids.some(q=>(q.k!==k||q.t==='arc'&&q.r!==b.r)&&q.y1>f-.5&&q.y0<f+8&&s.P.side(q,X,Z,o)<3))free=false}if(free)st=[x,z]}}
    if(!st){out.push({k,i,hz,brak:1});continue}
    stand(...st);B.hz=hz;const to=()=>W(c[0],L().y,c[1]);for(let j=0;j<50;j++){B.turn(to(),.4);B.step()}
    B.down('KeyW');B.down('ShiftLeft');let w=-1e9,low=1e9,gap=1e9,hold=0;const T0=s.P.solids.find(q=>q.k===k&&q.x===b.x&&q.z===b.z&&q.a0===b.a0);

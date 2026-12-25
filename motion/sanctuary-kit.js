@@ -60,3 +60,5 @@ export function motes({n=420,box=[560,120,640],at=[0,-26,60],col=[1,.84,.5],wind
 // pusta grupa pochylona o (rx,rz) i kopia węzła z pliku mechanizmów (węzeł ma skalę i przesunięcie kwantyzacji, więc siedzi w czystej grupie)
 export const tilt=(p,rx,rz)=>{const g=new T.Group();g.rotation.set(rx,0,rz);p.add(g);return g};
 export const getter=src=>(n,p)=>{const o=new T.Group();o.name=n;o.add(src[n].clone());p.add(o);return o};
+// geometria węzła mechanizmów ze skalą kwantyzacji zapieczoną w kopii (pod InstancedMesh); sx=-1: odbicie lustrzane
+export const nodeGeo=(src,n,sx=1)=>{const o=src[n];o.updateMatrixWorld(true);let m;o.traverse(x=>{if(x.isMesh)m??=x});const g=new T.BufferGeometry(),p=m.geometry.attributes.position,P=new Float32Array(p.count*3),v=V();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);P.set([v.x*sx,v.y,v.z],i*3)}g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(m.geometry.index.clone());return g};

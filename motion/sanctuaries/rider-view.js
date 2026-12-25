@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {V,surfaces,named,sprite,getter} from '../sanctuary-kit.js';
+import {V,surfaces,named,sprite,getter,nodeGeo} from '../sanctuary-kit.js';
 /* Sanktuarium Arktura, „Rozstaje”: jarmark o zachodzie na brukowanym rozdrożu; brama z olbrzymiej podkowy, girlandy, stragany, urwany trakt.
    Po sekrecie ślady kopyt wracają na szlak: biegną z nieba przez wyspę owsa i plac aż do lądowiska, a co chwilę galopuje po nich niewidzialny koń. Części wspólne: sanctuary-view.js. */
 const {smoothstep:sm}=T.MathUtils,RAD=Math.PI/180;
@@ -23,8 +23,7 @@ function materials(dir,lm){
 
 export function riderView({G,F,s,root,time}){
  const {D}=s,{S,H}=G,Q=D.secret,K=D.shoe,add=(o,p=root)=>{o.frustumCulled=false;o.userData.cull=false;p.add(o);return o},q=V(),m4=new T.Matrix4(),eu=new T.Euler(),one=V(1,1,1),qt=new T.Quaternion(),c=new T.Color();
- // siatka węzła ze skalą kwantyzacji zapieczoną w kopii geometrii
- const inst=(src,n,count,mat,name,p)=>{const o=src[n];o.updateMatrixWorld(true);let g0;o.traverse(x=>{if(x.isMesh)g0??=x});const a=g0.geometry,g=new T.BufferGeometry(),b=a.attributes.position,P=new Float32Array(b.count*3),v=V();for(let i=0;i<b.count;i++){v.fromBufferAttribute(b,i).applyMatrix4(g0.matrixWorld);P.set([v.x,v.y,v.z],i*3)}g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(a.index.clone());const m=add(new T.InstancedMesh(g,mat,count),p);m.name=name;m.setColorAt(0,c.set(0));return m};
+ const inst=(src,n,count,mat,name,p)=>{const m=add(new T.InstancedMesh(nodeGeo(src,n),mat,count),p);m.name=name;m.setColorAt(0,c.set(0));return m};
 
  /* ————— girlandy między masztami ————— */
  const GN=D.masts.length,BN=9,SG=18,col=['#ffb648','#ff7a4a','#5fe0d0','#ffe2a0','#ff9ac0'].map(x=>new T.Color(x)),rg=new T.BufferGeometry(),rp=new Float32Array(GN*SG*2*3);rg.setAttribute('position',new T.BufferAttribute(rp,3));

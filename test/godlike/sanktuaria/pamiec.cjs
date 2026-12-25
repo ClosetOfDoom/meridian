@@ -25,7 +25,7 @@ const {open}=require('../../chronicle/gracz.cjs');
   ok(v.every(x=>x.loaded.includes(id)),id+': w pobliżu wczytane i gotowe',{sasiedzi:v[0].loaded});
   ok(v[0].geo>h[0].geo+3&&v[0].tex>h[0].tex+4,id+': wizyta naprawdę zajmuje pamięć',{wizyta:v[0],daleko:h[0]});
   ok(h.every(x=>!x.loaded.length),id+': po odlocie zwolnione',h.at(-1).loaded);
-  ok(own[0]>10&&own[1]>8&&!left.geo&&!left.tex.length,id+': każda siatka i tekstura miejsca zwolniona po odlocie',{bylo:own,zostalo:left});
+  ok(own[0]>10&&own[1]>6/* najoszczędniejsze miejsce (Krzyż) ma 7 plików tekstur i poświatę */&&!left.geo&&!left.tex.length,id+': każda siatka i tekstura miejsca zwolniona po odlocie',{bylo:own,zostalo:left});
   // tekstury innych obiektów (statki, planety) dochodzą, gdy pierwszy raz wejdą w kadr, dlatego tekstury miejsca liczy się wyżej po sztuce, a tu tylko geometrie
   ok(h[1].orphan<=h[0].orphan&&h[2].orphan<=h[1].orphan,id+': po trzech wizytach nie przybywa geometrii bez właściciela w scenie',{osierocone:h.map(x=>x.orphan),geometrie:h.map(x=>x.geo)});
   // inny obiekt gry może raz dołożyć swój program, gdy pierwszy raz wejdzie w kadr; przyrost przy każdym powrocie to już mnożenie
