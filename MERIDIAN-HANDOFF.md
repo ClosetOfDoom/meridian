@@ -156,7 +156,7 @@ Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na we
 | Sanktuarium Oriona (tylko nowa) | 95 | 21 | 42 | 8,8 |
 
 - Do naprawy: w dżungli i osadzie w każdej z 3 rund jest jedno przycięcie 111–236 ms, 2–4 s po rozpoczęciu pomiaru; produkcja go nie ma (najwyżej 69 ms). W części rund nie ma wtedy długiego zadania JS, przyczyna nieustalona.
-- Watchdog zgłosił HANG 8 s raz w produkcji (Lewiatan) i raz w nowej wersji (cięcie naładowane). W obu przypadkach najdłuższe zadanie wątku gry w całym przebiegu miało 1,6 i 2,5 s, więc pętla nie stała 8 s.
+- Watchdog zgłosił HANG 8 s raz w produkcji (Lewiatan) i raz w nowej wersji (cięcie naładowane). W obu przypadkach najdłuższe zadanie wątku gry w całym przebiegu miało 1,6 i 2,5 s, więc pętla nie stała 8 s. Trzeci taki sygnał: sanktuarium, runda 3 (w oknie pomiaru najdłuższa klatka 35 ms).
 - Wersje sprzed sprintu mierz z `--bez-test`: 96d48a7 z `?test=1` staje na „F is not defined” (gracze tego parametru nie używają).
 
 **Sprint II:**
