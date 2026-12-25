@@ -23,13 +23,13 @@ const [,,url,what,out,sheet]=process.argv,FPS=30;
    for(let i=0;i<FPS*1;i++)await frame(()=>keep());await p.mouse.up({button:'right'});
    for(let i=0;i<FPS*8.5;i++)await frame(()=>keep());
   }else if(what==='blok'){
-   // Tarcza Zaćmienia przeciw Lewiatanowi: szarża i ogon na przytrzymanym F, bez nietykalności
-   await p.evaluate(()=>{F.leviathan.qaFight(1);G.H.inv=0;G.S.hp=100;F.aureola.st.energy=100});for(let i=0;i<FPS;i++)await frame();
-   for(const [name,hp] of [['tele',0],['tail',50]]){
+   // Tarcza Zaćmienia przeciw Lewiatanowi: szarża na przytrzymanym F, potem F+LPM oddaje pochłoniętą energię; bez nietykalności. Ogon bije z boku i wymaga uniku (tryb lewiatan)
+   await p.evaluate(()=>{F.leviathan.qaFight(1);G.H.inv=0;G.S.hp=100;F.aureola.st.energy=100;/* gracz obraca się myszą za bossem: tarcza osłania tylko stronę, w którą patrzy */const q=new G.THREE.Quaternion(),m=new G.THREE.Matrix4();window.look=()=>{const b=F.boss;if(!b)return;m.lookAt(b.pos,G.H.pos,G.up);G.H.q.slerp(q.setFromRotationMatrix(m),.12)}});for(let i=0;i<FPS;i++)await frame(()=>look());
+   for(const [name,hp] of [['tele',0]]){const boss0=await p.evaluate(()=>F.boss.hp);
     await p.evaluate(([n,hp])=>{G.S.hp=100;G.H.inv=0;F.aureola.st.energy=100;if(hp)F.boss.hp=hp;F.boss.encounter.force(n)},[name,hp]);await p.keyboard.up('f');let on=false,after=0;
     for(let i=0;i<FPS*14;i++){const [st,t]=await p.evaluate(()=>[F.boss?.state,F.boss?.t]);if(st===name&&t<.2)on=true;if(['tele','tail'].includes(st)&&t>.35)await p.keyboard.down('f');
-     await frame();if(on&&st!==name&&++after>FPS*2.4)break}
-    console.log(name,JSON.stringify(await p.evaluate(()=>({hp:G.S.hp,stan:F.aureola.state,st:Object.fromEntries(Object.entries(F.aureola.st).filter(([,v])=>typeof v==='number').map(([k,v])=>[k,+v.toFixed(1)]))}))));}
+     await frame(()=>look());if(on&&(st==='recover'||after)&&++after===8)await p.mouse.down();if(after===11)await p.mouse.up();if(after>FPS*3)break}
+    console.log(name,boss0,JSON.stringify(await p.evaluate(()=>({boss:F.boss.hp,licznik:F.aureola.st.count,hp:G.S.hp,stan:F.aureola.state,st:Object.fromEntries(Object.entries(F.aureola.st).filter(([,v])=>typeof v==='number').map(([k,v])=>[k,+v.toFixed(1)]))}))));}
    await p.keyboard.up('f');for(let i=0;i<FPS;i++)await frame();
   }else{
    await p.evaluate(()=>{F.leviathan.qaFight(1);G.H.inv=0;G.S.hp=100;window.home=G.H.pos.clone()});
