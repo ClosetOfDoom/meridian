@@ -55,8 +55,15 @@ export function vitals(G,F,X){
   setText(e.name,c.k==='ship'?c.o.tp?.n||'':c.k==='mob'?NAME[c.o.raid?'raid':'hostile']:NAME[c.k]||'')}
  const scale=(el,key,e,x)=>{x=Math.round(x*200)/200;if(e[key]!==x){e[key]=x;el.style.transform='scaleX('+x+')'}};
  const fade=(e,x,dt)=>{e.op+=clamp(x-e.op,-dt*6,dt*9);const o=Math.round(e.op*20)/20;if(e.opS!==o){e.opS=o;e.el.style.opacity=o}};
+ /* Pierwsze malowanie paska i znacznika każe przeglądarce skompilować ich efekty (120–240 ms stania klatki w środku walki).
+    Dlatego zaraz po starcie próbny pasek z pancerzem i znacznik są przez WARM s rysowane z niewidocznym kryciem .01. */
+ const WARM=.6;let warm=WARM;
+ const probe=pool[0].el.cloneNode(true),probeK=mark0.cloneNode(true);probe.children[0].textContent='PRÓBA';probe.children[1].style.display='block';
+ probe.style.cssText='opacity:.01;transform:translate(300.4px,200.3px) translateY(-100%) scale(.9)';probeK.style.cssText='opacity:.01;transform:translate(400.4px,300.3px) scale(1.4)';
+ for(const q of probe.querySelectorAll('.t,.h'))q.style.transform='scaleX(.7)';root.append(probe,probeK);
  let pickT=0,losI=0,losT=0;const mk={el:mark0,op:0,o:null};
  function update(dt){
+  if(warm>0&&(warm-=dt)<=0){probe.remove();probeK.remove()}
   const hide=!!(F.talk||S.over||window.__PAUSE||F.life?.trip);
   if((pickT-=dt)<=0){pickT=.1;choose()}
   if((losT-=dt)<=0){losT=.025;const e=pool[losI++%POOL];if(e.o&&!e.die){const p=D.posOf(e.k,e.o);e.seen=!p||!F.aim||F.aim.clear(camera.position,p,e.o,Math.max(3,radius(e.k,e.o)))}}
