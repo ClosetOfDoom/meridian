@@ -195,7 +195,7 @@ export function shipSystem(G,F,env){
   if(e.m.position.distanceTo(H.pos)<30000)G.msg('OKRĘT-MATKA WYPUSZCZA MYŚLIWCE',e.kids.length+' w powietrzu')}
  /* ——— AI jednostek ——— */
  function flee(e,dt,spd){
-  t1.copy(e.nom).sub(e.ai.att);t1.y*=.3;if(t1.lengthSq()<1)t1.set(1,0,0);t1.normalize();
+  t1.copy(e.nom).add(e.off).sub(e.ai.att);t1.y*=.3; /* od statku (trasa + odchylenie), nie od samego punktu trasy: gdy trasa mijała napastnika, kierunek się odwracał i statek wracał na niego */if(t1.lengthSq()<1)t1.set(1,0,0);t1.normalize();
   const wv=Math.sin(S.t*1.3+e.tick*9)*rad(e)*3;t2.crossVectors(t1,UP).normalize().multiplyScalar(wv);
   t3.copy(t1).multiplyScalar(7000).add(t2);seek(e,t3,spd,spd*.9,dt);faceVel(e,dt,e.ov.lengthSq()>30?e.ov:t1,3)}
  function think(e,dt,near){
