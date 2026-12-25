@@ -30,7 +30,8 @@ export function grow(bank,b){
 }
 export function channel(){
  const pos=[],tex=[],idx=[],min=-107,len=240;
- function cross(f){return [-49+9*Math.sin(f*11),6+3*Math.sin(f*9)**2+7*Math.exp(-f*22)+10*Math.exp(-((f-1)**2)*180)]}
+ // koniec strumienia to zaokrąglona zatoka (f>.925), nie prosto ucięta wstęga
+ function cross(f){const e=Math.max(0,(f-.925)/.075);return [-49+9*Math.sin(f*11),(6+3*Math.sin(f*9)**2+7*Math.exp(-f*22)+10*Math.exp(-((Math.min(f,.965)-1)**2)*180))*Math.sqrt(Math.max(1e-5,1-e*e))]}
  function mesh(height,y,clock,light,walker,sun){
   pos.length=tex.length=idx.length=0; // każde wywołanie to osobna siatka
   for(let j=0;j<=128;j++){
@@ -47,7 +48,7 @@ export function channel(){
    const q=i+2*j+l;if(j&&l)idx.push(q-3,q-2,q-1,q-1,q-2,q)
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(tex,2));g.setIndex(idx);
-  const mat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{grit:{value:mineral()},t:clock,light,walker,sun:{value:sun||V(0,1,0)}},vertexShader:`
+  const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,uniforms:{grit:{value:mineral()},t:clock,light,walker,sun:{value:sun||V(0,1,0)}},vertexShader:`
     varying vec2 v; varying vec3 p,viewL,sunL;uniform vec3 sun;uniform float t;uniform vec3 walker;
     void main(){p=position;v=uv;
     float d=distance(p.xz,walker.xz);
@@ -86,7 +87,9 @@ export function channel(){
      }
      // ZIELONA2: spadek nie przepala się w bloom (w południe był białą plamą bez struktury)
      vec3 lit=col*light;if(drop>.5){lit*=.74+.26*smoothstep(-.6,.9,a);lit/=1.+.62*max(lit.r,max(lit.g,lit.b));}
-     gl_FragColor=vec4(lit,1.);}`});
+     // brzeg przechodzi w grunt miękko: przy linii wody prześwituje dno
+     float shore=drop>.5?1.:1.-smoothstep(.86+.03*a,1.,edge)*.92;
+     gl_FragColor=vec4(lit,shore);}`});
   return new T.Mesh(g,mat)
  }
  function flow(p){

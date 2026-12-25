@@ -628,11 +628,13 @@ export function breach(G,F,b,source,animate,finish){
    }
   }
   light.position.copy(b.pos).addScaledVector(out,690).addScaledVector(side,440);
-  light.intensity=17000*(1+pulse*10);light.color.set(phase===1?0xbbaaff:phase===2?0xff4188:0xff912d);
-  for(const m of b.mats){m.emissive.copy(light.color);m.emissiveIntensity=.024+pulse*1.6+maw*.03+(phase===3?.03:0)}
+  light.intensity=17000*(1+pulse*3);light.color.set(phase===1?0xbbaaff:phase===2?0xff4188:0xff912d);
+  for(const m of b.mats){m.emissive.copy(light.color);m.emissiveIntensity=.024+pulse*.4+maw*.03+(phase===3?.03:0)}
   const label=st==='circle'?circleNames[phase]:st==='emerge'?(b.t<1.2?'ROZDARCIE':b.t<2.6?'PRZEBUDZENIE':'OPLATA ARENĘ'):names[st];
   b.nm='LEWIATAN   /   '+['','I','II','III'][phase]+'   ·   '+label+(b.pos.clone().sub(H.pos).dot(G.fwd)<0?'  ↶ ZA TOBĄ':'');
  }
  b.fwdv.copy(out);b.g.visible=false;enter('sink');SFX.boom?.(.9);
+// skóra, pancerz i odłamki kompilują się w tle podczas zapaści; przy pierwszym rysowaniu w kadrze stała cała gra (0,75 s)
+{const wg=new T.Group(),geo0=new T.BoxGeometry(1,1,1);wg.name="LeviathanWarm";for(const m of [plateMat,scuteMat,coreMat])wg.add(new T.Mesh(geo0,m));for(const o of [b.g,wg,field.mesh])F.warm?.add?.(o);geo0.dispose()}
  return api;
 }

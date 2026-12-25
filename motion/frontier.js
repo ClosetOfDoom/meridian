@@ -249,7 +249,7 @@ export function frontierLife(G,F,ground,land,box){
    if(b?.n==='ZIELONA'&&DAYFX&&(G.gfx?.atmo??1)>0){syncPits(b);const nn=H.pos.clone().sub(b.ctr).normalize();lighting(b.dayView??={eco:1,sun:G.sunDir,sites:[{north:V(0,1,0)}],horizon:0xb8deef,ctr:b.ctr,wild:true,extra:()=>b.propLod?.group},zone,nn,H.pos.distanceTo(b.ctr)-ground(b,nn))}
    else lighting(null)
   }
-  if(!b){fill.intensity=0;setPanel(F.hint?.start()?'J  ·  podróż na '+(worlds[nextWorld()]?.n||'—')+'\nM  ·  mapa i cele podróży':'');mist.style.opacity=0;interact=false;return}
+  if(!b){fill.intensity=0;setPanel(F.hint?.start()&&!F.boss?'J  ·  podróż na '+(worlds[nextWorld()]?.n||'—')+'\nM  ·  mapa i cele podróży':'');mist.style.opacity=0;interact=false;return}
   if(!b.eco){
    const axis=H.pos.clone().sub(b.ctr).normalize(),a=H.pos.distanceTo(b.ctr)-ground(b,axis);
    const light=sm(-.33,.26,axis.dot(G.sunDir));
@@ -261,7 +261,7 @@ export function frontierLife(G,F,ground,land,box){
   fill.position.copy(n);fill.intensity=.34+1.24*day;
   const h=camera.position.distanceTo(b.ctr)/b.R-1;
   const cloud=sm(.079,.101,h)*(1-sm(.115,.134,h));
-  mist.style.opacity=cloud*(.12+b.cover*.79)*(.25+.75*day);
+  mist.style.opacity=cloud*(.06+b.cover*.34)*(.25+.75*day);
   const a=tau*S.t/b.period-.99+(offsets.get(b)||0);
   const x=n.x+.28*n.y*Math.cos(.92),z=n.z+.28*n.y*Math.sin(.92);
   const minutes=Math.floor((1.5+(a-Math.atan2(x,z))/tau%1)%1*1440);b.hour=minutes/60;

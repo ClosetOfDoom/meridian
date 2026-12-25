@@ -62,11 +62,13 @@ const inkMat=new THREE.MeshBasicMaterial({color:0x000000,side:THREE.BackSide});
 
 /* ---------- tło: gwiazdy, konstelacje, zorze, mgławica ---------- */
 const skyU={uT:{value:0}};
+// tło leży za wszystkim: wierzchołki na dalekiej płaszczyźnie (zorza i słońce stały przed planetami oddalonymi o ponad 9000 j.)
+const farSky=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace(/}\s*$/,'gl_Position.z=gl_Position.w;}')};m.customProgramCacheKey=()=>'farSky';return m};
 function starLayer(n,px,bright,hueLo,hueHi){const pos=new Float32Array(n*3),col=new Float32Array(n*3),ph=new Float32Array(n);
   for(let i=0;i<n;i++){const v=new THREE.Vector3(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize().multiplyScalar(12000);pos.set([v.x,v.y,v.z],i*3);const c=new THREE.Color().setHSL(rnd(hueLo,hueHi),rnd(.15,.7),rnd(.75,1)).multiplyScalar(bright*rnd(.6,1));col.set([c.r,c.g,c.b],i*3);ph[i]=rnd(0,6.28)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('ph',new THREE.BufferAttribute(ph,1));
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:skyU.uT,uPx:{value:px*renderer.getPixelRatio()},uG:PX},
-   vertexShader:`attribute float ph;varying vec3 vC;uniform float uT,uPx,uG;void main(){vC=color*(.8+.35*sin(uT*1.7+ph*3.));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=uG*uPx*(.85+.3*sin(uT*1.3+ph));}`,
+   vertexShader:`attribute float ph;varying vec3 vC;uniform float uT,uPx,uG;void main(){vC=color*(.8+.35*sin(uT*1.7+ph*3.));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;gl_PointSize=uG*uPx*(.85+.3*sin(uT*1.3+ph));}`,
    fragmentShader:`varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float r=length(d)*2.;if(r>1.)discard;float a=pow(1.-r,1.6);gl_FragColor=vec4(vC*a*1.6,1.);}`,vertexColors:true});
   const p=new THREE.Points(g,m);p.frustumCulled=false;p.renderOrder=-5;scene.add(p);(window.__skyAll=window.__skyAll||[]).push(p);return p}
 starLayer(9000,2.2,.8,.5,.95);starLayer(1400,4,1,.55,.12+1);starLayer(160,9,1.4,.55,.15+1);
@@ -77,12 +79,12 @@ starLayer(9000,2.2,.8,.5,.95);starLayer(1400,4,1,.55,.12+1);starLayer(160,9,1.4,
     const pts=sh.map(([x,y])=>{x*=sz;y*=sz;const X=(x*cr-y*sr)*.0175,Y=(x*sr+y*cr)*.0175;return c.clone().addScaledVector(ax,X).addScaledVector(bx,Y).normalize().multiplyScalar(11950)});
     for(let i=0;i<pts.length;i++){sp.push(pts[i].x,pts[i].y,pts[i].z);if(i<pts.length-1){lp.push(pts[i].x,pts[i].y,pts[i].z,pts[i+1].x,pts[i+1].y,pts[i+1].z)}}}}
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));
-  const ln=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x9fb4ff,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending}));ln.frustumCulled=false;ln.renderOrder=-4;scene.add(ln);window.__skyCon=[ln];
+  const ln=new THREE.LineSegments(lg,farSky(new THREE.LineBasicMaterial({color:0x9fb4ff,transparent:true,opacity:.28,depthWrite:false,blending:THREE.AdditiveBlending})));ln.frustumCulled=false;ln.renderOrder=-4;scene.add(ln);window.__skyCon=[ln];
   const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));
-  const sm=new THREE.PointsMaterial({color:0xdfe8ff,size:5*renderer.getPixelRatio(),sizeAttenuation:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});const spts=new THREE.Points(sg,sm);spts.frustumCulled=false;spts.renderOrder=-4;scene.add(spts);window.__skyCon.push(spts)}
+  const sm=farSky(new THREE.PointsMaterial({color:0xdfe8ff,size:5*renderer.getPixelRatio(),sizeAttenuation:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));const spts=new THREE.Points(sg,sm);spts.frustumCulled=false;spts.renderOrder=-4;scene.add(spts);window.__skyCon.push(spts)}
 // zorze: wolno falujące wstęgi, subtelne
 const auroraMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:skyU.uT},
-  vertexShader:`attribute vec2 uv2;varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  vertexShader:`attribute vec2 uv2;varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,
   fragmentShader:`varying vec2 vU;uniform float uT;
   float h(float x){return fract(sin(x*127.1)*43758.5);}float n(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
   void main(){float u=vU.x,v=vU.y;float rays=.55+.45*n(u*60.+uT*.4)*n(u*23.-uT*.3);float fade=smoothstep(0.,.08,v)*pow(max(0.,1.-v),1.4);float edge=smoothstep(0.,.1,u)*smoothstep(1.,.9,u);
@@ -94,7 +96,7 @@ function mkAurora(c0,span,y0,h,seed){const NU=140,NV=14,pos=[],uv=[],idx=[];
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
   const m=new THREE.Mesh(g,auroraMat);m.frustumCulled=false;m.renderOrder=-3;scene.add(m);(window.__skyAll=window.__skyAll||[]).push(m)}
 mkAurora(.4,1.5,500,2600,1.2);mkAurora(3.7,1.2,-1400,2200,4.1);mkAurora(5.4,1.0,1200,1800,7.7);
-const nebMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,defines:{OCT:5},uniforms:{},vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+const nebMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,defines:{OCT:5},uniforms:{},vertexShader:`varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,
   fragmentShader:`varying vec3 vP;
   float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
   float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -105,8 +107,17 @@ const nebMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,defi
     float q=floor(col.r*5.)/5.;col=col;
     gl_FragColor=vec4(col,1.);}`});
 {const nm=new THREE.Mesh(new THREE.SphereGeometry(14000,32,16),nebMat);scene.add(nm);(window.__skyAll=window.__skyAll||[]).push(nm)}
-const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(520,32,16),new THREE.MeshBasicMaterial({color:0xffe9a0}));sunMesh.position.copy(sunDir).multiplyScalar(9000);scene.add(sunMesh);window.__skyAll.push(sunMesh);
-{const s=new THREE.Mesh(new THREE.SphereGeometry(900,32,16),new THREE.MeshBasicMaterial({color:0xffb03a,transparent:true,opacity:.25,depthWrite:false}));s.position.copy(sunMesh.position);scene.add(s);window.__skyAll.push(s)}
+// słońce: tarcza z pociemnieniem brzegowym i ziarnem fotosfery, wokół korona z promieniami (jeden czworokąt zwrócony do kamery)
+const sunMat=new THREE.ShaderMaterial({uniforms:{uT:{value:0}},vertexShader:`varying vec3 vN,vP;void main(){vP=normalize(position);vec4 p=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vN.z=dot(vN,normalize(-p.xyz));gl_Position=projectionMatrix*p;gl_Position.z=gl_Position.w;}`,
+  fragmentShader:`varying vec3 vN,vP;uniform float uT;float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+  float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+  void main(){float mu=clamp(vN.z,0.,1.),g=n(vP*9.+uT*.05)*.6+n(vP*23.-uT*.08)*.4;vec3 c=mix(vec3(1.15,.34,.05),vec3(1.45,1.08,.58),pow(mu,.5));gl_FragColor=vec4(c*(.84+.32*g),1.);}`});
+const sunMesh=new THREE.Mesh(new THREE.SphereGeometry(520,48,24),sunMat);sunMesh.renderOrder=1;sunMesh.position.copy(sunDir).multiplyScalar(9000);scene.add(sunMesh);window.__skyAll.push(sunMesh);
+{const s=new THREE.Mesh(new THREE.PlaneGeometry(6400,6400),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uT:sunMat.uniforms.uT},vertexShader:`varying vec2 v;void main(){v=position.xy/520.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}`,
+  fragmentShader:`varying vec2 v;uniform float uT;void main(){float r=length(v),a=atan(v.y,v.x),e=max(0.,r-.96);
+  float ray=.5+.28*sin(a*7.+uT*.03)+.22*sin(a*17.-uT*.05+1.7);float k=exp(-e*5.5)*.42+exp(-e*1.5)*(.03+.1*ray);k*=smoothstep(6.1,2.2,r)*smoothstep(.9,1.,r);
+  gl_FragColor=vec4(mix(vec3(1.,.42,.12),vec3(1.,.8,.48),exp(-e*1.4))*k,1.);}`}));
+ s.position.copy(sunMesh.position);s.onBeforeRender=()=>{sunMat.uniforms.uT.value=performance.now()/1000%3600};s.lookAt(0,0,0);scene.add(s);window.__skyAll.push(s)}
 
 /* ---------- planety (kule, proste kolizje) ---------- */
 function mkPlanet(R,pal,seed=1,amp=.025,freq=2.2){
@@ -389,7 +400,7 @@ function updApep(dt){if(!apep.active)return;const P=apep.pos,hd=P[0];apep.t+=dt;
 const spits=[];const spitGeo=new THREE.IcosahedronGeometry(7,1),spitMat=new THREE.MeshBasicMaterial({color:0xff3a3a});
 function apepSpit(){apep.fired=true;SFX.spit();const m=new THREE.Mesh(spitGeo,spitMat);m.position.copy(apep.pos[0]);scene.add(m);spits.push({m,v:T1.copy(H.pos).sub(apep.pos[0]).normalize().multiplyScalar(150).clone(),life:7})}
 // info (opcjonalne): {kind:'bite'|'body'|'tail'|'projectile'|'gravity'|'aoe'|'rock',dir,point,blockable,reflectable,id,reflect}; dir = kierunek lotu ciosu
-function hurt(n,src,info){if(S.over)return;const F=window.F;if(info?.blockable!==false&&F?.style?.onHurt(n))return;const sh=F?.aureola?.onHurt(n,src,info);if(sh===true)return;if(typeof sh==='number')n=sh;if(H.inv>0)return;F?.stage?.onHurt();SFX.hurt();S.hp-=n*S.dmgMul;window.F?.combat?.onHurt(n*S.dmgMul,src);H.inv=.8;S.shake=Math.max(S.shake,.5);flash(.35,'#ff3a1a');if(S.hp<=0){S.hp=0;die()}}
+function hurt(n,src,info){if(S.over)return;const F=window.F;if(info?.blockable!==false&&F?.style?.onHurt(n))return;const sh=F?.aureola?.onHurt(n,src,info);if(sh===true)return;if(typeof sh==='number')n=sh;if(H.inv>0)return;F?.stage?.onHurt();SFX.hurt();S.hp-=n*S.dmgMul;window.F?.combat?.onHurt(n*S.dmgMul,src);H.inv=.8;S.shake=Math.max(S.shake,.5);flash(.6,'radial-gradient(ellipse at center,rgba(255,58,26,.06) 35%,rgba(255,40,10,.55) 78%,rgba(200,16,0,.95) 100%)');if(S.hp<=0){S.hp=0;die()}}
 S.dmgMul=1;
 function die(){SFX.die();S.over=true;msg('Padłeś','Pierścień Zenitu cię wskrzesza…');setTimeout(()=>{S.hp=100;S.over=false;if(S.mode==='free')F.respawn();else{H.pos.set(0,120,1900);H.q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI)}H.spd=110;H.inv=3;msg(null)},2600)}
 

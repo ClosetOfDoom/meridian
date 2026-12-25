@@ -31,6 +31,8 @@ const {open}=require('../../chronicle/gracz.cjs');
   // inny obiekt gry może raz dołożyć swój program, gdy pierwszy raz wejdzie w kadr; przyrost przy każdym powrocie to już mnożenie
   ok(Math.min(h[1].prog-h[0].prog,h[2].prog-h[1].prog)<=0,id+': powrót nie mnoży programów',{po:h.map(x=>x.prog)});
   // odlot w trakcie wczytywania
-  await p.evaluate(id=>{const s=PM.s(id);PM.put(s.world(new G.THREE.Vector3(120,90,520)));B.step(2);PM.put(PM.home);PM.frames(3)},id);await p.waitForTimeout(1500);const c=await away();
-  ok(!c.loaded.length&&c.orphan<=h[2].orphan&&c.tex<=h[2].tex,id+': odlot w trakcie wczytywania niczego nie zostawia',{osierocone:[h[2].orphan,c.orphan],geo:[h[2].geo,c.geo],tex:[h[2].tex,c.tex]});}
+  const urwany=async()=>{await p.evaluate(id=>{const s=PM.s(id);PM.put(s.world(new G.THREE.Vector3(120,90,520)));B.step(2);PM.put(PM.home);PM.frames(3)},id);await p.waitForTimeout(1500);return away()};
+  // pierwszy urwany odlot może raz dołożyć teksturę innego obiektu gry (pierwsze wejście w kadr); wyciek rośnie za każdym razem, więc liczy się przyrost przy powtórkach
+  const c1=await urwany(),c2=await urwany(),c=await urwany();
+  ok(![c1,c2,c].some(x=>x.loaded.length)&&c1.orphan<=h[2].orphan&&c.orphan<=c1.orphan&&c.geo<=c1.geo&&Math.min(c2.tex-c1.tex,c.tex-c2.tex)<=0&&c.tex-h[2].tex<=2,id+': odlot w trakcie wczytywania (3 razy) niczego nie zostawia',{osierocone:[h[2],c1,c2,c].map(x=>x.orphan),geo:[h[2],c1,c2,c].map(x=>x.geo),tex:[h[2],c1,c2,c].map(x=>x.tex)});}
  ok(!errors.length,'bez błędów strony',errors.length?errors.slice(0,3):null);await close();console.log((bad?'FAIL ':'PASS ')+'pamiec'+(bad?': '+bad:''));process.exitCode=bad?1:0})().catch(e=>{console.error(e);process.exit(1)});

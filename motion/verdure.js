@@ -38,10 +38,14 @@ export function groundSkin(mat,b){
   if(near>0.){
    const float R=${b.R.toFixed(1)};
    vec3 D=normalize(vLP),P=D*R,W=pow(abs(D),vec3(5.));W/=W.x+W.y+W.z;
+   // kafel tekstury ma 5 i 21 j.: bez przesunięcia dziedziny grunt układał się w regularną szachownicę plam
+   P+=8.*(vec3(vdN(P/19.),vdN(P/23.+5.),vdN(P/21.+9.))-.5);
    vec4 g1=texture2D(vdGrain,P.yz*.047)*W.x+texture2D(vdGrain,P.zx*.047)*W.y+texture2D(vdGrain,P.xy*.047)*W.z;
    vec4 g2=texture2D(vdGrain,P.zy*.0062)*W.x+texture2D(vdGrain,P.xz*.0062)*W.y+texture2D(vdGrain,P.yx*.0062)*W.z;
    vec4 g3=texture2D(vdGrain,P.yz*.21)*W.x+texture2D(vdGrain,P.zx*.21)*W.y+texture2D(vdGrain,P.xy*.21)*W.z;
-   float f=.68*vdN(P/${BIG}.+vec3(${(b.seed*3.7).toFixed(3)},0.,0.))+.32*vdN(P/${SMALL}.+vec3(0.,${(b.seed*3.7).toFixed(3)},0.));
+   vec4 g4=texture2D(vdGrain,mat2(.8,.6,-.6,.8)*P.yz*.083)*W.x+texture2D(vdGrain,mat2(.8,.6,-.6,.8)*P.zx*.083)*W.y+texture2D(vdGrain,mat2(.8,.6,-.6,.8)*P.xy*.083)*W.z;
+   g3=mix(g3,g4,.25+.6*smoothstep(.3,.7,vdN(P/11.+3.)));
+   P=D*R;float f=.68*vdN(P/${BIG}.+vec3(${(b.seed*3.7).toFixed(3)},0.,0.))+.32*vdN(P/${SMALL}.+vec3(0.,${(b.seed*3.7).toFixed(3)},0.));
    float open=1.-smoothstep(${LO-.03},${HI},f);
    float hgt=(length(vLP)/R-1.-(${b.sea.toFixed(7)}))*R,slope=1.-dot(normalize(vdNo),D);
    vec3 moss=mix(vec3(.045,.115,.022),vec3(.12,.24,.035),g1.b);

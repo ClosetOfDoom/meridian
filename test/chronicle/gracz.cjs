@@ -1,18 +1,19 @@
 'use strict';
 /* „Gracz” do testów fabuły: gra bez ?test=1, sterowana jak przez człowieka – ruch myszy (mousemove przy przechwyconym wskaźniku),
    klawisze i przyciski myszy. Czas idzie przez __M.update (stały krok), bez teleportów i bez zmiany stanu fabuły.
+   opt.rt: pętla gry chodzi sama w czasie rzeczywistym (nagrania); wtedy nie używaj B.step i funkcji, które na nim stoją.
    Jedyne ułatwienie: nietykalność bohatera (H.inv), gdy opt.inv !== false – testujemy fabułę, nie walkę. */
 const path=require('node:path');const {chromium}=require('playwright');
 exports.open=async function(url,opt={}){
  const u=new URL(url||'http://127.0.0.1:4173/'),render=!!opt.render;
- const browser=await chromium.launch({headless:true,executablePath:process.env.MERIDIAN_CHROME||undefined,args:render?['--ignore-gpu-blocklist','--use-angle=d3d11']:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist']});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.MERIDIAN_CHROME||undefined,args:render?['--ignore-gpu-blocklist','--use-angle=d3d11',...(opt.args||[])]:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader','--ignore-gpu-blocklist']});
  const errors=[],ctx=await browser.newContext({viewport:{width:opt.w||(render?1280:640),height:opt.h||(render?720:360)},storageState:opt.storage}),p=await ctx.newPage();p.setDefaultTimeout(120000);
  p.on('pageerror',e=>{errors.push(e.message);console.error('pageerror',e.message,'\n'+(e.stack||''))});
  p.on('console',m=>{if(m.type()==='error'&&!/404|403|accounts.google/.test(m.text())){errors.push(m.text());console.error('console',m.text().slice(0,250))}});
  if(process.env.MERIDIAN_THREE)await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',r=>{const f=r.request().url().split('@0.160.0/')[1].split('?')[0];return r.fulfill({path:path.join(process.env.MERIDIAN_THREE,f),headers:{'Access-Control-Allow-Origin':'*','content-type':'application/javascript'}})});
- await p.addInitScript(([render,seed])=>{window.__NORAF=true;if(!render)window.__NOREN=true;window.__MUSOFF=true;
+ await p.addInitScript(([render,seed,rt])=>{window.__NORAF=!rt;if(!render)window.__NOREN=true;window.__MUSOFF=true;
   let a=seed|0;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-  Object.defineProperty(document,'pointerLockElement',{get:()=>document.getElementById('c'),configurable:true})},[render,opt.rng||7]);
+  Object.defineProperty(document,'pointerLockElement',{get:()=>document.getElementById('c'),configurable:true})},[render,opt.rng||7,!!opt.rt]);
  if(!opt.storage)await p.addInitScript(seed=>{try{if(!sessionStorage.__init){localStorage.clear();for(const k in seed||{})localStorage.setItem(k,seed[k]);sessionStorage.__init=1}}catch(e){}},opt.seed||null);
  await p.goto(u.href,{waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);

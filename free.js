@@ -139,11 +139,14 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
     fragmentShader:'uniform vec3 col;uniform float uF;varying vec3 vN,vV;void main(){float f=pow(max(0.,1.-abs(dot(normalize(vN),normalize(vV)))),3.)*uF;gl_FragColor=vec4(col*f*.9,f);}'}));
   mesh.add(atm);b.atmM=atm;
   if(b.cloud){const cl=new THREE.Mesh(new THREE.SphereGeometry(R*1.115,96,64),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{birth:{value:1},uT:{value:0},uC:{value:new THREE.Color(b.cloud)},uO:{value:o},uCut:b.cutU,uHole:{value:new THREE.Vector4()},uF:{value:1}},
-    vertexShader:'varying vec3 vP,vW;void main(){vP=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:`uniform float uT,uO,uF,birth;uniform vec3 uC;uniform vec4 uCut,uHole;varying vec3 vP,vW;
+    vertexShader:'varying vec3 vP,vW,vN;void main(){vP=position;vN=mat3(modelMatrix)*normalize(position);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+    fragmentShader:`uniform float uT,uO,uF,birth;uniform vec3 uC;uniform vec4 uCut,uHole;varying vec3 vP,vW,vN;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;vec3 q=normalize(vP)*3.2+vec3(uO,uT*.02,0.);float n=vn(q)*.55+vn(q*2.1)*.3+vn(q*4.4)*.15;float a=smoothstep(.6,.76,n);if(uHole.w>0.)a*=smoothstep(uHole.w*.75,uHole.w*1.5,distance(vW,uHole.xyz)*(.8+.5*n));a=floor(a*3.+.5)/3.;gl_FragColor=vec4(uC*(.8+.2*a),a*.5*uF*birth);}`}));
+void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;vec3 q=normalize(vP)*3.2+vec3(uO,uT*.02,0.);float w1=vn(q*1.3+7.);float n=vn(q+w1*.6)*.53+vn(q*2.1+w1)*.28+vn(q*4.6)*.13+vn(q*11.)*.06;float a=smoothstep(.53,.74,n);if(uHole.w>0.)a*=smoothstep(uHole.w*.75,uHole.w*1.5,distance(vW,uHole.xyz)*(.8+.5*n));
+// krawędź tarczy: powłoka chmur leży 11% nad gruntem i z boku sterczała poszarpanymi łukami; strona nocna nie świeci bielą
+vec3 N=normalize(vN);float face=abs(dot(N,normalize(cameraPosition-vW))),sunL=smoothstep(-.25,.45,dot(N,vec3(${G.sunDir.toArray().map(x=>x.toFixed(4)).join()})));
+a*=smoothstep(.26,.6,face);gl_FragColor=vec4(uC*(.22+.78*sunL)*(.82+.18*a),a*.62*uF*birth*(.45+.55*sunL));}`}));
     cl.renderOrder=1;mesh.add(cl);b.cl=cl}
   mesh.position.set(...b.c);scene.add(mesh);b.mesh=mesh;b.ctr=V(...b.c);return b}
 defs.forEach(mkP);
@@ -1140,7 +1143,7 @@ F.hud=function(dt){
   for(const t of targets){if(t.o?.consumed){t.el.style.opacity=0;continue}const d=H.pos.distanceTo(t.pos);_p.copy(t.pos).project(camera);let x=_p.x,y=_p.y;const behind=_p.z>1;if(behind){x=-x;y=-y}
     const m=.8;let off=false;if(Math.abs(x)>m||Math.abs(y)>m||behind){off=true;const k=Math.max(Math.abs(x),Math.abs(y))||1;x=x/k*m;y=y/k*m*.88}
     t.el.style.transform='translate('+((x*.5+.5)*innerWidth)+'px,'+((-y*.5+.5)*innerHeight)+'px) translate(-50%,-50%)';
-    const far=d>(t.o.Rs?t.o.Rs*14:t.o.R*4);{const fade=clamp(1.15-d/45000,.35,.85),mine=F.landed&&F.gb===t.o,nearOnly=t.sec&&d>11000,hid=!off&&mkHidden(t,camP);const op=((off||far)&&!mine&&!nearOnly&&!hid)?(off?fade*.8:fade):0;t.el.style.opacity=op;t._sx=(x*.5+.5)*innerWidth;t._sy=(-y*.5+.5)*innerHeight;t._d=d;t._on=op>0&&!off;if(t._off!==off){t._off=off;t.el.dataset.off=off?1:''}}setText(t.nEl??=t.el.querySelector('.n'),t.name+' · '+Math.round(d/10)+' km')}
+    const far=d>(t.o.Rs?t.o.Rs*14:t.o.R*4);{const fade=clamp(1.15-d/45000,.35,.85),mine=F.landed&&F.gb===t.o,nearOnly=t.sec&&d>11000,hid=(!off||F.landed)&&mkHidden(t,camP);const op=((off||far)&&!mine&&!nearOnly&&!hid&&!F.boss)?(off?fade*.8:fade):0;t.el.style.opacity=op;t._sx=(x*.5+.5)*innerWidth;t._sy=(-y*.5+.5)*innerHeight;t._d=d;t._on=op>0&&!off;if(t._off!==off){t._off=off;t.el.dataset.off=off?1:''}}setText(t.nEl??=t.el.querySelector('.n'),t.name+' · '+Math.round(d/10)+' km')}
   for(const t of targets)if(t.sec&&!t.keep)t.el.style.opacity=0;
   mkDeclutter(targets);
   // podpowiedzi: tylko to, co można teraz zrobić (motion/hints.js)

@@ -66,6 +66,7 @@ export const zonePrep={get size(){return prepared.size},built:0,taken:0,partial:
   zonePrep.taken++;return e.out
  }
 };
+const NEAR=9.5; // odległość środków ciał wroga i bohatera w zwarciu
 export function habitat(b,G,F,ground){
  const visual=visualOf(b);
  const tide=b.sea===undefined?-Infinity:b.R*(1+b.sea);
@@ -446,7 +447,13 @@ export function habitat(b,G,F,ground){
    if(o.scare>0)o.scare-=sd;
    if(!o.person&&(close||o.scare>0)&&(!o.raid||L<33)){
     if(o.hostile){
-     tx=local.x;tz=local.z;speed=23;o.cool=Math.max(0,o.cool-sd);
+     speed=23;o.cool=Math.max(0,o.cool-sd);
+     // dystans zwarcia: wróg staje na obwodzie wokół bohatera (atak sięga 14–16 j.), nie w nim; dwóch wrogów rozchodzi się na boki
+     const cl=Math.hypot(o.x-local.x,o.z-local.z),ux=cl>.01?(o.x-local.x)/cl:Math.sin(o.id),uz=cl>.01?(o.z-local.z)/cl:Math.cos(o.id);let side=0;
+     for(const q of people)if(q!==o&&q.hostile&&q.hp>0){const ex=o.x-q.x,ez=o.z-q.z,e=Math.hypot(ex,ez);if(e<NEAR){const s=ex*uz-ez*ux;side+=(s||(o.id>q.id?1:-1))>0?1:-1}}
+     if(cl<NEAR-.5){const k=Math.min(NEAR-cl,46*sd);o.x+=ux*k;o.z+=uz*k}
+     if(side){const g=Math.atan2(ux,uz)+Math.sign(side)*.7;tx=local.x+Math.sin(g)*NEAR;tz=local.z+Math.cos(g)*NEAR}
+     else if(cl<NEAR+1){tx=o.x;tz=o.z;o.look=true}else{tx=local.x+ux*NEAR;tz=local.z+uz*NEAR}
      if(L<14&&!o.cool&&!o.warn)o.warn=.74;
      if(o.warn){speed=0;warn=true;o.warn=Math.max(0,o.warn-sd);if(!o.warn){o.cool=2.1;if(L<16&&F.ja<7&&!S.over)G.hurt(7,o.world,{kind:'body',id:o})}}
     }else if(L<37||o.scare>0){tx=o.x-dx;tz=o.z-dz;speed=29}

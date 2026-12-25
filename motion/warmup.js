@@ -11,8 +11,29 @@ import {growthSample} from './genesis.js';
 //    która nigdy nie jest rysowana: trzymają swoje programy, więc po dispose() efektu program nie jest niszczony i kompilowany od nowa.
 // 3) Program, który powstaje drugi raz z tym samym kluczem (efekt tworzony i niszczony co użycie), zostaje przypięty
 //    (usedTimes+1, limit PIN_MAX), więc kolejne użycia nie kompilują go ponownie.
+// 4) Bramka: obiekt z nowym rodzajem materiału, który pierwszy raz wchodzi w kadr, czeka z rysowaniem, aż sterownik skompiluje program w tle
+//    (zwykle kilka klatek), zamiast zatrzymywać całą grę na 30–750 ms. Rodzaj już widziany rysuje się od razu.
+// 5) Obrazy tekstur są dekodowane poza głównym wątkiem, zanim trafią na kartę.
 // Wyłączenie do porównań: ?warm=0 (albo ?perf=0 = wszystkie zmiany PERF wyłączone).
 const PIN_MAX=64,SLICE_MS=6;
+const GATE_MAX=90,GATE_MS=5; // najwyżej tyle klatek czekania; tyle ms zlecania programów na klatkę
+// podpis = to, od czego three zależnie buduje osobny program; w razie pomyłki obiekt rysuje się od razu (jak bez bramki)
+const MAPS=['map','matcap','envMap','lightMap','aoMap','emissiveMap','bumpMap','normalMap','displacementMap','roughnessMap','metalnessMap','alphaMap','gradientMap'];
+function signature(m,o){
+ let k=m.type+(m.side||0)+(m.flatShading?'f':'')+(m.vertexColors?'c':'')+(m.fog?'g':'')+(m.transparent?'t':'')+(m.alphaTest>0?'a':'')+(m.alphaHash?'h':'')+(m.premultipliedAlpha?'p':'')+(m.toneMapped?'':'n')+(m.sizeAttenuation?'s':'')+(m.dithering?'d':'')
+  +(o.isInstancedMesh?'I'+(o.instanceColor?'C':''):'')+(o.isSkinnedMesh?'S':'')+(o.receiveShadow?'R':'')+(o.geometry?.morphAttributes?.position?'M':'')+(o.geometry?.attributes?.color?.itemSize===4?'4':'')+'|';
+ for(const n of MAPS){const t=m[n];if(t)k+=n+(t.channel||'')+(t.colorSpace||'')+','}
+ k+='|'+m.customProgramCacheKey();if(m.defines)k+=JSON.stringify(m.defines);if(m.isShaderMaterial)k+=m.vertexShader+m.fragmentShader;
+ return k
+}
+if(new URLSearchParams(location.search).get('warm')!=='0'){
+ // <img> dekoduje się dopiero przy wysyłce na kartę (do 120 ms na teksturę 2048); ImageBitmap powstaje w tle, od razu obrócony jak trzeba
+ if(window.createImageBitmap&&!window.__NORAF)T.TextureLoader.prototype.load=function(url,ok,progress,fail){
+  const t=new T.Texture(),L=new T.ImageLoader(this.manager);L.setCrossOrigin(this.crossOrigin);L.setPath(this.path);
+  L.load(url,img=>{const done=x=>{t.image=x;if(x!==img)t.flipY=false;t.needsUpdate=true;ok?.(t)};
+   createImageBitmap(img,{imageOrientation:t.flipY?'flipY':'none',premultiplyAlpha:t.premultiplyAlpha?'premultiply':'none',colorSpaceConversion:'none'}).then(done,()=>done(img))},progress,fail);
+  return t}
+}
 export function warmup(G,F){
  const r=G.renderer,q=new URLSearchParams(location.search);
  const st={on:q.get('warm')!=='0'&&q.get('perf')!=='0',started:null,compiled:null,ready:null,objects:0,programs0:0,programs1:0,pinned:0,errors:0,slices:0,maxSlice:0,
@@ -36,6 +57,27 @@ export function warmup(G,F){
   try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(o,G.camera,G.scene)}
   finally{r.setRenderTarget(rt)}
  }
+ // ——— bramka pierwszego rysowania ———
+ const drawn=new WeakSet(),kinds=new Set(),wait=new Map(),draw=r.renderBufferDirect;st.gated=0;st.forced=0;
+ if(st.parallel&&!window.__NORAF&&!window.__NOREN)r.renderBufferDirect=function(camera,scene,geometry,m,o,group){
+  if(scene!==G.scene||drawn.has(m)||!st.compiled||camera!==G.camera)return draw.call(this,camera,scene,geometry,m,o,group);
+  let w=wait.get(m);
+  if(!w){
+   const p=r.properties.get(m).currentProgram,k=signature(m,o); // p: zlecony wcześniej (st.add), ale sterownik mógł jeszcze nie skończyć
+   if(p?p.isReady():kinds.has(k)){kinds.add(k);drawn.add(m);return draw.call(this,camera,scene,geometry,m,o,group)}
+   wait.set(m,w={o,k,n:0,ok:false,asked:!!p});st.gated++}
+  if(!w.ok)return;
+  wait.delete(m);drawn.add(m);kinds.add(w.k);draw.call(this,camera,scene,geometry,m,o,group)};
+ // po klatce: zlecenie programów i sprawdzenie bez czekania, czy sterownik skończył
+ function gate(){
+  if(wait.size){const t0=performance.now();
+   for(const [m,w] of wait){
+    if(w.ok){if(++w.n>GATE_MAX*2)wait.delete(m);continue}
+    if(!w.asked){if(performance.now()-t0>GATE_MS)continue;w.asked=true;const kids=w.o.children;w.o.children=[];try{compile(w.o)}catch(e){w.ok=true;st.errors++}finally{w.o.children=kids}}
+    const p=r.properties.get(m).currentProgram;w.n++;
+    if(p?p.isReady():w.n>3)w.ok=true;else if(w.n>GATE_MAX){w.ok=true;st.forced++}}}
+  requestAnimationFrame(gate)}
+ if(r.renderBufferDirect!==draw)requestAnimationFrame(gate);
  // zasób wczytany po starcie (np. sanktuarium): kompilacja od razu, a przed startem i tak obejmie go kolejka sceny
  st.add=o=>{if(st.started)try{compile(o)}catch(e){st.errors++;console.warn('[warm] '+o.name,e)}};
  // gotowość liczona po żywych PROGRAMACH: program zwolnionego materiału znika z listy, więc nie ma na co czekać
