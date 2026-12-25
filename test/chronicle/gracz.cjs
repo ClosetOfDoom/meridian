@@ -46,7 +46,7 @@ exports.open=async function(url,opt={}){
     const err=B.turn(B.via(to)),brake=(d-stop*.6)<v*.8;keys(err<.25&&!brake,err<.12&&!brake&&d-stop>3500);
     B.hover(brake&&v>200||err>.3&&d<6000);B.step()}
    return end(false)};
-  B.takeoff=()=>{B.key('KeyE');for(let i=0;i<200&&F.landed;i++)B.step();B.step(60)};
+  B.takeoff=()=>{/* E działa tylko na ziemi */for(let i=0;i<120&&F.landed&&F.ja>=.2;i++)B.step();B.key('KeyE');for(let i=0;i<200&&F.landed;i++)B.step();B.step(60)};
   B.aim=(get,n=20)=>{B.btn(2,true);for(let i=0;i<n;i++){B.turn(get(),.5);B.step()}};
   /* celownik to promień kamery, nie bohatera: człowiek prowadzi celownik na cel, więc bot też */
   B.shoot=(get,sec)=>{B.btn(2,true);B.btn(0,true);for(let i=0;i<sec*B.hz;i++){B.turn(get().clone().sub(G.camera.position).add(H.pos),.5);B.step()}B.btn(0,false);B.btn(2,false);B.step(2)};
