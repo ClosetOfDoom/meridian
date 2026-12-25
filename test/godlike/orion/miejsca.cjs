@@ -43,4 +43,11 @@ module.exports={
   edge:[[-14,400],[120,-20,520]],jump:[20,130],pad:[-40,376],
   start:[-60,190,1700],over:[-46,40,392],land:[-46,-21,380],path:[[-71,342,5],[-84,325,5],[-94,303,6],[-73,258,5],[-60,236,6],[-60,166,6],[-20,112,6]],spot:[-20,112],feet:[[170,220],[-1e3,130]],face:60,quest:false,away:[900,900,2500],
   old:{obok:[60,130,140],wieza:[0,40,-100],pod:[40,-20,20],straznik:[0,40,0]},talk:[-26,110],secret:{at:[-14,8],cam:[-60,30,250]},
-  attack:{from:[-20,40,300],shot:[76,11,140],body:[0,60,0],sword:[[-80,132],[-98,4,122]],march:[-66,-20,350]}}};
+  attack:{from:[-20,40,300],shot:[76,11,140],body:[0,60,0],sword:[[-80,132],[-98,4,122]],march:[-66,-20,350]}},
+ rider:{id:'rider',name:'SANKTUARIUM WOLARZA',mats:'cobble|stone|wood|cloth',grid:[-256,106,-188,336,6.1],points:900,open:true,
+  pick:[['guardian',0],['counter',0],['counter',1],['counter',2],['counter',3],['counter',4],['van',0],['mast',0],['sign',0],['crate',0],['crate',1],['crate',2],['jar',0],['jar',1],['jar',2],['hay',0],['trough',0]],
+  flights:[['w bramę z podkowy',[150,80,520],[56.6,92,172],true],['przez bramę w kupca',[0,50,520],[0,44,0],true],['w wóz',[120,60,-420],[20,16,-78],true],['od spodu placu',[10,-330,10],[10,0,10],true],['z boku w plac',[-420,-6,-20],[0,-6,-20],true],['z boku w wyspę owsa',[-560,-2,-150],[-220,-2,-150],true]],
+  edge:[[30,316],[200,-20,460]],jump:[0,80],pad:[0,286],
+  start:[0,190,1700],over:[0,40,300],land:[0,-14,290],path:[[0,240,7],[0,110,6],[14,82,6],[20,68,5]],spot:[20,68],feet:[[120,240],[-1e3,90]],face:58,quest:false,away:[900,900,2500],
+  old:{obok:[60,40,130],wieza:[58,35,172],pod:[40,-20,20],straznik:[0,40,0]},talk:[14,62],secret:{at:[7.5,5],cam:[-120,60,-40]},
+  attack:{from:[40,40,260],shot:[74.95,3,2.62],body:[0,50,0],sword:[[-45,35],[-59,3,46]],march:[0,-10,270]}}};
