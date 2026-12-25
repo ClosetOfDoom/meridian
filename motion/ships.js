@@ -16,14 +16,28 @@ export const TYPES={
 /* odporność na rodzaj obrażeń (1 = pełne). Wszystkie rodzaje działają na wszystkie typy. */
 const RESIST={mother:{arrow:.6,ram:.3,collision:.3},freighter:{ram:.5,collision:.5},miner:{ram:.6}};
 const LOD_FULL=14000,LOD_SIM=90000,BHK=2080,STAGE=['',' USZKODZONY',' USZKODZENIA SILNIKÓW',' PĘKNIĘTY KADŁUB',' AWARIA NAPĘDU'];
-const geos=[new T.BoxGeometry(1,.14,1),new T.TetrahedronGeometry(1,0),new T.IcosahedronGeometry(1,0),new T.BoxGeometry(.2,.2,1.8)];
-const matCache=new Map(),lamb=c=>{let m=matCache.get(c);if(!m){m=new T.MeshLambertMaterial({color:c,flatShading:true,emissive:new T.Color(c).multiplyScalar(.12)});matCache.set(c,m)}return m};
+// odłamek kadłuba: poszarpany, wygięty płat poszycia (dawniej gładkie pudełko, z bliska czarny wielokąt na pół ekranu)
+const torn=(seed,n,w,d,th,bend)=>{let q=seed;const r=()=>(q=(q*16807)%2147483647)/2147483647,sh=new T.Shape();
+ for(let k=0;k<n;k++){const a=(k+r()*.55)/n*Math.PI*2,l=.5*(k%2?.55+.25*r():.8+.3*r());sh[k?'lineTo':'moveTo'](Math.cos(a)*l*w,Math.sin(a)*l*d)}
+ const g=new T.ExtrudeGeometry(sh,{depth:th,bevelEnabled:true,bevelThickness:th*.4,bevelSize:th*.5,bevelSegments:1,steps:1});g.translate(0,0,-th/2);g.rotateX(-Math.PI/2);
+ const p=g.attributes.position;for(let k=0;k<p.count;k++){const x=p.getX(k),z=p.getZ(k);p.setY(k,p.getY(k)+bend*(x*x-.08)+bend*.5*x*z)}g.computeVertexNormals();return g};
+const geos=[torn(11,11,1.15,1,.07,.7),torn(23,9,1.7,.9,.16,-.8),torn(37,13,1.8,1.5,.34,.45),torn(53,8,.34,1.9,.1,.9)];
+const gem=new T.IcosahedronGeometry(1,0);const matCache=new Map(),lamb=c=>{let m=matCache.get(c);if(!m){m=new T.MeshLambertMaterial({color:c,flatShading:true,emissive:new T.Color(c).lerp(new T.Color(0x5f7090),.35).multiplyScalar(.2)});
+ // panele i nity w układzie odłamka, jaśniejszy przełom na krawędzi; tuż przy kamerze płat rozprasza się zamiast zasłaniać kadr
+ m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDeb;varying float vDebN;varying float vDebZ;').replace('#include <project_vertex>','#include <project_vertex>\nvDeb=position;vDebN=abs(normal.y);vDebZ=-mvPosition.z;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vDeb;varying float vDebN;varying float vDebZ;').replace('#include <color_fragment>',`#include <color_fragment>
+   {float near=smoothstep(26.,95.,vDebZ);if(near<1.&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))>near)discard;
+   vec2 q=vDeb.xz*vec2(3.1,4.3);vec2 c=abs(fract(q)-.5);float px=clamp(fwidth(q.x)+fwidth(q.y),.001,1.),seam=1.-smoothstep(.0,.05+px,.5-max(c.x,c.y));
+   float id=fract(sin(dot(floor(q),vec2(12.99,78.23)))*43758.5),face=smoothstep(.45,.8,vDebN);
+   diffuseColor.rgb*=mix(1.,mix(.72,1.28,id)*(1.-.55*seam*(1.-px)),face);
+   diffuseColor.rgb=mix(mix(diffuseColor.rgb,vec3(.62,.6,.58),.55),diffuseColor.rgb,face);}`)};
+ m.customProgramCacheKey=()=>'odlamek';matCache.set(c,m)}return m};
 let glowTex;
 function glow(){if(glowTex)return glowTex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
  for(const [t,a] of [[0,1],[.25,.7],[.6,.15],[1,0]])g.addColorStop(t,'rgba(255,255,255,'+a+')');x.fillStyle=g;x.fillRect(0,0,64,64);return glowTex=new T.CanvasTexture(c)}
 const sprite=(col,size,op=1)=>{const s=new T.Sprite(new T.SpriteMaterial({map:glow(),color:col,transparent:true,opacity:op,depthWrite:false,blending:T.AdditiveBlending}));s.scale.setScalar(size);return s};
 // PERF: próbka odłamka kadłuba (Lambert, flat) do prekompilacji (motion/warmup.js); materiał z tej samej pamięci podręcznej
-export function debrisSample(){return new T.Mesh(new T.BoxGeometry(1,1,1),lamb(0x2a2d36))}
+export function debrisSample(){return new T.Mesh(geos[0],lamb(0x2a2d36))}
 export function shipSystem(G,F,env){
  const {ships,derel}=env,{H,S,scene}=G,burst=(...a)=>G.burst(...a),emit=(...a)=>G.emit(...a);
  const t1=V(),t2=V(),t3=V(),t4=V(),qa=new T.Quaternion(),qb=new T.Quaternion(),mx=new T.Matrix4(),UP=V(0,1,0),eu=new T.Euler();
@@ -108,7 +122,7 @@ export function shipSystem(G,F,env){
  const onScreenBudget=()=>Math.max(6,70-DEB.length);
  function dropPk(p){scene.remove(p.m);p.m.material.dispose();p.g.material.dispose()}
  function addMat(p,v,val){
-  if(PKM.length>90)return;const m=new T.Mesh(geos[2],new T.MeshBasicMaterial({color:0x7affc8}));m.scale.setScalar(5);m.position.copy(p);scene.add(m);
+  if(PKM.length>90)return;const m=new T.Mesh(gem,new T.MeshBasicMaterial({color:0x7affc8}));m.scale.setScalar(5);m.position.copy(p);scene.add(m);
   const g=sprite(0x7affc8,26,.7);m.add(g);PKM.push({m,g,v,t:0,life:130,val});stats.pickups++}
  /* ——— odłamki, surowce, pociski ——— */
  function debrisUpdate(dt){

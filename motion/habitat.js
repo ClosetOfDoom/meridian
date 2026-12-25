@@ -72,7 +72,7 @@ export function habitat(b,G,F,ground){
  const tide=b.sea===undefined?-Infinity:b.R*(1+b.sea);
  const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
  const pre=zonePrep.take(b)||(()=>{const out={};for(const _ of bankSteps(b,out));return out})();
- const {scene,S,H}=G,root=new T.Group(),bank=pre.bank,mats=[],clock={value:0},light={value:new T.Color()},groups={},offset=new T.Object3D();
+ const {scene,S,H}=G,root=new T.Group(),bank=pre.bank,mats=[],clock={value:0},grow={value:1},light={value:new T.Color()},groups={},offset=new T.Object3D();
  const ambience=soundscape(G,visual);scene.add(root);const parts=pre.parts;const walker={value:V()};
  const J=visual.eco===1,D=visual.eco===2;
  // ZIELONA2: dzika dżungla (bez osad) – polany/gęstwina, poszycie, punkty orientacyjne (motion/verdure.js)
@@ -82,6 +82,16 @@ export function habitat(b,G,F,ground){
  // GAIA2: mgiełka wodospadu, poświata, dym z kominów (motion/nemea-atmo.js); ?atmo=0 wyłącza (porównania wydajności)
  const atmo=J&&parts&&new URLSearchParams(location.search).get('atmo')!=='0'?atmosphere(G,root):null;
  const grove=pre.grove,climate=weather(root,b,visual.eco);
+ // zapowiedź ciosu: błysk nad głową rośnie do chwili uderzenia (dawniej bryła światła z latarni, czyli żółta kostka)
+ const glints=[];glints.n=0;let glintTex=null;
+ function glint(x,y,z,k){
+  if(!glintTex){const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d');q.globalCompositeOperation='lighter';
+   const g=q.createRadialGradient(32,32,0,32,32,30);g.addColorStop(0,'#fff');g.addColorStop(.16,'#ffb070');g.addColorStop(.45,'#7a1c08');g.addColorStop(1,'#000');q.fillStyle=g;q.fillRect(0,0,64,64);
+   q.fillStyle='#ffd0a0';for(const [a,b] of [[30,1.5],[1.5,30]]){q.beginPath();q.moveTo(32-a,32);q.quadraticCurveTo(32,32,32,32-b);q.quadraticCurveTo(32,32,32+a,32);q.quadraticCurveTo(32,32,32,32+b);q.quadraticCurveTo(32,32,32-a,32);q.fill()}
+   glintTex=new T.CanvasTexture(c);glintTex.colorSpace=T.SRGBColorSpace}
+  let s=glints[glints.n];if(!s){s=new T.Sprite(new T.SpriteMaterial({map:glintTex,color:0xff6a3c,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));s.name='zapowiedz-ciosu';root.add(s);glints.push(s)}
+  glints.n++;s.visible=true;s.position.set(x,y,z);s.scale.setScalar(3+6.5*k*k);s.material.rotation=k*1.2;s.material.opacity=Math.min(1,.35+k)
+ }
  let site=null,center=null,people=[],tokens=[],colliders=[],chief,fall,refresh=0,frame=new T.Matrix4(),inv=new T.Matrix4();
  bank.shade=bank.shadow.clone();
  const sky=aerie(G,F,visual,root,frame);
@@ -93,12 +103,15 @@ export function habitat(b,G,F,ground){
    mat.map=grove.tex;mat.alphaTest=.29;mat.vertexColors=false;mat.side=T.DoubleSide
   }
   if(!mat.transparent)mat.opacity=1;
-  const fd=fadeOf(name),lod=/^(tree\d|leaves)/.test(name)?1:name.startsWith('treeFar')?2:0;
+  const fd=fadeOf(name),lod=/^(tree\d|leaves)/.test(name)?1:name.startsWith('treeFar')?2:0,rise=/^(skyline|scree|tree|leaves|palm)/.test(name),mist=!!b.eco&&/^(skyline|scree)/.test(name);
   mat.onBeforeCompile=sh=>{
    if(lod){sh.uniforms.lodR=LODR;sh.vertexShader='uniform vec4 lodR;varying vec2 vLod;\n'+sh.vertexShader;
     sh.fragmentShader='varying vec2 vLod;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {float lg=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(lg<1.-vLod.x||lg>=1.-vLod.y)discard;}`)}
-   sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.vertexShader='uniform float clock;uniform vec3 walker;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+   // daleki las tonie w tej samej mgle przyziemnej co grunt (frontier.js), inaczej z góry był jaskrawą kropką na szarym stoku
+   if(mist)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`{float hd=1./gl_FragCoord.w;outgoingLight=mix(outgoingLight,vec3(.27,.42,.44)*diffuse,.68*smoothstep(340.,1700.,hd)*(1.-smoothstep(4800.,15600.,hd)));}
+   #include <opaque_fragment>`);
+   sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.uniforms.grow=grow;sh.vertexShader='uniform float clock,grow;uniform vec3 walker;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 base=instanceMatrix[3].xyz;
    float gust=.65+.35*sin(clock*.81+base.z*.027+base.x*.038);
@@ -112,6 +125,7 @@ export function habitat(b,G,F,ground){
    transformed.y*=1.-weight*.49;`:""}
    transformed.x+=${anim.toFixed(3)}*max(0.,position.y)*gust*(sin(flow)+.44*sin(flow*1.77));
    transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
+   ${rise?'transformed*=smoothstep(0.,1.,grow*1.6-.6*fract(base.x*.137+base.z*.071));':''}
    ${fd?`transformed*=${fd[0]<0?`smoothstep(${-fd[1]}.,${-fd[0]}.,distance(base,walker))`:`1.-smoothstep(${fd[0]}.,${fd[1]}.,distance(base,walker))`};`:''}
    ${lod?`{float ld=distance(base,walker);vLod=vec2(${lod===1?'smoothstep(lodR.x,lodR.y,ld)':'smoothstep(lodR.z,lodR.w,ld)'},${lod===1?'smoothstep(lodR.z,lodR.w,ld)':`smoothstep(${FAR[0]}.,${FAR[1]}.,ld)`});if(vLod.x<=0.||vLod.y>=1.)transformed*=0.;}`:''}
    `)
@@ -119,7 +133,7 @@ export function habitat(b,G,F,ground){
   // PERF2: klucz programu = wariant kodu wstrzykniętego wyżej (trawa/paproć z odpychaniem + amplituda wiatru), nie nazwa partii:
   // te same shadery dzieliły dotąd ok. 70 programów na strefę (x2 z przebiegiem cieni) kompilowanych w klatce wejścia w strefę.
   // Parametry materiału (mapa, alphaTest, strona, przezroczystość, instancing) three.js i tak dokłada do klucza sam.
-  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
+  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'')+(rise?'r':'')+(mist?'m':'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
   if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft|bush|bluet|stone|lamp|flame)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:/^(fern|bush)/.test(name)?7:/^(lamp|flame)/.test(name)?11:0,/^(lamp|flame|stone)/.test(name)?18:0);
   if(name==='dirt'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2}
   mats.push(mat);
@@ -182,6 +196,7 @@ export function habitat(b,G,F,ground){
   }
   G.msg(site.occupied?'Odbij osadę':'Obrona osady',raid.total+' bestie na trakcie · osłoń strażnika')
  }
+ const reframe=new T.Matrix4(),_ri=new T.Matrix4();
  function rebuild(s,n){
   if(raid)F.dominion.finish(site,false);
   raid=null;settled=s?[]:(b.pits||[]).slice();bare=!!s;
@@ -189,9 +204,11 @@ export function habitat(b,G,F,ground){
   const axis=s?s.axis:n,e=s?s.east:V(0,1,0).cross(axis);
   if(e.lengthSq()<.001)e.set(1,0,0).cross(axis);e.normalize();
   const south=e.clone().cross(axis),r=ground(b,axis);
-  frame.makeBasis(e,axis,south).setPosition(axis.clone().multiplyScalar(r).add(b.ctr));inv.copy(frame).invert();
+  reframe.copy(frame);frame.makeBasis(e,axis,south).setPosition(axis.clone().multiplyScalar(r).add(b.ctr));inv.copy(frame).invert();
+  // daleki las zostaje: scatter rozstawia go od nowa dopiero co 130 j., więc wyzerowany znikał na ok. 0,5 s przy każdym przeniesieniu strefy
+  reframe.premultiply(inv);const kept=['skyline','scree'].map(k=>{const o=groups[k],m=o.instanceMatrix.array;for(let i=0;i<o.count;i++)_ri.fromArray(m,i*16).premultiply(reframe).toArray(m,i*16);return [o,o.count]});
   root.position.setFromMatrixPosition(frame);root.quaternion.setFromRotationMatrix(frame);
-  for(const o of Object.values(groups))o.count=0;vale?.place();
+  for(const o of Object.values(groups))o.count=0;for(const [o,c] of kept)o.count=c;vale?.place();
   const rand=random(s?s.seed:b.seed);
   const homes=[];
   if(s){
@@ -399,7 +416,7 @@ export function habitat(b,G,F,ground){
   clock.value=S.t;
   const s=b.sites?.reduce((a,x)=>x.axis.distanceToSquared(n)<a.axis.distanceToSquared(n)?x:a);
   const distance=s?n.distanceTo(s.axis)*b.R:Infinity,here=distance<590?s:null;
-  root.visible=alt<1880;
+  root.visible=alt<1880;grow.value=1-T.MathUtils.smoothstep(alt,1150,1860); // las wyrasta przy zniżaniu, zamiast pojawić się w jednej klatce
   const toward=(s?.axis||n).clone().sub(n);
   const bearing=Math.atan2(-toward.dot(G.right),toward.dot(G.fwd));
   const hint=!s?'Dzika kraina': 'Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
@@ -459,7 +476,7 @@ export function habitat(b,G,F,ground){
     }else if(L<37||o.scare>0){tx=o.x-dx;tz=o.z-dz;speed=29}
    }else o.warn=0;
    if(o.stun>0){F.deaths.reel(o,sd);speed=0}
-   const len=Math.hypot(tx-o.x,tz-o.z);let yaw=Math.atan2(tx-o.x,tz-o.z);if(o.det>0){o.det-=sd;yaw+=1.3*o.side}const ds=Math.min(speed*sd,len);
+   const len=Math.hypot(tx-o.x,tz-o.z);let yaw=Math.atan2(tx-o.x,tz-o.z);if(o.det>0){o.det-=sd;yaw+=(o.arc||1.3)*o.side}const ds=Math.min(speed*sd,len);
    const angle=o===chief&&L<48?Math.atan2(dx,dz):ds<.01&&o.look?Math.atan2(dx,dz):ds<.01&&o.face!=null?o.face:len>.25&&speed>0?yaw:o.yaw;o.look=false;
    o.yaw+=Math.atan2(Math.sin(angle-o.yaw),Math.cos(angle-o.yaw))*(1-Math.exp(-7*sd));
    const strideSpeed=Math.max(0,Math.cos(yaw-o.yaw));
@@ -471,7 +488,7 @@ export function habitat(b,G,F,ground){
    for(let k=0;k<colliders.length;k+=5)if((probe.x-colliders[k])**2+(probe.y-colliders[k+1])**2+(probe.z-colliders[k+2])**2<(colliders[k+3]+2)**2){blocked=true;break}
    if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6)blocked=true;
    if(!blocked){o.x=x;o.z=z;o.walk+=travel*(o.person?Math.PI/(2.42*o.sc):Math.PI/(2.48*o.sc))}
-   else if(ds>0&&!(o.det>0)){o.stuck=(o.stuck|0)+1;o.side=o.stuck&1?1:-1;o.det=.7+.5*(o.stuck%3)} // obejście przeszkody bokiem
+   else if(ds>0){if(o.det>0)o.arc=Math.min(2.5,(o.arc||1.3)+4*sd);else{o.stuck=(o.stuck|0)+1;o.side=o.stuck&2?-1:1;o.det=.7+.5*(o.stuck%3);o.arc=1.3}} // obejście bokiem; gdy dalej napiera na przeszkodę (płot, ściana), odchodzi szerszym łukiem
    if(o.person&&(o.inside||o.away)){o.world=(o.world||V()).set(o.x,height(o.x,o.z)+4,o.z).applyMatrix4(frame);continue}
    const y=o.gy=height(o.x,o.z),sc=o.sc;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
@@ -490,7 +507,7 @@ export function habitat(b,G,F,ground){
     stride(o,put,t,sd,blocked?0:travel,floor)
    }
    add('shadow',o.x,y+.12,o.z,o.person?2.54:3.64*sc*(o.rig?.vs||1));
-   if(o.warn)add('flame',o.x,y+6,o.z,.99);
+   if(o.warn)glint(o.x,y+9.4*sc,o.z,1-o.warn/.74);
   }
   // egzemplarze, ktorych nikt nie uzyl w tej klatce (zabici, po przebudowie, po obronie), wracaja do puli
   for(const i of live)if(!used.has(i)){live.delete(i);if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}
@@ -544,6 +561,7 @@ export function habitat(b,G,F,ground){
   if(wet)text+='\nBród  ·  prąd wody';
   if(warning)text+='\n'+warning;
   if(warn)text+='\n⚠  Atak! Odskocz';
+  for(let i=glints.n;i<glints.length;i++)glints[i].visible=false;glints.n=0;
   for(const k of [...actorKeys,'flame'])groups[k].instanceMatrix.needsUpdate=true;
   return text
  }
@@ -558,7 +576,7 @@ export function habitat(b,G,F,ground){
  function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
  return {update,hit,strike,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
+  for(const s of glints)s.material.dispose();glintTex?.dispose();grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały
   // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
   setTimeout(()=>{for(const m of old)m.dispose()},0)

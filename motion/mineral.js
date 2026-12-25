@@ -21,6 +21,22 @@ export function mineral(){
  packed=new T.DataTexture(data,N,N);packed.wrapS=packed.wrapT=T.RepeatWrapping;packed.generateMipmaps=true;packed.minFilter=T.LinearMipmapLinearFilter;packed.magFilter=T.LinearFilter;packed.needsUpdate=true;
  return packed
 }
+// Runo NEMEI: ściółka, ziemia i ciepły mech w nieregularnych łatach (dawniej jeden miętowy kolor mnożony przez szum). base = kolor bez światła
+export const undergrowth=`
+vec3 mTri(vec3 p,vec3 W){return texture2D(grain,p.yz).rgb*W.x+texture2D(grain,p.zx).rgb*W.y+texture2D(grain,p.xy).rgb*W.z;}
+vec3 runo(vec3 base,vec3 p){
+ vec3 W=pow(abs(normalize(p)),vec3(5.));W/=W.x+W.y+W.z;
+ vec3 P=p+8.*(vec3(vn(p/19.),vn(p/23.+5.),vn(p/21.+9.))-.5);
+ vec3 mid=mTri(P*.047,W),big=mTri(P*.0062,W),fine=mix(mTri(P*.21,W),mTri(vec3(.8*P.x-.6*P.y,.6*P.x+.8*P.y,P.z)*.083,W),.4);
+ float gr=smoothstep(.02,.09,base.g-base.r);
+ vec3 grass=mix(vec3(.050,.135,.030),vec3(.135,.255,.045),smoothstep(.3,.75,.5*mid.b+.5*big.b));
+ grass=mix(grass,base,.34);
+ vec3 litter=mix(vec3(.070,.044,.021),vec3(.185,.118,.050),smoothstep(.3,.75,fine.b));
+ float bare=smoothstep(.50,.63,.55*vn(p*.019)+.45*vn(p*.071+3.)+.30*(fine.b-.5));
+ vec3 col=mix(grass,litter,bare*.85);
+ col*=(.70+.60*fine.b)*(1.+.45*(fine.r-.5)+.3*(mid.g-.5));
+ return mix(base*(.75+.5*fine.b),col,gr);
+}`;
 export const surface=`
 vec3 soil(vec3 albedo,vec3 p,vec3 n,vec3 eye){
  vec3 blend=pow(abs(n),vec3(5.));blend/=max(.001,blend.x+blend.y+blend.z);

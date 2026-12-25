@@ -1,5 +1,5 @@
 import {setText} from './dom.js';
-import {mineral,surface} from './mineral.js';
+import {mineral,surface,undergrowth} from './mineral.js';
 import {daylight} from './daylight.js';
 import * as T from 'three';
 import {habitat,zonePrep} from './habitat.js';
@@ -63,6 +63,7 @@ export function globe(b,G){
    ${noise}
    uniform sampler2D grain;
    ${surface}
+   ${undergrowth}
    void main(){if(dot(uCut.xyz,w)+uCut.w<0.)discard;
    vec3 N=normalize(n),D=normalize(v);float day=smoothstep(-.17,.23,dot(D,uSun));
    vec3 L=mix(vec3(.073,.10,.19),vec3(.52,.56,.63)+max(0.,dot(N,uSun))*vec3(.91,.84,.64),day);
@@ -73,7 +74,7 @@ export function globe(b,G){
  float a=vn(v*.027),s=vn(v*.28+a);
  float blades=vn(v*1.12+vec3(uT*.05,0.,0.));
  vec3 col=c*(.49+.58*a+.31*s+blades*.19)*L;
- if(distance(w,cameraPosition)<900.)col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),(1.-smoothstep(530.,900.,distance(w,cameraPosition)))*day);
+ if(distance(w,cameraPosition)<900.){float nr=1.-smoothstep(530.,900.,distance(w,cameraPosition));${eco===1?'col=mix(col,runo(c,v)*(.62+.5*a+.22*s)*1.35*L,nr);':''}col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),nr*day);}
  col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
  // GAIA: miękkie ramię jasności gruntu w południe (trawa nie przechodzi w bladą limonkę; rano/wieczorem bez zmian)
  col*=1./(1.+.55*max(0.,dot(col,vec3(.3,.59,.11))-.62));
