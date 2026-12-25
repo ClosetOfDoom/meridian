@@ -1,6 +1,6 @@
 # MERIDIAN — HANDOFF (jedno źródło prawdy dla agentów)
 
-Stan: 24.12.2026 (po sprincie II). Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
+Stan: 25.12.2026 (sprint GODLIKE w toku). Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
 Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realnym outputem testów.
 
 ## 1. Projekt
@@ -8,12 +8,13 @@ Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realny
 Pliki: `index.html`, `game.js` (bohater, animacje, kamera), `free.js` (wolny lot, planety, walka), `motion/*.js` (moduły), `assets/`.
 Zasady stałe: [MERIDIAN-ZASADY.md](MERIDIAN-ZASADY.md). Stan sprintu: [docs/PRODUCTION-STATE.md](docs/PRODUCTION-STATE.md), raport: [docs/AAA-PRODUCTION-REPORT.md](docs/AAA-PRODUCTION-REPORT.md).
 
-## 2. Gałęzie (stan 24.12.2026)
+## 2. Gałęzie (stan 25.12.2026)
 | Gałąź | Rola |
 |---|---|
 | `main` | = produkcja (96d48a7) + dokumentacja. Wdrożenie z innej gałęzi kończy się przesunięciem `main` na wdrożony commit. |
-| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I i II). **Commity sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
+| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I, II i GODLIKE). **Commity od sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
 | `sprint2-levi2, -forge3, -present2, -motion2, -combat2, -saga2, -zielona2` | gałęzie agentów sprintu II w klonach `ws-meridian-*`; w całości scalone do `sprint-aaa`. |
+| `godlike-combat, -ring, -orion, -reach, -grawitacja, -polaris, -scalanie` | gałęzie sprintu GODLIKE w klonach `ws-meridian-*` (nova, pantheon, models, bench, forge); w całości scalone, także `godlike-sanktuaria` (models). |
 | `naprawa-charged` | przejrzana: a304fa1, ec095fe, 03371fa mają odpowiedniki w `sprint-aaa`, 0264ebb i 37857ed są nieaktualne. Nic do przeniesienia. Nie scalona i nie usunięta; usunięcie to decyzja Filipa. |
 | pozostałe `integracja-*`, `sprint-*`, `glade-naprawy`, `narzedzia-compat`, `poprawki-gry` | zawarte w `sprint-aaa`; tylko historia. |
 
@@ -25,7 +26,7 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 3. **Paczki z ChatGPT / spoza repo:** osobna gałąź od bieżącej gałęzi integracyjnej → `git apply --check <paczka>` (przy błędzie stop i raport) → `git apply` → testy obszaru i regresja → dopiero wtedy scalenie przez integratora.
 4. **Nowy klawisz:** najpierw sprawdź listę sterowania w §4. Klawisz zajęty = wybierz inny albo uzgodnij z Filipem. Po dodaniu dopisz go do §4 w tym samym commicie.
 5. **Koniec sesji = aktualizacja tego pliku:** §5 (stan: gałąź, ostatni commit), §6 (testy z wynikiem), §7 (następny krok).
-6. Push: integrator wypycha gałęzie bez pytania (decyzja Filipa 23.12.2026), bez `--force`. **Deploy** (`node deploy.mjs` / `sh deploy.sh`) wykonuje tylko integrator i tylko na wyraźne polecenie Filipa; po deployu: „Unregister Service Worker + wyczyść cache”.
+6. Push: w sprincie GODLIKE zakaz (zlecenie z 24.12.2026); wcześniej integrator wypychał gałęzie bez pytania (decyzja z 23.12.2026), zawsze bez `--force`. **Deploy** (`node deploy.mjs` / `sh deploy.sh`) wykonuje tylko integrator i tylko na wyraźne polecenie Filipa; po deployu: „Unregister Service Worker + wyczyść cache”.
 7. Klucze i tokeny (`.meshykey`, token Netlify, `.env`) nigdy w repo, logach ani wiadomościach. Płatne generacje (Meshy, ElevenLabs) tylko po uzgodnieniu kosztu z Filipem.
 8. Usuwanie plików w `C:\dev` wyłącznie przez `C:\Users\filip\.claude\tools\rm-logged.ps1` (dziennik przed usunięciem). Gdy odmówi: stop i pytanie do Filipa.
 9. Bez zmian balansu i działającego miecza bez polecenia. Testy bez zaślepek (`exit 0`) i bez osłabiania asercji.
@@ -39,14 +40,25 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 | PPM | celowanie | free.js |
 | Kółko, R, 1–4 | zmiana broni; w rozmowie 1–5 = odpowiedź | free.js |
 | B; Shift+B | wariant broni; typ planety do stworzenia | free.js |
-| Spacja | skok (przytrzymaj: mega skok; w locie zawis) | free.js, game.js |
+| Spacja | skok (przytrzymaj: mega skok); w locie krótko = zawis włącz/wyłącz, w zawisie przytrzymaj = w górę | free.js, motion/hover.js |
 | Shift | dopalacz / sprint | free.js, game.js |
 | Ctrl (L) | wolny chód | free.js |
 | **T** | **jedna interakcja zależna od miejsca** (kolejność: strażnik osady, uchodźcy, postacie sagi, dok) i zamknięcie rozmowy | free.js, motion/hints.js |
-| E | start z planety | free.js |
+| W A S D, C w zawisie | precyzyjny ruch; C = w dół (z bronią Stwórcy C działa jak dawniej) | motion/hover.js |
+| S w locie | hamowanie | motion/hover.js |
+| F krótko / przytrzymane | parowanie / Tarcza Zaćmienia (pierścień Aureola Helios) | motion/aureola.js |
+| F+LPM / F+PPM / F+Q | impuls / rzut pierścieniem / Słoneczna Kopuła | motion/aureola.js |
+| Środkowy przycisk myszy | namierzenie celu; kółko zmienia cel | motion/aim.js |
+| **V przytrzymane** | chwyt skały, lasso na wroga, na poziomie IV planeta | motion/gravity-grip.js, celestial-grip.js |
+| V krótko | szarpnięcie | motion/gravity-grip.js |
+| V+LPM / V+PPM / V+kółko | rzut / druga skała (na poziomie V planeta) i zderzenie / odległość; do końca do siebie = pancerz ze skał | jw. |
+| V tuż przed uderzeniem (ostatnie 0,95 s) | Kradzież Pędu; potem Shift zryw, LPM cięcie, F tarcza, F+LPM fala | motion/gravity-grip.js |
+| T w sanktuarium | rozmowa ze strażnikiem; przy astrolabium (Orion) i kompasie (Polaris) sekret | motion/sanctuary.js |
+| Dotyk | dodatkowe przyciski RZUT, KOPUŁA, CHWYT; planet dotykiem nie da się chwycić | free.js |
+| E | start z planety, odlot z sanktuarium | free.js |
 | Tab | Cosmic Blink – mrugnięcie na orbitę planety w celowniku | motion/blink.js |
 | Q | Stellar Light (Duch Słońca) | free.js |
-| X / F / Z / G | Solar Step / Perfect Parry / Helios Descent / Ascension | motion/style.js |
+| X / Z / G | Solar Step / Helios Descent / Ascension | motion/style.js |
 | Y | unik w walce z Lewiatanem (krótkie przytrzymanie: stan klawisza czytany raz na klatkę) | motion/abyss.js |
 | M | mapa konstelacji i cele podróży | atlas.js |
 | J; Shift+J | następny świat; odpowiedź na Dominium | motion/frontier.js |
@@ -58,14 +70,33 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 | F8 | wyciszenie wszystkiego | game.js, atlas.js |
 | I | odwrócenie osi Y myszy | game.js |
 | L, Enter, Spacja | intro: język, dalej | intro.js |
-| 6, 7, 8, C, V, U, L | skróty z wcześniejszych wersji, działają, ale nie są w podpowiedziach | free.js, motion/frontier.js |
+| 6, 7, 8, C, U, L | skróty z wcześniejszych wersji, działają, ale nie są w podpowiedziach | free.js, motion/frontier.js |
 | ` (Backquote) | reżyser QA – tylko `?dev=1` | motion/director.js |
 
 Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **b8292fb**; późniejsze commity to tylko dokumentacja. Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
-- Build lokalny: `_archiwum/MERIDIAN-build-b8292fb.zip` (`node tools/build-local.mjs`; rozpakuj i uruchom `node test/serve.mjs <katalog> <port>`).
+- `sprint-aaa`, ostatni commit z kodem gry: **ae8f71e** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
+
+### 5.0 Sprint GODLIKE (od 24.12.2026)
+| Obszar | Zmiana | Commity |
+|---|---|---|
+| Obrażenia, HP, celowanie | jedno wejście `F.damage` (punkty siły i wytrzymałość klas w `motion/damage.js`), paski życia, namierzanie | 928aee0, bdaace5, eff8bdd |
+| Aureola Helios, zawis | pierścień jako tarcza, rzut, impuls i kopuła (chroni też starszego osady); precyzyjny zawis | 27eeeb1 i scalenie godlike-ring |
+| Sanktuaria | komplet dziewięciu (Orion, Polaris, Wielki Wóz, Kasjopeja, Deneb, Lutnia, Regulus, Wolarz, Krzyż Południa): lądowanie, chód, kolizje, rozmowa, sekret, zapis; statki je omijają; kamera zostaje nad taflą morza Kasjopei | 784c2e5, 8cc85ed, b1b554c, 94a2ecf, c95ecae, 34a0cbe, ae8f71e |
+| Łuk, Lewiatan | zasięg łuku w promieniach planet, zamiatane kontakty ciał bestii, atak ogonem, nowe obrażenia Lewiatana | 3b076fa, 27eeeb1 |
+| Grawitacja | chwyt i rzut skał, Gwiezdne Lasso, zderzenia, Kradzież Pędu; planety: chwyt od poziomu IV, zderzanie od V | 2c21a1e, 5f08191 |
+
+Poziomy mocy (punkty: zabicia + 5 × sojusznik + 12 × boss): II 10, III 30, IV 55, V 90.
+
+**Dla programistów:**
+- obrażenia gracza tylko przez `F.damage.apply`; obrażenia bohatera tylko przez `G.hurt(n,źródło,info)` (tarcza działa sama);
+- pętle po `G.A` pomijają `o.mine` (skały w chwycie);
+- kod, który pamięta pozycje świata przy planecie, trzeba dopisać do `shift()` w `motion/celestial-grip.js`;
+- nowe sanktuarium: układ i widok w `motion/sanctuaries/`, wpisy w `LAYOUTS` i `VIEWS`, skrypt `tools/assets/forge_sanct_<id>.py`, punkty w `test/godlike/orion/miejsca.cjs`.
+
+**Balans do oceny Filipa:** Serce Pustki 4200 → 320 HP, okręt-matka ok. 15 cięć, miecz zatrzymuje statki na 0,75 s, Błysk 2,5 × szybszy, Lewiatan (ugryzienie 23, fala i ogon 12, draśnięcie 9), koszty mocy planetarnych.
 
 ### 5a. Co zmienił sprint II (24.12.2026)
 | Obszar | Zmiana | Commity |
@@ -83,7 +114,7 @@ Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx
 | Flota | górnik omija czarne dziury i po połknięciu wraca do pracy (odradzał się w dziurze i ginął bez końca) | 7f304bd |
 | Dźwięk | muzyka adaptacyjna (22 stany), szyny i limiter, manifest 20 utworów, import nagrań, panel `?audio=1`, stary odtwarzacz `?muzyka=stara`; [docs/AUDIO-DIRECTION.md](docs/AUDIO-DIRECTION.md), [docs/SOUNDTRACK-MANIFEST.md](docs/SOUNDTRACK-MANIFEST.md) | b8292fb |
 
-Zapis: nadal v4, nowe pola `saga` i `osady` są opcjonalne; stare zapisy się wczytują (test chronicle/saga).
+Zapis (stan po sprincie II): v4, nowe pola `saga` i `osady` są opcjonalne; stare zapisy się wczytują (test chronicle/saga).
 Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy tych samych HP i obrażeniach (zasadzka 18 obrażeń, celna salwa); trafienie przerywa atak wroga; najazd fabularny czeka na gracza do 150 s; cios mieczem wybiera najpierw najeźdźcę, potem drapieżnika.
 
 ## 6. Testy
@@ -92,7 +123,14 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 - Flota z ziarnem: `node test/flota/kampania.cjs <url>`; ziarno strony: `MERIDIAN_RNG=<n>`.
 - Bot grający prawdziwym wejściem: `test/chronicle/gracz.cjs`.
 
-### 6a. Ostatni przebieg (24.12.2026)
+### 6a. Ostatni przebieg
+**GODLIKE:**
+| Kod | Zestaw | Wynik |
+|---|---|---|
+| ae8f71e | pełna regresja | **193/193** |
+| 081b5ac (przed planetami i sanktuariami poza Orionem; później nie powtórzona) | kampania floty, 30 ziaren × 30/60/120 Hz | 90/90 |
+
+**Sprint II (24.12.2026):**
 | Kod | Zestaw | Wynik |
 |---|---|---|
 | b8292fb (z muzyką) | pełna regresja | 139/140; `struct/collapse` przekroczył budżet czasu przy 3 testach naraz (2,2 ms / 1,5 ms), osobno 3/3 PASS (0,2–0,5 ms) |
@@ -104,6 +142,24 @@ Kampanii floty nie powtórzono po scaleniu muzyki: muzyka tylko czyta stan gry, 
 Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na wersji sprzed sprintu), `sunblade/target` (plik `motion/test-only.glb` nigdy nie był w repo), `terra-orbity.mjs` i `dominion/sim.cjs` (osobne wywołanie, test/README.md).
 
 ### 6b. Wydajność
+**GODLIKE wobec produkcji (25.12.2026):** 96d48a7 → ae8f71e, na przemian, 3 rundy, Chrome headless 1920×1080, 12 s na scenę, mediana rund. Komputer nie był wolny (obciążenie CPU 54–67% w przebiegach nowej wersji, obca przeglądarka automatyczna w tle), rundy różnią się nawet o 40%: małych różnic nie interpretuj.
+
+| Scena | FPS | klatka p99 ms | najdłuższa klatka ms | CPU mediana ms |
+|---|---|---|---|---|
+| Lot | 103 → 100 | 14 → 15 | 28 → 21 | 6,8 → 8,3 |
+| Dżungla | 101 → 83 | 20 → 28 | 42 → 139 | 6,9 → 10,5 |
+| Osada | 82 → 81 | 28 → 28 | 49 → 188 | 9,1 → 10,4 |
+| Obrona osady | 71 → 68 | 28 → 28 | 278 → 229 | 10,8 → 11,7 |
+| Lewiatan | 82 → 78 | 21 → 21 | 194 → 84 | 8,0 → 10,5 |
+| Cięcie naładowane | 81 → 67 | 28 → 35 | 299 → 65 | 6,8 → 12,3 |
+| Rozcięcie planety | 83 → 97 | 21 → 21 | 347 → 35 | 7,0 → 8,7 |
+| Sanktuarium Oriona (tylko nowa) | 95 | 21 | 42 | 8,8 |
+
+- Do naprawy: w dżungli i osadzie w każdej z 3 rund jest jedno przycięcie 111–236 ms, 2–4 s po rozpoczęciu pomiaru; produkcja go nie ma (najwyżej 69 ms). W części rund nie ma wtedy długiego zadania JS, przyczyna nieustalona.
+- Watchdog zgłosił HANG 8 s raz w produkcji (Lewiatan) i raz w nowej wersji (cięcie naładowane). W obu przypadkach najdłuższe zadanie wątku gry w całym przebiegu miało 1,6 i 2,5 s, więc pętla nie stała 8 s.
+- Wersje sprzed sprintu mierz z `--bez-test`: 96d48a7 z `?test=1` staje na „F is not defined” (gracze tego parametru nie używają).
+
+**Sprint II:**
 Chrome headless, 1920×1080, RTX 5060 Laptop, ekran ok. 145 Hz, preset domyślny, mediana 3 przebiegów po 12 s; przed = fb40bd8, po = 8aa8356. Zamrożeń: 0.
 
 | Scena | FPS | klatka p99 ms | CPU mediana ms | GPU p95 ms |
@@ -123,7 +179,20 @@ Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni s
 
 **Kontrola na przemian (fb40bd8 i b8292fb z muzyką, 4 rundy):** komputer zwalniał w trakcie pomiaru, więc wiarygodna jest głównie pierwsza runda: lot 136 → 141, dżungla 140 → 127, osada 132 → 129, obrona osady 118 → 121, Lewiatan 137 → 131 FPS; najdłuższa klatka z Lewiatanem 21 → 49 ms. Różnice z tabeli wyżej są w części szumem; wersje porównuj tylko na przemian. Osobne przebiegi z muzyką i bez niej (dżungla 128 i 128, obrona 125 i 113 FPS) nie pokazały kosztu muzyki.
 
-### 6c. Materiał wizualny (`qa-out/sprint2/final/`, poza gitem i buildem, bez dźwięku)
+### 6c. Nagrania GODLIKE (`qa-out/godlike/demo/`, poza gitem i buildem, 1280×720, bez dźwięku)
+| Plik | Treść |
+|---|---|
+| 01-walka | walka (wycięte 17 s bezczynności) |
+| 02-blok-lewiatana | tarcza zatrzymuje szarżę |
+| 03-pierscien-tarcza | rzut, impuls, kopuła; trafienia wywołuje skrypt |
+| 04-zawis-rozmowa | zawis obok rozmówcy, początek i koniec rozmowy |
+| 05-sanktuaria-ladowanie-orion | wszystkie dziewięć; bohater nietykalny; nagrane przed poprawką kamery Kasjopei (ok. 1 s ujęcia spod wody) |
+| 06-asteroidy | chwyt, rzut, zderzenie, lasso, Kradzież Pędu |
+| 07-planety | chwyt, zderzenie, rzut |
+| 08-luk-z-orbity | łuk z orbity |
+| 09-lewiatan | walka z bestią |
+
+### 6d. Materiał sprintu II (`qa-out/sprint2/final/`, poza gitem i buildem, bez dźwięku)
 | Plik | Treść |
 |---|---|
 | 01-demo-rozgrywki.mp4 | 116 s jednego ujęcia: lot, rozcięcie ZIELONEJ, Lewiatan, NEMEA, rozmowa, obrona osady, krater, SARGA. Steruje bot zdarzeniami klawiszy i myszy, bez nietykalności i teleportów poza klawiszem J (`tools/qa/demo.cjs`) |
@@ -136,6 +205,10 @@ Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni s
 „Przed” = fb40bd8. Najmniej widoczne różnice: rozcięcie planety i posterunek (były gotowe przed sprintem), zmiana broni, hamowanie.
 
 ## 7. Ograniczenia i następny krok
+**GODLIKE, zostało:** muzyka adaptacyjna po wyborze Filipa (próbki A, B, C w `qa-out/godlike/muzyka-proby/`).
+**GODLIKE, ograniczenia:** rany planet i odnowienie mocy (180 s) nie są w zapisie; planety w chwycie się nie obracają; osada na planecie, która przetrwała zderzenie, zachowuje budynki; odłamki zderzenia są tylko obrazem; brak skutków fabularnych zderzeń; sople Polaris bez osobnych kolizji; tarcza zasłania tylko stronę, w którą patrzy bohater (cios ogonem z boku przechodzi, unik Y); impuls F+LPM nie sięga Lewiatana po zablokowanej szarży; przy Krzyżu Południa południowy filar stoi na linii podejścia od południa; pamięć JS rośnie ok. 0,1–0,2 MB na wizytę w sanktuarium (przyczyna nieustalona).
+
+**Ze sprintu II:**
 - Gra jest ograniczona przez CPU, presety prawie nie zmieniają liczby klatek w 1080p. Największy zysk: macierze świata ok. 3 tys. obiektów i `projectObject` (docs/BENCHMARK.md).
 - Fala naładowana blada na PIASKOWEJ; wrak ogólny; nowe postacie sagi bez głosu; namioty obozu bez kolizji; rzeka w osadzie nie reaguje na krater; modele FORGE3 bez LOD.
 - Po zmianie `leviathan.glb` uruchom ponownie `forge_leviathan.py`.
