@@ -488,7 +488,7 @@ export function habitat(b,G,F,ground){
    for(let k=0;k<colliders.length;k+=5)if((probe.x-colliders[k])**2+(probe.y-colliders[k+1])**2+(probe.z-colliders[k+2])**2<(colliders[k+3]+2)**2){blocked=true;break}
    if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6)blocked=true;
    if(!blocked){o.x=x;o.z=z;o.walk+=travel*(o.person?Math.PI/(2.42*o.sc):Math.PI/(2.48*o.sc))}
-   else if(ds>0){if(o.det>0)o.arc=Math.min(2.5,(o.arc||1.3)+4*sd);else{o.stuck=(o.stuck|0)+1;o.side=o.stuck&2?-1:1;o.det=.7+.5*(o.stuck%3);o.arc=1.3}} // obejście bokiem; gdy dalej napiera na przeszkodę (płot, ściana), odchodzi szerszym łukiem
+   else if(ds>0){if(o.det>0){if(o.hostile)o.arc=Math.min(2.5,(o.arc||1.3)+4*sd)}else{o.stuck=(o.stuck|0)+1;o.side=o.stuck&(o.hostile?2:1)?(o.hostile?-1:1):o.hostile?1:-1;o.det=.7+.5*(o.stuck%3);o.arc=1.3}} // obejście bokiem; gdy dalej napiera na przeszkodę (płot, ściana), drapieżnik odchodzi szerszym łukiem (mieszkańcy: trasy bez zmian)
    if(o.person&&(o.inside||o.away)){o.world=(o.world||V()).set(o.x,height(o.x,o.z)+4,o.z).applyMatrix4(frame);continue}
    const y=o.gy=height(o.x,o.z),sc=o.sc;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
