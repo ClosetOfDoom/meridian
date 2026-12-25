@@ -76,7 +76,7 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **ae8f71e** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- `sprint-aaa`, ostatni commit z kodem gry: **903d5bb** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
 
 ### 5.0 Sprint GODLIKE (od 24.12.2026)
@@ -127,7 +127,10 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 **GODLIKE:**
 | Kod | Zestaw | Wynik |
 |---|---|---|
-| ae8f71e | pełna regresja | **193/193** |
+| **903d5bb** (stan do odbioru) | pełna regresja, 194 testy, 3 naraz | 191/194; `nemea/atmo`, `godlike/combat/trafienia` (26 trafień przy limicie 25), `muzyka/muzyka` puszczone potem pojedynczo: każdy 3/3 PASS, kod i testy bez zmian |
+| 903d5bb | kampania floty, 30 ziaren × 30/60/120 Hz | w toku w chwili zapisu; wynik w `qa-out/odbior/ODBIOR.md` |
+| 1ff9e3a | kampania floty | 90/90 |
+| ae8f71e | pełna regresja | 193/193 |
 | 081b5ac (przed planetami i sanktuariami poza Orionem; później nie powtórzona) | kampania floty, 30 ziaren × 30/60/120 Hz | 90/90 |
 
 **Sprint II (24.12.2026):**
@@ -142,6 +145,34 @@ Kampanii floty nie powtórzono po scaleniu muzyki: muzyka tylko czyta stan gry, 
 Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na wersji sprzed sprintu), `sunblade/target` (plik `motion/test-only.glb` nigdy nie był w repo), `terra-orbity.mjs` i `dominion/sim.cjs` (osobne wywołanie, test/README.md).
 
 ### 6b. Wydajność
+**Stan do odbioru: 96d48a7 (produkcja) → 903d5bb (25.12.2026).** Na przemian, 3 rundy, Chrome headless 1920×1080, RTX 5060 Laptop, 12 s na scenę, mediana rund; w nawiasie rozrzut najdłuższej klatki.
+
+| Scena | FPS | p95 ms | p99 ms | najdłuższa klatka ms |
+|---|---|---|---|---|
+| Lot | 78 → 79 | 20,9 → 20,9 | 21,0 → 27,5 | 35 → 35 |
+| Dżungla | **77 → 59** | 20,9 → 27,7 | 27,9 → 35,3 | 42 → 49 |
+| Osada | 42 → 53 | 34,8 → 27,9 | 41,8 → 55,6 | **70 → 208** (57–70 → 76–235) |
+| Obrona osady | 38 → 43 | 34,8 → 34,7 | 55,5 → 41,7 | 542 → 292 (438–632 → 229–312) |
+| Lewiatan | 57 → 61 | 27,7 → 27,8 | 28,0 → 29,2 | 257 → 229 (229–333 → 188–237) |
+| Cięcie naładowane | 67 → 77 | 21,0 → 27,7 | 27,9 → 28,0 | 667 → 42 (347–674 → 35–49) |
+| Rozcięcie planety | 71 → 77 | 21,0 → 21,0 | 27,9 → 27,8 | 410 → 42 (313–549 → 42–439) |
+
+Zimny start (pierwsze 15 s, pusta pamięć shaderów) i gra rozgrzana (35.–55. s), `tools/bench/start.cjs`, po 3 przebiegi na przemian, mediana:
+
+| | produkcja | 903d5bb |
+|---|---|---|
+| kliknięcie → gra | 3,2 s | 3,1 s |
+| zimny: FPS / p95 / p99 | 74 / 14,0 / 21,0 | 71 / 14,1 / 69,5 |
+| zimny: najdłuższy blok | 3076 ms | 2410 ms |
+| ciepły: FPS / p95 / p99 | 71 / 21,1 / 28,1 | 69 / 21,5 / 28,2 |
+| ciepły: najdłuższa klatka | 764 ms (611–1049) | 145 ms (125–153) |
+
+- Klatka 604 ms: wczytywanie po kliknięciu startu (kompilacja shaderów i wysyłka tekstur). Zostaje w zimnym starcie jako jeden blok 2,3–3,5 s i kilka klatek 100–700 ms.
+- Przycięcie 146 ms w locie (ok. 50. s): budowa strefy planety, ok. 124–148 ms JavaScriptu, 16 tekstur i 2 programy w jednej klatce. Do rozłożenia na klatki.
+- Osada: klatka 76–235 ms w pierwszych sekundach pomiaru; długie zadania JS mają najwyżej ok. 90 ms, reszta leży poza JavaScriptem (przyczyna nieustalona). Tak samo Lewiatan, ok. 7. s, 188–237 ms.
+- Tworzenie planety: ok. 200–220 ms.
+
+**Starszy pomiar:**
 **GODLIKE wobec produkcji (25.12.2026):** 96d48a7 → ae8f71e, na przemian, 3 rundy, Chrome headless 1920×1080, 12 s na scenę, mediana rund. Komputer nie był wolny (obciążenie CPU 54–67% w przebiegach nowej wersji, obca przeglądarka automatyczna w tle), rundy różnią się nawet o 40%: małych różnic nie interpretuj.
 
 | Scena | FPS | klatka p99 ms | najdłuższa klatka ms | CPU mediana ms |
@@ -179,7 +210,10 @@ Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni s
 
 **Kontrola na przemian (fb40bd8 i b8292fb z muzyką, 4 rundy):** komputer zwalniał w trakcie pomiaru, więc wiarygodna jest głównie pierwsza runda: lot 136 → 141, dżungla 140 → 127, osada 132 → 129, obrona osady 118 → 121, Lewiatan 137 → 131 FPS; najdłuższa klatka z Lewiatanem 21 → 49 ms. Różnice z tabeli wyżej są w części szumem; wersje porównuj tylko na przemian. Osobne przebiegi z muzyką i bez niej (dżungla 128 i 128, obrona 125 i 113 FPS) nie pokazały kosztu muzyki.
 
-### 6c. Nagrania GODLIKE (`qa-out/godlike/demo/`, poza gitem i buildem, 1280×720, bez dźwięku)
+### 6c. Nagrania do odbioru (`qa-out/odbior/`, poza gitem, 1920×1080, kod 903d5bb)
+Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dziennikiem, ułatwieniami i czasami klatek; kadry w `kadry/`; opis i ocena w `ODBIOR.md`.
+
+### 6c-2. Starsze nagrania GODLIKE (`qa-out/godlike/demo/`, poza gitem i buildem, 1280×720, bez dźwięku)
 | Plik | Treść |
 |---|---|
 | 01-walka | walka (wycięte 17 s bezczynności) |
@@ -205,7 +239,9 @@ Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni s
 „Przed” = fb40bd8. Najmniej widoczne różnice: rozcięcie planety i posterunek (były gotowe przed sprintem), zmiana broni, hamowanie.
 
 ## 7. Ograniczenia i następny krok
-**GODLIKE, zostało:** muzyka adaptacyjna po wyborze Filipa (próbki A, B, C w `qa-out/godlike/muzyka-proby/`).
+**Decyzja Filipa:** żadna z próbek A, B, C na razie nie wchodzi do gry; nie usuwać, nie generować nowych (`qa-out/godlike/muzyka-proby/`).
+**GODLIKE, NOT IMPLEMENTED:** Corona Prison; księżyce dla poziomu III (w grze nie ma księżyców); rozrywanie wroga między dwoma polami grawitacji; skutki fabularne zderzeń planet; głosy postaci sagi; nowa ścieżka dźwiękowa; chwyt planet dotykiem.
+**Do poprawy po odbiorze:** wydajność dżungli, przycięcie w osadzie, kuter z bliska (prosta bryła), skała i piana wodospadu, liście i drapieżniki zasłaniające kamerę, NEMEA z wysokości (jednolita zieleń, mgła).
 **GODLIKE, ograniczenia:** rany planet i odnowienie mocy (180 s) nie są w zapisie; planety w chwycie się nie obracają; osada na planecie, która przetrwała zderzenie, zachowuje budynki; odłamki zderzenia są tylko obrazem; brak skutków fabularnych zderzeń; sople Polaris bez osobnych kolizji; tarcza zasłania tylko stronę, w którą patrzy bohater (cios ogonem z boku przechodzi, unik Y); impuls F+LPM nie sięga Lewiatana po zablokowanej szarży; przy Krzyżu Południa południowy filar stoi na linii podejścia od południa; pamięć JS rośnie ok. 0,1–0,2 MB na wizytę w sanktuarium (przyczyna nieustalona).
 
 **Ze sprintu II:**
