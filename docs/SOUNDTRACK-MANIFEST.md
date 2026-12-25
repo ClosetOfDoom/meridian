@@ -2,6 +2,9 @@
 
 Album roboczy: *The Celestial Age*. Źródłem danych dla gry jest `assets/music/soundtrack.json`; ten plik opisuje, co dostarczyć i jak dodać.
 
+## Decyzja Filipa (24.12.2026)
+Odrzucone, nie importować: *Meridian Afterglow*, *Meridian Event Horizon*, *Meridian Ostatnie Słońce*, *Meridian Orbita*. Tytuły 01, 03 i 20 poniżej to tylko nazwy miejsc w grze, nie te nagrania. Lista zostanie ułożona od nowa po wyborze kierunku (próbki A, B, C w `qa-out/godlike/muzyka-proby/`).
+
 ## Utwory do dostarczenia (stan 24.12.2026: brak wszystkich 20 plików)
 Dopóki pliku nie ma, stan gra dotychczasowe nagranie, bez zapytań do sieci. Dodany utwór przejmuje swoje stany sam.
 
@@ -57,4 +60,4 @@ node tools/audio/import.mjs "EH-bas.wav" event-horizon --composer "…" --licens
 - Dla lotu i walki ścieżki: pad, bas, perkusja, melodia. Równa długość, do 50 s, ten sam start.
 - Autor i prawa do użycia w opublikowanej grze.
 
-Kolejność o największym wpływie: Afterglow (menu), Event Horizon ze ścieżkami (lot), Solar Execution (walka), Devourer of Stars (Lewiatan), What Remains of Us (po zniszczeniu planety).
+Kolejność o największym wpływie: menu, lot (ze ścieżkami), Solar Execution (walka), Devourer of Stars (Lewiatan), What Remains of Us (po zniszczeniu planety).

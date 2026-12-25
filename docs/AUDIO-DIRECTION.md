@@ -52,7 +52,7 @@ Szyny: MASTER (F8) ← MUSIC (Muzyka), VOICE (Głosy), SFX (Efekty) ← AMBIENCE
 Największy zysk dałyby nagrania zamiast syntezy: rozcięcie planety, Lewiatan, trafienia miecza, promień, cięciwa.
 
 ## Konektory (sprawdzone 24.12.2026, tylko odczyt)
-- **ElevenLabs:** połączony, umie mowę, efekty i muzykę. Niczego nie wygenerowano.
+- **ElevenLabs:** połączony, umie mowę, efekty i muzykę. W sprincie GODLIKE powstały trzy próbki po 45 s (1012 kredytów z zatwierdzonych 2000).
 - **Suno, FAL:** brak konektora w tej sesji.
 - **Lokalne nagrania:** sprawdzone repozytorium i folder Pobrane; szkiców Afterglow i Event Horizon tam nie ma.
 

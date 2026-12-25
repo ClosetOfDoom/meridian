@@ -120,5 +120,14 @@ const scenes=[
      for(let j=0;j<3;j++)G.burst(c.clone().add(new G.THREE.Vector3((Math.random()-.5)*800,(Math.random()-.5)*800,(Math.random()-.5)*800)),60,500,1.2,12,0xffb050)});
     await h.wait(1000)}},
   async check(p){return p.evaluate(()=>{const a=JSON.parse(window.__b10),b=F.fleet.stats;return {zabite:b.kills-a.kills,odlamkiRazem:b.debris-a.debris,odlamkiTeraz:F.fleet.debris.length,asteroidy:window.__a10}})}},
+
+ // tylko wersje z sanktuariami (sprint GODLIKE); starsza wersja zglosi blad sceny
+ {id:11,key:'sanktuarium',name:'Sanktuarium Oriona (bohater idzie tarasem ku olbrzymowi)',
+  async setup(p,h){
+   await h.ev(()=>{const s=F.sanct.list.find(s=>s.id==='orion');s.view.load();window.__s11=s;F.restorePos({layout:F.LAYOUT,abs:s.world(new G.THREE.Vector3(0,120,500),new G.THREE.Vector3()).toArray()});G.S.hover=true});
+   await p.waitForFunction(()=>__s11.view.ready,null,{timeout:60000});
+   await h.ev(()=>{const s=__s11,x=0,z=262;F.restorePos({layout:F.LAYOUT,abs:[0,0,0],s:{id:'orion',p:[x,s.P.floor(x,z)+1.1,z]}})});await h.wait(1500);await h.ev(()=>{const V=G.THREE.Vector3;F.hd.copy(__s11.world(new V(0,0,0),new V())).sub(__s11.world(new V(0,0,100),new V())).normalize()})},
+  async act(p,h,ms){const t0=Date.now();let k=0;while(Date.now()-t0<ms){const c=k++%2?'KeyS':'KeyW';await p.keyboard.down(c);await h.wait(3000);await p.keyboard.up(c)}},
+  async check(p){return p.evaluate(()=>({landed:F.landed?.n||null,ready:__s11.view.ready,miejsce:__s11.local(G.H.pos,new G.THREE.Vector3()).toArray().map(Math.round)}))}},
 ];
 module.exports={scenes};
