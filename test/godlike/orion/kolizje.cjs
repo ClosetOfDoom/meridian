@@ -39,8 +39,8 @@ const test=id=>run(id+'/kolizje',async({p,ok,M})=>{
  /* konwój prowadzony prosto przez środek sanktuarium: każdy statek opływa budowlę, a tor nie ma skoków */
  const c=await p.evaluate(()=>{const s=SC,T=G.THREE,cv=F.eco.convoys[0];if(!cv)return null;const R=s.D.bounds+s.D.top,p0=cv.p0.clone(),p1=cv.p1.clone(),keep=[cv.L,cv.u,cv.dir,cv.dwell];
   cv.p0.copy(W(-9000,0,0));cv.p1.copy(W(9000,0,0));cv.L=18000;cv.u=.25;cv.dir=1;cv.dwell=0;B.hz=30;const y=cv.L*.035;cv.p0.y-=y;cv.p1.y-=y;
-  stand(...MD.pad);let min=1e9,jump=0,centre=1e9;const old=new Map();for(let i=0;i<900;i++){cv.u=.25+.5*i/900;B.step();centre=Math.min(centre,cv.pos.distanceTo(s.O));for(const u of cv.units){if(u.dead>0)continue;const q=u.m.position;min=Math.min(min,q.distanceTo(s.O)-(u.hr||0));const o=old.get(u);if(o&&i>2)jump=Math.max(jump,q.distanceTo(o));old.set(u,q.clone())}}
-  cv.p0.copy(p0);cv.p1.copy(p1);[cv.L,cv.u,cv.dir,cv.dwell]=keep;return {R,min:Math.round(min),srodek:Math.round(centre),skok:Math.round(jump),n:cv.units.length}});
+  stand(...MD.pad);/* zniszczony statek odradza się w porcie: to nie jest skok toru, więc pomiar zaczyna się dla niego od nowa */let min=1e9,jump=0,centre=1e9,at=null;const old=new Map();for(let i=0;i<900;i++){cv.u=.25+.5*i/900;B.step();centre=Math.min(centre,cv.pos.distanceTo(s.O));for(const u of cv.units){if(u.dead>0||u.dying>0){old.delete(u);continue}const q=u.m.position;min=Math.min(min,q.distanceTo(s.O)-(u.hr||0));const o=old.get(u);if(o&&i>2){const d=q.distanceTo(o);if(d>jump){jump=d;at=[i,cv.units.indexOf(u),u.type,u.ai?.s,u.free,u.m.visible,cv.dwell]}}old.set(u,q.clone())}}
+  cv.p0.copy(p0);cv.p1.copy(p1);[cv.L,cv.u,cv.dir,cv.dwell]=keep;return {R,min:Math.round(min),srodek:Math.round(centre),skok:Math.round(jump),at,n:cv.units.length}});
  ok(c&&c.srodek<150&&c.min>=c.R&&c.skok<400,'konwój przez środek sanktuarium: statki opływają budowlę bez skoku',c);
 },{id});
 module.exports=test;if(require.main===module)test('orion');

@@ -17,15 +17,15 @@ const {open}=require('../../chronicle/gracz.cjs');
  ok([W.s0,W.s50,W.s100].every(x=>Math.abs(x.rad/x.reach-1)<.05&&x.mono&&x.dir>.99),`zasięg fali = zasięg rażenia (${[W.s0,W.s50,W.s100].map(x=>x.reach.toFixed(0))}), biegnie do przodu bez cofania`);
  ok(W.hz.every(x=>Math.abs(x.t-W.s100.t)<.08),'czas fali zgodny w 30/60/120 Hz '+[W.hz[0].t,W.s100.t,W.hz[1].t].map(x=>x.toFixed(2)));
  ok(W.pool[0]===4&&W.pool[1]===4&&W.pool[2]===1&&W.off===0,'pula: po 25 impulsach nadal 4 siatki i 1 geometria '+JSON.stringify(W.pool));
- // strażnik bez sanktuarium: do obrysu sanktuarium Oriona statki nie wlatują (godlike/orion/kolizje)
- const S1=await p.evaluate(()=>{const {H,S,THREE:T}=G,V=(...a)=>new T.Vector3(...a),o={},be=F.beings.find(b=>b.d.id==='leo');B.hz=60;
+ // statki omijają sanktuaria (godlike/orion/kolizje); tu sprawdzamy samo zanikanie, więc na czas przelotu wypychanie z obrysu jest wyłączone
+ const S1=await p.evaluate(()=>{const {H,S,THREE:T}=G,V=(...a)=>new T.Vector3(...a),o={},be=F.beings.find(b=>b.d.id==='leo');const ex=F.sanct.expel;F.sanct.expel=()=>false;B.hz=60;
   const pos=be.g.position.clone().add(V(40,be.d.h*.35,be.d.h*1.25).applyQuaternion(be.g.quaternion));F.landed=null;F.hover.reset();H.pos.copy(pos);H.gv.set(0,0,0);H.spd=0;S.hover=true;H.q.setFromUnitVectors(V(0,0,1),be.g.position.clone().sub(pos).normalize());F.nearB=null;B.step(3);if(!F.talk)B.key('KeyT');B.step(200);
   const m=F.mkShip(60),e=F.fleet.register(m,500,{type:'freighter',hpExplicit:true,rad:60,root:true,home:false,respawn:1e12}),mats=()=>{const l=[];m.traverse(x=>{if(x.isMesh)l.push(x.material)});return l},orig=mats(),op=()=>{let k=0;m.traverse(x=>{if(x.isMesh&&x.layers.mask)k=Math.max(k,x.material.opacity)});return k};
   const cam=G.camera.position,c=F.stage.face.clone(),ax=c.clone().sub(cam).normalize(),side=V().crossVectors(ax,G.up).normalize(),mid=cam.clone().addScaledVector(ax,c.distanceTo(cam)*.6),at=x=>mid.clone().addScaledVector(side,x);
   o.talk=!!F.talk;m.position.copy(at(900));B.step(20);o.far=[op(),mats().every((x,i)=>x===orig[i])];
   // przelot 420 j./s w poprzek kadru: ile jest widoczny, gdy naprawdę zasłania
   o.pass=0;const h0=H.pos.clone();let err=0;for(let x=900;x>-900;x-=7){const w=at(x);m.position.copy(w);B.step(1);err=Math.max(err,m.position.distanceTo(w));if(Math.abs(x)<60+be.d.h*.2)o.pass=Math.max(o.pass,op())}o.err=err;o.vis=m.visible;o.hero=H.pos.distanceTo(h0);B.step(90);o.back=[op(),mats().every((x,i)=>x===orig[i]),F.stage.veil.live.has(e)];
-  m.position.copy(at(0));B.step(40);o.mid=op();o.hits=F.targetsNear().includes(e);for(let i=0;i<5&&F.talk;i++)B.key('Escape');B.step(90);o.end=[op(),mats().every((x,i)=>x===orig[i])];m.position.addScaledVector(side,9000);e.dead=1e9;m.visible=false;B.step(5);return o});
+  m.position.copy(at(0));B.step(40);o.mid=op();o.hits=F.targetsNear().includes(e);for(let i=0;i<5&&F.talk;i++)B.key('Escape');B.step(90);o.end=[op(),mats().every((x,i)=>x===orig[i])];m.position.addScaledVector(side,9000);e.dead=1e9;m.visible=false;B.step(5);F.sanct.expel=ex;return o});
  ok(S1.talk&&S1.far[0]===1&&S1.far[1],'statek z boku kadru zostaje bez zmian');ok(S1.pass<.12,`statek przelatujący 420 j./s przed rozmówcą jest niewidoczny, gdy zasłania (krycie ≤ ${S1.pass.toFixed(3)})`);
  ok(S1.err<1&&S1.vis&&S1.hero<.5&&S1.hits,'zanikanie nie zmienia ruchu, widoczności w grze ani pozycji bohatera '+JSON.stringify([S1.err,S1.vis,S1.hero,S1.hits]));
  ok(S1.back[0]===1&&S1.back[1]&&!S1.back[2]&&S1.mid<.05&&S1.end[0]===1&&S1.end[1],'po przelocie i po rozmowie wracają oryginalne materiały '+JSON.stringify([S1.back,S1.mid,S1.end]));
