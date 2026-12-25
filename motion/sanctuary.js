@@ -4,6 +4,7 @@ import polaris from './sanctuaries/polaris.js';
 import leo from './sanctuaries/leo.js';
 import cassio from './sanctuaries/cassio.js';
 import cygnus from './sanctuaries/cygnus.js';
+import ursa from './sanctuaries/ursa.js';
 import {sanctView} from './sanctuary-view.js';
 import {titleClear} from './title-clear.js';
 /* SANKTUARIA strażników konstelacji: miejsce, na którym można stanąć (lądowanie, chód, kolizje, rozmowa, sekret, zapis).
@@ -17,7 +18,7 @@ import {titleClear} from './title-clear.js';
    Nowe sanktuarium: układ motion/sanctuaries/<id>.js (podłogi, bryły, strefy, sekret, teksty; sam JSON), wygląd ruchomych części
    motion/sanctuaries/<id>-view.js (wpis w VIEWS w sanctuary-view.js), skrypt tools/assets/forge_sanct_<id>.py i wpis w LAYOUTS.
    Id = id istoty z BEINGS. Ten plik nie zna żadnego konkretnego miejsca. */
-export const LAYOUTS={orion,polaris,leo,cassio,cygnus};
+export const LAYOUTS={orion,polaris,leo,cassio,cygnus,ursa};
 const RW=1e5,OFF=-400,HERO=5,REACH=1.2,RAD=Math.PI/180,V=(...a)=>new T.Vector3(...a),{clamp,smoothstep:sm}=T.MathUtils;
 const TOPS=new Set(['arch','pedestal','horn','cheek','rail','stela','seat']);
 

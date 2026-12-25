@@ -4,7 +4,7 @@ import {V,surfaces,named,sprite,NOISE,getter} from '../sanctuary-kit.js';
    Kto stanie bez ruchu, ten usłyszy rzekę: jaśnieje i śpiewa głośniej. Po sekrecie w misie leży ziarno, a nad gniazdem krąży klucz ptaków ze światła. Części wspólne: sanctuary-view.js. */
 const {smoothstep:sm}=T.MathUtils,RAD=Math.PI/180;
 /* Łabędź: Deneb (0), Sadr (1), Albireo (2), skrzydła; x rośnie na wschód, jak na niebie */
-const CYG={y:40,first:[0],s:[[4.6,45.3,.85,'#eaf0ff'],[.8,40.3,.55,'#fff2da'],[-9.2,28,.46,'#ffc98a'],[5.4,34,.50,'#ffdcb0'],[-6.3,45.1,.46,'#dfe9ff'],[10.3,30.2,.40,'#ffe6c0'],[-11.7,53.4,.36,'#ffdfb4'],[-4.2,35.1,.34,'#ffe2ba']],l:[[0,1],[1,7],[7,2],[1,3],[3,5],[1,4],[4,6]]};
+const CYG={y:40,first:[0],s:[[4.6,45.3,.60,'#eaf0ff'],[.8,40.3,.55,'#fff2da'],[-9.2,28,.46,'#ffc98a'],[5.4,34,.50,'#ffdcb0'],[-6.3,45.1,.46,'#dfe9ff'],[10.3,30.2,.40,'#ffe6c0'],[-11.7,53.4,.36,'#ffdfb4'],[-4.2,35.1,.34,'#ffe2ba']],l:[[0,1],[1,7],[7,2],[1,3],[3,5],[1,4],[4,6]]};
 
 function materials(dir,lm){
  const {std,nm,map}=surfaces(dir,lm,[.86,.84,1.16],[1.16,1.03,.90]);
