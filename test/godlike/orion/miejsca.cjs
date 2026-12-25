@@ -50,4 +50,11 @@ module.exports={
   edge:[[30,316],[200,-20,460]],jump:[0,80],pad:[0,286],
   start:[0,190,1700],over:[0,40,300],land:[0,-14,290],path:[[0,240,7],[0,110,6],[14,82,6],[20,68,5]],spot:[20,68],feet:[[120,240],[-1e3,90]],face:58,quest:false,away:[900,900,2500],
   old:{obok:[60,40,130],wieza:[58,35,172],pod:[40,-20,20],straznik:[0,40,0]},talk:[14,62],secret:{at:[7.5,5],cam:[-120,60,-40]},
-  attack:{from:[40,40,260],shot:[74.95,3,2.62],body:[0,50,0],sword:[[-45,35],[-59,3,46]],march:[0,-10,270]}}};
+  attack:{from:[40,40,260],shot:[74.95,3,2.62],body:[0,50,0],sword:[[-45,35],[-59,3,46]],march:[0,-10,270]}},
+ lyra:{id:'lyra',name:'SANKTUARIUM LUTNI',mats:'wood|rose|ivory|metal|lacquer',grid:[-98,98,-96,336,5.7],points:800,open:true,
+  pick:[['guardian',0],['lyre',0],['seat',0],['seat',1],['seat',2],['seat',3],['note',0],['note',1],['note',3],['note',5],['drum',0],['drum',1],['case',0],['case',1],['desk',0]],
+  flights:[['w róg liry',[200,60,300],[42,50,-60],true],['w barda',[0,60,460],[0,40,0],true],['w skorupę od tyłu',[0,30,-420],[0,10,-60],true],['od spodu pudła',[10,-330,20],[10,0,20],true],['z boku w pudło',[-420,-5,-10],[0,-5,-10],true],['z boku w główkę',[420,-19,290],[0,-19,290],true]],
+  edge:[[24,322],[160,-20,460]],jump:[0,84],pad:[0,284],
+  start:[0,190,1700],over:[0,40,296],land:[0,-14,288],path:[[0,236,6],[0,110,6],[12,72,6],[16,50,5]],spot:[16,50],feet:[[124,236],[-1e3,100]],face:58,quest:false,away:[900,900,2500],
+  old:{obok:[60,40,130],wieza:[42,46,-60],pod:[40,-20,20],straznik:[0,40,0]},talk:[12,46],secret:{at:[7,2],cam:[-120,60,-160]},
+  attack:{from:[40,40,260],shot:[-46,5,-46],body:[0,50,0],sword:[[-28,-34],[-46,5,-46]],march:[0,-10,272]}}};

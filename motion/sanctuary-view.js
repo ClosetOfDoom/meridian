@@ -7,13 +7,14 @@ import {cassioView} from './sanctuaries/cassio-view.js';
 import {cygnusView} from './sanctuaries/cygnus-view.js';
 import {ursaView} from './sanctuaries/ursa-view.js';
 import {riderView} from './sanctuaries/rider-view.js';
+import {lyraView} from './sanctuaries/lyra-view.js';
 /* Wygląd sanktuarium, część wspólna: GLB z Blendera, LOD, mechanizmy, osłona, przebieg sekretu, gwiazdozbiór, latarnia z daleka, dźwięk.
    Tożsamość miejsca (materiały, ruchome części, barwy, brzmienie) daje widok z VIEWS: {surfaces(dir,lm), build(src,mech), show(d), tick(dt,st), guardian(model),
    sky:{figure,scale,pos,rot}, beams:[[od,do]…], sound, motes}; pola nieobowiązkowe mają wartości domyślne. Barwa i miejsce latarni: xxxView.beacon.
    Bez nowych świateł sceny: słońce i cienie są w mapie światła (R = okluzja, G = widoczność słońca), blask to materiały i sprite'y.
    LOD: 0 do 900 j., 1 do 4000 j., 2 dalej; mechanizmy do 6500 j.; dalej tylko latarnia (sprite).
    Pamięć: siatki, tekstury i ruchome części powstają dopiero bliżej niż LOAD, a po odlocie za DROP są zwalniane (load/drop); z daleka zostaje sama latarnia. */
-const VIEWS={orion:orionView,polaris:polarisView,leo:leoView,cassio:cassioView,cygnus:cygnusView,ursa:ursaView,rider:riderView};
+const VIEWS={orion:orionView,polaris:polarisView,leo:leoView,cassio:cassioView,cygnus:cygnusView,ursa:ursaView,rider:riderView,lyra:lyraView};
 const {clamp,smoothstep:sm,lerp}=T.MathUtils,LOD=[900,4000,70000],MECH=6500,LOAD=12000,DROP=17000;
 
 export function sanctView(G,F,s){

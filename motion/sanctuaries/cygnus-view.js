@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {V,surfaces,named,sprite,NOISE,getter} from '../sanctuary-kit.js';
+import {V,surfaces,named,sprite,NOISE,getter,nodeGeo} from '../sanctuary-kit.js';
 /* Sanktuarium Deneba, „Cicha Przystań”: wiklina, mech, pióra; wstęga Drogi Mlecznej płynie pod mostem i między wyspami, puch opada bez wiatru.
    Kto stanie bez ruchu, ten usłyszy rzekę: jaśnieje i śpiewa głośniej. Po sekrecie w misie leży ziarno, a nad gniazdem krąży klucz ptaków ze światła. Części wspólne: sanctuary-view.js. */
 const {smoothstep:sm}=T.MathUtils,RAD=Math.PI/180;
@@ -51,8 +51,7 @@ export function cygnusView({G,F,s,root,time}){
  const BN=22,fl={k:0,a:2.4};let body,wl,wr,grain,glB;const birds=Array.from({length:BN},(_,i)=>{const g=i<13?0:1,j=g?i-13:i,r=Math.ceil(j/2);return {g,back:r*9.5,side:(j%2?1:-1)*r*8.5,ph:i*.7}});
  function build(src,mech){
   const get=getter(src);grain=get('grain',mech);grain.position.copy(bowl);grain.position.y-=.6;grain.visible=false;glB=sprite(0xffd9a0,20,.0);glB.position.copy(bowl).y+=2;mech.add(glB);
-  // siatka węzła ze skalą kwantyzacji zapieczoną w kopii geometrii
-  const inst=(n,sx=1)=>{const o=src[n];o.updateMatrixWorld(true);let g0;o.traverse(x=>{if(x.isMesh)g0??=x});const a=g0.geometry,g=new T.BufferGeometry(),p=a.attributes.position,P=new Float32Array(p.count*3),v=V();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(g0.matrixWorld);P.set([v.x*sx,v.y,v.z],i*3)}g.setAttribute('position',new T.BufferAttribute(P,3));g.setIndex(a.index.clone());const m=add(new T.InstancedMesh(g,birdM,BN),mech);m.name='sanct_klucz';m.visible=false;return m};
+  const inst=(n,sx=1)=>{const m=add(new T.InstancedMesh(nodeGeo(src,n,sx),birdM,BN),mech);m.name='sanct_klucz';m.visible=false;return m};
   const birdM=new T.MeshBasicMaterial({color:new T.Color(1.25,1.22,1.5),side:T.DoubleSide});birdM.name='sanct_ptak';body=inst('bird');wr=inst('pinion');wl=inst('pinion',-1)}
 
  const halos=tips.map((p,i)=>{const h=sprite(i%2?0xffe2b8:0xc8d4ff,30,.1);h.position.copy(p);root.add(h);return h}),lamps=D.reeds.map(([x,z,y])=>{const h=sprite(0xffc070,17,.35);h.position.set(x,y+13.6,z);root.add(h);return h});
