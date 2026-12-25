@@ -26,7 +26,7 @@ const {scenes:ALL}=require('./scenes.cjs');
 const argv=process.argv.slice(2),arg=(k,d)=>{const a=argv.find(x=>x.startsWith('--'+k+'='));return a?a.slice(k.length+3):(argv.includes('--'+k)?true:d)};
 const runs=+arg('runs',3),warm=+arg('warm',4),seconds=+arg('seconds',12),headless=!!arg('headless',false);
 const [W,Hh]=String(arg('size','1920x1080')).split('x').map(Number);
-const base=new URL(arg('url','http://127.0.0.1:4182/'));base.searchParams.set('test','1');
+const base=new URL(arg('url','http://127.0.0.1:4182/'));if(!arg('bez-test'))base.searchParams.set('test','1'); // --bez-test: starsze wersje (np. 96d48a7) z ?test=1 staja na bledzie przed wczytaniem free.js
 if(!['127.0.0.1','localhost','[::1]'].includes(base.hostname))throw Error('Tylko lokalny serwer');
 const pick=String(arg('scenes','all'));
 const scenes=pick==='all'?ALL:pick.split(',').map(s=>ALL.find(x=>String(x.id)===s||x.key===s)||(()=>{throw Error('Nieznana scena '+s)})());
@@ -214,4 +214,4 @@ function table(res){
   - czas calkowity: ${r.profile.calkowity.map(x=>x[0]+' '+x[1]+' ms').join('; ')}`:''):`- przebieg ${i+1}: BLAD ${r.error}`).join('\n')).join('\n\n');
  fs.writeFileSync(md,`# MERIDIAN bench ${label} ${doc.when}\n\nCommit ${commit}, ${browserInfo.gl?.renderer}, Chrome ${browserInfo.version}, ${W}x${Hh}, ${runs} przebiegi, rozgrzewka ${warm} s, pomiar ${seconds} s. Wartosc = mediana przebiegow (min–max).\n\n${t}\n\n## Szczegoly przebiegow\n\n${det}\n`);
  console.log('\n'+t+'\n\nZapisano',out,'i',md);
-})().catch(e=>{console.error(e);process.exitCode=1});
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>setTimeout(()=>process.exit(),500)) /* bez tego otwarty uchwyt przegladarki potrafi trzymac proces */;
