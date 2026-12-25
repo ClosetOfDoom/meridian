@@ -53,14 +53,6 @@ def tex_sand(n=512):
 
 
 # ————————————————————————— narzedzia —————————————————————————
-def flat(b, P, n, mat, **k):
-    """plaska siatka o podanej normalnej, obieg dopasowany."""
-    P = np.asarray(P, float); n = np.asarray(n, float); b.grid(P, mat, N=np.tile(n / np.linalg.norm(n), P.shape[:2] + (1,)), **k)
-    Q, F = b.P[-1], b.F[-1] - (b.n - len(b.P[-1])); v = np.cross(Q[F[:, 2]] - Q[F[:, 0]], Q[F[:, 3]] - Q[F[:, 1]]).sum(0)
-    if v @ (b.T[-1][:3, :3] @ n) < 0:
-        b.F[-1] = b.F[-1][:, ::-1]
-
-
 def lines(b, pts, y, w, mat='rose'):
     """plaska listwa wzdluz lamanej [(x,z),...]."""
     p = np.asarray(pts, float); t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); n = np.stack([t[:, 1], -t[:, 0]], -1)

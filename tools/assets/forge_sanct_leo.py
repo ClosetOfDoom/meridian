@@ -14,12 +14,6 @@ ROCK = (1, 1, 1); PALE = (1, .97, .92); IRON = (.40, .37, .40); BRONZE = (1, .66
 
 
 # ————————————————————————— tekstury —————————————————————————
-def ramp(t, cs):
-    """barwa z listy kolorow rozlozonych rowno na 0..1."""
-    cs = np.asarray(cs, float); t = np.clip(t, 0, 1) * (len(cs) - 1); i = np.minimum(t.astype(int), len(cs) - 2); f = (t - i)[..., None]
-    return cs[i] * (1 - f) + cs[i + 1] * f
-
-
 def tex_rock(n=1024):
     """warstwy piaskowca: poziome pasma (os v), wyplukane szczeliny, drobne ziarno."""
     yy = np.arange(n)[:, None] / n + .010 * tnoise(n, 2.0, 1) + .003 * tnoise(n, 1.2, 2)
@@ -70,18 +64,6 @@ def tex_metal(n=512):
 
 
 # ————————————————————————— narzedzia —————————————————————————
-def orient(b, n):
-    """obieg ostatniej siatki zgodny z normalna n (srednia po czworokatach)."""
-    P, F = b.P[-1], b.F[-1] - (b.n - len(b.P[-1])); v = np.cross(P[F[:, 2]] - P[F[:, 0]], P[F[:, 3]] - P[F[:, 1]]).sum(0)
-    if v @ (b.T[-1][:3, :3] @ np.asarray(n, float)) < 0:
-        b.F[-1] = b.F[-1][:, ::-1]
-
-
-def flat(b, P, n, mat, **k):
-    """plaska siatka o podanej normalnej."""
-    P = np.asarray(P, float); n = np.asarray(n, float); b.grid(P, mat, N=np.tile(n / np.linalg.norm(n), P.shape[:2] + (1,)), **k); orient(b, n)
-
-
 def cap(b, pts, n, mat, **k):
     """plaska scianka z wieloboku (wachlarz od srodka)."""
     p = np.asarray(pts, float); p = np.concatenate([p, p[:1]]); flat(b, [p, np.tile(p[:-1].mean(0), (len(p), 1))], n, mat, **k)
