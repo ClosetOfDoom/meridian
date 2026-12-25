@@ -27,12 +27,14 @@ const {open}=require('../../chronicle/gracz.cjs');
   ok(h.every(x=>!x.loaded.length),id+': po odlocie zwolnione',h.at(-1).loaded);
   ok(own[0]>10&&own[1]>6/* najoszczędniejsze miejsce (Krzyż) ma 7 plików tekstur i poświatę */&&!left.geo&&!left.tex.length,id+': każda siatka i tekstura miejsca zwolniona po odlocie',{bylo:own,zostalo:left});
   // tekstury innych obiektów (statki, planety) dochodzą, gdy pierwszy raz wejdą w kadr, dlatego tekstury miejsca liczy się wyżej po sztuce, a tu tylko geometrie
-  ok(h[1].orphan<=h[0].orphan&&h[2].orphan<=h[1].orphan,id+': po trzech wizytach nie przybywa geometrii bez właściciela w scenie',{osierocone:h.map(x=>x.orphan),geometrie:h.map(x=>x.geo)});
+  // jednorazowo dochodzi egzemplarz oddany do puli gry (np. zestrzelony statek); wyciek rośnie przy każdym powrocie, a zasoby miejsca sprawdza po sztuce warunek wyżej
+  ok(Math.min(h[1].orphan-h[0].orphan,h[2].orphan-h[1].orphan)<=0&&h[2].orphan-h[0].orphan<=1,id+': po trzech wizytach nie przybywa geometrii bez właściciela w scenie',{osierocone:h.map(x=>x.orphan),geometrie:h.map(x=>x.geo)});
   // inny obiekt gry może raz dołożyć swój program, gdy pierwszy raz wejdzie w kadr; przyrost przy każdym powrocie to już mnożenie
   ok(Math.min(h[1].prog-h[0].prog,h[2].prog-h[1].prog)<=0,id+': powrót nie mnoży programów',{po:h.map(x=>x.prog)});
   // odlot w trakcie wczytywania
   const urwany=async()=>{await p.evaluate(id=>{const s=PM.s(id);PM.put(s.world(new G.THREE.Vector3(120,90,520)));B.step(2);PM.put(PM.home);PM.frames(3)},id);await p.waitForTimeout(1500);return away()};
   // pierwszy urwany odlot może raz dołożyć teksturę innego obiektu gry (pierwsze wejście w kadr); wyciek rośnie za każdym razem, więc liczy się przyrost przy powtórkach
+  // suma geometrii (geo) jest tylko do wglądu: rośnie, gdy żywy obiekt gry (np. linia z grupy Cosmos) pierwszy raz wejdzie w kadr; niczyje siatki liczy orphan
   const c1=await urwany(),c2=await urwany(),c=await urwany();
-  ok(![c1,c2,c].some(x=>x.loaded.length)&&c1.orphan<=h[2].orphan&&c.orphan<=c1.orphan&&c.geo<=c1.geo&&Math.min(c2.tex-c1.tex,c.tex-c2.tex)<=0&&c.tex-h[2].tex<=2,id+': odlot w trakcie wczytywania (3 razy) niczego nie zostawia',{osierocone:[h[2],c1,c2,c].map(x=>x.orphan),geo:[h[2],c1,c2,c].map(x=>x.geo),tex:[h[2],c1,c2,c].map(x=>x.tex)});}
+  ok(![c1,c2,c].some(x=>x.loaded.length)&&c1.orphan<=h[2].orphan&&c.orphan<=c1.orphan&&Math.min(c2.tex-c1.tex,c.tex-c2.tex)<=0&&c.tex-h[2].tex<=2,id+': odlot w trakcie wczytywania (3 razy) niczego nie zostawia',{osierocone:[h[2],c1,c2,c].map(x=>x.orphan),geo:[h[2],c1,c2,c].map(x=>x.geo),tex:[h[2],c1,c2,c].map(x=>x.tex)});}
  ok(!errors.length,'bez błędów strony',errors.length?errors.slice(0,3):null);await close();console.log((bad?'FAIL ':'PASS ')+'pamiec'+(bad?': '+bad:''));process.exitCode=bad?1:0})().catch(e=>{console.error(e);process.exit(1)});

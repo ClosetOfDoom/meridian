@@ -67,6 +67,14 @@ export const zonePrep={get size(){return prepared.size},built:0,taken:0,partial:
  }
 };
 const NEAR=9.5; // odległość środków ciał wroga i bohatera w zwarciu
+// błysk ostrzegawczy: jedna tekstura na całą grę, na karcie już przy budowie strefy, a nie w klatce pierwszego ataku
+let glintOne=null;
+function glintMap(r){
+  if(!glintOne){const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d');q.globalCompositeOperation='lighter';
+   const g=q.createRadialGradient(32,32,0,32,32,30);g.addColorStop(0,'#fff');g.addColorStop(.16,'#ffb070');g.addColorStop(.45,'#7a1c08');g.addColorStop(1,'#000');q.fillStyle=g;q.fillRect(0,0,64,64);
+   q.fillStyle='#ffd0a0';for(const [a,b] of [[30,1.5],[1.5,30]]){q.beginPath();q.moveTo(32-a,32);q.quadraticCurveTo(32,32,32,32-b);q.quadraticCurveTo(32,32,32+a,32);q.quadraticCurveTo(32,32,32,32+b);q.quadraticCurveTo(32,32,32-a,32);q.fill()}
+   glintOne=new T.CanvasTexture(c);glintOne.colorSpace=T.SRGBColorSpace;r?.initTexture?.(glintOne)}
+  return glintOne}
 export function habitat(b,G,F,ground){
  const visual=visualOf(b);
  const tide=b.sea===undefined?-Infinity:b.R*(1+b.sea);
@@ -83,12 +91,8 @@ export function habitat(b,G,F,ground){
  const atmo=J&&parts&&new URLSearchParams(location.search).get('atmo')!=='0'?atmosphere(G,root):null;
  const grove=pre.grove,climate=weather(root,b,visual.eco);
  // zapowiedź ciosu: błysk nad głową rośnie do chwili uderzenia (dawniej bryła światła z latarni, czyli żółta kostka)
- const glints=[];glints.n=0;let glintTex=null;
+ const glints=[];glints.n=0;const glintTex=glintMap(G.renderer);
  function glint(x,y,z,k){
-  if(!glintTex){const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d');q.globalCompositeOperation='lighter';
-   const g=q.createRadialGradient(32,32,0,32,32,30);g.addColorStop(0,'#fff');g.addColorStop(.16,'#ffb070');g.addColorStop(.45,'#7a1c08');g.addColorStop(1,'#000');q.fillStyle=g;q.fillRect(0,0,64,64);
-   q.fillStyle='#ffd0a0';for(const [a,b] of [[30,1.5],[1.5,30]]){q.beginPath();q.moveTo(32-a,32);q.quadraticCurveTo(32,32,32,32-b);q.quadraticCurveTo(32,32,32+a,32);q.quadraticCurveTo(32,32,32,32+b);q.quadraticCurveTo(32,32,32-a,32);q.fill()}
-   glintTex=new T.CanvasTexture(c);glintTex.colorSpace=T.SRGBColorSpace}
   let s=glints[glints.n];if(!s){s=new T.Sprite(new T.SpriteMaterial({map:glintTex,color:0xff6a3c,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));s.name='zapowiedz-ciosu';root.add(s);glints.push(s)}
   glints.n++;s.visible=true;s.position.set(x,y,z);s.scale.setScalar(3+6.5*k*k);s.material.rotation=k*1.2;s.material.opacity=Math.min(1,.35+k)
  }
@@ -576,7 +580,7 @@ export function habitat(b,G,F,ground){
  function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
  return {update,hit,strike,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  for(const s of glints)s.material.dispose();glintTex?.dispose();grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
+  for(const s of glints)s.material.dispose();grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały
   // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
   setTimeout(()=>{for(const m of old)m.dispose()},0)
