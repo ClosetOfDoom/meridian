@@ -29,4 +29,11 @@ module.exports={
   edge:[[146,362],[270,-10,500]],jump:[0,170],pad:[112,322],
   start:[140,190,1700],over:[112,60,336],land:[112,-10,326],path:[[66,242.3,7],[39,195.5,7],[0,146,7],[0,66,6]],spot:[0,62],feet:[[126,176],[-1e3,70]],face:56,quest:false,away:[900,900,2500],
   old:{obok:[60,50,110],wieza:[0,88,-102],pod:[40,-20,20],straznik:[0,40,0]},talk:[-10,64],secret:{at:[-6,9],cam:[-96,-10,186]},
-  attack:{from:[70,30,260],shot:[29,2,51],body:[0,40,0],sword:[[-66,-64],[-66,4,-84]],march:[72,-10,254]}}};
+  attack:{from:[70,30,260],shot:[29,2,51],body:[0,40,0],sword:[[-66,-64],[-66,4,-84]],march:[72,-10,254]}},
+ cygnus:{id:'cygnus',name:'SANKTUARIUM DENEBA',mats:'wicker|moss|feather|sand|stone',grid:[-180,155,-90,325,5.3],points:1000,open:true,
+  pick:[['guardian',0],['rail',0],['rail',1],['boulder',0],['boulder',1],['boulder',2],['boulder',3],['boulder',4],['boat',0],['reed',2],['reed',5],['bowl',0]],
+  flights:[['w pióra lewego skrzydła',[-120,70,-420],[-60,60,-96],true],['w prawe skrzydło',[420,60,-60],[110,60,-66],true],['w Deneba',[0,60,420],[0,40,0],true],['od spodu gniazda',[10,-330,20],[10,0,20],true],['z boku w gniazdo',[-420,-12,-20],[0,-12,-20],true],['z boku w łachę',[420,-27,268],[96,-27,268],true]],
+  edge:[[140,282],[300,-22,340]],jump:[0,62],pad:[96,268],
+  start:[120,190,1700],over:[96,50,284],land:[96,-22,272],path:[[77.6,216.7,7],[28.3,79,6],[12,58,6],[0,54,6]],spot:[0,54],feet:[[120,190],[-1e3,80]],face:58,quest:false,away:[900,900,2500],
+  old:{obok:[60,50,120],wieza:[60,60,-90],pod:[40,-20,20],straznik:[0,40,0]},talk:[-8,56],secret:{at:[9,-3],cam:[-190,10,150]},
+  attack:{from:[60,30,240],shot:[52,3,28],body:[0,40,0],sword:[[-28,62],[-46,0,44]],march:[60,-18,170]}}};

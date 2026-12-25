@@ -365,6 +365,41 @@ def top_of(b, f, mat='ice', col=(.80, .92, 1), tile=64, nr=3):
     b.grid(P, mat, uvs=(P[..., 0] / tile, P[..., 2] / tile), N=up(P), col=col, var=.12)
 
 
+def orient(b, n):
+    """obieg ostatniej siatki zgodny z normalna n (srednia po czworokatach)."""
+    P, F = b.P[-1], b.F[-1] - (b.n - len(b.P[-1])); v = np.cross(P[F[:, 2]] - P[F[:, 0]], P[F[:, 3]] - P[F[:, 1]]).sum(0)
+    if v @ (b.T[-1][:3, :3] @ np.asarray(n, float)) < 0:
+        b.F[-1] = b.F[-1][:, ::-1]
+
+
+def flat(b, P, n, mat, **k):
+    """plaska siatka o podanej normalnej, obieg dopasowany."""
+    P = np.asarray(P, float); n = np.asarray(n, float); b.grid(P, mat, N=np.tile(n / np.linalg.norm(n), P.shape[:2] + (1,)), **k); orient(b, n)
+
+
+def outward(b, ref):
+    """ostatnia siatka: normalne i obieg od punktu ref (w ukladzie lokalnym b)."""
+    T = b.T[-1]; r = T[:3, :3] @ np.asarray(ref, float) + T[:3, 3]; P, N = b.P[-1], b.N[-1]
+    if ((P - r) * N).sum() < 0:
+        b.N[-1] = -N; b.F[-1] = b.F[-1][:, ::-1]
+
+
+def ramp(t, cs):
+    """barwa z listy kolorow rozlozonych rowno na 0..1."""
+    cs = np.asarray(cs, float); t = np.clip(t, 0, 1) * (len(cs) - 1); i = np.minimum(t.astype(int), len(cs) - 2); f = (t - i)[..., None]
+    return cs[i] * (1 - f) + cs[i + 1] * f
+
+
+def rock(b, f, seed, mat='stone', cols=((1, 1, 1), (.62, .60, .78)), tile=44):
+    """wyspa pod podloga: obrys jak bryla kolizji (ROCK), oble polki, zwezenie ku dolowi."""
+    q = outline(f, max(1, (54, 30, 18)[b.lod] // len(f['R']))); c = np.array([f['x'], f['z']]); n = len(q) - 1; a = np.arange(n + 1) / n * 2 * math.pi; y, W, H = f['y'], f['wall'], f['deep']; rows = [(1, y, 0), (1.0, y - W * .3, 0), (.985, y - W, 0)]; K = (14, 8, 4)[b.lod]
+    rows += [((1 - t ** 1.55) ** .8 if t < 1 else .006, y - W - H * t, t) for t in np.linspace(0, 1, K + 1)[1:]]; P = []; C = []
+    for i, (s, yy, t) in enumerate(rows):
+        d = np.stack([np.sin(a), np.cos(a), np.full(n + 1, yy * .02)], -1); j = 1 + min(1, t * 4) * (.13 * noise3(d * 2.4 + seed, 1, seed) + .05 * noise3(d * 7 + seed, 1, seed + 1)) + (.012 * noise3(d * 8, 1, seed + 2) - .010 if i else 0); j[-1] = j[0]
+        p = c + (q - c) * (s * j)[:, None]; P.append(np.stack([p[:, 0], np.full(n + 1, float(yy)), p[:, 1]], -1)); C.append(np.tile(np.array(cols[0]) * (1 - t) + np.array(cols[1]) * t, (n + 1, 1)))
+    P = np.array(P); rep = max(1, round(2 * math.pi * np.mean(f['R']) / tile)); b.w = .4; b.grid(P, mat, uvs=(np.tile(np.arange(n + 1) / n * rep, (len(P), 1)), P[..., 1] / tile), wrap=True, flip=True, var=.14); b.C[-1] = np.clip(b.C[-1] * np.array(C).reshape(-1, 3), 0, 1); outward(b, (f['x'], y - W - H * .3, f['z'])); b.w = 1
+
+
 def slab(b, c, h, yaw, seed, taper=0.0, tilt=None, jag=.06, tile=22, mat='slate', col=(.86, .90, 1)):
     """nieregularna plyta kamienia: osmiobok, plaskie scianki, gorna plaszczyzna dokladnie na c.y + h.y."""
     r = np.random.default_rng(seed); hx, hy, hz = h
