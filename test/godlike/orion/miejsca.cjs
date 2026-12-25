@@ -57,4 +57,11 @@ module.exports={
   edge:[[24,322],[160,-20,460]],jump:[0,84],pad:[0,284],
   start:[0,190,1700],over:[0,40,296],land:[0,-14,288],path:[[0,236,6],[0,110,6],[12,72,6],[16,50,5]],spot:[16,50],feet:[[124,236],[-1e3,100]],face:58,quest:false,away:[900,900,2500],
   old:{obok:[60,40,130],wieza:[42,46,-60],pod:[40,-20,20],straznik:[0,40,0]},talk:[12,46],secret:{at:[7,2],cam:[-120,60,-160]},
-  attack:{from:[40,40,260],shot:[-46,5,-46],body:[0,50,0],sword:[[-28,-34],[-46,5,-46]],march:[0,-10,272]}}};
+  attack:{from:[40,40,260],shot:[-46,5,-46],body:[0,50,0],sword:[[-28,-34],[-46,5,-46]],march:[0,-10,272]}},
+ crux:{id:'crux',name:'SANKTUARIUM KRZYŻA POŁUDNIA',mats:'basalt|wood|shell',grid:[-165,165,-165,346,5.9],points:800,open:true,
+  pick:[['guardian',0],['column',0],['column',2],['column',6],['column',7],['column',12],['column',14],['column',18],['column',20],['bowl',0],['chart',0],['float',1],['float',4],['float',7]],
+  flights:[['w filar południa',[160,70,560],[0,70,328],true],['w nawigatora',[0,40,430],[0,30,0],true],['w filar wschodu',[420,40,60],[144,40,0],true],['od spodu wyspy',[10,-330,20],[10,0,20],true],['z boku w ramię wschodnie',[88,-6,320],[88,-6,0],true],['z boku w drogę',[-300,-12,150],[0,-12,150],true],['w łódź',[-360,-13,296],[-74,-13,296],true]],
+  edge:[[36,300],[200,-20,330]],jump:[24,46],pad:[0,292],
+  start:[1500,190,900],over:[0,40,302],land:[0,-14,296],path:[[0,250,6],[0,70,6],[10,50,6],[14,34,5]],spot:[14,34],feet:[[80,250],[-1e3,58]],face:58,quest:false,away:[900,900,2500],
+  old:{obok:[60,40,130],wieza:[144,30,0],pod:[30,-20,20],straznik:[-2,30,0]},talk:[12,32],secret:{at:[6,8],cam:[-160,60,-20]},
+  attack:{from:[40,40,260],shot:[-35,6,36],body:[-2,30,0],sword:[[-22,22],[-35,6,36]],march:[0,-10,280]}}};
