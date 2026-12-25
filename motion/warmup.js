@@ -57,10 +57,21 @@ export function warmup(G,F){
   try{r.setRenderTarget(G.composer?.readBuffer||null);r.compile(o,G.camera,G.scene)}
   finally{r.setRenderTarget(rt)}
  }
+ // ——— pierwsza klatka ———
+ // Rysowanie zleca program i od razu na niego czeka, więc kilkadziesiąt shaderów kompilowało się jeden po drugim (2,4 s bez obrazu).
+ // Tu wszystkie widoczne rodzaje materiałów są zlecane naraz, przed klatką: sterownik kompiluje je równolegle.
+ function first(){
+  const done=new Set(),list=[];
+  G.scene.updateMatrixWorld();G.scene.traverseVisible(o=>{if(!o.material)return;let k='';for(const m of [].concat(o.material))k+=signature(m,o)+'#';if(!done.has(k)){done.add(k);list.push(o)}});
+  for(const o of list){const kids=o.children;o.children=[];try{compile(o)}catch(e){st.errors++}finally{o.children=kids}}
+  st.first=list.length
+ }
+ if(st.parallel&&!window.__NORAF&&!window.__NOREN)first();
  // ——— bramka pierwszego rysowania ———
  const drawn=new WeakSet(),kinds=new Set(),wait=new Map(),draw=r.renderBufferDirect;st.gated=0;st.forced=0;
  if(st.parallel&&!window.__NORAF&&!window.__NOREN)r.renderBufferDirect=function(camera,scene,geometry,m,o,group){
-  if(scene!==G.scene||drawn.has(m)||!st.compiled||camera!==G.camera)return draw.call(this,camera,scene,geometry,m,o,group);
+  if(scene===G.scene&&G.S.running)shown=true;
+  if(scene!==G.scene||drawn.has(m)||!st.live||camera!==G.camera)return draw.call(this,camera,scene,geometry,m,o,group);
   let w=wait.get(m);
   if(!w){
    const p=r.properties.get(m).currentProgram,k=signature(m,o); // p: zlecony wcześniej (st.add), ale sterownik mógł jeszcze nie skończyć
@@ -69,7 +80,9 @@ export function warmup(G,F){
   if(!w.ok)return;
   wait.delete(m);drawn.add(m);kinds.add(w.k);draw.call(this,camera,scene,geometry,m,o,group)};
  // po klatce: zlecenie programów i sprawdzenie bez czekania, czy sterownik skończył
+ let shown=false; // pierwsza klatka czeka na swoje programy i jest kompletna, dalej nic nie zatrzymuje gry
  function gate(){
+  if(shown)st.live=true;
   if(wait.size){const t0=performance.now();
    for(const [m,w] of wait){
     if(w.ok){if(++w.n>GATE_MAX*2)wait.delete(m);continue}

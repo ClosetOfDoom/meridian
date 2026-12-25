@@ -110,40 +110,55 @@ export function excavate(b,normal,power,G,water){
   G.emit(...pos.toArray(),...vel.toArray(),.38+Math.random()*.54,1+Math.random()*3,water?0x9bdcff:i%6?0x98704d:0xffbc56,.85)
  }
 }
+/* Siatka globu z kraterami. Drobna siatka powstaje tylko w trójkątach przy kraterach; reszta globu to kopia pierwowzoru
+   razem z jego normalnymi. Liczenie normalnych całego globu i wpływu kraterów poza ich zasięgiem dawało 200–370 ms
+   w klatce startu z planety. */
 function retessellate(b){
- const src=b.reference,p=src.attributes.position,c=src.attributes.color,I=src.index.array;
- const pts=Array.from(p.array),colors=Array.from(c.array),indices=[];
- const A=V(),B=V(),C=V(),d=V(),q=V(),N=V(),step=Math.min(60,Math.max(22,Math.ceil(b.R*6/src.parameters.widthSegments/9)));
- const margin=b.R*8/src.parameters.widthSegments;
+ const src=b.reference,P=src.attributes.position.array,K=src.attributes.color.array,I=src.index.array,R=b.R,pits=b.pits;
+ if(!src.attributes.normal)src.computeVertexNormals();
+ const N0=src.attributes.normal.array,d=V(),N=V(),step=Math.min(60,Math.max(22,Math.ceil(R*6/src.parameters.widthSegments/9)));
+ const margin=R*8/src.parameters.widthSegments,keep=new Uint32Array(I.length),fine=[];let kn=0;
  for(let j=0;j<I.length;j+=3){
-  const ia=I[j],ib=I[j+1],ic=I[j+2];A.fromBufferAttribute(p,ia);N.copy(A).normalize();
-  if(!b.pits.some(h=>N.distanceTo(h.n)*b.R<h.r*1.35+margin)){indices.push(ia,ib,ic);continue}
-  B.fromBufferAttribute(p,ib);C.fromBufferAttribute(p,ic);
-  let prev=[];
+  const o=3*I[j];N.set(P[o],P[o+1],P[o+2]).normalize();let hit=false;
+  for(const h of pits)if(N.distanceTo(h.n)*R<h.r*1.35+margin){hit=true;break}
+  if(hit)fine.push(j);else{keep[kn++]=I[j];keep[kn++]=I[j+1];keep[kn++]=I[j+2]}
+ }
+ const base=P.length/3,per=(step+1)*(step+2)/2,total=base+fine.length*per;
+ const pos=new Float32Array(total*3),col=new Float32Array(total*3),nor=new Float32Array(total*3),idx=new Uint32Array(kn+fine.length*step*step*3);
+ pos.set(P);col.set(K);nor.set(N0);idx.set(keep.subarray(0,kn));
+ let vi=base,ii=kn;
+ for(const j of fine){
+  const a0=3*I[j],b0=3*I[j+1],c0=3*I[j+2];let prev=0;
   for(let a=0;a<=step;a++){
-   const row=[];
+   const row=vi;
    for(let z=0;z<=step-a;z++){
     const u=a/step,v=z/step,w=1-u-v;
-    q.copy(A).multiplyScalar(w).addScaledVector(B,u).addScaledVector(C,v);
-    d.copy(q).normalize();let shade=1,rock=0,light=0;
-    for(const pit of b.pits){const y=offset(pit,d,b.R);q.addScaledVector(d,y);const radius=d.distanceTo(pit.n)*b.R/pit.r;
-    const ang=Math.atan2(pit.v.dot(d),pit.u.dot(d));
-    const x=pit.u.dot(d)*b.R/pit.r,z=pit.v.dot(d)*b.R/pit.r;
-    const grit=.45+.23*Math.cos(17*x+12*z+Math.sin(z*12))+.25*Math.sin(34*z-6*Math.cos(x*9));
-    const vein=Math.abs(Math.sin(5.5*ang+2.6*radius+Math.sin(7*ang-5*radius)+.32*Math.sin(24*radius+9*ang)));
-    const rim=Math.exp(-((radius-.89-.074*Math.sin(ang*5)-.08*grit)**2)/.02);
-    light=Math.max(light,.16*rim*(.37+grit)+.065*grit*sm(.22,.62,radius)*(1-sm(.66,.93,radius))+.69*(1-sm(.01,.17,vein))*(1-sm(.45,.88,radius))+.22*(1-sm(.02,.2,radius)));
-    rock=Math.max(rock,1-sm(.86,1.09+.18*grit,radius));shade*=1-.7*(1-sm(.45,1.17,radius))}
-    row.push(pts.length/3);pts.push(q.x,q.y,q.z);
-    for(let k=0;k<3;k++){
-      const original=(c.array[3*ia+k]*w+c.array[3*ib+k]*u+c.array[3*ic+k]*v)*shade;
-      colors.push(T.MathUtils.lerp(original,(light+.028)*[1.65,.55,.19][k],rock))
-    }
-    if(a){indices.push(prev[z],row[z],prev[z+1]);if(z)indices.push(prev[z],row[z-1],row[z])}
+    let x=P[a0]*w+P[b0]*u+P[c0]*v,y=P[a0+1]*w+P[b0+1]*u+P[c0+1]*v,q=P[a0+2]*w+P[b0+2]*u+P[c0+2]*v;
+    d.set(x,y,q).normalize();let shade=1,rock=0,light=0;
+    for(const pit of pits){
+     const radius=d.distanceTo(pit.n)*R/pit.r;if(radius>1.4)continue; // dalej krater nie zmienia ani wysokości, ani barwy
+     const h=offset(pit,d,R);x+=d.x*h;y+=d.y*h;q+=d.z*h;
+     const du=pit.u.dot(d),dv=pit.v.dot(d),ang=Math.atan2(dv,du),X=du*R/pit.r,Z=dv*R/pit.r;
+     const grit=.45+.23*Math.cos(17*X+12*Z+Math.sin(Z*12))+.25*Math.sin(34*Z-6*Math.cos(X*9));
+     const vein=Math.abs(Math.sin(5.5*ang+2.6*radius+Math.sin(7*ang-5*radius)+.32*Math.sin(24*radius+9*ang)));
+     const rim=Math.exp(-((radius-.89-.074*Math.sin(ang*5)-.08*grit)**2)/.02);
+     light=Math.max(light,.16*rim*(.37+grit)+.065*grit*sm(.22,.62,radius)*(1-sm(.66,.93,radius))+.69*(1-sm(.01,.17,vein))*(1-sm(.45,.88,radius))+.22*(1-sm(.02,.2,radius)));
+     rock=Math.max(rock,1-sm(.86,1.09+.18*grit,radius));shade*=1-.7*(1-sm(.45,1.17,radius))}
+    const o=3*vi++;pos[o]=x;pos[o+1]=y;pos[o+2]=q;
+    for(let k=0;k<3;k++){const own=(K[a0+k]*w+K[b0+k]*u+K[c0+k]*v)*shade;col[o+k]=own+((light+.028)*LAVA[k]-own)*rock}
+    if(a){idx[ii++]=prev+z;idx[ii++]=row+z;idx[ii++]=prev+z+1;if(z){idx[ii++]=prev+z;idx[ii++]=row+z-1;idx[ii++]=row+z}}
    }prev=row
   }
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();g.computeBoundingSphere();
+ for(let t=kn;t<ii;t+=3){
+  const a=3*idx[t],e=3*idx[t+1],f=3*idx[t+2],x=pos[f]-pos[e],y=pos[f+1]-pos[e+1],z=pos[f+2]-pos[e+2],X=pos[a]-pos[e],Y=pos[a+1]-pos[e+1],Z=pos[a+2]-pos[e+2];
+  const nx=y*Z-z*Y,ny=z*X-x*Z,nz=x*Y-y*X;
+  nor[a]+=nx;nor[a+1]+=ny;nor[a+2]+=nz;nor[e]+=nx;nor[e+1]+=ny;nor[e+2]+=nz;nor[f]+=nx;nor[f+1]+=ny;nor[f+2]+=nz;
+ }
+ for(let o=3*base;o<nor.length;o+=3){const l=Math.hypot(nor[o],nor[o+1],nor[o+2])||1;nor[o]/=l;nor[o+1]/=l;nor[o+2]/=l}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));
+ g.setIndex(new T.BufferAttribute(idx.subarray(0,ii),1));g.computeBoundingSphere();
  if(b.mesh.geometry!==b.reference)b.mesh.geometry.dispose();
  b.mesh.geometry=g
 }
+const LAVA=[1.65,.55,.19];
