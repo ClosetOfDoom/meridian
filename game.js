@@ -12,7 +12,8 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {readMotion,flightLayer} from './motion/motion.js';
+import {readMotion} from './motion/motion.js';
+import {loadFlight,flightLayer} from './motion/flight.js';
 import {adjustSkin} from './motion/skin.js';
 import {makeSolarWake} from './motion/solar-wake.js';
 import {groundLayer} from './motion/ground.js';
@@ -246,7 +247,7 @@ function mkUpper(mixer,cl){
 const _pv=new THREE.Vector3();const cloth=[],MS={ok:false,clips:null,flight:null,ground:null,wake:null,fw:0,gw:0,pp:new THREE.Vector3(),vT:0,gl:0};window.__MS=MS;
 async function loadHero(){return new Promise((res,rej)=>gl.load('assets/meridian_hero.glb',g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.envMapIntensity=.8;o.material.side=THREE.FrontSide}if(o.isSkinnedMesh){let p=null;try{p=window.__NOMS?null:adjustSkin(o)}catch(e){console.warn('adjustSkin',e)}if(p){cloth.push(p);window.__CAPE=p.chain}else capeFix(o)}}});
   bracers(m);heroModel.add(m);mixer=new THREE.AnimationMixer(m);if(!window.__NOMS)try{groundClips(m,g.animations)}catch(e){console.warn('groundClips',e)}for(const c of g.animations)acts[c.name]=mixer.clipAction(c);heroLoaded=true;
-  if(!window.__NOMS)readMotion(m).then(async cl=>{MS.clips=cl;MS.cal=await loadGait(m,cl);MS.flight=flightLayer(mixer,cl);MS.ground=groundLayer(mixer,cl,MS.cal);MS.up=mkUpper(mixer,cl);loadMoves().then(c=>{MS.mt=c}).catch(e=>console.error('hero-transitions',e));MS.ok=true;console.log('motion pack ok')}).catch(e=>console.warn('motion pack',e));
+  if(!window.__NOMS)readMotion(m).then(async cl=>{MS.clips=cl;const fl=await loadFlight(m);MS.cal=await loadGait(m,cl);MS.flight=flightLayer(mixer,fl,window.G);MS.ground=groundLayer(mixer,cl,MS.cal);MS.up=mkUpper(mixer,cl);loadMoves().then(c=>{MS.mt=c}).catch(e=>console.error('hero-transitions',e));MS.ok=true;console.log('motion pack ok')}).catch(e=>console.warn('motion pack',e));
   const bb=new THREE.Box3().setFromObject(m);H.h=bb.max.y-bb.min.y;res(g)},undefined,rej))}
 const hscale=4.6; // metry modelu -> jednostki gry
 heroRoot.scale.setScalar(hscale);
@@ -669,8 +670,8 @@ function update(dt){transitLine.start.copy(H.pos);
   // KINETIC: zmiana stanu ruchu (klip ataku, lot, ziemia, woda, skok) = nowa poza od razu, różnica wygasa bezwładnie (motion/kinetic-blend.js)
   let snap=false;if(mixer&&MS.ok&&window.F){MS.inert??=inertia(window.G);MS.state??=motionState(window.G,window.F);const d=MS.state.step();MS.key=MS.state.key;
     if(d&&S.mode==='free'){snap=true;MS.inert.trigger(d);for(const k in acts)if(!(S.clip&&acts[k]===curAct)&&acts[k].isScheduled())acts[k].stop();if(S.clip&&curAct)curAct.stopFading().setEffectiveWeight(1);else curAct=null}}
-  if(mixer){if(H.punch>0){const pa=acts.Punch_Combo;if(pa){if(curAct!==pa)playAct('Punch_Combo',.06);if(H.pnew){H.pnew=false;pa.time=H.pseg||0;pa.paused=false}}}else if(!S.clip){if(MS.ok&&(flyNow||gndNow)){if(curAct){curAct.fadeOut(.25);curAct=null}}else playAct(S.mode==='free'&&(F.landed||F.dock)?F.act:'Walking',.3)}if(S.clip){S.clip.t+=dt*S.clip.ts;if(S.clip.t>=S.clip.d)S.clip=null}
-    if(MS.ok){MS.fw=snap?(flyNow?1:0):lerp(MS.fw,flyNow?1:0,clamp(dt*(flyNow?9:7),0,1));MS.flight.update(dt,{speed:H.spd,boost:H.boost,boostHeld:!!boosting&&flyNow,turn:clamp(-H.bank/.7,-1,1),weight:MS.fw<.01?0:MS.fw})}
+  if(mixer){if(H.punch>0){const pa=acts.Punch_Combo;if(pa){if(curAct!==pa)playAct('Punch_Combo',.06);if(H.pnew){H.pnew=false;pa.time=H.pseg||0;pa.paused=false}}}else if(!S.clip){if(MS.ok&&(flyNow||gndNow||gndB)){if(curAct){curAct.fadeOut(.25);curAct=null}}else playAct(S.mode==='free'&&(F.landed||F.dock)?F.act:'Walking',.3)}if(S.clip){S.clip.t+=dt*S.clip.ts;if(S.clip.t>=S.clip.d)S.clip=null}
+    if(MS.ok){MS.fw=snap?(flyNow?1:0):lerp(MS.fw,flyNow?1:0,clamp(dt*(flyNow?9:7),0,1));MS.flight.update(dt,{boost:H.boost,turn:clamp(-H.bank/.7,-1,1),fresh:snap&&flyNow&&/[gaw]/.test(MS.state.was),weight:MS.fw<.01?0:MS.fw})}
     if(MS.ok){MS.gw=snap?(gMS?1:0):lerp(MS.gw,gMS?1:0,clamp(dt*(gMS?10:8),0,1));
       let vT=0;if(gMS&&dt>0){T1.copy(H.pos).sub(MS.pp);T1.addScaledVector(up,-T1.dot(up));const dd=T1.length();if(MS.gl>0&&dd>Math.max(3.2,160*(S.grow||1)*dt))vT=MS.vT;/* Solar Step/blink to nie bieg: krok trzyma tempo */else if(dd<60*dt*8+2||MS.gl>0){vT=dd/dt;MS.back=T1.dot(fwd)<-.35*dd&&dd>1e-4}else{vT=0}if(vT<2)vT=0;MS.vR=vT;MS.vT=lerp(MS.vT,vT,clamp(dt*14,0,1));if(vT<1)MS.vT*=.6}
       MS.pp.copy(H.pos);MS.gl=gMS?1:0;
@@ -680,14 +681,12 @@ function update(dt){transitLine.start.copy(H.pos);
       MS.ground.update(dt,{snap,speed:gMS&&(F.dock||F.lb<1&&!((F.stepInfo?.v||0)>1))?0:MS.vT,raw:MS.vR,dir:kDir,armed:kArm,ready,calm:still,stop:gMS&&!!F.glide,moving:gMS&&(F.stepInfo?.v||0)>1&&!F.glide,air,jv:gMS?F.jv:0,coil:jc>=0?(jc<=.2?jc*1.25:.25+.75*clamp((jc-.2)/1.3,0,1)):(gMS&&F.windup>0)?clamp((.28-F.windup)/.28,0,1)*.7:-1,swim:swm,fresh:gMS&&!!F.landed&&F.lb<.6,impact:gMS?F.impact:0,scale:hscale*(S.grow||1)},MS.gw<.01?0:MS.gw)}
     if(MS.ok&&MS.up){const fr=S.mode==='free'&&!!window.F&&!!F.W;MS.up.update(dt,{W:fr?F.W:{},free:fr&&!S.over&&!S.clip,t:S.t,pulseAt:fr?(F.evPulse||0):0,createAt:fr?(F.evCreate||0):0})}
     // KINETIC: transformacja modelu PRZED mikserem i IK (IK liczy cele w świecie; obrót/obniżenie po IK przesuwałoby stopy)
-    // KINETIC: poza lotu: pochylenie całego ciała w kierunku lotu (boost/ULTRA), odchylenie do tyłu przy hamowaniu; obrót wokół stóp na pierścieniu
-    if(MS.ok){const ac=(H.spd-(MS.pSpd??H.spd))/Math.max(dt,1e-3);MS.pSpd=H.spd;MS.airLean=lerp(MS.airLean||0,THREE.MathUtils.smoothstep(H.boost,.05,.85)*.46+clamp((H.spd-850)/2000,0,1)*.14-(H.boost<.05&&ac<-60&&H.spd>40?.18:0),clamp(dt*4,0,1))}
     if(MS.ok){MS.lean??=posture(window.G);MS.lean.update(dt,!!(gMS&&F.landed&&!F.swim&&F.ja<.2),MS.vT,hscale*(S.grow||1))}
     {const gnd=window.F&&S.mode==='free'&&(F.landed||F.dock);if(MS.ok&&window.F)MS.ik??=footIK(window.G,window.F);const ft=!!(MS.ok&&S.mode==='free'&&window.F?.landed&&!F.swim&&!S.over);MS.feet=ft;const kd=MS.ik?MS.ik.rootDrop(dt,ft):0;
-      const my=kd+(S.mode==='free'&&window.F?.aureola?.lift||0)+(H.spd<8&&!gnd?Math.sin(S.t*2.2)*.12:0)+(gnd?(MS.ok?(F.swim?-.55:0):(F.swimDy||0)):0);
-      MS.rx=lerp(MS.rx||0,gnd?(MS.ok?(F.swim?0:(MS.lean?.pitch||0)):(F.swimRx||0)):(MS.ok?(MS.airLean||0):H.boost*.32)-(window.F&&F.slOn?.14:0),clamp(dt*6,0,1));MS.rz=lerp(MS.rz||0,gnd&&F.swim===2?Math.sin(S.t*3.2)*.16:(gnd&&MS.ok&&!F.swim?(MS.lean?.roll||0):0),clamp(dt*8,0,1));
+      const my=kd+(S.mode==='free'&&window.F?.aureola?.lift||0)+(!gnd?MS.ok?MS.flight.ring.y:H.spd<8?Math.sin(S.t*2.2)*.12:0:0)+(gnd?(MS.ok?(F.swim?-.55:0):(F.swimDy||0)):0);
+      MS.rx=lerp(MS.rx||0,gnd?(MS.ok?(F.swim?0:(MS.lean?.pitch||0)):(F.swimRx||0)):(MS.ok?0:H.boost*.32)-(window.F&&F.slOn?.14:0),clamp(dt*6,0,1));MS.rz=lerp(MS.rz||0,gnd&&F.swim===2?Math.sin(S.t*3.2)*.16:(gnd&&MS.ok&&!F.swim?(MS.lean?.roll||0):0),clamp(dt*8,0,1));
       const rl=!gnd&&MS.moves?MS.moves.roll(dt):0;heroModel.rotation.set(MS.rx,gnd&&!F.swim?(F.myaw||0):0,MS.rz+rl,'YXZ');if(MS.inert&&S.mode==='free')MS.inert.model(dt,my);else heroModel.position.y=my;MS.moves?.pivot(rl)}
-    window.F?.stance?.restore();MS.inert?.restore();mixer.update(dt);MS.inert?.capture();if(MS.ok&&window.F){MS.gaze??=gaze(window.G,window.F);MS.gaze.apply(dt,gMS&&!!F.landed&&!F.swim,F.talk?0:1)}if(S.mode==='free'&&MS.inert){F.stance?.apply(dt,flyNow||F.ja>.25);MS.inert.apply(dt);if(MS.mt){MS.moves??=moves(window.G,window.F,MS.mt);if(S.over)MS.moves.reset();else MS.moves.update(dt,MS.state.key,MS.state.was,MS.feet&&F.ja<.2)}}if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,!!MS.feet&&F.ja<.2)}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd,{up,water:!!(window.F&&S.mode==='free'&&F.swim)})}
+    window.F?.stance?.restore();MS.inert?.restore();mixer.update(dt);MS.inert?.capture();if(MS.ok&&window.F){MS.gaze??=gaze(window.G,window.F);MS.gaze.apply(dt,gMS&&!!F.landed&&!F.swim,F.talk?0:1)}if(S.mode==='free'&&MS.inert){F.stance?.apply(dt,flyNow||F.ja>.25);if(MS.ok&&flyNow)MS.flight.feet(dt,MS.moves?.st.roll>0?0:1);MS.inert.apply(dt);if(MS.mt){MS.moves??=moves(window.G,window.F,MS.mt);if(S.over)MS.moves.reset();else MS.moves.update(dt,MS.state.key,MS.state.was,MS.feet&&F.ja<.2)}}if(MS.ok&&window.F){MS.ik??=footIK(window.G,window.F);MS.ik.update(dt,!!MS.feet&&F.ja<.2)}const wnd=clamp(.1+.35*clamp(H.spd/130,0,1)+.1*H.boost,0,.55);for(const c of cloth)c.update(dt,wnd,{up,water:!!(window.F&&S.mode==='free'&&F.swim)})}
   CAPE.uTm.value=S.t;CAPE.uD.value=lerp(CAPE.uD.value,Math.min(.24,H.spd/520*.14+H.boost*.1)*(window.F&&(F.landed||F.dock||F.swim)?.15:1),clamp(dt*4,0,1));CAPE.uA.value=lerp(CAPE.uA.value,.012+Math.min(.03,H.spd/900*.03)+H.boost*.012,clamp(dt*3,0,1));
   applyPose(dt);if(!MS.ok)surfPose(dt);if(!MS.ok&&!window.F?.archer)bowPose(dt);if(!window.F?.archer)bowContact();
   // RING: pozy tarczy i rozmowy na gotowym szkielecie, potem obręcz (motion/aureola.js)

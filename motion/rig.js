@@ -14,5 +14,7 @@ export function rig(G){
  function aim(name,child,x,y,z,w){const o=B[name],c=B[child];if(!o||!c||w<.003)return;
   o.getWorldPosition(a);c.getWorldPosition(b);b.sub(a).normalize();d.set(x,y,z).normalize().applyQuaternion(hq);world(o,q.setFromUnitVectors(b,d),w)}
  function turn(name,x,y,z,rad,w=1){const o=B[name];if(!o||Math.abs(rad*w)<1e-4)return;world(o,q.setFromAxisAngle(ax.set(x,y,z).applyQuaternion(hq),rad*w),1)}
- return {begin,restore,aim,turn,bones,get count(){return saved.length}}
+ // lokalny obrót kości z klipu (palce tarczy)
+ function local(name,k,w){const o=B[name];if(!o||w<.003)return;keep(o);o.quaternion.slerp(k,w)}
+ return {begin,restore,aim,turn,local,bones,get count(){return saved.length}}
 }
