@@ -57,6 +57,12 @@ Zasada: nie obracamy kości na sztywno, żeby ukryć złe dane. Zły klip popraw
 - Warstwa `motion/sword-stance.js` działa między ciosami. Każda zmiana źródła pozy (cios → postawa, postawa → odwołanie w ruchu) musi wywołać `inert.trigger`, inaczej klinga przeskakuje o 50–90° w jednej klatce (pilnuje `test/sunblade/sol.cjs`).
 - Arkusze klatek: Blender `forge_sword.py --only Dawn --sheet katalog`, gra `tools/qa/miecz.cjs URL katalog dawn,zenith,crown --view side,front`. Stary miecz: `?miecz=stary`.
 
+## Kamera, promień i narzędzia oględzin
+- Kamera naziemna: `GND_D=23,5`, `GND_H=7,6` w `game.js`; walka przybliża o 4,6 (`motion/camera.js`). Zmierzone na pełnej siatce przy 1280×720: postój 29% wysokości kadru, chód 26–27%, bieg 20–22%, walka 36%. Pilnuje `test/kamera/odczucia.cjs`.
+- Promień słoneczny (`motion/helios.js`, `brace`): przy ładowaniu dłonie zbierają się przy piersi, a tułów cofa się; przy strzale ręce wypychają promień, odrzut gaśnie w ok. 0,3 s i tułów napiera do przodu. Zmieniamy tylko kości nad pasem, bo warstwa działa po IK stóp.
+- Smuga miecza (`motion/vfx/trail.js`) gaśnie przy ciele: ma być widać sylwetkę i klingę.
+- Oględziny w grze: `?dev=1`, potem I (widok: bok, przód, tył, skos, stopy, miecz), O (pomiar podeszew), N (bez bloomu, cząstek i smug), P i `.` (pauza, klatka po klatce), `[` `]` (tempo). To samo z konsoli: `__DIR.view('bok')`, `__DIR.sole(true)`, `__DIR.fx(false)`, `__DIR.speed(.25)`.
+
 ## Peleryna
 - 3 łańcuchy Verleta × 6 węzłów zawieszone na `Spine2`, stały podkrok 1/120 s. Siły:
   - grawitacja wzdłuż `−up`;
