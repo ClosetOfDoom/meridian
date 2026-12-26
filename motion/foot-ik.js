@@ -105,7 +105,7 @@ export function footIK(G,F){
     const ps=poseFoot(so,qa,so.t.quaternion,nt,k,sc);s.ps=ps;tgt=tgt.clone().addScaledVector(ps.roll,k);
     const c=clear(b,so,tgt,ps,nt,sc,ctr);
     // zamach nad progiem terenu: stopa unosi się w kilka klatek, nie skokiem; w podporze kontakt dokładny
-    s.lf=k>=1?0:T.MathUtils.damp(s.lf||0,Math.max(0,-c),30,dt);return tgt.addScaledVector(nrm,s.lf*(1-k)-c*k)};
+    s.lf=k>=1?0:T.MathUtils.damp(s.lf||0,Math.max(0,-c),45,dt);return tgt.addScaledVector(nrm,s.lf*(1-k)-c*k)};
    s.yaw=null;
    // kontakt z animacji (niezależnie od klipu, kierunku i mieszanki): kostka nisko nad gruntem modelu
    // i stopa prawie nieruchoma względem planety (zsynchronizowany krok) -> blokada; zwolnienie: uniesienie lub rozjazd
@@ -132,8 +132,8 @@ export function footIK(G,F){
     // rozjazd (pozycja lub obrót stopy względem blokady) -> krok, o ile druga stopa nie jest w kroku
     if(s.on&&s.pivot&&s.reach){s.on=false;s.pivot=false}
     if(s.on&&!s.pivot&&(L.distanceTo(free)>hs*.24||s.twist>.75||s.reach)){
-     // w biegu noga u kresu zasięgu po prostu odrywa się w zamach (krok .2 s trzymał ją prostą i kolano strzelało przy 30 Hz)
-     if(body>6&&s.reach)s.on=false;
+     // w biegu noga po rozjeździe albo u kresu zasięgu po prostu odrywa się w zamach (krok .2 s trzymał ją prostą, a but przeskakiwał o ~40° w klatce)
+     if(body>6)s.on=false;
      else if(!st[1-i].step&&active){s.on=false;const fr=(s.disp||s.lock).clone();s.step={from:fr,t:0,dur:.2,tw:s.tw};s.lw=0;s.lock=null;s.qL=null;s.yaw=s.tw;return {dir,dg,tgt:seat(fr.clone().add(ctr),0),sup:0}}
      // na postoju stopa czeka na swoją kolej (druga jest w kroku), zamiast puścić blokadę i jechać po ziemi
      if(body>1&&(L.distanceTo(free)>hs*.34||s.reach))s.on=false;
