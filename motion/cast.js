@@ -27,11 +27,14 @@ const N=48;return new T.AnimationClip('stand',1,walk.tracks.map(k=>{
  const n=k.getValueSize(),f=k.createInterpolant(),a=new Float32Array(n);for(let i=0;i<N;i++){const v=f.evaluate(walk.duration*i/N);let d=1;if(n===4&&v[0]*a[0]+v[1]*a[1]+v[2]*a[2]+v[3]*a[3]<0)d=-1;for(let j=0;j<n;j++)a[j]+=d*v[j]/N}
  if(n===4){const l=Math.hypot(...a);for(let j=0;j<4;j++)a[j]/=l}return new k.constructor(k.name,[0],a)}))}
 export function cast(G){
- const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),lib={},alt={},trees={},pool={};let pending=0;
+ const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),lib={},alt={},trees={},pool={},made={},STOCK=3;let pending=0;
  const box=new T.Box3(),tmp=new T.Box3();
+ // robota na zapas po wczytaniu: jedna porcja na klatkę, po starcie gry i tylko gdy osada jeszcze jej nie potrzebuje
+ const todo=[],later=f=>{todo.push(f);if(todo.length===1)setTimeout(work,60)};
+ function work(){const t0=performance.now();while(todo.length&&performance.now()-t0<3){try{todo[0]()}catch(e){console.warn('[cast] zapas',e)}todo.shift()}if(todo.length)setTimeout(work,30)}
  function measure(root){
   root.updateMatrixWorld(true);box.makeEmpty();
-  root.traverse(o=>{if(!o.isMesh)return;if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingBox();tmp.copy(o.boundingBox)}else{o.geometry.computeBoundingBox();tmp.copy(o.geometry.boundingBox)}box.union(tmp.applyMatrix4(o.matrixWorld))});
+  root.traverse(o=>{if(!o.isMesh)return;if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingBox();o.computeBoundingSphere();/* klony dziedziczą kulę: three liczyłby ją dla każdego z osobna wierzchołek po wierzchołku w klatce pierwszego rysowania (sama kolejność rysowania, odcinanie poza kadrem wyłączone) */tmp.copy(o.boundingBox)}else{o.geometry.computeBoundingBox();tmp.copy(o.geometry.boundingBox)}box.union(tmp.applyMatrix4(o.matrixWorld))});
   return box.clone()
  }
  function toon(m){
@@ -47,7 +50,8 @@ export function cast(G){
    const body=i=>{const s=skClone(g.scene),del=[];s.traverse(o=>{if(o.isMesh&&o.name!=='body'+i)del.push(o)});for(const o of del)o.removeFromParent();return s};
    const base=vs?body(0):g.scene,bb=measure(base),h=bb.max.y-bb.min.y,clips=Object.fromEntries(g.animations.map(a=>[a.name,a]));if(clips.walk&&!clips.idle)clips.stand=standing(clips.walk);
    const entry=(scene,k)=>({scene,clips,norm:CAST[n]/h,base:-bb.min.y,rig:g.animations.length>0,vs:k});
-   lib[n]=entry(base,1);if(vs)alt[n]=vs.map((k,i)=>i?entry(body(i),k):lib[n]);pending--
+   lib[n]=entry(base,1);if(vs){alt[n]=vs.map((k,i)=>i?entry(body(i),k):lib[n]);for(const e of alt[n].slice(1))later(()=>e.scene.traverse(o=>{if(o.isSkinnedMesh&&!o.boundingSphere){e.scene.updateMatrixWorld(true);o.skeleton.update();o.computeBoundingSphere()}}))}
+   for(const k of vs?vs.map((_,i)=>i?n+'#'+i:n):[n])for(let i=0;i<STOCK;i++)later(()=>stock(k));pending--
   },old=()=>loader.load(src(n),g=>set(g,null),undefined,()=>{pending--;lib[n]=null});
   const v=VARIANTS[n];
   if(v)loader.load('assets/forge/'+v.file+'/'+v.file+'.glb',g=>{const names=new Set();g.scene.traverse(o=>{if(o.isMesh)names.add(o.name)});if(v.vs.every((k,i)=>names.has('body'+i)))set(g,v.vs);else old()},undefined,old);
@@ -73,9 +77,14 @@ export function cast(G){
  // egzemplarz postaci z puli
  // klucz egzemplarza: nazwa albo nazwa#wariant (gdy wariant wczytany)
  const key=(n,v)=>v&&alt[n]?.[v]?n+'#'+v:n;
+ // egzemplarze na zapas: pierwsza osada nie klonuje dwudziestu kilku szkieletów w jednej klatce
+ function stock(k){const p=pool[k]||(pool[k]=[]);if(p.length>=STOCK||made[k]>=STOCK)return;const i=make(k);if(i)p.push(i)}
  function take(k){
   const [n,v]=k.split('#'),L=v?alt[n]?.[v]:lib[n];if(!L)return null;
-  const free=pool[k]||(pool[k]=[]);if(free.length)return free.pop();
+  const free=pool[k]||(pool[k]=[]);return free.length?free.pop():make(k)
+ }
+ function make(k){
+  const [n,v]=k.split('#'),L=v?alt[n]?.[v]:lib[n];if(!L)return null;made[k]=(made[k]||0)+1;
   const obj=skClone(L.scene),mixer=new T.AnimationMixer(obj),inst={n,key:k,vs:L.vs,obj,mixer,norm:L.norm,base:L.base,act:{}};
   for(const c of ['walk','run','idle','stand'])if(L.clips[c]){const a=mixer.clipAction(L.clips[c]);a.play();a.setEffectiveWeight(0);a.setEffectiveTimeScale(0);inst.act[c]=a}
   obj.name='cast_'+n;return inst

@@ -106,6 +106,7 @@ export function globe(b,G){
  return b
 }
 export function frontierLife(G,F,ground,land,box){
+ zonePrep.trees=()=>F.cast?.trees;
  const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);
  const lighting=daylight(G,F),DAYFX=new URLSearchParams(location.search).get('dayfx')!=='0';
  const offsets=new Map();
@@ -149,7 +150,10 @@ export function frontierLife(G,F,ground,land,box){
  const tiny=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType}),draws=[];
  function drawNext(root){
   if(zone?.root!==root){draws.length=0;return}
-  const e=draws.shift();if(!e)return;
+  const e=draws[0];if(!e)return;
+  // program jeszcze się kompiluje albo nie był użyty: rysowanie czekałoby na sterownik (motion/warmup.js touch)
+  if(F.warm?.live&&F.warm.settled&&!F.warm.settled(e)&&(e.userData.czeka=(e.userData.czeka||0)+1)<240){requestAnimationFrame(()=>drawNext(root));if(draws.length>1)draws.push(draws.shift());return}
+  draws.shift();
   const o=e,r=G.renderer,sc=G.scene,kids=sc.children,auto=sc.matrixWorldAutoUpdate,rt=r.getRenderTarget(),counts=[];
   try{
    o.traverse(x=>{if(x.isInstancedMesh){counts.push([x,x.count]);x.count=Math.max(1,x.count)}});
@@ -157,7 +161,7 @@ export function frontierLife(G,F,ground,land,box){
    r.setRenderTarget(tiny);r.render(sc,G.camera)
   }catch(err){console.warn('[strefa] rysowanie próbne',err)}
   finally{sc.children=kids;sc.matrixWorldAutoUpdate=auto;for(const [x,c] of counts)x.count=c;r.setRenderTarget(rt)}
-  if(draws.length)setTimeout(()=>drawNext(root),0)
+  if(draws.length)requestAnimationFrame(()=>drawNext(root)) // jeden obiekt na klatkę: rysowanie próbne wysyła też bufory
  }
  function warm(root){
   if(!PERF2){compileAll([[root,G.camera]]);return}

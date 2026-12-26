@@ -27,6 +27,8 @@ import {makeBowContact,drawProgress} from './motion/bow-contact.js';
 import {spatial} from './motion/spatial.js';
 import {buses,limiter,guard} from './motion/music/buses.js';
 import {cameraFeel} from './motion/camera.js';
+import {view as camView} from './motion/camera-view.js';
+import {uiWarm,HURT} from './motion/ui-warm.js';
 import {gfx,bindGfx,keep as keepFx,PX} from './motion/gfx.js';
 
 const $=id=>document.getElementById(id);
@@ -300,6 +302,7 @@ function auUpdate(){if(!AU.ctx)return;const t=AU.ctx.currentTime,on=AU.on;const 
   AU.wind.gain.setTargetAtTime(on?clamp((H.spd-120)/2400,0,.035)+H.boost*.008:0,t,.3);AU.windF.frequency.setTargetAtTime(380+Math.min(H.spd,1650)*3.2,t,.3);
   const bs=H.boost>.6;if(bs&&!AU._bs&&on){tone(160,1500,1.3,'sine',.03);tone(240,2200,1.1,'triangle',.012,.05);nz(1.3,.035,500,3500)}AU._bs=bs}
 try{S.invY=localStorage.invY==='1'}catch(_){}
+addEventListener('keydown',e=>{if(e.code==='Digit0'&&!e.repeat&&!window.F?.talk&&!/INPUT|TEXTAREA/.test(e.target?.tagName||''))msg('Kamera · '+camView.next(),'0 · następne ustawienie')});
 addEventListener('keydown',e=>{if(e.code==='KeyI'){S.invY=!S.invY;try{localStorage.invY=S.invY?1:0}catch(_){}}});
 try{AU.on=localStorage.merMuted!=='1'}catch{}
 const badge=document.createElement('div');
@@ -401,7 +404,7 @@ function updApep(dt){if(!apep.active)return;const P=apep.pos,hd=P[0];apep.t+=dt;
 const spits=[];const spitGeo=new THREE.IcosahedronGeometry(7,1),spitMat=new THREE.MeshBasicMaterial({color:0xff3a3a});
 function apepSpit(){apep.fired=true;SFX.spit();const m=new THREE.Mesh(spitGeo,spitMat);m.position.copy(apep.pos[0]);scene.add(m);spits.push({m,v:T1.copy(H.pos).sub(apep.pos[0]).normalize().multiplyScalar(150).clone(),life:7})}
 // info (opcjonalne): {kind:'bite'|'body'|'tail'|'projectile'|'gravity'|'aoe'|'rock',dir,point,blockable,reflectable,id,reflect}; dir = kierunek lotu ciosu
-function hurt(n,src,info){if(S.over)return;const F=window.F;if(info?.blockable!==false&&F?.style?.onHurt(n))return;const sh=F?.aureola?.onHurt(n,src,info);if(sh===true)return;if(typeof sh==='number')n=sh;if(H.inv>0)return;F?.stage?.onHurt();SFX.hurt();S.hp-=n*S.dmgMul;window.F?.combat?.onHurt(n*S.dmgMul,src);H.inv=.8;S.shake=Math.max(S.shake,.5);flash(.6,'radial-gradient(ellipse at center,rgba(255,58,26,.06) 35%,rgba(255,40,10,.55) 78%,rgba(200,16,0,.95) 100%)');if(S.hp<=0){S.hp=0;die()}}
+function hurt(n,src,info){if(S.over)return;const F=window.F;if(info?.blockable!==false&&F?.style?.onHurt(n))return;const sh=F?.aureola?.onHurt(n,src,info);if(sh===true)return;if(typeof sh==='number')n=sh;if(H.inv>0)return;F?.stage?.onHurt();SFX.hurt();S.hp-=n*S.dmgMul;window.F?.combat?.onHurt(n*S.dmgMul,src);H.inv=.8;S.shake=Math.max(S.shake,.5);flash(.6,HURT);if(S.hp<=0){S.hp=0;die()}}
 S.dmgMul=1;
 function die(){SFX.die();S.over=true;msg('Padłeś','Pierścień Zenitu cię wskrzesza…');setTimeout(()=>{S.hp=100;S.over=false;if(S.mode==='free')F.respawn();else{H.pos.set(0,120,1900);H.q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI)}H.spd=110;H.inv=3;msg(null)},2600)}
 
@@ -702,20 +705,21 @@ function update(dt){transitLine.start.copy(H.pos);
   // bez mnożenia zbliżenia przez zoom łuku; kierunek strzału i bark zostają
   const cruiseDist=46+.09*clamp(H.spd,0,130);
   // kamera naziemna: bliżej niż lot, bohater ~1/4 wysokości kadru (było 46/15 – postać ginęła w kadrze)
-  const GND_D=23.5,GND_H=7.6; // bohater ok. 24-25% wysokości kadru w marszu, 28-33% w walce (motion/camera.js)
+  // ustawienie kamery (motion/camera-view.js); przy celowaniu zawsze dawny kadr: 23,5 / 7,6
+  const cv=camView.step(dt),cvK=1-S.aimK,GND_D=lerp(23.5,cv.gd,cvK),GND_H=lerp(7.6,cv.gh,cvK),airK=lerp(1,cv.air,cvK);
   const closeDist=26,closeHeight=8.5; // KINETIC: było 13.6/7.6 - pierścień i smuga zasłaniały pół kadru w boost/ULTRA
-  const dist=msAir?lerp(lerp(cruiseDist,closeDist,pushIn),cruiseDist*.58,S.aimK)*gk:
+  const dist=msAir?lerp(lerp(cruiseDist,closeDist,pushIn)*airK,cruiseDist*.58,S.aimK)*gk:
     (lerp(GND_D,MS.ok?28:15,Math.pow(H.boost,1.4))+H.spd*.015*(1-H.boost*(MS.ok?.5:.85)))*(1-.42*S.aimK)*gk;
-  const hgt=msAir?lerp(lerp(15,closeHeight,pushIn),12,S.aimK)*gk:lerp(GND_H,MS.ok?5:4.2,H.boost)*(1-.2*S.aimK)*gk;
+  const hgt=msAir?lerp(lerp(15,closeHeight,pushIn)*airK,12,S.aimK)*gk:lerp(GND_H,MS.ok?5:4.2,H.boost)*(1-.2*S.aimK)*gk;
   const cf=(MS.camFeel??=cameraFeel(window.G)).arm(dt,msAir); // zryw, bieg, walka, lądowanie (motion/camera.js)
-  T1.copy(H.pos).addScaledVector(fwd,-dist-cf.dist*gk).addScaledVector(up,hgt+cf.hgt*gk).addScaledVector(right,-9*S.aimK);
+  T1.copy(H.pos).addScaledVector(fwd,-dist-cf.dist*gk).addScaledVector(up,hgt+cf.hgt*gk).addScaledVector(right,-9*S.aimK-cv.side*cvK*gk);
   tmpQ.setFromAxisAngle(T2.set(0,1,0),Math.PI);const tq=H.q.clone().multiply(tmpQ);
-  if(gndNow){F.cp=clamp((F.cp||0)-S.fdy*.0021*(S.aim?.55:1)*(S.invY?-1:1),-.5,.35);if(F.cp){T3.copy(T1).sub(H.pos);tmpQ.setFromAxisAngle(right,-F.cp);T3.applyQuaternion(tmpQ);T1.copy(H.pos).add(T3);tq.premultiply(tmpQ)}}
+  if(gndNow){F.cp=clamp((F.cp||0)-S.fdy*.0021*(S.aim?.55:1)*(S.invY?-1:1),-.5,.35);const cp=F.cp-cv.tilt*cvK;if(cp){T3.copy(T1).sub(H.pos);tmpQ.setFromAxisAngle(right,-cp);T3.applyQuaternion(tmpQ);T1.copy(H.pos).add(T3);tq.premultiply(tmpQ)}}
   if(!camInit){camPos.copy(T1);camQ.copy(tq);camInit=true;msBoomOn=false}
   camQ.slerp(tq,1-Math.exp(-10*dt));
   if(msAir){
     // bom w układzie kamery: +X prawo gracza, +Z do tyłu; rebase przy starcie lotu
-    msBoomTarget.set(9*S.aimK+cf.side*gk,hgt+cf.hgt*gk,dist+cf.dist*gk);
+    msBoomTarget.set(9*S.aimK+(cf.side+cv.side*1.6*cvK)*gk,hgt+cf.hgt*gk,dist+cf.dist*gk);
     if(!msBoomOn){msBoom.copy(camPos).sub(H.pos).applyQuaternion(msCamInv.copy(camQ).invert());if(msBoom.length()>100*gk||msBoom.z<camera.near)msBoom.copy(msBoomTarget)}
     msBoom.lerp(msBoomTarget,1-Math.exp(-14*dt));
     camPos.copy(msBoom).applyQuaternion(camQ).add(H.pos);
@@ -726,7 +730,7 @@ function update(dt){transitLine.start.copy(H.pos);
   MS.camFeel.finish(dt);
   if(S.mode==='free')window.F?.combat?.camera(camera,dt);
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
-  const msLens=MS.ok?66+4*pushIn*(1-S.aimK)+cf.fov:66+H.boost*48+Math.max(0,(H.spd-130)/60);
+  const msLens=MS.ok?66+4*pushIn*(1-S.aimK)+cf.fov+cv.fov*cvK:66+H.boost*48+Math.max(0,(H.spd-130)/60);
   camera.fov=lerp(camera.fov,msLens,MS.ok?1-Math.exp(-8*dt):clamp(dt*3.5,0,1));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
   findLock();placeRet();if(!MS.ok)updDust();auUpdate();(MS.spatial??=(AU.tone=tone,AU.nz=nz,spatial(window.G))).update(dt);
   if(mixer){const gnd=S.mode==='free'&&(F.landed||F.dock);mixer.timeScale=S.clip?S.clip.ts:H.punch>0?2.7:gnd?F.ts:H.spd<8?.4:clamp(.6+H.spd/260,.6,1.5);
@@ -814,6 +818,7 @@ const DG=diag(window.G,()=>{const F=window.F;return {t:+S.t.toFixed(3),mode:S.mo
 function frame(now){const t0=last;try{frameBody(now)}catch(e){DG.fail('frame',e)}DG.frame(now,(now-t0)/1000)}
 window.__ms=()=>{if(!S.running)return 'theme';if(S.won||(window.F&&F.finale===2))return 'victory';const b=window.F&&F.boss;if(b&&b.fin&&b.state!=='dead')return 'final';if((b&&b.state!=='dead')||(apep.active&&apep.state!=='dead')||fen.active)return 'battle';return 'cruise'};
 window.__M={startFree:()=>startGame('free'),startCamp:()=>startGame('camp'),fen,fenWake,fenDie,nextLevel,setupSeals,LV,get LVI(){return LVI},sealBreak,apepDie,apepKillSeg,S,H,A,apep,seals,update,frame,scene,camera,THREE,planet,shatterPlanet,heroRoot,get mixer(){return mixer},playAct,acts,fire,apepWake,keys,burst,renderer,composer,comic,TESTSTART(){S.running=true;$('start').style.display='none';$('hud').classList.add('on')}};
+uiWarm();
 (async()=>{try{await loadHero()}catch(e){$('loadt').textContent='Błąd ładowania: '+(e&&e.message||e);throw e}
   $('load').style.opacity=0;setTimeout(()=>$('load').style.display='none',700);
   if(!window.__NORAF)renderer.setAnimationLoop(frame)})();

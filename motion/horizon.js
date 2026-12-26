@@ -13,11 +13,14 @@ export function horizon(bank,b){
  bank.scree=model(p=>p('bud',D?0x985139:J?0x516253:0x788d99,0,1,0,6,5,7));
  bank.tuft=model(p=>{for(let i=0;i<4;i++)p('0,1,1,3',D?0xd4a948:J?0x548937:0x85aaa8,Math.cos(i*2)*2,.66,Math.sin(i*2)*2,.88,2.25,.78,.26,i)});
 }
-export function distanceBand({n,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a,s,x,y,d)=>ground(b,d),only}){
+// kroki co 32 oczka: rozstawianie rozkładane na klatki (habitat.js scatter); distanceBand = to samo naraz
+export const distanceBand=q=>{for(const _ of bandSteps(q));};
+export function* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a,s,x,y,d)=>ground(b,d),only}){
  const dir=V(),pos=V();
  for(const grass of only?[only==='tuft']:[false,true]){
   const spacing=grass?11:D?83:J?71:78,R=(grass?600:4500)*gfx.far,N=b.R/spacing;
-  for(const f of faces(n,R,b.R,N))for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){
+  let k=0;for(const f of faces(n,R,b.R,N))for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){
+   if(!(++k&31))yield;
    if(thinned(x,y,N,b.seed))continue;const {ax,i,j,sign}=f;
    const r=random(Math.imul(x,131071)^Math.imul(y,184231)^b.seed);
    if(r()<(grass?(D?.78:.47):D?.46:.31))continue;

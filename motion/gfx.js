@@ -36,6 +36,7 @@ export const PRESETS={
 };
 export const NAMES={low:'Niska',medium:'Średnia',high:'Wysoka',ultra:'Ultra',custom:'Własna'};
 export const SHADOW=[0,1024,1536,2560],RAYS=[0,8,16,28],AO=[0,6,12,20],OCT=[3,4,5,5];
+import {view,VIEWS} from './camera-view.js';
 const snap=(k,v)=>{const f=FIELDS[k];v=Math.min(f.max,Math.max(f.min,+v));return +(Math.round((v-f.min)/f.step)*f.step+f.min).toFixed(3)};
 const clean=o=>{const r={...PRESETS.high};for(const k in FIELDS)if(o&&Number.isFinite(o[k]))r[k]=snap(k,o[k]);return r};
 const subs=[];let store={v:1,preset:'high',custom:null,vol:null},forced=false,acc=0;
@@ -89,8 +90,9 @@ function panel(){
  .gfx summary{cursor:pointer;margin:9px 0 4px;color:#cdbdff}
  .gfx label{display:grid;grid-template-columns:148px 1fr 68px;align-items:center;gap:8px;margin:4px 0;font-size:12px}
  .gfx label input{width:100%;accent-color:#ffc928}.gfx label b{text-align:right;color:#ffe9bd;font-weight:600}`;document.head.append(s)}
- const el=document.createElement('div');el.className='gfx';el.innerHTML='<h4>Grafika</h4><div class="ps" role="group" aria-label="Preset grafiki"></div><details><summary>Dostosuj</summary></details>';
+ const el=document.createElement('div');el.className='gfx';el.innerHTML='<h4>Grafika</h4><div class="ps" role="group" aria-label="Preset grafiki"></div><details><summary>Dostosuj</summary></details><h4 style="margin-top:12px">Kamera (0)</h4><div class="ps" role="group" aria-label="Ustawienie kamery"></div>';
  const ps=el.querySelector('.ps'),dt=el.querySelector('details'),bt={},rows={};
+ {const cs=el.querySelectorAll('.ps')[1],cb={};for(const n in VIEWS){const b=cb[n]=document.createElement('button');b.type='button';b.textContent=VIEWS[n].l;b.dataset.kamera=n;b.onclick=()=>view.set(n);cs.append(b)}view.on(n=>{for(const k in cb)cb[k].setAttribute('aria-pressed',String(k===n))})}
  for(const n in NAMES){const b=document.createElement('button');b.type='button';b.textContent=NAMES[n];b.dataset.gfx=n;b.onclick=()=>{setPreset(n);if(n==='custom')dt.open=true};ps.append(b);bt[n]=b}
  for(const k in FIELDS){const f=FIELDS[k],r=document.createElement('label');r.innerHTML='<span>'+f.l+'</span><input type="range" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" data-gfx="'+k+'"><b></b>';const i=r.querySelector('input');
   // rozdzielczość i shadery przebudowujemy po puszczeniu suwaka, resztę na żywo

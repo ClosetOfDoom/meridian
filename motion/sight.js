@@ -55,6 +55,9 @@ export function clearView(mat,H,height=0,near=0){
 // Wspolny zegar wiatru drzew FORGE2 (aktualizowany w onBeforeRender, bez zaleznosci od petli gry).
 const floraTime={value:0};
 // Kolory wierzcholkow: oswietlenie z normalnych (MeshBasic), dla modeli FORGE2 pomnozone przez zapieczone AO/odcien z GLB.
+const shaded=new WeakMap();
+// gotowa geometria (kolory, normalne, skala) jest wspólna dla kolejnych stref: dispose() zwalnia tylko bufory karty
+export function shadeOf(src,scale){let g=shaded.get(src);if(!g)shaded.set(src,g=shade(src.clone(),scale));return g}
 function shade(g,scale){
  g.scale(...scale);
  if(!g.attributes.normal)g.computeVertexNormals();
@@ -105,19 +108,19 @@ function edge(mat,{walker,lodR}){
 // (przed wyslaniem buforow), wiec habitat dalej pisze wszystkie egzemplarze do jednego InstancedMesh.
 export const LOD_NEAR=70,LOD_MID=125;
 export function detailedTree(asset,H,cap=180,name='treeMeshy',ring=null){
- const scale=asset.scale||[23,28,23],g=shade(asset.geo.clone(),scale);
+ const scale=asset.scale||[23,28,23],g=shadeOf(asset.geo,scale);
  const alpha=!!asset.alpha,wind=!!g.getAttribute('floraWind');
  let mat=new T.MeshBasicMaterial({map:asset.map,vertexColors:true,alphaTest:alpha?.5:0,side:alpha?T.DoubleSide:T.FrontSide});
  if(wind)windy(mat);if(ring)edge(mat,ring);
  mat=clearView(mat,H,scale[1]*.95,14);/* szerokie korony (SARGA) nie mieszczą się w kapsule: liście tuż przy obiektywie rozrzedzają się zawsze */
  const o=new T.InstancedMesh(g,mat,cap);o.name=name;o.frustumCulled=false;o.count=0;
- o.userData.trunk=trunkRadius(g);
+ o.userData.trunk=g.userData.trunk??=trunkRadius(g);
  const lods=(asset.lods||[]).filter(Boolean);
  if(wind)o.onBeforeRender=()=>{floraTime.value=performance.now()/1000};
  if(!lods.length)return o;
- const kids=lods.map((q,i)=>{const k=new T.InstancedMesh(shade(q.clone(),scale),mat,cap);k.name=name+'_lod'+(i+1);k.frustumCulled=false;k.count=0;o.add(k);return k});
+ const kids=lods.map((q,i)=>{const k=new T.InstancedMesh(shadeOf(q,scale),mat,cap);k.name=name+'_lod'+(i+1);k.frustumCulled=false;k.count=0;o.add(k);return k});
  const src=new Float32Array(cap*16),lvl=new Int8Array(cap),eye=new T.Vector3().copy(H.pos),local=new T.Vector3(),inv=new T.Matrix4();
- let srcN=0,seen=-1,sig='';
+ let srcN=0,seen=-1,sig='';o.userData.all=()=>o.instanceMatrix.version!==seen?null:{a:src,n:srcN}; // pełny zbiór sprzed podziału na poziomy szczegółu
  const look=(r,s,cam)=>{eye.setFromMatrixPosition(cam.matrixWorld);floraTime.value=performance.now()/1000};
  o.onBeforeRender=look;for(const k of kids)k.onBeforeRender=look;
  const base=o.updateMatrixWorld;

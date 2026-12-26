@@ -7,19 +7,21 @@ const smooth=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
 // Naprawa wag modelu: końcówki wąsów i kolców przy głowie miały wagi kości z połowy tułowia (np. Spine22 obok Spine12),
 // więc trójkąty rozciągały się przez całe ciało (prosta „kreska” od głowy do ogona). Płaty siatki odcięte takimi
 // krawędziami przejmują wagi sąsiedniego wierzchołka z większego płatu.
-export function repairWeights(geo,idx,jump=4){
+export const repairWeights=(...a)=>{const it=repairSteps(...a);let r;do r=it.next();while(!r.done);return r.value};
+function* repairSteps(geo,idx,jump=4){
  const P=geo.attributes.position,S=geo.attributes.skinIndex,W=geo.attributes.skinWeight,I=geo.index,n=P.count;
  if(!I)return 0;
  const weld=new Map(),rep=new Int32Array(n);
- for(let i=0;i<n;i++){const k=P.getX(i).toFixed(5)+','+P.getY(i).toFixed(5)+','+P.getZ(i).toFixed(5);const w=weld.get(k);if(w===undefined){weld.set(k,i);rep[i]=i}else rep[i]=w}
+ for(let i=0;i<n;i++){if(!(i&1023))yield;const k=P.getX(i).toFixed(5)+','+P.getY(i).toFixed(5)+','+P.getZ(i).toFixed(5);const w=weld.get(k);if(w===undefined){weld.set(k,i);rep[i]=i}else rep[i]=w}
  const mean=i=>{let a=0,w=0;for(let k=0;k<4;k++){const q=W.getComponent(i,k);a+=idx[S.getComponent(i,k)]*q;w+=q}return a/(w||1)};
  let fixed=0;
  for(let pass=0;pass<4;pass++){
-  const m=new Float32Array(n);for(let i=0;i<n;i++)m[i]=mean(i);
+  const m=new Float32Array(n);for(let i=0;i<n;i++){if(!(i&4095))yield;m[i]=mean(i)}
   const par=new Int32Array(n);for(let i=0;i<n;i++)par[i]=rep[i];
   const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x]}return x};
   const bad=[];
   for(let i=0;i<I.count;i+=3)for(let e=0;e<3;e++){
+   if(!e&&!(i%6144))yield;
    const a=rep[I.getX(i+e)],b=rep[I.getX(i+(e+1)%3)];
    if(Math.abs(m[a]-m[b])>jump)bad.push(a,b);else{const x=find(a),y=find(b);if(x!==y)par[x]=y}
   }
@@ -29,33 +31,40 @@ export function repairWeights(geo,idx,jump=4){
   for(let i=0;i<bad.length;i+=2){let a=bad[i],b=bad[i+1],x=find(a),y=find(b);if(x===y)continue;if(size.get(x)>size.get(y)){[a,b]=[b,a];[x,y]=[y,x]}if(!from.has(x))from.set(x,b)}
   if(!from.size)break;
   const src=new Map();for(const [c,v] of from)src.set(c,[0,1,2,3].map(k=>[S.getComponent(v,k),W.getComponent(v,k)]));
-  for(let i=0;i<n;i++){const q=src.get(find(i));if(!q)continue;for(let k=0;k<4;k++){S.setComponent(i,k,q[k][0]);W.setComponent(i,k,q[k][1])}fixed++}
+  for(let i=0;i<n;i++){if(!(i&4095))yield;const q=src.get(find(i));if(!q)continue;for(let k=0;k<4;k++){S.setComponent(i,k,q[k][0]);W.setComponent(i,k,q[k][1])}fixed++}
  }
  if(fixed){S.needsUpdate=true;W.needsUpdate=true}
  return fixed;
 }
+// Naprawa wag i atrybuty skóry (ok. 110 ms) liczone są po trochu zaraz po wczytaniu modelu (prepareSkin), a nie w klatce przyzwania.
+// Geometria jest wspólna dla wszystkich kopii bestii, więc wystarczy raz; wywołanie przed końcem przygotowania kończy je od razu.
+const jobs=new WeakMap(),jobOf=(T,mesh)=>{let j=jobs.get(mesh.geometry);if(!j)jobs.set(mesh.geometry,j=skinSteps(T,mesh));return j};
 export function skinAttributes(T,mesh){
+ const geo=mesh.geometry;if(!geo.userData.pantheon){const it=jobOf(T,mesh);while(!it.next().done);}
+ return geo.userData.pantheon}
+export function prepareSkin(T,mesh,ms=4){
+ const it=jobOf(T,mesh);(function step(){if(mesh.geometry.userData.pantheon)return;const t0=performance.now();while(performance.now()-t0<ms)if(it.next().done)return;setTimeout(step,0)})()}
+function* skinSteps(T,mesh){
  const geo=mesh.geometry;
- if(geo.userData.pantheon)return geo.userData.pantheon;
  const P=geo.attributes.position,S=geo.attributes.skinIndex,W=geo.attributes.skinWeight,n=P.count;
  const bones=mesh.skeleton.bones,inv=mesh.skeleton.boneInverses;
  const J=inv.map(m=>new T.Vector3().setFromMatrixPosition(m.clone().invert()));
  const idx=bones.map(b=>+b.name.slice(5));
- const repaired=repairWeights(geo,idx);
+ const repaired=yield* repairSteps(geo,idx);
  const dom=new Uint8Array(n),along=new Float32Array(n);
- for(let i=0;i<n;i++){let b=0,m=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>m){m=w;b=S.getComponent(i,k)}}dom[i]=idx[b]}
+ for(let i=0;i<n;i++){if(!(i&2047))yield;let b=0,m=-1;for(let k=0;k<4;k++){const w=W.getComponent(i,k);if(w>m){m=w;b=S.getComponent(i,k)}}dom[i]=idx[b]}
  const joint=[];for(let i=0;i<bones.length;i++)joint[idx[i]]=J[i];
  // odległość wierzchołka od odcinka kości i promień ciała (35. percentyl) dla każdej kości 0..18
  const radial=new Float32Array(n),tan=[],lists=Array.from({length:19},()=>[]);
  const v=new T.Vector3(),a=new T.Vector3(),d=new T.Vector3();
  for(let b=0;b<19;b++)tan[b]=new T.Vector3().subVectors(joint[b+1],joint[b]);
  for(let i=0;i<n;i++){
-  const b=dom[i];if(b>18)continue;
+  if(!(i&1023))yield;const b=dom[i];if(b>18)continue;
   v.fromBufferAttribute(P,i);a.copy(joint[b]);d.copy(tan[b]);
   const t=Math.max(0,Math.min(1,v.clone().sub(a).dot(d)/d.lengthSq()));
   along[i]=t;radial[i]=v.distanceTo(a.addScaledVector(d,t));lists[b].push(radial[i]);
  }
- const r0=lists.map(l=>{l.sort((x,y)=>x-y);return l[Math.floor(l.length*.35)]||.02});
+ yield;const r0=lists.map(l=>{l.sort((x,y)=>x-y);return l[Math.floor(l.length*.35)]||.02});
  // długość łuku od głowy (kość 19) do każdej kości
  const arc=new Float32Array(26);for(let b=18;b>=0;b--)arc[b]=arc[b+1]+tan[b].length();
  // położenie na ciele: 0 = kark i głowa, 1 = koniec ogona (fala ładowania, petryfikacja, przejście przez wyrwę)
@@ -63,7 +72,7 @@ export function skinAttributes(T,mesh){
  const jaw=new Float32Array(n),fin=new Float32Array(n*4);
  let jawN=0,finN=0;
  for(let i=0;i<n;i++){
-  const b=dom[i],x=P.getX(i),y=P.getY(i),z=P.getZ(i);
+  if(!(i&1023))yield;const b=dom[i],x=P.getX(i),y=P.getY(i),z=P.getZ(i);
   if(b>=19){
    if(z<.02||z>.4)continue;
    const s=(y-HINGE[1])+(z-HINGE[2])*SLOPE;

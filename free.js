@@ -10,6 +10,7 @@ import {CON} from './sectors.js';
 import {starflight} from './motion/starflight.js';
 import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
+import {prepareSkin} from './motion/pantheon-skin.js';
 import {beastHits,hitView} from './motion/abyss-hit.js';
 import {remains} from './motion/abyss-legacy.js';
 import {integrate,orbitShare,circularSpeed,sweep,entry as enterBall,hit as sweepHit,DRAG,DRAG_MEGA} from './motion/celestial.js';
@@ -246,6 +247,8 @@ function makeBeast(bh,L,hp){const tpl=beastTpl;const g=tpl.skinned?skClone(tpl.g
     const eyeMats=[];g.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.material.emissive)eyeMats.push(o.material)});
     const be={bh,g,L,hp,max:hp,state:'hidden',t:0,a:rnd(0,6),pos:V(),vel:V(),tgt:V(),fwdv:V(0,0,1),rad:1.1,sc:0,dead:0,mats:eyeMats,rest:rnd(3,5),mx,acts,cur:'Idle'};beasts.push(be);return be}
 async function mkBeasts(){const tpl=await loadBeast();beastTpl=tpl;
+  // atrybuty skóry i kula otaczająca liczone raz, w tle, a nie w klatce przyzwania (kopie dziedziczą geometrię i kulę)
+  if(tpl.skinned)tpl.g.traverse(o=>{if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingSphere();prepareSkin(THREE,o)}});
   for(const [i,b] of bhs.entries())makeBeast({...b,ctr:b.ctr.clone().addScaledVector(b.u,4100)},i?560:400,8)}
 mkBeasts();
 F.beasts=beasts;

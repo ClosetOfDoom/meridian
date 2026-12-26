@@ -19,13 +19,18 @@ export function remains(G,F,env){
  const all=new Map(env.bhs.map(h=>[h.n,h]));
  let mesh=null,forN=null,job=null,mat=null,sealed='',seen=0;const center=V();
  function baker(sk){
-  const geo=sk.geometry,n=geo.attributes.position.count,out=new Float32Array(n*3),v=V();let i=0;
+  const geo=sk.geometry,n=geo.attributes.position.count,out=new Float32Array(n*3),nor=new Float32Array(n*3),ix=geo.index.array,m=ix.length,v=V(),c=V();let i=0,f=0,z=0;
   sk.skeleton.update();
-  return {get done(){return i>=n},step(k){for(const e=Math.min(n,i+k);i<e;i++){sk.getVertexPosition(i,v).applyMatrix4(sk.matrixWorld);v.toArray(out,i*3)}},
-   build(){this.step(n);
-    const g=new T.BufferGeometry(),c=V();for(let j=0;j<n;j++)c.add(v.fromArray(out,j*3));c.divideScalar(n);
-    for(let j=0;j<n;j++){out[j*3]-=c.x;out[j*3+1]-=c.y;out[j*3+2]-=c.z}
-    g.setAttribute('position',new T.BufferAttribute(out,3));g.setAttribute('uv',geo.attributes.uv.clone());g.setIndex(geo.index.clone());g.computeVertexNormals();g.computeBoundingSphere();
+  // porcjami: wierzchołki (k), potem normalne trójkątów (ważone polem, jak computeVertexNormals) i ich normalizacja – dotąd ok. 40 ms w klatce śmierci
+  const tri=e=>{for(;f<e;f+=3){const a=ix[f]*3,b=ix[f+1]*3,d=ix[f+2]*3,ux=out[d]-out[b],uy=out[d+1]-out[b+1],uz=out[d+2]-out[b+2],wx=out[a]-out[b],wy=out[a+1]-out[b+1],wz=out[a+2]-out[b+2],x=uy*wz-uz*wy,y=uz*wx-ux*wz,q=ux*wy-uy*wx;
+   for(const j of [a,b,d]){nor[j]+=x;nor[j+1]+=y;nor[j+2]+=q}}};
+  return {get done(){return z>=n},step(k){
+    if(i<n){for(const e=Math.min(n,i+k);i<e;i++){sk.getVertexPosition(i,v).applyMatrix4(sk.matrixWorld);v.toArray(out,i*3);c.add(v)}return}
+    if(f<m)return tri(Math.min(m,f+9*k));
+    for(const e=Math.min(n,z+4*k);z<e;z++){const j=z*3,l=Math.hypot(nor[j],nor[j+1],nor[j+2])||1;nor[j]/=l;nor[j+1]/=l;nor[j+2]/=l;if(z===0)c.divideScalar(n);out[j]-=c.x;out[j+1]-=c.y;out[j+2]-=c.z}},
+   build(){while(!this.done)this.step(n);
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.BufferAttribute(out,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));g.setAttribute('uv',geo.attributes.uv.clone());g.setIndex(geo.index.clone());g.computeBoundingSphere();
     return {geo:g,center:c,map:sk.material.map}}};
  }
  function drop(){if(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh=null}}

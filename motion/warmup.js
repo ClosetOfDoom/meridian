@@ -13,10 +13,12 @@ import {growthSample} from './genesis.js';
 //    (usedTimes+1, limit PIN_MAX), więc kolejne użycia nie kompilują go ponownie.
 // 4) Bramka: obiekt z nowym rodzajem materiału, który pierwszy raz wchodzi w kadr, czeka z rysowaniem, aż sterownik skompiluje program w tle
 //    (zwykle kilka klatek), zamiast zatrzymywać całą grę na 30–750 ms. Rodzaj już widziany rysuje się od razu.
+// 4a) Pierwsze użycie programu (dziennik linkowania, lista uniformów i atrybutów) to synchroniczne pytania do procesu GPU, po kilka na
+//    program. Zadawane w klatce pierwszego rysowania dawały 50–100 ms naraz; tu są zadawane po klatce, po trochu, gdy program jest gotowy.
 // 5) Obrazy tekstur są dekodowane poza głównym wątkiem, zanim trafią na kartę.
 // Wyłączenie do porównań: ?warm=0 (albo ?perf=0 = wszystkie zmiany PERF wyłączone).
 const PIN_MAX=64,SLICE_MS=6;
-const GATE_MAX=90,GATE_MS=5; // najwyżej tyle klatek czekania; tyle ms zlecania programów na klatkę
+const GATE_MAX=90,GATE_MS=5,TOUCH_MS=3; // najwyżej tyle klatek czekania; tyle ms zlecania programów na klatkę
 // podpis = to, od czego three zależnie buduje osobny program; w razie pomyłki obiekt rysuje się od razu (jak bez bramki)
 const MAPS=['map','matcap','envMap','lightMap','aoMap','emissiveMap','bumpMap','normalMap','displacementMap','roughnessMap','metalnessMap','alphaMap','gradientMap'];
 function signature(m,o){
@@ -27,6 +29,13 @@ function signature(m,o){
  return k
 }
 if(new URLSearchParams(location.search).get('warm')!=='0'){
+ // Numery kości z GLB są w Uint8/Uint16. Direct3D (ANGLE) buduje w tle wariant shadera dla atrybutów zmiennoprzecinkowych, a dla całkowitych
+ // potrzebuje drugiego i kompiluje go dopiero w klatce pierwszego rysowania (75–110 ms przestoju karty na rodzaj postaci). Te same liczby
+ // jako Float32 nie wymagają wariantu.
+ const set=T.BufferGeometry.prototype.setAttribute;
+ T.BufferGeometry.prototype.setAttribute=function(n,a){
+  if(n==='skinIndex'&&a&&!a.normalized&&!((a.array||a.data?.array) instanceof Float32Array)){const k=a.itemSize,f=new Float32Array(a.count*k);for(let i=0;i<a.count;i++)for(let j=0;j<k;j++)f[i*k+j]=a.getComponent(i,j);a=new T.BufferAttribute(f,k)}
+  return set.call(this,n,a)};
  // <img> dekoduje się dopiero przy wysyłce na kartę (do 120 ms na teksturę 2048); ImageBitmap powstaje w tle, od razu obrócony jak trzeba
  if(window.createImageBitmap&&!window.__NORAF)T.TextureLoader.prototype.load=function(url,ok,progress,fail){
   const t=new T.Texture(),L=new T.ImageLoader(this.manager);L.setCrossOrigin(this.crossOrigin);L.setPath(this.path);
@@ -75,27 +84,33 @@ export function warmup(G,F){
   let w=wait.get(m);
   if(!w){
    const p=r.properties.get(m).currentProgram,k=signature(m,o); // p: zlecony wcześniej (st.add), ale sterownik mógł jeszcze nie skończyć
-   if(p?p.isReady():kinds.has(k)){kinds.add(k);drawn.add(m);return draw.call(this,camera,scene,geometry,m,o,group)}
+   if(p?p.isReady()&&touched.has(p):kinds.has(k)){kinds.add(k);drawn.add(m);return draw.call(this,camera,scene,geometry,m,o,group)}
    wait.set(m,w={o,k,n:0,ok:false,asked:!!p});st.gated++}
   if(!w.ok)return;
   wait.delete(m);drawn.add(m);kinds.add(w.k);draw.call(this,camera,scene,geometry,m,o,group)};
  // po klatce: zlecenie programów i sprawdzenie bez czekania, czy sterownik skończył
+ const touched=new WeakSet();st.touched=0;st.maxTouch=0;
+ function touch(budget){const t0=performance.now();
+  for(const p of r.info.programs||[]){if(touched.has(p))continue;if(!p.isReady())continue;touched.add(p);
+   try{p.getUniforms();p.getAttributes()}catch(e){st.errors++}st.touched++;const d=performance.now()-t0;if(d>st.maxTouch)st.maxTouch=+d.toFixed(1);if(d>budget)return}}
+ // czy obiekt (z potomkami) można narysować bez czekania na sterownik
+ st.settled=o=>{let ok=true;o.traverse(x=>{if(ok)for(const m of [x.material].flat())if(m){const p=r.properties.get(m).currentProgram;if(p&&!touched.has(p)){ok=false;break}}});return ok};
  let shown=false; // pierwsza klatka czeka na swoje programy i jest kompletna, dalej nic nie zatrzymuje gry
  function gate(){
-  if(shown)st.live=true;
+  if(shown){st.live=true;touch(TOUCH_MS)}
   if(wait.size){const t0=performance.now();
    for(const [m,w] of wait){
     if(w.ok){if(++w.n>GATE_MAX*2)wait.delete(m);continue}
     if(!w.asked){if(performance.now()-t0>GATE_MS)continue;w.asked=true;const kids=w.o.children;w.o.children=[];try{compile(w.o)}catch(e){w.ok=true;st.errors++}finally{w.o.children=kids}}
     const p=r.properties.get(m).currentProgram;w.n++;
-    if(p?p.isReady():w.n>3)w.ok=true;else if(w.n>GATE_MAX){w.ok=true;st.forced++}}}
+    if(p?p.isReady()&&touched.has(p):w.n>3)w.ok=true;else if(w.n>GATE_MAX){w.ok=true;st.forced++}}}
   requestAnimationFrame(gate)}
  if(r.renderBufferDirect!==draw)requestAnimationFrame(gate);
  // zasób wczytany po starcie (np. sanktuarium): kompilacja od razu, a przed startem i tak obejmie go kolejka sceny
  st.add=o=>{if(st.started)try{compile(o)}catch(e){st.errors++;console.warn('[warm] '+o.name,e)}};
  // gotowość liczona po żywych PROGRAMACH: program zwolnionego materiału znika z listy, więc nie ma na co czekać
  function whenReady(){
-  if((r.info.programs||[]).every(p=>p.isReady())||r.getContext().isContextLost())st.ready=performance.now()-st.started;
+  if((r.info.programs||[]).every(p=>p.isReady()&&(!st.live||touched.has(p)))||r.getContext().isContextLost())st.ready=performance.now()-st.started;
   else setTimeout(whenReady,50)
  }
  function run(){

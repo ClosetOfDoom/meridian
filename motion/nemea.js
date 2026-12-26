@@ -96,9 +96,10 @@ function bake(o,list){
  let n=0;for(const [g] of list)n+=g.attributes.position.count;
  const pos=new Float32Array(n*3),col=new Float32Array(n*3);let at=0;
  for(const [g,x,y,z,s,yaw] of list){
-  M.compose(P.set(x,y,z),Q.setFromEuler(E.set(0,yaw,0,'YXZ')),S.setScalar(s));
-  const a=g.attributes.position,c=g.attributes.color;
-  for(let i=0;i<a.count;i++,at++){P.fromBufferAttribute(a,i).applyMatrix4(M);pos[at*3]=P.x;pos[at*3+1]=P.y;pos[at*3+2]=P.z;col[at*3]=c.getX(i);col[at*3+1]=c.getY(i);col[at*3+2]=c.getZ(i)}
+  // wprost na tablicach (obrót tylko wokół Y): przebudowa osady wypada w klatce gry
+  const a=g.attributes.position.array,c=g.attributes.color.array,L=a.length,C=Math.cos(yaw)*s,Z=Math.sin(yaw)*s;
+  for(let i=0;i<L;i+=3){const u=a[i],w=a[i+2];pos[at+i]=C*u+Z*w+x;pos[at+i+1]=a[i+1]*s+y;pos[at+i+2]=C*w-Z*u+z}
+  col.set(c,at);at+=L
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('color',new T.BufferAttribute(col,3));geo.computeBoundingSphere();
  geo.userData.merged=true;o.geometry.dispose();o.geometry=geo;o.setMatrixAt(0,I);o.count=1;o.instanceMatrix.needsUpdate=true

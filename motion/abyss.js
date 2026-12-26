@@ -571,7 +571,7 @@ export function breach(G,F,b,source,animate,finish){
    if(rig){shed+=dt*70*lv;const at=Math.max(0,Math.min(19,Math.round(sk.uStone.value*19)));while(shed>=1){shed--;burst(rig.joint(at,tmp),2,210,.8,6,0xffb060)}}
    env.pull=b.pos;env.k=.5*ease((t-1.2)/1);
    // skamielina: od tej chwili poza jest zamrożona, a siatka pieczona porcjami
-   if(t>DEATH-.75&&rig&&F.remains){if(!bake)b.g.traverse(o=>{if(o.isSkinnedMesh)bake=F.remains.baker(o)});bake.step(Math.ceil(dt*62000))}
+   if(t>DEATH-.75&&rig&&F.remains){if(!bake)b.g.traverse(o=>{if(o.isSkinnedMesh)bake=F.remains.baker(o)});bake.step(Math.ceil(dt*110000))}
    if(t>DEATH-.9)F.rift={pos:b.pos,r:520*(1-ease((t-DEATH+.9)/.9))+20,k:.8,swirl:3};
    if(t>=DEATH){F.rift=null;close(true);return}
   }
