@@ -61,7 +61,7 @@ export function flightLayer(mixer,{clips,feet},G){
   total=sum||1;m.plant=pl/total;for(const k of list)A[k].setEffectiveWeight(weight*w[k]/total);
   // obręcz: przód w dół przy zrywie, w górę przy hamowaniu, krawędź do środka skrętu; ugięcie kolan od przyspieszenia w osi ciała
   ring.pitch=damp(ring.pitch,clamp(sig.az/1000,-1,.8)*.2+.05*fast,7,dt);ring.roll=damp(ring.roll,clamp(-turn*.1-sig.yaw*.025,-.2,.2),7,dt);
-  ring.y=Math.sin(S.t*2.2)*.055*(1-cruise);m.press=damp(m.press,clamp(sig.ay/1400,-.5,1)*.08,9,dt)}
+  ring.y=Math.sin(S.t*2.2)*.015*(1-cruise);m.press=damp(m.press,clamp(sig.ay/1400,-.5,1)*.08,9,dt)}
  // ————— stopy na obręczy: po mikserze i bezwładności pozy —————
  let legs=null,hips=null;const P=V(),K=V(),C=V(),dr=V(),ac=V(),pole=V(),kn=V(),tg=[V(),V()],tq=[new T.Quaternion(),new T.Quaternion()],Qr=new T.Quaternion(),hq=new T.Quaternion(),pq=new T.Quaternion(),eu=new T.Euler();
  function find(){const b={};G.heroModel.traverse(o=>{if(o.isBone)b[o.name.replace(/^mixamorig:?/,'')]??=o});hips=b.Hips;legs=['Left','Right'].map(n=>[b[n+'UpLeg'],b[n+'Leg'],b[n+'Foot']])}
