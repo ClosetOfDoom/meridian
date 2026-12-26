@@ -41,6 +41,7 @@ export function director(G){
   G.heroModel.getWorldQuaternion(vq);
   if(b){vu.copy(H.pos).sub(b.ctr);const r=vu.length();vu.normalize();vf.copy(b.ctr).addScaledVector(vu,Math.max(f.floorAt(b,vu),f.ja>.2||f.swim?r-(G.hgt0||4)*g:0))}
   else{vu.set(0,1,0).applyQuaternion(vq);G.heroModel.getWorldPosition(vf)}
+  if(b&&f.ja>.05){G.heroModel.getWorldPosition(vh);const up=vh.sub(vf).dot(vu);if(up>0)vf.addScaledVector(vu,up)}
   st.target.copy(vf).addScaledVector(vu,tall*ht);
   vh.set(0,0,1).applyQuaternion(vq);vh.addScaledVector(vu,-vh.dot(vu));if(vh.lengthSq()<1e-4)vh.copy(G.fwd);vh.normalize();vr.crossVectors(vh,vu).normalize();
   const y=(a*Math.PI/180)+st.vy,p=el*Math.PI/180+st.vp,D=dist*g*st.vd;

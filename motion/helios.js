@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {strike} from './strike.js';
 const V=()=>new T.Vector3();
 export function entry(o,d,c,r){
  const v=V().subVectors(c,o),a=v.dot(d),q=r*r-v.lengthSq()+a*a;
@@ -61,7 +62,7 @@ export function solar(G,F,targets){
  const dust=swarm(cloud,72),trail=swarm(beam,520);
  const decals=Array.from({length:10},()=>{const m=glow(scene);m.visible=false;return m});
  let stamp=0,last=-1,blend=0,rig;
- const restore=[],pt=V(),dir=V(),side=V(),top=V(),end=V(),ray=new T.Raycaster(),basis=new T.Matrix4();
+ const restore=[],pt=V(),dir=V(),side=V(),top=V(),end=V(),basis=new T.Matrix4();
  function save(b){restore.push([b,b.quaternion.clone()])}
  function aim(b,child,d,w){
  const inv=b.parent.getWorldQuaternion(new T.Quaternion()).invert();
@@ -167,12 +168,10 @@ export function solar(G,F,targets){
  for(const e of targets.beasts)if(targets.ok(e))test('beast',e,e.pos,e.L*.34);
  if(F.life?.zone?.root.visible)for(const o of F.life.zone.sky.actors)if(o.hostile&&o.hp>0)test('manta',o,o.world,7);
  for(const o of F.life?.zone?.people||[])if(o.hostile&&o.hp>0&&o.world)test('local',o,o.world,7);
- ray.set(pt,dir);ray.near=.04;
  for(const b of F.planets){
  if(b.cutT>0||!b.mesh?.visible||entry(pt,dir,b.ctr,b.R*1.3)>len)continue;
- ray.far=len;b.mesh.updateWorldMatrix(true,false);
- const q=ray.intersectObject(b.mesh,false)[0];
- if(q&&q.distance<len){len=q.distance;hit={type:'planet',o:b}}}
+ b.mesh.updateWorldMatrix(true,false);const q=strike(b.mesh,pt,dir,.04,len);
+ if(q<len){len=q;hit={type:'planet',o:b}}}
  end.copy(pt).addScaledVector(dir,len);
  side.crossVectors(dir,camera.position.clone().sub(pt));if(side.lengthSq()<1e-6)side.crossVectors(dir,G.up);
  side.normalize();top.crossVectors(dir,side).normalize();
