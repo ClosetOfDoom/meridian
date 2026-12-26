@@ -150,7 +150,8 @@ export function village({G,F,b,add,groups,height,frame,toLocal}){
   o.pose=null;const j=o.id,role=ROLE[j]||'work',rank=(j*7+3)%10; // kolejność wyjścia przy ewakuacji i powrotu
   const guard=role==='patrol',present=rank<Math.ceil((rec?.pop??POP)-1e-6);
   if(o.fear>0){ // panika po silnym ataku: ucieczka od miejsca, potem do domu
-   o.fear-=dt;o.inside=false;o.activity='shelter';o.pose='panic';o.carry=null;const dx=o.x-o.fx,dz=o.z-o.fz,d=Math.max(1,Math.hypot(dx,dz));
+   o.fear-=dt;o.inside=false;o.activity='shelter';o.pose='panic';o.carry=null;let dx=o.x-o.fx,dz=o.z-o.fz;if(Math.hypot(dx,dz)<1.5){dx=Math.sin(o.id*2.4)*2;dz=Math.cos(o.id*2.4)*2} // wybuch dokładnie pod nogami: kierunek własny, inaczej stałby w miejscu
+   const d=Math.max(1,Math.hypot(dx,dz));
    return to(o.x+dx/d*30,o.z+dz/d*30,13)}
   if(st===RUINED||st===ABANDONED){o.away=true;o.activity='home';return to(o.x,o.z,0)}
   if(o.away){ // powrót: od strony wieży, z tobołkiem
