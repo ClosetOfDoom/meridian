@@ -78,7 +78,7 @@ Reakcja na klawisz bez zmian (jedna klatka). Sprint i stop, zwrot przód–tył,
 
 W rozmowie obowiązuje zawsze dawny kadr, bo do niego ustawiano ujęcia dialogów.
 
-**Znana wada, obecna też w ead6ed9:** przy ścianie domu kamera potrafi na 0,2–0,3 s podejść do 4,4 j. od bohatera (2 z 24 sprawdzonych kierunków, tak samo w obu wersjach). Widać to w nagraniu `kamera`.
+**Znana wada, obecna też w ead6ed9:** przy ścianie domu kamera potrafi na 0,2–0,3 s podejść do 4,4 j. od bohatera (2 z 24 sprawdzonych kierunków, tak samo w obu wersjach). Widać to w nagraniu `kamera-czysta`.
 
 ## 6. Niestałe wyniki testu floty
 `flota/ekosystem` padał losowo, także w wersji bazowej (3 z 10 ziaren). Przyczyny:
@@ -99,7 +99,7 @@ Istniejących asercji nie zmieniono. Po poprawkach 40 z 40 prób z różnymi zia
 | Kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
 
 ## 8. Nagrania (`qa-out/plynnosc/`, poza gitem, 1920×1080)
-Prawdziwa gra bez montażu; obok każdego filmu `.json` z listą ułatwień i czasami klatek. Żadne nie ma klatki powyżej 50 ms.
+Prawdziwa gra bez montażu; obok każdego filmu `.json` z listą ułatwień i czasami klatek. Żadne z wymienionych nie ma klatki powyżej 50 ms. Pliki `kamera`, `obrona` i `promien` to pierwsze, wadliwe ujęcia (panel narzędzi w kadrze, spadanie z nieba).
 
 | Plik | Treść |
 |---|---|
@@ -107,7 +107,7 @@ Prawdziwa gra bez montażu; obok każdego filmu `.json` z listą ułatwień i cz
 | lot | przelot i cios, zawis i tarcza |
 | miecz | miecz bez poświaty z czterech stron, kombinacja, tempo 25% |
 | promien-sarga, promien-velin | trzy odmiany promienia na jasnych planetach |
-| kamera | cztery ustawienia przełączane w biegu |
-| obrona | obrona osady od pierwszej chwili najazdu |
+| kamera-czysta | cztery ustawienia przełączane w biegu |
+| obrona-czysta | obrona osady od pierwszej chwili najazdu |
 
 Powtórzenie: `SCENY=./sceny-dopracowanie.cjs node tools/qa/nagraj.cjs "<url>/?dev=1" <scena> plik.mp4` (`kamera` i `obrona` bez `?dev=1`).
