@@ -52,7 +52,7 @@ export function cast(G){
    const entry=(scene,k)=>({scene,clips,norm:CAST[n]/h,base:-bb.min.y,rig:g.animations.length>0,vs:k});
    lib[n]=entry(base,1);if(vs){alt[n]=vs.map((k,i)=>i?entry(body(i),k):lib[n]);for(const e of alt[n].slice(1))later(()=>e.scene.traverse(o=>{if(o.isSkinnedMesh&&!o.boundingSphere){e.scene.updateMatrixWorld(true);o.skeleton.update();o.computeBoundingSphere()}}))}
    for(const k of vs?vs.map((_,i)=>i?n+'#'+i:n):[n])for(let i=0;i<STOCK;i++)later(()=>stock(k));pending--
-  },old=()=>loader.load(src(n),g=>set(g,null),undefined,()=>{pending--;lib[n]=null});
+  },old=()=>loader.load(src(n),g=>set(g,null),undefined,e=>{console.error('[cast] nie wczytano '+n,e);pending--;lib[n]=null});
   const v=VARIANTS[n];
   if(v)loader.load('assets/forge/'+v.file+'/'+v.file+'.glb',g=>{const names=new Set();g.scene.traverse(o=>{if(o.isMesh)names.add(o.name)});if(v.vs.every((k,i)=>names.has('body'+i)))set(g,v.vs);else old()},undefined,old);
   else old();

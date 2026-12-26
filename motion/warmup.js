@@ -34,7 +34,7 @@ if(new URLSearchParams(location.search).get('warm')!=='0'){
  // jako Float32 nie wymagają wariantu.
  const set=T.BufferGeometry.prototype.setAttribute;
  T.BufferGeometry.prototype.setAttribute=function(n,a){
-  if(n==='skinIndex'&&a&&!a.normalized&&!((a.array||a.data?.array) instanceof Float32Array)){const k=a.itemSize,f=new Float32Array(a.count*k);for(let i=0;i<a.count;i++)for(let j=0;j<k;j++)f[i*k+j]=a.getComponent(i,j);a=new T.BufferAttribute(f,k)}
+  if(n==='skinIndex'&&a&&!a.normalized&&!((a.array||a.data?.array) instanceof Float32Array)){const k=a.itemSize,f=new Float32Array(a.count*k);const get=['getX','getY','getZ','getW'];/* nie getComponent: atrybut przepleciony (GLB z Meshy) go w r160 nie ma */for(let j=0;j<k;j++){const g=get[j];for(let i=0;i<a.count;i++)f[i*k+j]=a[g](i)}a=new T.BufferAttribute(f,k)}
   return set.call(this,n,a)};
  // <img> dekoduje się dopiero przy wysyłce na kartę (do 120 ms na teksturę 2048); ImageBitmap powstaje w tle, od razu obrócony jak trzeba
  if(window.createImageBitmap&&!window.__NORAF)T.TextureLoader.prototype.load=function(url,ok,progress,fail){
@@ -110,8 +110,23 @@ export function warmup(G,F){
  st.add=o=>{if(st.started)try{compile(o)}catch(e){st.errors++;console.warn('[warm] '+o.name,e)}};
  // gotowość liczona po żywych PROGRAMACH: program zwolnionego materiału znika z listy, więc nie ma na co czekać
  function whenReady(){
-  if((r.info.programs||[]).every(p=>p.isReady()&&(!st.live||touched.has(p)))||r.getContext().isContextLost())st.ready=performance.now()-st.started;
+  if((r.info.programs||[]).every(p=>p.isReady()&&(!st.live||touched.has(p)))||r.getContext().isContextLost()){st.ready=performance.now()-st.started;stage();setTimeout(stage,6000)}
   else setTimeout(whenReady,50)
+ }
+ // Broń i zbroja schowane przy starcie (miecz Sol Invictus: 4 tekstury 2048x512 i siatka) trafiały na kartę dopiero w klatce pierwszego
+ // ciosu (25-40 ms). Tu, gdy programy są gotowe, idzie jedna tekstura na klatkę, a potem niewidocznie mała kopia siatki jest rysowana raz.
+ const staged=new WeakSet();st.staged=0;
+ function stage(){
+  if(r.renderBufferDirect===draw)return;
+  const list=[],tex=[];G.heroRoot?.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||staged.has(o.geometry))return;let v=true;for(let q=o;q;q=q.parent)v&&=q.visible;staged.add(o.geometry);if(v)return;
+   list.push(o);for(const m of [o.material].flat())for(const k of MAPS)if(m?.[k]?.isTexture&&!m[k].isRenderTargetTexture&&!tex.includes(m[k]))tex.push(m[k])});
+  let ghost=null,left=0;
+  (function next(){
+   if(ghost){if(--left>0)return requestAnimationFrame(next);G.scene.remove(ghost);ghost=null}
+   if(tex.length){const t=tex.shift();try{if(t.image&&!r.properties.get(t).__webglTexture)r.initTexture(t)}catch(e){st.errors++}return requestAnimationFrame(next)}
+   const o=list.shift();if(!o)return;
+   ghost=new T.Mesh(o.geometry,o.material);ghost.name='WarmGhost';ghost.frustumCulled=false;ghost.scale.setScalar(1e-4);ghost.position.copy(G.H.pos);ghost.raycast=()=>{};G.scene.add(ghost);left=8;st.staged++;
+   requestAnimationFrame(next)})()
  }
  function run(){
   st.started=performance.now();st.programs0=r.info.programs?.length??0;

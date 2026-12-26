@@ -5,6 +5,8 @@
 const {open}=require('../flota/lib.cjs');
 const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==undefined?'  '+JSON.stringify(x):''))};
 (async()=>{const s=await open(process.argv[2],{w:1280,h:720}),p=s.p;
+ // liczby 23,5/7,6 i 18,9/7 opisują kadr z ead6ed9 = ustawienie „dawna”; nowe ustawienia sprawdza test/kamera/ustawienia.cjs
+ await p.evaluate(()=>import('./motion/camera-view.js').then(m=>{m.view.set('dawna',false);for(let i=0;i<240;i++)__M.update(1/60)}));
  for(const hz of (process.env.HZ||"30,60,120").split(",").map(Number)){
   const R=await p.evaluate(hz=>{const T=G.THREE,{H,S,camera:c,keys}=G,v=new T.Vector3(),r={},st=()=>__MS.camFeel.state;let worst=0;
    const run=(t,fn)=>{for(let i=0;i<Math.round(t*hz);i++){fn?.();__M.update(1/hz);c.updateMatrixWorld();v.copy(H.pos).project(c);worst=Math.max(worst,v.z<1?Math.max(Math.abs(v.x),Math.abs(v.y)):9)}};

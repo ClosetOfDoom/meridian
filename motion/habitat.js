@@ -284,7 +284,7 @@ export function habitat(b,G,F,ground){
  const farAt=V();
  const SCATTERED=/^(grass|leaves|fern|stone|tree|palm|shade|bush|bluet|log|shroom|ruin|rune)/;
  function* scatterSteps(n){
-  const rev=pitKey();
+  const rev=pitKey(),ver=gfx.ver;
   if(rev!==pitVersion)sink();
   if(rev!==pitVersion||heights.size>60000){heights.clear();pitVersion=rev;nearH.clear();farAt.setScalar(9)}
   if(nearH.size>60000)nearH.clear();
@@ -401,14 +401,14 @@ export function habitat(b,G,F,ground){
   // opuszczona osada zarasta: paprocie i trawa na trakcie i placu
   if(site&&vill?.st===ABANDONED){const r=random(site.seed+51);for(let i=0;i<150;i++){if(!(i&7))yield;const a=r()*tau,q=8+34*r(),x=i%2?(r()-.5)*24:q*Math.sin(a),z=i%2?24+r()*118:q*Math.cos(a),s=r();if(x<-33)continue;add(i%5===0&&!D?'fern'+(i%4):'grass'+(i%3),x,height(x,z)-.05,z,i%5?1.1+s*.9:.6+s*.6,s*tau)}}
   if(far){farAt.copy(n);root.userData.farRev=farRev}
-  return {n,cols,wipe,rev}
+  return {n,cols,wipe,rev,ver}
  }
  // zamiana: bufor zapasowy staje się rysowanym (na kartę idzie tylko zajęta część)
  function commit(r){
   for(const k of r.wipe){const o=groups[k],q=into.get(k),m=o.instanceMatrix;m.clearUpdateRanges();
    if(!q||!q.n){o.count=0;if(o.children.length)m.needsUpdate=true;continue}
    SPARE.set(k,m.array);m.array=q.a;o.count=q.n;m.addUpdateRange(0,q.n*16);m.needsUpdate=true}
-  leafCols=r.cols.slice(colliders.length);root.userData.pits=r.rev;b.col=baseCols.concat(r.cols);refresh=1;last.copy(r.n)
+  planted=r.ver;leafCols=r.cols.slice(colliders.length);root.userData.pits=r.rev;b.col=baseCols.concat(r.cols);refresh=1;last.copy(r.n)
  }
  // ms: ile czasu wolno zużyć w tej klatce (Infinity = od razu do końca)
  function scatter(n,ms){
@@ -427,7 +427,8 @@ export function habitat(b,G,F,ground){
   if(o.hostile)return o.raid||o.id%2?'mob_brute':'mob_raider';
   return F.cast.key('animal_grazer',o.id===0?2:o.id>5&&o.id%4===2?1:0) // stado: jeden przywodca, trzy mlode, reszta dorosla
  }
- let again=false;const last=V(),actorKeys=[...limbs,...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
+ let again=false,planted=gfx.ver; // planted: wersja ustawień grafiki, z którą stoją rośliny; po zmianie w panelu nowy układ od razu
+ const last=V(),actorKeys=[...limbs,...joints,'body0','body1','body2','arm','leg','beast0','beast1','shadow','gem'];
  // Trafienie: wrogowie i zwierzeta (nie mieszkancy). Kierunek ciosu liczony od bohatera, zeby mob tuz przy nim tez obrywal.
  // seen: zbior juz trafionych (fala ciecia trafia wiele celow, kazdy raz).
  // Cios w jeden cel: najpierw najeźdźca, potem drapieżnik, na końcu zwierzę, a wśród równych najbliższy (dawniej pierwszy z listy:
@@ -483,7 +484,7 @@ export function habitat(b,G,F,ground){
    if(!refresh){const ms=alt>1250?6:Infinity;if(ms===Infinity)stats.naraz++;if(scatter(n,ms))root.userData.gfx=gfx.ver}
    else if(job||again||off>26){const nowy=!job;if(nowy){again=false;root.userData.gfx=gfx.ver}
     // poprzedni układ wystarcza do ok. 42 j. od swojego środka; im bliżej tej granicy, tym większy przydział. Przeniesienie bohatera: 14 ms na klatkę
-    scatter(n,off>120?14:off>42?9:off>34?6:nowy?1:2.5)}
+    scatter(n,planted!==gfx.ver?Infinity:off>120?14:off>42?9:off>34?6:nowy?1:2.5)}
   }
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
   for(const o of Object.values(groups)){
