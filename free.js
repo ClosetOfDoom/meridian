@@ -40,6 +40,7 @@ import {unfinished,air,gravity,skyLayer,ground,excavate} from './motion/terra.js
 /* WOLNY LOT: planety z grawitacją i lądowaniem, czarne dziury, bestie. Ładowany leniwie z game.js (window.G). */
 import {cosmos} from './motion/cosmos.js';
 import {perform,leviathan} from './motion/actors.js';
+import {guardian} from './motion/guardian.js';
 import {orbits} from './motion/orbits.js';
 import {sunArc,disposeArc} from './motion/sunsteel.js';
 import {novaBlade,surfaceMaterial,PROP_MATERIAL} from './motion/nova-blade.js';
@@ -1309,8 +1310,8 @@ for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
   const pv=new THREE.Group();g.add(pv);be.pv=pv;buildQuarters(be);
   // siedziba nie może leżeć w planecie (po powiększeniu planet punkt gwiazdy Oriona wypadł 4268 j. pod powierzchnią ZIELONEJ): wypchnij radialnie nad atmosferę
   for(const pl of defs){const dv=g.position.clone().sub(pl.ctr),dd=dv.length(),need=pl.R*1.1+be.R*2;if(dd<need){if(dd<1e-3)dv.set(0,1,0);g.position.copy(pl.ctr).addScaledVector(dv.normalize(),need);be.lifted={from:pl.n,by:Math.round(need-dd),up:dv.clone()}}}
-  gl.load(d.id==='orion'?'assets/forge/b_orion/b_orion.glb':'assets/living/b_'+d.id+'.glb',gt=>{const m=gt.scene;be.actor=perform(gt);m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.emissive=new THREE.Color(d.tint);o.material.emissiveMap=o.material.map||null;o.material.emissiveIntensity=.22}}});
-    const bb=new THREE.Box3().setFromObject(m),sz=bb.getSize(V()),ct=bb.getCenter(V());m.position.sub(ct);m.position.y+=sz.y*.5;const w=new THREE.Group();w.add(m);w.scale.setScalar(d.h/sz.y);pv.add(w);be.m=w;aura.scale.setScalar(d.h*1.5);aura.material.opacity=.25},undefined,e=>console.error(d.id,e));
+  gl.load('assets/forge/guardians/'+d.id+'.glb',gt=>{const m=gt.scene;be.actor=guardian(gt,d.id);m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.emissive=new THREE.Color(d.tint);o.material.emissiveMap=o.material.map||null;o.material.emissiveIntensity=.22}}});
+    const w=new THREE.Group();w.add(m);be.actor.mount(w,m);pv.add(w);be.m=w;aura.scale.setScalar(d.h*1.5);aura.material.opacity=.25},undefined,e=>console.error(d.id,e));
   if(be.lifted)g.quaternion.setFromUnitVectors(V(0,1,0),be.lifted.up);else g.lookAt(0,g.position.y,0)}
 // SANKTUARIUM (motion/sanctuary.js): miejsce strażnika, po którym się chodzi
 F.sanct=sanctuaries(G,F,{land,sparks:()=>sparks,fizzle:s=>{sparkBoom(s);dropSpk(s);const i=sparks.indexOf(s);if(i>=0)sparks.splice(i,1)},
@@ -1500,12 +1501,10 @@ function beingsUpdate(dt){let near=null;
     b.pv.position.y=b.sanct?b.sanct.foot:b.d.h*.03; // w sanktuarium stopy stoją na posadzce podium
     if(b.m&&b.actor){
       const offset=H.pos.clone().sub(g.position).applyQuaternion(g.quaternion.clone().invert());
-      const target=dd<b.d.h*7?Math.atan2(offset.x,offset.z)+(b.snub?Math.PI:0):0; // saga: strażnik odwrócony plecami
-      const delta=Math.atan2(Math.sin(target-(b.yaw||0)),Math.cos(target-(b.yaw||0)));
-      b.yaw=(b.yaw||0)+delta*(1-Math.exp(-dt*2.7));
-      b.m.rotation.y=b.yaw;
+      // kierunek do bohatera; odwrócony strażnik (saga) staje plecami, siedzący na tronie tylko odwraca głowę
+      const to=Math.atan2(offset.x,offset.z),target=dd<b.d.h*7?b.snub?(b.actor.turns?to+Math.PI:to>0?-.95:.95):to:0,yaw=b.actor.yaw;b.yaw=yaw;
       const pitch=Math.atan2(offset.y-b.d.h*.79,Math.max(1,Math.hypot(offset.x,offset.z)));
-      b.actor.npc(dt,dd/b.d.h,F.talk===b||b.bubT>0,delta*.57,pitch)
+      b.actor.npc(dt,dd/b.d.h,F.talk===b||b.bubT>0,Math.atan2(Math.sin(target-yaw),Math.cos(target-yaw)),pitch,F.talk===b?F.stage?.gesture:'talk') // tułów obraca się krokami w aktorze
     }
     b.aura.material.opacity=sm(.38,1.9,camera.position.distanceTo(b.g.position)/b.d.h)*(b.m?.28:.7)*(b.snub?.2:1)*(b.sanct?.2:1)*(.85+.15*Math.sin(S.t*1.3+b.d.h));
     if(dd<(F.sanct.talkR(b)||Math.max(b.d.h*2.2,170))&&(!near||dd<near.dd))near={b,dd}}
