@@ -41,8 +41,8 @@ const [W,H]=opt('--px','300x320').split('x').map(Number);
 (async()=>{
  const g=await L.open(a[0],{w:W,h:H,render:true});
  try{
-  await g.p.evaluate(()=>{
-   const {THREE:T,H,S,camera:c}=G;
+  await g.p.evaluate(async()=>{
+   await F.solReady;const {THREE:T,H,S,camera:c}=G;
    K.shot=(view,z=1)=>{
     const m=G.heroModel;m.updateWorldMatrix(true,true);const up=G.up.clone();if(!K.frame)K.frame=new T.Vector3(0,0,1).transformDirection(m.matrixWorld);
     const fw=K.frame.clone().projectOnPlane(up).normalize(),lf=new T.Vector3().crossVectors(up,fw),air=!F.landed,tgt=H.pos.clone().addScaledVector(up,air?4.6:4.1);

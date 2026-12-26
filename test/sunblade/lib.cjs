@@ -21,7 +21,7 @@ async function launch(browser,normal=false){
   await p.goto(u.href,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
   await p.evaluate(()=>window.__M.startFree());
-  await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');
+  await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');await p.evaluate(()=>window.F.solReady);
   await p.evaluate(()=>{
     const {S,H,THREE:T}=G;
     const c=G.renderer.domElement;

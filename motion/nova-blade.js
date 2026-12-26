@@ -34,7 +34,7 @@ export function novaBlade(G,F,{quality='high'}={}){
  const stats={trailFrames:0,resets:0,impacts:0,hitstops:0,releases:0,dissolves:0,chargeEmits:0};
  function bladePoints(blade){
   blade.updateWorldMatrix(true,false);const L=blade.userData.L||9.5;
-  a.set(0,3.6,0).applyMatrix4(blade.matrixWorld);b.set(0,2.9+L,0).applyMatrix4(blade.matrixWorld);return L
+  a.set(0,blade.userData.root??3.6,0).applyMatrix4(blade.matrixWorld);b.set(0,2.9+L,0).applyMatrix4(blade.matrixWorld);return L
  }
  function localUp(o){
   const p=F.landed||F.near;
@@ -45,10 +45,11 @@ export function novaBlade(G,F,{quality='high'}={}){
  function sample(dt,blade){
   if(!(dt>0))return;
   // ślad tylko w szybkiej fazie ciosu: od chwili trafienia (duel.js) przez 0,22 s; zamach i powrót bez śladu
+  // (SOL INVICTUS: od 85 ms przed trafieniem do 130 ms po nim, bo klinga przecina kierunek ciosu w chwili trafienia)
   since+=dt;
   // prędkość bohatera: cząstki zbierane do ostrza lecą razem z nim (w locie nie zostają z tyłu)
   hv.subVectors(H.pos,hp0);if(!hvOn||hv.lengthSq()>160000)hv.setScalar(0);else hv.divideScalar(dt);hp0.copy(H.pos);hvOn=true;
-  const swinging=!!blade&&!S.over&&!F.duel?.held&&W.swing>0&&W.blade>.82&&!(W.cK>0)&&since<.22;
+  const swinging=!!blade&&!S.over&&!F.duel?.held&&W.swing>0&&W.blade>.82&&!(W.cK>0)&&(blade.userData.fixed?since<.13||W.pq?.some(q=>q.duel&&q.t<.085):since<.22);
   const charge=Math.min(1,W.cK||0);
   strikeBoost=Math.max(0,strikeBoost-dt*4);
   trail.sample(dt,blade,H.pos,swinging,{intensity:1+strikeBoost*.8+(W.sunMove==='Nova'?.6:0),charge:W.sunMove==='Nova'&&W.swing>0?1:strikeBoost*.4});
@@ -98,6 +99,10 @@ export function novaBlade(G,F,{quality='high'}={}){
   if(!blade.visible)return;bladePoints(blade);stats.dissolves++;
   localUp(upv);
   const L=a.distanceTo(b);
+  // SOL INVICTUS gaśnie od czubka, a iskry wracają wzdłuż klingi do dłoni (bez błysku zasłaniającego postać)
+  if(blade.userData.fixed){for(let i=0,n=vfx.count(34,a,8);i<n;i++){const k=.25+.75*Math.random(),life=.22+.3*k;m.lerpVectors(a,b,k);t1.subVectors(a,m).divideScalar(life*1.1).addScaledVector(hv,1);
+    t2.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(L*.7);vfx.add.emit(m.x,m.y,m.z,t1.x+t2.x,t1.y+t2.y,t1.z+t2.z,life,.035*L,.2,1,.6,.14,.9,1,1.1,-t2.x*1.6,-t2.y*1.6,-t2.z*1.6,.2)}
+   return}
   for(let i=0,n=vfx.count(90,a,16);i<n;i++){
    const k=Math.pow(Math.random(),.7);m.lerpVectors(a,b,k);
    t1.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(2.2*L).addScaledVector(upv,(1.2+Math.random()*2)*L);
@@ -121,7 +126,7 @@ export function novaBlade(G,F,{quality='high'}={}){
   strikeBoost=1;since=0
  }
  // kontakt: materiał + hitstop (jeden na cios)
- function contact(material,p,d,o={}){const pp=p.clone(),dd=d.clone();later(o.now?0:LAG,()=>contactNow(material,pp,dd,o))}
+ function contact(material,p,d,o={}){const pp=p.clone(),dd=d.clone();later(o.now?0:LAG(),()=>contactNow(material,pp,dd,o))}
  function contactNow(material,p,d,{power=1,stop=true,scale=1,sec=0}={}){
   stats.impacts++;
   hits.impact(material,p,d,localUp(upv),{power,scale:scale*Math.max(1,S.grow||1)});
@@ -178,9 +183,10 @@ export function novaBlade(G,F,{quality='high'}={}){
  // cios bez względu na trafienie: wzmocnienie śladu i fala plazmy zrzucana z czubka w kierunku cięcia
  // Chwila trafienia w duel.js przypada na początek szybkiej fazy zamachu (ostrze jeszcze za barkiem), więc echo,
  // błysk kontaktu i hitstop są opóźnione o LAG s, żeby zgrały się z przejściem ostrza w kadrze (logika trafień bez zmian).
- const LAG=.07,queue=[];
+ // Klipy SOL INVICTUS mijają cel dokładnie w chwili trafienia, więc nic nie czeka.
+ const LAG=()=>F.stance?.st.ready?0:.07,queue=[];
  function later(t,fn){queue.push({t,fn})}
- function strike(d,k=1){const dd=d.clone();since=0;later(LAG,()=>strikeNow(dd,k))}
+ function strike(d,k=1){const dd=d.clone();since=0;later(LAG(),()=>strikeNow(dd,k))}
  // echo wymaga >=3 próbek śladu; przy niskim FPS (30 Hz) w chwili LAG bywa ich mniej, więc ponawiamy co 30 ms (do 4 razy)
  function echoTry(k,tries){
   const tip=trail.tip(t1);

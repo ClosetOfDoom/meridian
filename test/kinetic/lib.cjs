@@ -18,7 +18,7 @@ exports.open=async function(address,opt={}){
  await p.goto(u.href,{waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
  await p.evaluate(()=>window.__M.startFree());
- await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');
+ await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');await p.evaluate(()=>window.F.solReady);
  await p.evaluate(()=>{for(let i=0;i<6;i++)__M.update(1/60)});
  await p.evaluate(()=>{
   const {THREE:T,H,S,keys}=G,V=(...a)=>new T.Vector3(...a);

@@ -26,6 +26,7 @@ import {solids} from './motion/solid.js';
 import {structures} from './motion/structure.js';
 import {eruption} from './motion/coronal.js';
 import {lowGuard} from './motion/guard.js';
+import {solInvictus,LEGACY} from './motion/sol-invictus.js';import {swordStance} from './motion/sword-stance.js'; // SOL INVICTUS: miecz i szermierka (?miecz=stary = poprzedni)
 import {rift} from './motion/rift.js';
 import {armada} from './motion/armada.js';
 import {shipSystem} from './motion/ships.js';
@@ -423,6 +424,7 @@ function chooseMeridianWeapon(next){
   S.bow=0;S.bowPull=0;
   if(bowG){bowG.g.visible=false;if(bowG.userData)bowG.userData.rel=0}
   if(bhP)bhP.g.visible=false;
+  if(next===0)F.stance?.summon();
 }
 addEventListener('wheel',e=>{if(S.mode!=='free'||!S.running||paused||e.ctrlKey||S.over)return;const n=performance.now();if(n-(W._wh||0)<130)return;W._wh=n;if(F.aim.wheel(e.deltaY))return;chooseMeridianWeapon((W.wpn+(e.deltaY>0?1:3))%4);SFX.swap&&SFX.swap()},{passive:true});
 addEventListener('keydown',e=>{if(S.mode!=='free'||e.repeat)return;if(e.code==='KeyB'&&W.wpn===2&&!W.ch&&!W.lz&&!F.talk&&!paused){const cap=F.kills>=8?3:F.kills>=3?2:1;W.tier=(W.tier+1)%cap;msg(['KORONA','PROTUBERANCJA','SUPERNOWA'][W.tier],cap===3?'B • przełącz moc':'Kolejny poziom po '+(cap===1?3:8)+' statkach')}
@@ -436,7 +438,7 @@ function texInit(){if(TX.ring)return;
   TX.glow=gTex(64,(x,n)=>{const g=x.createRadialGradient(n/2,n/2,0,n/2,n/2,n/2);g.addColorStop(0,'rgba(255,255,240,1)');g.addColorStop(.25,'rgba(255,220,120,.7)');g.addColorStop(1,'rgba(255,150,20,0)');x.fillStyle=g;x.fillRect(0,0,n,n)})}
 const sprMat=(t,o={})=>new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,...o});
 // ostrze
-const guard=lowGuard(G,F);F.restoreGuard=guard.restore;F.finishGuard=dt=>guard.update(dt,blade);
+const guard=lowGuard(G,F);F.restoreGuard=guard.restore;F.finishGuard=dt=>{if(!F.stance)guard.update(dt,blade)};
 let blade=null;const bladeParts={};
 function mkBlade(){texInit();const g=new THREE.Group();const L=9.5;
   // klinga: wydłużony romb z zębem przy czubku, wytłoczony
@@ -461,9 +463,14 @@ function mkBlade(){texInit();const g=new THREE.Group();const L=9.5;
   const gs=new THREE.Sprite(sprMat(TX.glow,{opacity:.28}));gs.scale.set(5,5,1);gs.position.y=2.9+L*.55;
   g.add(core,fuller,glow,guard,grip,wraps,pommel,gem,gs);Object.assign(bladeParts,{core,glow,guard,grip,gs,fuller,gem,pommel,wraps});bladeParts.show=reveal(bladeParts);
   const ws=new THREE.Vector3();hand.getWorldScale(ws);blade=g;blade.userData.ws=ws.x;hand.add(blade);blade.scale.setScalar(.0001);blade.visible=false;
-  blade.userData.L=L;blade.userData.sc=.5;blade.rotation.z=-Math.PI/2;blade.position.set(0,0,0)}
+  blade.userData.L=L;blade.userData.sc=.5;blade.rotation.z=-Math.PI/2;blade.position.set(0,0,0);solMount()}
+// SOL INVICTUS: model i klipy ładują się od startu; stary miecz zostaje, dopóki (albo jeśli) nie ma kompletu
+const solPack=LEGACY?null:{sol:solInvictus(G,F),stance:swordStance(G,F),ok:false};
+if(solPack)F.solReady=Promise.all([solPack.sol.load,solPack.stance.load]).then(([ok])=>{solPack.ok=ok;solMount();return ok}).catch(e=>console.error('SOL INVICTUS: zostaje stary miecz',e));
+function solMount(){if(!blade||blade.visible||F.stance||!solPack?.ok)return; // podmiana tylko przy schowanym mieczu
+  solPack.stance.install();solPack.sol.mount(hand,blade,bladeParts);F.sol=solPack.sol;F.stance=solPack.stance}
 function layoutBlade(){}
-function bladeUpdate(dt){findHand();if(!blade)return;
+function bladeUpdate(dt){findHand();if(!blade)return;if(!F.stance)solMount();
   // miecz widoczny tylko w trakcie cięcia/ładowania; odsłania się od rękojeści i znika od czubka (~0,17 s)
   const disabled=S.over||F.jcOn||F.windup>0||F.swim||S.aim||W.castT>0||W.lz||W.wpn===3;
   if(W.swing>0&&!disabled){W.guardWeapon=W.wpn;W.guard=0;W.guardPending=true}
@@ -471,9 +478,11 @@ function bladeUpdate(dt){findHand();if(!blade)return;
   else if(W.guardPending){W.guardPending=false;W.guard=2.65}
   else W.guard=Math.max(0,(W.guard||0)-dt);
   const active=(W.swing>0||W.cK>0||W.guard>.18)&&!S.over;
-  W.blade=clamp(W.blade+dt*(active?12:-6),0,1);
+  // SOL INVICTUS: przyzwanie czeka na zaciśnięcie dłoni, odwołanie gaśnie wolniej od czubka (motion/sword-stance.js)
+  const sm=F.stance?.st.sum??-1;
+  W.blade=clamp(W.blade+dt*(active?sm>=0&&W.swing<=0?sm>.14?3.4:0:12:F.stance?-4:-6),0,1);
   if(S.over||S.aim&&W.swing<=0||W.wpn===3)W.blade=0;
-  if(active&&!W.guard){if(S.clip)blade.rotation.set(Math.PI/2,0,0);else blade.rotation.set(0,0,-Math.PI/2)}
+  if(active&&!W.guard&&!F.stance){if(S.clip)blade.rotation.set(Math.PI/2,0,0);else blade.rotation.set(0,0,-Math.PI/2)}
   blade.visible=W.blade>0;if(!blade.visible)return;
   blade.scale.setScalar((blade.userData.sc||1)/Math.max(blade.userData.ws||1,.0001));
   bladeParts.show(W.blade,S.t,W.cK||0);
@@ -887,7 +896,7 @@ function poseUpdate(){const P=F.pose;const gnd=!!(F.landed||F.dock);
   else if(W.ch&&W.mode===0&&W.hold>.12){const k=ease(clamp((W.hold-.12)*3,0,1)),tr=(W.cK||0)*.05;tu=nl(base.u,PD.solar.u,k);tf=nl(base.f,PD.solar.f,k);tb=nl(base.b,[PD.solar.b[0]+Math.sin(S.t*50)*tr,PD.solar.b[1],PD.solar.b[2]],k)}
   else if(W.ch&&W.mode===1&&W.wpn===1&&W.hold>.1){const k=ease(clamp((W.hold-.1)*3,0,1));tu=nl(base.u,PD.bh.u,k);tf=nl(base.f,PD.bh.f,k);tb=nl(base.b,PD.bh.b,k)}
   else if(W.castT>0){const k=Math.min(1,W.castT*6);tu=nl(base.u,PD.cast.u,k);tf=nl(base.f,PD.cast.f,k);tb=nl(base.b,PD.cast.b,k)}
-  P.tu=tu;P.tf=tf;P.tb=tb;P.ty=y;P.tw=((W.swing>0||W.cK>0)&&!S.clip)?1:0}
+  P.tu=tu;P.tf=tf;P.tb=tb;P.ty=y;P.tw=((W.swing>0||W.cK>0)&&!S.clip&&!F.stance)?1:0}
 function shoot(){F.evPulse=S.t+1e-6;W.pending=true;W.rec=3.5;W.castT=.18}
 const cast=casting();
 F.restoreCast=cast.reset;

@@ -64,7 +64,8 @@ export function style(G,F,X){
   const m=new T.Mesh(capGeo,gMat());m.position.copy(p);m.quaternion.copy(q);m.scale.setScalar(Math.max(1,S.grow||1)*.9);scene.add(m);ghosts.push({m,t:.55})
  }
  // Wlasny cios: animacja z duel.js, ale trafienie zastepujemy swoim (bez podwojnego liczenia).
- function attack(id,fn){
+ function attack(id,fn,variant=null){
+  W.sunVariant=variant; // odmiana klipu (motion/sword-stance.js), bez wpływu na czasy
   if(!F.duel.start(id))return false;
   W.pq=[{t:moves[id][1],duel:1,fn:()=>{W.sc=0;W.hits=(W.hits||0)+1;W.lastHit=S.t;strike();SFX.sword?.(W.cnt++%3);S.shake=Math.max(S.shake,.18);fn()}}];
   return true
@@ -81,7 +82,7 @@ export function style(G,F,X){
   for(let i=0;i<5;i++)ghost(V().lerpVectors(from,to,i/5),H.q);
   burst(from,26,160,.5,5,0xffc83a);burst(to,18,200,.4,4,0xffffff);
   if(F.landed){H.pos.copy(to)}else H.pos.copy(to);
-  st.stepCd=1.1;st.stepInv=.45;H.inv=Math.max(H.inv,.45);st.count.step++;SFX.sword?.(1);say('◆ KROK SŁONECZNY');
+  st.stepCd=1.1;st.stepInv=.45;if(F.stance)F.stance.st.step=S.t;H.inv=Math.max(H.inv,.45);st.count.step++;SFX.sword?.(1);say('◆ KROK SŁONECZNY');
   return true
  }
 
@@ -89,7 +90,7 @@ export function style(G,F,X){
  function parry(){
   if(!free()||st.parryCd>0||st.parry>0||st.desc)return false;
   st.parry=PARRY_WINDOW;st.parryCd=.9;W.swing=Math.max(W.swing,PARRY_WINDOW+.1);W.guard=0;
-  F.duel.start('Arc')&&(W.pq=[]);W.sc=0;
+  W.sunVariant='Parry';F.duel.start('Arc')&&(W.pq=[]);W.sc=0;
   return true
  }
  // Wywolywane z hurt(): true = obrazenia pochloniete.
@@ -116,7 +117,7 @@ export function style(G,F,X){
   const from0=H.pos.clone();for(let i=0;i<4;i++)ghost(V().lerpVectors(H.pos,land,i/4),H.q);
   burst(H.pos,30,240,.6,5,0xffc83a);place(land);face(dir.clone().negate());burst(land,30,260,.5,5,0xffffff);st.lastEclipse={land:land.clone(),target:t.p.clone(),from:from0};
   st.counter=0;st.count.eclipse++;const bonus=F.aureola?.spend()||1;
-  if(!attack('East',()=>{const c=V().copy(land).addScaledVector(dir,t.r*.5+10);aoe(c,t.r+60,5*mul()*bonus);burst(c,34,320,.4,4,0xffe9a0);flash(.18,'#ffe7a0')}))return false;
+  if(!attack('East',()=>{const c=V().copy(land).addScaledVector(dir,t.r*.5+10);aoe(c,t.r+60,5*mul()*bonus);burst(c,34,320,.4,4,0xffe9a0);flash(.18,'#ffe7a0')},'Counter'))return false;
   say('☾ ZAĆMIENIE');return true
  }
 
@@ -130,7 +131,7 @@ export function style(G,F,X){
    for(const t of targets(reach+300))if(t.p.distanceTo(c)<reach+t.r){damage(t,2.6*mul());launch(t,t.kind==='ship'?900:520,260,dir);n++}
    burst(c,36,300,.5,5,0xffd070);burst(H.pos,20,160,.6,6,0xffc83a);S.shake=Math.max(S.shake,.3);
    if(n)say('↑ WZNIESIENIE')
-  })
+  },'Rising')
  }
  function aerial(){
   const t=airTarget();if(!t||!free())return false;
@@ -154,9 +155,9 @@ export function style(G,F,X){
   const d=st.desc;if(!d)return;const b=F.landed;
   if(!b||S.over||F.swim){st.desc=null;return}
   d.t+=dt;H.inv=Math.max(H.inv,.25);
-  if(d.ph==='rise'&&(F.jv<=2||d.t>2.5)){d.ph='dive';attack('Fall',()=>{})}
+  if(d.ph==='rise'&&(F.jv<=2||d.t>2.5)){d.ph='dive';attack('Fall',()=>{},'Dive')}
   if(d.ph==='dive'){
-   if(!d.anim){d.anim=true;if(W.cd<=.0001)attack('Fall',()=>{})}
+   if(!d.anim){d.anim=true;if(W.cd<=.0001)attack('Fall',()=>{},'Dive')}
    F.jv=-1250;
    if(F.ja<1.2||d.t>6){
     const n=V().copy(H.pos).sub(b.ctr).normalize(),c=H.pos.clone();
