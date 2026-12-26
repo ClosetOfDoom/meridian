@@ -185,7 +185,7 @@ const heroRoot=new THREE.Group();scene.add(heroRoot);
 const heroModel=new THREE.Group();heroRoot.add(heroModel);
 let mixer=null,acts={},curAct=null,heroLoaded=false;
 const ring=new THREE.Group();heroRoot.add(ring);
-{const gm=new THREE.MeshStandardMaterial({color:0xffc928,emissive:0xff9a00,emissiveIntensity:.9,metalness:.9,roughness:.25});
+{const gm=new THREE.MeshStandardMaterial({color:0xffc928,emissive:0xff9a00,emissiveIntensity:.42,metalness:.9,roughness:.25});
   const t=new THREE.Mesh(new THREE.TorusGeometry(1.5,.14,12,48),gm);ring.add(t);const t2=new THREE.Mesh(new THREE.TorusGeometry(1.5,.17,6,48),new THREE.MeshBasicMaterial({color:0x000000,side:THREE.BackSide}));ring.add(t2);ring.rotation.x=Math.PI/2}
 S.clip=null;function playClip(n,from,dur,ts,fade){const a=acts[n];if(!a)return false;a.reset();a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;a.time=from||0;a.fadeIn(fade==null?.05:fade).play();if(curAct&&curAct!==a)curAct.fadeOut(fade==null?.05:fade);curAct=a;S.clip={n,t:0,d:dur,ts:ts||1};return true}
 function playAct(n,fade=.25,once=false){const a=acts[n];if(!a||curAct===a)return;a.reset();a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,Infinity);a.clampWhenFinished=once;a.fadeIn(fade).play();if(curAct)curAct.fadeOut(fade);curAct=a}

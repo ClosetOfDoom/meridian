@@ -203,7 +203,7 @@ export function aureola(G,F){
   if(st.over&&st.brk<9){st.brk+=dt*2.3;u.uBreak.value=st.brk;if(st.brk>=1.15){open.snap(0);st.brk=9}}
   const vo=clamp(open.x,0,1);fx.veil.visible=vo>.01;fx.veil.position.copy(home);fx.veil.quaternion.copy(veilQ);fx.veil.scale.setScalar(sc);
   u.uOpen.value=vo;u.uStress.value=clamp(Math.max(st.stress,sm(.45,1,1-st.energy/100)*.9),0,1);u.uStore.value=st.store/100;fx.tick(dt);
-  const glow=st.over?.18:.9-.45*A+u.uFlash.value*.9+(st.dome?.5:0)+(st.side<0?.8*A:0);fx.metal.emissiveIntensity+=(glow-fx.metal.emissiveIntensity)*(1-Math.exp(-9*dt));
+  const glow=st.over?.18:.42-.05*A+u.uFlash.value*.9+(st.dome?.5:0)+(st.side<0?.8*A:0);fx.metal.emissiveIntensity+=(glow-fx.metal.emissiveIntensity)*(1-Math.exp(-9*dt));
   hud()}
  // ————— poza: ręka prowadzi obręcz, dłoń otwarta ku obronie; nogi prowadzi motion/flight.js (Levitate, Reach, Settle) —————
  let fingers=null;
