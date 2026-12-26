@@ -1,5 +1,5 @@
 # MERIDIAN – Łamacz Światów
-**Raport stanu projektu i instrukcja pracy** · stan na 18.12.2026
+**Raport stanu projektu i instrukcja pracy** · stan na 18.12.2026. Najnowszy etap (26.12.2026): [docs/SMOOTHNESS-REPORT.md](docs/SMOOTHNESS-REPORT.md), stan prac: [MERIDIAN-HANDOFF.md](MERIDIAN-HANDOFF.md)
 
 Live: https://meridian-lamacz-swiatow.netlify.app · repo lokalne: `C:\dev\meridian` (bez commitów i remote'a) · ostatni deploy: `6b254fdb…` (Helios + Konstelacje + poprawka melee)
 

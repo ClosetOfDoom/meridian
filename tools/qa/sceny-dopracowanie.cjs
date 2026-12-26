@@ -1,5 +1,6 @@
 'use strict';
-/* Nagrania etapu „płynność i dopracowanie” (SCENY=./sceny-dopracowanie.cjs node tools/qa/nagraj.cjs "<url>/?dev=1" <scena> plik.mp4).
+/* Sceny kamera i obrona nagrywaj bez ?dev=1 (panel reżysera zasłania kadr).
+   Nagrania etapu „płynność i dopracowanie” (SCENY=./sceny-dopracowanie.cjs node tools/qa/nagraj.cjs "<url>/?dev=1" <scena> plik.mp4).
    Prawdziwa gra w czasie rzeczywistym; tempo 25% tylko tam, gdzie scena to ogłasza. */
 const start=require('./sceny-postac.cjs').minuta.przygotuj;
 const L=['start na równej polanie dziennej strony SARGI','drapieżniki nie atakują','bez HUD'];
@@ -23,9 +24,11 @@ module.exports={
  miecz:{opis:'miecz bez poświaty bloom: postawa z czterech stron, cięcia, cięcia w tempie 25%',ulatwienia:[...L,'bloom i cząstki wyłączone','kamera inspekcyjna','końcówka w tempie 25%'],przygotuj:start,graj:async()=>{B.key('Digit1');
   for(const v of ['skos','bok','przod','tyl']){__DIR.view(v);R.say(v);await R.click(0,50);await R.sec(2.6,CISZA)}
   __DIR.view('skos');R.say('kombinacja');for(let i=0;i<5;i++){await R.click(0,50);await R.sec(.32)}await R.sec(1.4);R.say('tempo 25%');R.speed=.25;for(let i=0;i<3;i++){await R.click(0,200);await R.sec(1.5)}await R.sec(3);R.speed=1;return {}}},
- promien:{opis:'promień słoneczny na jasnych planetach (SARGA, VELIN), zwykła kamera gry, trzy odmiany',ulatwienia:[...L,'przeniesienie na VELIN w trakcie'],przygotuj:start,graj:async()=>{__DIR.fx(true);__DIR.view(null);B.key('Digit3');
-  const shot=async()=>{B.btn(2,true);await R.sec(.5);B.btn(0,true);await R.until(()=>F.W.lz||F.W.lzK>=1,6);await R.sec(.2);B.btn(0,false);R.say('strzał',{ok:await R.until(()=>F.W.lz,2)});await R.until(()=>!F.W.lz,5);B.btn(2,false);await R.sec(.6)};
-  for(const pl of ['SARGA','VELIN']){if(pl==='VELIN'){const b=R.P(pl);F.restorePos({pl,rel:(b.sun||G.sunDir).clone().normalize().multiplyScalar(1.02).toArray(),landed:true,h:1});await R.until(()=>F.landed===b,20);await R.sec(3);B.key('Digit3')}R.say(pl);for(let i=0;i<3;i++){F.W.tier=i;await shot()}}return {pl:F.landed?.n}}},
+ ...Object.fromEntries(['SARGA','VELIN'].map(pl=>['promien-'+pl.toLowerCase(),{opis:'promień słoneczny na jasnej planecie '+pl+', zwykła kamera gry, trzy odmiany',ulatwienia:L,
+  przygotuj:pl==='SARGA'?start:'async()=>{await ('+start+')();const b=R.P("VELIN");F.restorePos({pl:"VELIN",rel:(b.sun||G.sunDir).clone().normalize().multiplyScalar(1.02).toArray(),landed:true,h:1});await R.until(()=>F.landed===b,40);await R.sec(6)}',
+  graj:async()=>{__DIR.fx(true);__DIR.view(null);B.key('Digit3');await R.sec(1);
+   const shot=async()=>{B.btn(2,true);await R.sec(.5);B.btn(0,true);await R.until(()=>F.W.lz||F.W.lzK>=1,6);await R.sec(.2);B.btn(0,false);R.say('strzał',{ok:await R.until(()=>F.W.lz,2)});await R.until(()=>!F.W.lz,5);B.btn(2,false);await R.sec(.6)};
+   for(let i=0;i<3;i++){F.W.tier=i;await shot()}return {pl:F.landed?.n}}}])),
  kamera:{opis:'ustawienia kamery przełączane klawiszem 0 w biegu: zbalansowana, taktyczna, dawna, kinowa',ulatwienia:['przeniesienie do osady NEMEI'],przygotuj:bieg,graj:async()=>{
   const go=(t,...k)=>{R.hold(...k);return R.sec(t,h=>B.mouse(2.2*h,0))};for(let i=0;i<4;i++){const m=await import('./motion/camera-view.js');R.say(m.view.label);await go(3,'KeyW');await go(1.5,'KeyW','ShiftLeft');await go(1.5);B.key('Digit0')}await go(3,'KeyW');await go(1);return {}}},
  obrona:{opis:'obrona osady od pierwszej chwili najazdu: zwykła kamera, HUD, bez montażu',ulatwienia:['najazd wywołany klawiszem 7','bohater wraca do osady po wyborze miejsca','życie bohatera uzupełniane'],przygotuj:osada,graj:async()=>{

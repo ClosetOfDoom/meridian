@@ -1,8 +1,21 @@
 # Płynność i dopracowanie (26.12.2026)
 
-Baza porównań: **ead6ed9**. Sprzęt: RTX 5060 Laptop (sterownik 616.92), Chrome 159, 1600×900, zasilacz. Bez wdrożenia, bez wypychania, bez płatnych usług.
+Baza porównań: **ead6ed9**, stan końcowy: **b3ee435**. Sprzęt: RTX 5060 Laptop (sterownik 616.92), Chrome 159, 1600×900, zasilacz. Bez wdrożenia, bez wypychania, bez płatnych usług.
 
 ## 1. Zacięcia: przed i po
+**Pomiar końcowy, b3ee435.** Pięć par na przemian, z odwracaną kolejnością, każdy przebieg w świeżej przeglądarce, to samo ziarno losowe i te same wejścia. Mediana, w nawiasie najmniejsza i największa wartość. Narzędzie wypisuje najdłuższą klatkę dopiero powyżej 33 ms.
+
+| Scena | Wersja | Najdłuższa klatka (ms) | Klatki > 50 ms | Śr. kl./s |
+|---|---|---|---|---|
+| Wejście do osady i spacer | przed | 83 (83–104) | 3 (3–5) | 98 (94–105) |
+| | po | **42 (42–49)** | **0** | 97 (94–99) |
+| Obrona osady | przed | 139 (118–160) | 2 (1–4) | 93 (86–94) |
+| | po | **poniżej 33 (do 35)** | **0** | 85 (80–89) |
+| Lewiatan, trzy fazy i śmierć | przed | 77 (69–104) | 2 (2–3) | 110 (108–120) |
+| | po | **35 (do 35)** | **0** | 105 (100–107) |
+
+**Pomiar wcześniejszy, kod 12df326.** Ta sama metoda, ale komputer pracował wtedy wyraźnie wolniej, także w wersji bazowej (przyczyna nieustalona). Dlatego porównuj tylko wiersze z tej samej tabeli.
+
 Pięć przebiegów na wersję, na przemian, każdy w świeżej przeglądarce, to samo ziarno losowe i te same wejścia. Mediana, w nawiasie najmniejsza i największa wartość.
 
 | Scena | Wersja | Najdłuższa klatka (ms) | Klatki > 100 ms | Klatki > 50 ms | Śr. kl./s |
@@ -20,7 +33,7 @@ Kontrola drugim narzędziem (Chrome DevTools MCP, okno Chrome, obrona osady): pr
 
 ### Czego te pomiary nie rozstrzygają
 - **Jeden przebieg z dziewięciu w DevTools MCP był zły**: pięć klatek 160–313 ms, a na końcu przeglądarka zamknęła kartę i ślad przepadł. Osiem następnych było czystych. Przyczyny nie ustalono.
-- **Średnia liczba klatek nie wzrosła.** W obronie mediana spadła z 56 do 50 kl./s, ale ta sama konfiguracja daje od 48 do 59. W pomiarze stanu ustalonego w odwracanej kolejności (cztery pary) osada miała 14,2–19,0 ms pracy procesora wobec 13,4–17,8 ms przed zmianami. Profil nie wskazuje żadnej funkcji, która by za to odpowiadała. Usunięto zacięcia, nie podniesiono średniej.
+- **Średnia liczba klatek jest nieco niższa niż przed zmianami:** obrona 93 → 85, Lewiatan 110 → 105, osada bez różnicy. Wcześniejsza seria pokazała ten sam kierunek (56 → 50, 70 → 66), więc to raczej nie szum. W pomiarze stanu ustalonego w odwracanej kolejności (cztery pary) osada miała 14,2–19,0 ms pracy procesora wobec 13,4–17,8 ms przed zmianami. Profil nie wskazuje żadnej funkcji, która by za to odpowiadała. Usunięto zacięcia, nie podniesiono średniej.
 - Największy znany stały koszt w osadzie, obecny także przed zmianami: promienie kamery sprawdzające ściany budynków (`camBuildings`), ok. 10% pracy procesora.
 
 ## 2. Przyczyny i poprawki
@@ -62,3 +75,39 @@ Reakcja na klawisz bez zmian (jedna klatka). Sprint i stop, zwrot przód–tył,
 | zbalansowana (domyślna) | 33% | eksploracja; w locie dawna odległość |
 | taktyczna | 18% | dużo terenu |
 | dawna | jak w ead6ed9 | porównania |
+
+W rozmowie obowiązuje zawsze dawny kadr, bo do niego ustawiano ujęcia dialogów.
+
+**Znana wada, obecna też w ead6ed9:** przy ścianie domu kamera potrafi na 0,2–0,3 s podejść do 4,4 j. od bohatera (2 z 24 sprawdzonych kierunków, tak samo w obu wersjach). Widać to w nagraniu `kamera`.
+
+## 6. Niestałe wyniki testu floty
+`flota/ekosystem` padał losowo, także w wersji bazowej (3 z 10 ziaren). Przyczyny:
+
+| Przyczyna | Rodzaj | Poprawka |
+|---|---|---|
+| Test stawiał bohatera za krawędzią mapy, gdzie pustka Boötes go zabija, a wskrzesza zegar rzeczywisty | test | bohater czeka przed krawędzią; dodana asercja, że żyje |
+| Rajd leciał na wprost przez planetę i był spychany na jej powierzchnię (do 3696 j. od szyku w próbie) | gra | wolny kierunek nadlotu; po zmianie najwyżej 53 j. |
+| Nowy rajd brał za cel wrak z poprzedniej walki i skakał za nim dziesiątki tysięcy j. | gra | dobijanie wraku tylko do 12 000 j. |
+| Statki bez napędu, które dryfują do 150 s, nie były przywracane przed pomiarem szyku | test | cały konwój sprawny na początku bloku |
+
+Istniejących asercji nie zmieniono. Po poprawkach 40 z 40 prób z różnymi ziarnami.
+
+## 7. Testy na końcowym kodzie (b3ee435)
+| Zestaw | Wynik |
+|---|---|
+| Pełna regresja, 204 testy, 4 naraz | **204/204**, bez powtórek |
+| Kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
+
+## 8. Nagrania (`qa-out/plynnosc/`, poza gitem, 1920×1080)
+Prawdziwa gra bez montażu; obok każdego filmu `.json` z listą ułatwień i czasami klatek. Żadne nie ma klatki powyżej 50 ms.
+
+| Plik | Treść |
+|---|---|
+| przejscia | sprint i stop, zwrot, ciosy w odwrocie i z boku, unik, walka w biegu, zmiana broni, lądowanie; końcówka w tempie 25% |
+| lot | przelot i cios, zawis i tarcza |
+| miecz | miecz bez poświaty z czterech stron, kombinacja, tempo 25% |
+| promien-sarga, promien-velin | trzy odmiany promienia na jasnych planetach |
+| kamera | cztery ustawienia przełączane w biegu |
+| obrona | obrona osady od pierwszej chwili najazdu |
+
+Powtórzenie: `SCENY=./sceny-dopracowanie.cjs node tools/qa/nagraj.cjs "<url>/?dev=1" <scena> plik.mp4` (`kamera` i `obrona` bez `?dev=1`).

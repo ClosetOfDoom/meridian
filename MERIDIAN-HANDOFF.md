@@ -62,6 +62,7 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 | Q | Stellar Light (Duch Słońca) | free.js |
 | X / Z / G | Solar Step / Helios Descent / Ascension | motion/style.js |
 | Y | unik w walce z Lewiatanem (krótkie przytrzymanie: stan klawisza czytany raz na klatkę) | motion/abyss.js |
+| 0 | ustawienie kamery: zbalansowana, taktyczna, dawna, kinowa (także panel Grafika) | game.js, motion/camera-view.js |
 | M | mapa konstelacji i cele podróży | atlas.js |
 | J; Shift+J | następny świat; odpowiedź na Dominium | motion/frontier.js |
 | K | następna osada (na planecie eko) | motion/frontier.js |
@@ -75,12 +76,23 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 | 6, 7, 8, C, U, L | skróty z wcześniejszych wersji, działają, ale nie są w podpowiedziach | free.js, motion/frontier.js |
 | ` (Backquote) | reżyser QA – tylko `?dev=1`; przy otwartym panelu I = kamera inspekcyjna, O = pomiar stóp, N = bez bloomu i cząstek | motion/director.js |
 
-Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`), `?miecz=stary` (poprzedni miecz). Sterowanie dotykowe nie było sprawdzane w sprincie II.
+Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`), `?miecz=stary` (poprzedni miecz), `?kamera=kinowa` (też `zbalansowana`, `taktyczna`, `dawna`; bez zapisu). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **f4e1d86** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- `sprint-aaa`, ostatni commit z kodem gry: **b3ee435** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- **Najnowsza paczka (etap płynności):** `_archiwum/MERIDIAN-graj-<commit>.zip` z najnowszego commita; tag `baza-postac` = ead6ed9, wersja do porównań.
 - **Paczka studia postaci:** `_archiwum/MERIDIAN-graj-ead6ed9.zip` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js); do wdrożenia: `MERIDIAN-build-ead6ed9.zip`. Poprzednia grywalna wersja: `MERIDIAN-graj-e886094.zip`.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
+
+### 5.000 Płynność i dopracowanie (26.12.2026)
+Przyczyny zacięć, pomiary, przejścia, miecz, promień, kamera i ograniczenia: [docs/SMOOTHNESS-REPORT.md](docs/SMOOTHNESS-REPORT.md).
+
+**Dla programistów:**
+- cichej próbki audio na początku `index.html` (`window.__cisza`) nie usuwaj: bez niej Chrome zacina grę w losowej chwili;
+- nowe style HUD dopisz do `motion/ui-warm.js`, inaczej pierwsze użycie zatrzyma klatkę;
+- numery kości zamienia na Float32 `motion/warmup.js`; atrybuty bywają przeplecione, więc czytaj je przez `getX`…`getW`;
+- `tools/bench/przyciecia.cjs` mierzy zacięcia od wejścia na scenę, `test/osada/obsada.cjs` pilnuje, że modele postaci się wczytały;
+- w testach nie stawiaj bohatera dalej niż 250 000 j. od środka: pustka go zabija.
 
 ### 5.00 Studio postaci (26.12.2026)
 Pełny opis, pomiary i ograniczenia: [docs/CHARACTER-REPORT.md](docs/CHARACTER-REPORT.md). Postacie poboczne: [docs/NPC-INWENTARZ.md](docs/NPC-INWENTARZ.md). Modele do ewentualnego zamówienia z kosztami: [docs/MESHY-BRIEF.md](docs/MESHY-BRIEF.md) (nic nie zamówiono).
@@ -144,6 +156,8 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 **Studio postaci i GODLIKE:**
 | Kod | Zestaw | Wynik |
 |---|---|---|
+| **b3ee435** (płynność, końcowy kod gry) | pełna regresja, 204 testy, 4 naraz | **204/204** |
+| **b3ee435** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
 | **f4e1d86** (studio postaci, końcowy kod gry) | pełna regresja, 202 testy, 4 naraz | 197/202; `struct/collapse`, `muzyka/muzyka`, `godlike/combat/trafienia` pojedynczo 3/3; `nemea/atmo` i `nova/combat-feel` ruszały przed końcem wczytywania modeli, poprawione (asercje bez zmian): 3/3 i 4/4 |
 | **2e676bb** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
 | **e886094** (poprzedni stan do odbioru) | pełna regresja, 194 testy | **194/194** |
@@ -166,6 +180,8 @@ Kampanii floty nie powtórzono po scaleniu muzyki: muzyka tylko czyta stan gry, 
 Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na wersji sprzed sprintu), `sunblade/target` (plik `motion/test-only.glb` nigdy nie był w repo), `terra-orbity.mjs` i `dominion/sim.cjs` (osobne wywołanie, test/README.md).
 
 ### 6b. Wydajność
+**Płynność (26.12.2026), ead6ed9 → b3ee435:** najdłuższa klatka: osada 83 → 42 ms, obrona 139 → poniżej 33 ms, Lewiatan 77 → 35 ms; po zmianach zero klatek powyżej 50 ms. Średnia: osada bez różnicy, obrona 93 → 85, Lewiatan 110 → 105 kl./s, przyczyna nieustalona.
+
 **Studio postaci (26.12.2026):** bez spowolnienia wobec ece5aeb; tabela w [docs/CHARACTER-REPORT.md](docs/CHARACTER-REPORT.md).
 
 **Stan do odbioru: 96d48a7 (produkcja) → 903d5bb (25.12.2026).** Na przemian, 3 rundy, Chrome headless 1920×1080, RTX 5060 Laptop, 12 s na scenę, mediana rund; w nawiasie rozrzut najdłuższej klatki.
@@ -233,6 +249,9 @@ Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni s
 
 **Kontrola na przemian (fb40bd8 i b8292fb z muzyką, 4 rundy):** komputer zwalniał w trakcie pomiaru, więc wiarygodna jest głównie pierwsza runda: lot 136 → 141, dżungla 140 → 127, osada 132 → 129, obrona osady 118 → 121, Lewiatan 137 → 131 FPS; najdłuższa klatka z Lewiatanem 21 → 49 ms. Różnice z tabeli wyżej są w części szumem; wersje porównuj tylko na przemian. Osobne przebiegi z muzyką i bez niej (dżungla 128 i 128, obrona 125 i 113 FPS) nie pokazały kosztu muzyki.
 
+### 6c-00. Nagrania etapu płynności (`qa-out/plynnosc/`, poza gitem)
+Spis w [docs/SMOOTHNESS-REPORT.md](docs/SMOOTHNESS-REPORT.md).
+
 ### 6c-0. Nagrania studia postaci (`qa-out/postac/`, poza gitem)
 Spis w [docs/CHARACTER-REPORT.md](docs/CHARACTER-REPORT.md). Ponowne nagranie: `SCENY=./sceny-postac.cjs node tools/qa/nagraj.cjs "<url>/?dev=1" <scena> plik.mp4`.
 
@@ -265,7 +284,7 @@ Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dzienni
 „Przed” = fb40bd8. Najmniej widoczne różnice: rozcięcie planety i posterunek (były gotowe przed sprintem), zmiana broni, hamowanie.
 
 ## 7. Ograniczenia i następny krok
-**Następny krok:** odbiór postaci przez Filipa (film `meridian-minuta-bez-efektow`, potem gra). Po nim zaległości sprintu ECLIPSE: długie klatki przy budowie strefy, w osadzie, obronie i u Lewiatana; wady obrazu z listy niżej. Księżyce i nowe moce są wstrzymane decyzją Filipa.
+**Następny krok:** odbiór postaci przez Filipa (film `meridian-minuta-bez-efektow`, potem gra). Długie klatki w osadzie, obronie i u Lewiatana usunięte (docs/SMOOTHNESS-REPORT.md). Dalej: spadek średniej liczby klatek w obronie i u Lewiatana, kamera przy ścianach domów, wady obrazu z listy niżej. Księżyce i nowe moce są wstrzymane decyzją Filipa.
 **Decyzja Filipa:** żadna z próbek A, B, C na razie nie wchodzi do gry; nie usuwać, nie generować nowych (`qa-out/godlike/muzyka-proby/`).
 **GODLIKE, NOT IMPLEMENTED:** Corona Prison; księżyce dla poziomu III (w grze nie ma księżyców); rozrywanie wroga między dwoma polami grawitacji; skutki fabularne zderzeń planet; głosy postaci sagi; nowa ścieżka dźwiękowa; chwyt planet dotykiem.
 **Do poprawy po odbiorze:** wydajność dżungli, przycięcie w osadzie, kuter z bliska (prosta bryła), skała i piana wodospadu, liście i drapieżniki zasłaniające kamerę, NEMEA z wysokości (jednolita zieleń, mgła).
