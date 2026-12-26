@@ -10,14 +10,14 @@ export function groundLayer(mixer,clips,C){
   const A={},DUR={};for(const k of list){A[k]=mixer.clipAction(clips[k]);DUR[k]=clips[k].duration}
   const w={},g={};for(const k of list)w[k]=g[k]=0;
   const {clamp,smoothstep:s,damp}=T.MathUtils,sect=new Float64Array(8);
-  let playing=false,phase=0,total=0,stride=C.Run.stride,stance=.25,gait=0,wasAir=false,landT=-1,landK=.2,fall=0,v0=58,leap='',shot='',shotT=0,vPrev=0,calm=0,next=5,seed=7,last='';
+  let playing=false,phase=0,total=0,stride=C.Run.stride,stance=.25,gait=0,wasAir=false,landT=-1,landK=.2,fall=0,land=0,v0=58,leap='',shot='',shotT=0,vPrev=0,calm=0,next=5,seed=7,last='';
   const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   // uzbrojony w ruchu: ramiona w dużej mierze z pozy gotowości (nie wymachują jak w biegu; broń dokłada swoje warstwy)
   const up=mixer.clipAction(upperBody(clips.Ready));let upW=0;
   function reset(){for(const k of list){A[k].stop();w[k]=g[k]=0}up.stop();upW=0;playing=false;landT=-1;wasAir=false;total=0;shot='';calm=0;vPrev=0;phase=0}
   // noga, która właśnie idzie w przód (lewa: od przelotu do postawienia)
   const lead=()=>(phase+.4)%1<.5?'L':'R';
-  // st: {speed (j./s styczna), dir (rad, + w lewo od przodu tułowia), air, jv, coil 0..1|-1, swim 0|1|2, scale, armed, ready, stop, impact, calm}
+  // st: {speed (j./s styczna, wygładzona), raw (bez wygładzania), dir (rad, + w lewo od przodu tułowia), air, jv, coil 0..1|-1, swim 0|1|2, scale, armed, ready, stop, impact, calm}
   function update(dt,st,weight=1){
     weight=clamp(weight,0,1);
     if(weight===0){if(playing)reset();return}
@@ -48,7 +48,9 @@ export function groundLayer(mixer,clips,C){
     // ruszenie z postoju: lewa stopa już się odrywa, prawa stoi
     if(gait<.02&&mv>0&&!st.air&&total)phase=.6;
     gait=mv;
-    if(sp>1.5)phase=(phase+Math.min(.25,sp*dt/(stride*scale)))%1;
+    // droga z tej klatki bez wygładzania (st.raw): spóźniona faza rozjeżdżała stopę z ziemią przy wejściu w sprint;
+    // przysiad lądowania (stopy w miejscu) odbiera część kroku, więc reszta idzie szybciej, inaczej stopa jechałaby po ziemi
+    if(sp>1.5)phase=(phase+Math.min(.25,(sp+(Math.max(st.raw??sp,sp*.5)-sp)*s(v,22,31)*(landT<0?1:0))*dt/(stride*scale*(1-land))))%1;
     for(const k of GAITS)A[k].time=phase*DUR[k];
     const only=(k,q)=>{for(const n of list)g[n]*=1-q;g[k]+=q};
     // postój: spokojny albo gotowość; po chwili bezczynności co kilka sekund subtelny wariant (zaczyna się i kończy w tej samej pozie)
@@ -70,7 +72,7 @@ export function groundLayer(mixer,clips,C){
     }
     let sum=0;if(st.snap)total=0; // zmiana stanu: wagi od razu, wygładza motion/kinetic-blend.js
     for(const k of list){w[k]=!total?g[k]:damp(w[k],g[k],FAST.test(k)?30:14,dt);if(w[k]<1e-4&&!g[k])w[k]=0;sum+=w[k]}
-    total=sum||1;
+    total=sum||1;land=mv*Math.min(.45,(w.LandSoft+w.LandHard)/total);
     for(const k of list)A[k].setEffectiveWeight(weight*w[k]/total);
     upW=damp(upW,st.armed&&!st.swim&&!st.air?1:0,10,dt);if(upW>.005&&!up.isRunning())up.reset().setLoop(T.LoopRepeat,Infinity).play();up.setEffectiveWeight(weight*upW*3);if(upW<=.005&&up.isRunning())up.stop();
   }
