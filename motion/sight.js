@@ -109,7 +109,7 @@ export function detailedTree(asset,H,cap=180,name='treeMeshy',ring=null){
  const alpha=!!asset.alpha,wind=!!g.getAttribute('floraWind');
  let mat=new T.MeshBasicMaterial({map:asset.map,vertexColors:true,alphaTest:alpha?.5:0,side:alpha?T.DoubleSide:T.FrontSide});
  if(wind)windy(mat);if(ring)edge(mat,ring);
- mat=clearView(mat,H,scale[1]*.95);
+ mat=clearView(mat,H,scale[1]*.95,14);/* szerokie korony (SARGA) nie mieszczą się w kapsule: liście tuż przy obiektywie rozrzedzają się zawsze */
  const o=new T.InstancedMesh(g,mat,cap);o.name=name;o.frustumCulled=false;o.count=0;
  o.userData.trunk=trunkRadius(g);
  const lods=(asset.lods||[]).filter(Boolean);
