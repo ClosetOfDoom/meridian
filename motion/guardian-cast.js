@@ -92,6 +92,7 @@ export const CAST={
   breath:{rate:1.2,p:{Spine:[-.9,0,0],Chest:[-1.4,0,0],Neck:[2.2,0,0],Head:[1,0,0]},y:{Chest:.007}},
   look:{max:72,p:[-18,22],b:[['Spine',.08,0],['Chest',.14,.05],['Neck',.36,.4],['Head',.42,.55]]},
   stance:{},speak:{Neck:[-3,0,0]},listen:{Neck:[7,0,0],Head:[3,0,-7]},
+  low:{b:['Tail','Tail2','Tail3','Tail4'],tip:[-.217,-.108,-.079],y:-.711},
   cloth:[{n:'Tail',k:22,z:4,wind:[2,5,0],f:1,yaw:.1,lim:26},{n:'Tail2',k:20,z:3.6,wind:[3,8,0],f:1,lag:.8,yaw:.14,lim:30},{n:'Tail3',k:18,z:3.2,wind:[3,10,2],f:1,lag:.8,yaw:.16,lim:34},{n:'Tail4',k:18,z:3,wind:[8,10,4],f:1,lag:.8,yaw:.16,lim:38}],
   greet:{d:3.4,k:[[.8,{Neck:[-13,0,0],Head:[-9,0,0],Chest:[-4,0,0]}],[1.4,{Neck:[-12,0,5],Head:[-6,0,8],Chest:[-4,0,0]}],[2.1,{Neck:[11,0,0],Head:[7,0,0],Chest:[2,0,0]}],[3.4,{}]]},
   talk:[{d:2.8,k:[[.6,{Neck:[-8,0,0],Head:[-6,0,4]}],[1.1,{Neck:[7,0,0],Head:[8,0,2]}],[1.7,{Neck:[2,4,0],Head:[1,4,-3]}],[2.8,{}]]},
@@ -104,7 +105,7 @@ export const CAST={
    {d:4.4,k:[[1.1,{Chest:[7,0,0],Neck:[-10,0,0],Head:[-10,0,0],Pelvis:[-3,0,0]}],[2.4,{Chest:[8,0,0],Neck:[-12,0,0],Head:[-14,0,0],Pelvis:[-3,0,0]}],[4.4,{}]]}]},
  // RIDER: kupiec na koniu; koń ma własne życie (uszy, ogon, grzebanie kopytem), jeździec wychyla się i targuje rękami
  rider:{fit:[56.497,0.0005,0.9483,0.2108],w:9,pause:3.5,omega:{Neck:5.5,Neck2:6.5,Head:8,EarL:18,EarR:18,Rider:7,RChest:7.5,Hat:5.5},
-  legs:[{b:['ArmL','ForeL','FootL'],bend:1,plant:[.21,-.825,.25],pitch:-62,stretch:1.22,toe:.05},{b:['ArmR','ForeR','FootR'],bend:1,toe:.05,stretch:1.06},{b:['ThighL','ShinL','HindL','HockL'],toe:.05,stretch:1.06},{b:['ThighR','ShinR','HindR','HockR'],toe:.05,stretch:1.06}],
+  legs:[{b:['ArmL','ForeL','FootL'],bend:1,plant:[.21,-.793,.25],pitch:-62,stretch:1.22,toe:.05},{b:['ArmR','ForeR','FootR'],bend:1,toe:.05,stretch:1.06},{b:['ThighL','ShinL','HindL','HockL'],toe:.05,stretch:1.06},{b:['ThighR','ShinR','HindR','HockR'],toe:.05,stretch:1.06}],
   turn:{left:[2,0,3,1],right:[3,1,2,0],thr:.46,max:.55,dur:.52,gap:.6,lift:.1,toe:30,heel:4,jit:.02,dip:.006,body:4},
   shift:{x:.03,carry:1,every:6,p:{Pelvis:[0,2,-2.6],Spine:[0,-1,1.2],Chest:[0,-1,1.4],Rider:[0,0,2.2],RHead:[0,0,-1.5]}},
   breath:{rate:1.5,p:{Spine:[-.6,0,0],RChest:[-2,0,0],RHead:[2,0,0],Neck:[1.4,0,0]},y:{Spine:.004}},

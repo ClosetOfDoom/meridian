@@ -78,6 +78,7 @@ export function guardian(gltf,id){
   if(L.hk){L.hk.P.copy(A);L.ft.P.copy(A).sub(v3.copy(L.hv).applyQuaternion(L.hk.Q))}else L.ft.P.copy(A);
  }
  const put=b=>{if(b.p){q1.copy(b.p.Q).invert();b.o.quaternion.copy(q1).multiply(b.Q);b.o.position.subVectors(b.P,b.p.P).applyQuaternion(q1)}else{b.o.quaternion.copy(b.Q);b.o.position.copy(b.P)}b.o.quaternion.normalize()};
+ const low=C.low&&{b:C.low.b.map(n=>B[n]),tip:V(...C.low.tip),y:C.low.y};
  const fk=b=>{b.Q.setFromEuler(e.set(b.x[0]*D,b.x[1]*D,b.x[2]*D,'YXZ'));if(b.p){b.Q.premultiply(b.p.Q);b.P.copy(b.r).applyQuaternion(b.p.Q).add(b.p.P)}else b.P.copy(b.r).add(off);b.P.y+=b.dy};
  // dłoń trzymająca stojący rekwizyt (kostur): ramię dochodzi do niego IK
  const grip=C.reach&&(()=>{const [a,f,h,s]=C.reach.b.map(n=>B[n]),r=V().subVectors(h.M,s.M),La=V().subVectors(f.M,a.M),Lf=V().subVectors(h.M,f.M),pl=V(...C.reach.pole),qa=basis(Q(),La,pl).invert(),qf=basis(Q(),Lf,pl).invert(),la=La.length(),lf=Lf.length(),oo=V().subVectors(h.M,a.M),k=La.clone().addScaledVector(oo,-La.dot(oo)/oo.lengthSq()).normalize();
@@ -124,6 +125,8 @@ export function guardian(gltf,id){
   let drop=0;for(const L of real){aim(L);if(L.hk)X.add(v1.copy(L.hv).applyQuaternion(q1));H.copy(L.th.r).applyQuaternion(L.th.p.Q).add(L.th.p.P);
    const len=(L.la+L.lc)*(1+((L.stretch||1)-1)*.7)*.998,h2=(X.x-H.x)**2+(X.z-H.z)**2;drop=Math.max(drop,H.y-X.y-Math.sqrt(Math.max(1e-6,len*len-h2)))}
   if(drop>0){drop=Math.min(drop,.12);for(const b of upper)b.P.y-=drop}
+  // długi ogon nie wchodzi w podłogę, także gdy ciało siada na szeroko rozstawionych łapach: nasada unosi się o tyle, ile brakuje
+  if(low)for(let i=0;i<6;i++){const q=low.b.at(-1),miss=low.y-v1.copy(low.tip).applyQuaternion(q.Q).add(q.P).y;if(miss<.002)break;const a=low.b[0].x;a[0]=Math.min(60,a[0]+miss*150);for(const b of low.b)fk(b)}
   for(const b of upper)if(!held.has(b.n)&&!held.has(b.p?.n))put(b);
   for(const L of legs){solve(L);if(L.th){put(L.th);put(L.sh)}if(L.hk)put(L.hk);put(L.ft)}
   if(grip)grip();
