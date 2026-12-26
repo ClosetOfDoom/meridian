@@ -62,7 +62,7 @@ def settle(c, N=72):
         c['_low'] = [a+b for a, b in zip(c['_low'] or [0]*N, sm)]
     return max(c['_low'] or [0])
 def gait(c, u):
-    P = Pose(R); P.goal = {}; V, st = c['V'], c['stance']; phi = RAD(c.get('dir', 0)); mv = Vector((math.sin(phi), 0, math.cos(phi))); sd = Vector((mv.z, 0, -mv.x)) # ruch i jego lewa strona
+    P = Pose(R); P.goal = {}; V, st = c['V'], c['stance']; phi = RAD(c.get('dir', 0)); mv = Vector((math.sin(phi), 0, math.cos(phi))); sd = Vector((mv.z, 0, -mv.x))*(-1 if mv.z < -.01 else 1) # ruch i oś rozstawu stóp (przy cofaniu po stronie postaci, inaczej nogi się krzyżują)
     k = lambda n, x=None, d=0: cyc(c[n], u if x is None else x, True) if n in c else d
     P.root = Vector((k('sway'), k('bob')-low(c, u), 0))/100+Vector((0, c['h']-R.head['Hips'].y, c.get('hz', 0)-R.head['Hips'].z))
     torso(P, (c['lean'][0]+k('pitch'), c.get('hyaw', 0)+k('yaw'), k('roll')), (c['lean'][1]+k('cpitch'), k('cyaw'), k('croll')), (c['lean'][2]+k('npitch'), k('nyaw'), k('nroll'))); P.fk()
@@ -146,7 +146,7 @@ side('JogL', jogd, dir=90, V=2.55, dur=.617, hyaw=26, fyaw=34, track=9, land=31,
 BACKFOOT = {0: -30, .06: -13, .13: 0, .22: 0, .29: 5, .34: 14, .42: 10, .60: -6, .80: -26, .92: -34}
 back = dict(jogd, stance=.34, foot=BACKFOOT, toes={0: 0}, land=33, h=1.07, lean=(4, 6, 1), swing={.18: (-22, .87), .42: (-4, .74), .64: (16, .76), .85: (27, .91)}, pitch=half({.12: 0, .36: 1}), track=6.5)
 side('JogBL', back, dir=135, V=2.35, dur=.635, hyaw=-18, fyaw=-20, track=8, clear=1)
-side('JogB', back, dir=180, V=2.3, dur=.622)
+side('JogB', back, dir=180, V=2.3, dur=.622, track=7, clear=1.5)
 walkd = dict(LOOPS['Walk'], along=1, lean=(3, 2.5, 1), arm=dict(GUARD, flex={.0: -12, .5: 9}, elbow={.05: 38, .55: 50}, curl=.5), cyaw=anti({.06: 3, .33: -1}), yaw=anti({.0: -5, .3: 2}))
 side('WalkFL', walkd, dir=45, V=1.62, dur=.95, hyaw=18, fyaw=24, land=43, track=7)
 WSIDE = {0: 5, .06: 0, .36: 0, .47: -14, .58: -34, .66: -36, .80: -8, .90: 3}
@@ -154,7 +154,7 @@ side('WalkL', walkd, dir=90, V=1.36, dur=.95, hyaw=20, fyaw=28, land=38, track=9
 WBACK = {0: -30, .08: -11, .16: 0, .40: 0, .50: 6, .58: 14, .68: 8, .82: -20, .93: -32}
 wback = dict(walkd, foot=WBACK, toes={0: 0}, stance=.58, land=37, h=1.128, swing={.2: (-13, .93), .48: (2, .90), .75: (17, .945)})
 side('WalkBL', wback, dir=135, V=1.3, dur=.95, hyaw=-15, fyaw=-17, track=8.5, clear=1)
-side('WalkB', wback, dir=180, V=1.3, dur=.95, track=7)
+side('WalkB', wback, dir=180, V=1.3, dur=.95, track=7.5, clear=1)
 def mir(P): # odbicie lewo-prawo: ta sama animacja w drugą stronę
     M = Pose(R); f = lambda q: Quaternion((q.w, q.x, -q.y, -q.z)); sw = lambda k: k.replace('Left', '#').replace('Right', 'Left').replace('#', 'Right')
     for k, q in P.L.items(): M.L[sw(k)] = f(q)
