@@ -481,7 +481,7 @@ function bladeUpdate(dt){findHand();if(!blade)return;if(!F.stance)solMount();
   // SOL INVICTUS: przyzwanie czeka na zaciśnięcie dłoni, odwołanie gaśnie wolniej od czubka (motion/sword-stance.js)
   const sm=F.stance?.st.sum??-1;
   W.blade=clamp(W.blade+dt*(active?sm>=0&&W.swing<=0?sm>.14?3.4:0:12:F.stance?-4:-6),0,1);
-  if(S.over||S.aim&&W.swing<=0||W.wpn===3)W.blade=0;
+  if(S.over||W.wpn===3)W.blade=0;else if(S.aim&&W.swing<=0)W.blade=F.stance&&blade.userData.fixed?Math.max(0,W.blade-dt*10):0;
   if(active&&!W.guard&&!F.stance){if(S.clip)blade.rotation.set(Math.PI/2,0,0);else blade.rotation.set(0,0,-Math.PI/2)}
   blade.visible=W.blade>0;if(!blade.visible)return;
   blade.scale.setScalar((blade.userData.sc||1)/Math.max(blade.userData.ws||1,.0001));

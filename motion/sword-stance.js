@@ -32,11 +32,12 @@ export function swordStance(G,F){
   if(!st.ready||!(dt>0))return;
   const I=window.__MS?.inert;
   if(!active()){if(st.on&&!S.clip&&st.out>.05)I?.trigger(.2);st.on=0;st.sum=-1;st.dis=-1;st.t=0;st.mode='';st.look=0;return}
-  const a=F.stepInfo||{},moving=!air&&(a.v||0)>1&&!F.glide,fresh=!st.on;if(fresh&&st.sum>=0)I?.trigger(.14);st.on=1;st.t+=dt;
+  const a=F.stepInfo||{},moving=!air&&(a.v||0)>1&&!F.glide,fresh=!st.on;if(fresh)I?.trigger(st.sum>=0?.14:.3); // koniec ciosu -> postawa: bez tego klinga przeskakiwała 50-90° w jednej klatce
+  st.on=1;st.t+=dt;
   const still=!air&&!moving?1:0;if(fresh){st.still=still;st.air=air?1:0}
   st.still=T.MathUtils.damp(st.still,still,still?9:16,dt);st.air=T.MathUtils.damp(st.air,air?1:0,10,dt);
-  if(st.sum>=0){st.sum+=dt;if(st.sum>=tracks.Summon.d)st.sum=-1}
-  if(W.guard<=DISMISS&&st.sum<0&&!W.guardPending){if(st.dis<0)st.dis=0;st.dis=DISMISS-W.guard}else st.dis=-1;
+  if(st.sum>=0){st.sum+=dt;if(st.sum>=tracks.Summon.d){st.sum=-1;if(st.still<.5)I?.trigger(.25)}}
+  if(W.guard<=DISMISS&&st.sum<0&&!W.guardPending){if(st.dis<0&&st.still<.5)I?.trigger(.25);st.dis=DISMISS-W.guard}else st.dis=-1;
   for(const [b,o] of fingers)o.copy(b.quaternion);saved=true;
   const full=st.still,out=st.dis<0?1:1-T.MathUtils.smoothstep(st.dis,.42,DISMISS),w=[full*out,full*out,1,full*out];st.out=out;
   if(full<.999){const m=[0,out,1,0];if(st.air<.999)pose('Move',.6*(((F.stridePhase||0)%1+1)%1),m);if(st.air>.001)pose('Fly',st.t%tracks.Fly.d,m.map(x=>x*st.air))}
