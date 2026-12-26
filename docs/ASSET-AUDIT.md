@@ -2,6 +2,20 @@
 
 Narzędzia: `tools/assets/` (opis w `tools/assets/README.md`). Rendery kontrolne EEVEE z Blendera 5.2 (`asset_preview.py`: przód, bok, tył 3/4, przód 3/4, kamera gameplayowa FOV 70 zza modelu, siatka z matcapem) w `docs/asset-audit/`. Statystyki z `asset-inspect.mjs`, import i odtwarzanie sprawdzone `asset-validate.cjs` w three r160 na RTX 5060 (wszystkie oryginały: PASS). Oceny są moje, na podstawie obejrzanych renderów i liczb poniżej, nie automatyczne.
 
+## Zmiany ze studia postaci (26.12.2026)
+
+Tabela niżej opisuje stan z 23.12. Od tego czasu gra ładuje:
+
+| rola | plik | uwagi |
+|---|---|---|
+| bohater | `assets/meridian_hero.glb` | wagi poprawione w Blenderze; `meridian_atk.glb` zostaje jako źródło porównań |
+| ruch na ziemi | `motion/hero-locomotion.glb` | 34 klipy |
+| lot | `motion/hero-flight.glb` | 19 klipów |
+| miecz | `assets/forge/sol_invictus/sol_invictus.glb`, `motion/sword-moves.glb` | 8880 trójkątów, 33 klipy; dawny miecz: `?miecz=stary` |
+| strażnicy | `assets/forge/guardians/<id>.glb` | nowe szkielety z nogami, spis w [NPC-INWENTARZ.md](NPC-INWENTARZ.md) |
+
+Opis zmian: [CHARACTER-REPORT.md](CHARACTER-REPORT.md).
+
 ## Co gra faktycznie ładuje
 
 | rola | plik | gdzie (plik:linia) | uwagi |

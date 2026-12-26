@@ -8,6 +8,7 @@ const HZ=(process.argv[3]||'60,30,120').split(',').map(Number);let fail=0,n=0;co
 const ok=(m,c,d)=>{n++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m+(c&&!process.env.VERBOSE?'':'  '+JSON.stringify(d)))};
 (async()=>{for(const hz of HZ){const o=await open(process.argv[2]),{p,errors}=o,t=`[${hz} Hz] `;
  try{
+  await p.waitForFunction(()=>F.beasts.length,null,{timeout:120000}); // modele bestii wczytują się w tle; na obciążonym komputerze test ruszał przed nimi
   await p.evaluate(hz=>{const {S,H,THREE:T}=G,V=(...a)=>new T.Vector3(...a);
    let pin=null;const sh=F.fleet.update;
    window.C={V,T,hz,pin:f=>pin=f,tick:(n=1)=>{for(let i=0;i<n;i++){S.hp=100;H.inv=9;pin?.();__M.update(1/hz)}},

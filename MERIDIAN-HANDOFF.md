@@ -1,6 +1,6 @@
 # MERIDIAN — HANDOFF (jedno źródło prawdy dla agentów)
 
-Stan: 25.12.2026 (sprint GODLIKE w toku). Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
+Stan: 26.12.2026 (studio postaci zakończone, przed odbiorem). Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
 Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realnym outputem testów.
 
 ## 1. Projekt
@@ -8,13 +8,14 @@ Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realny
 Pliki: `index.html`, `game.js` (bohater, animacje, kamera), `free.js` (wolny lot, planety, walka), `motion/*.js` (moduły), `assets/`.
 Zasady stałe: [MERIDIAN-ZASADY.md](MERIDIAN-ZASADY.md). Stan sprintu: [docs/PRODUCTION-STATE.md](docs/PRODUCTION-STATE.md), raport: [docs/AAA-PRODUCTION-REPORT.md](docs/AAA-PRODUCTION-REPORT.md).
 
-## 2. Gałęzie (stan 25.12.2026)
+## 2. Gałęzie (stan 26.12.2026)
 | Gałąź | Rola |
 |---|---|
 | `main` | = produkcja (96d48a7) + dokumentacja. Wdrożenie z innej gałęzi kończy się przesunięciem `main` na wdrożony commit. |
-| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I, II i GODLIKE). **Commity od sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
+| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I, II, GODLIKE i studio postaci). **Commity od sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
 | `sprint2-levi2, -forge3, -present2, -motion2, -combat2, -saga2, -zielona2` | gałęzie agentów sprintu II w klonach `ws-meridian-*`; w całości scalone do `sprint-aaa`. |
 | `godlike-combat, -ring, -orion, -reach, -grawitacja, -polaris, -scalanie` | gałęzie sprintu GODLIKE w klonach `ws-meridian-*` (nova, pantheon, models, bench, forge); w całości scalone, także `godlike-sanktuaria` (models). |
+| `studio-miecz, studio-npc, studio-ruch`, `godlike-scalanie` | gałęzie studia postaci w klonach `ws-meridian-*`; w całości scalone. |
 | `naprawa-charged` | przejrzana: a304fa1, ec095fe, 03371fa mają odpowiedniki w `sprint-aaa`, 0264ebb i 37857ed są nieaktualne. Nic do przeniesienia. Nie scalona i nie usunięta; usunięcie to decyzja Filipa. |
 | pozostałe `integracja-*`, `sprint-*`, `glade-naprawy`, `narzedzia-compat`, `poprawki-gry` | zawarte w `sprint-aaa`; tylko historia. |
 
@@ -29,7 +30,8 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 6. Push: w sprincie GODLIKE zakaz (zlecenie z 24.12.2026); wcześniej integrator wypychał gałęzie bez pytania (decyzja z 23.12.2026), zawsze bez `--force`. **Deploy** (`node deploy.mjs` / `sh deploy.sh`) wykonuje tylko integrator i tylko na wyraźne polecenie Filipa; po deployu: „Unregister Service Worker + wyczyść cache”.
 7. Klucze i tokeny (`.meshykey`, token Netlify, `.env`) nigdy w repo, logach ani wiadomościach. Płatne generacje (Meshy, ElevenLabs) tylko po uzgodnieniu kosztu z Filipem.
 8. Usuwanie plików w `C:\dev` wyłącznie przez `C:\Users\filip\.claude\tools\rm-logged.ps1` (dziennik przed usunięciem). Gdy odmówi: stop i pytanie do Filipa.
-9. Bez zmian balansu i działającego miecza bez polecenia. Testy bez zaślepek (`exit 0`) i bez osłabiania asercji.
+9. Przed zmianą animacji lub kamery: [docs/ANIMATION-STANDARDS.md](docs/ANIMATION-STANDARDS.md).
+10. Bez zmian balansu i działającego miecza bez polecenia. Testy bez zaślepek (`exit 0`) i bez osłabiania asercji.
 
 ## 4. Lista sterowania (jedyna; stan `sprint-aaa`)
 | Klawisz | Działanie | Gdzie |
@@ -71,13 +73,27 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 | I | odwrócenie osi Y myszy | game.js |
 | L, Enter, Spacja | intro: język, dalej | intro.js |
 | 6, 7, 8, C, U, L | skróty z wcześniejszych wersji, działają, ale nie są w podpowiedziach | free.js, motion/frontier.js |
-| ` (Backquote) | reżyser QA – tylko `?dev=1` | motion/director.js |
+| ` (Backquote) | reżyser QA – tylko `?dev=1`; przy otwartym panelu I = kamera inspekcyjna, O = pomiar stóp, N = bez bloomu i cząstek | motion/director.js |
 
-Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`). Sterowanie dotykowe nie było sprawdzane w sprincie II.
+Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`), `?miecz=stary` (poprzedni miecz). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **e886094** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- `sprint-aaa`, ostatni commit z kodem gry: **f4e1d86** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
+
+### 5.00 Studio postaci (26.12.2026)
+Pełny opis, pomiary i ograniczenia: [docs/CHARACTER-REPORT.md](docs/CHARACTER-REPORT.md). Postacie poboczne: [docs/NPC-INWENTARZ.md](docs/NPC-INWENTARZ.md). Modele do ewentualnego zamówienia z kosztami: [docs/MESHY-BRIEF.md](docs/MESHY-BRIEF.md) (nic nie zamówiono).
+
+| Obszar | Zmiana | Gdzie |
+|---|---|---|
+| Bohater | nowe wagi skóry, chód, bieg, sprint, 8 kierunków, skoki, lądowania, lot | `assets/meridian_hero.glb`, `motion/hero-locomotion.glb`, `motion/hero-flight.glb` |
+| Miecz SOL INVICTUS | nowy model i 33 klipy; obrażenia i chwile trafienia bez zmian | `motion/sol-invictus.js`, `motion/sword-stance.js` |
+| Stopy i teren | podeszwa na narysowanej siatce; usunięte niewidzialne progi | `motion/terra.js` `ground()`, `motion/sole.js` |
+| Kamera | bliżej postaci (`GND_D` 23,5, `GND_H` 7,6); liście przy kamerze się rozrzedzają | `game.js`, `motion/camera.js`, `motion/sight.js` |
+| Promień słoneczny | praca ciała; trafienie w teren przez `motion/strike.js` (pełny raycast globu kosztował 20–46 ms na klatkę: nie używaj go w pętli gry) | `motion/helios.js` |
+| Strażnicy, osadnicy, zwierzęta | szkielety z nogami, krok z przebytej drogi | `assets/forge/guardians/` |
+
+Źródła Blendera: `%LOCALAPPDATA%\meridian-hero\`, skrypty `tools/blender/`.
 
 ### 5.0 Sprint GODLIKE (od 24.12.2026)
 | Obszar | Zmiana | Commity |
@@ -124,10 +140,12 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 - Bot grający prawdziwym wejściem: `test/chronicle/gracz.cjs`.
 
 ### 6a. Ostatni przebieg
-**GODLIKE:**
+**Studio postaci i GODLIKE:**
 | Kod | Zestaw | Wynik |
 |---|---|---|
-| **e886094** (stan do odbioru) | pełna regresja, 194 testy | **194/194** |
+| **f4e1d86** (studio postaci, końcowy kod gry) | pełna regresja, 202 testy, 4 naraz | 197/202; `struct/collapse`, `muzyka/muzyka`, `godlike/combat/trafienia` pojedynczo 3/3; `nemea/atmo` i `nova/combat-feel` ruszały przed końcem wczytywania modeli, poprawione (asercje bez zmian): 3/3 i 4/4 |
+| **2e676bb** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
+| **e886094** (poprzedni stan do odbioru) | pełna regresja, 194 testy | **194/194** |
 | **e886094** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
 | 903d5bb | pełna regresja, 194 testy, 3 naraz | 191/194; `nemea/atmo`, `godlike/combat/trafienia` (26 trafień przy limicie 25), `muzyka/muzyka` puszczone potem pojedynczo: każdy 3/3 PASS, kod i testy bez zmian |
 | 903d5bb | kampania floty, 30 ziaren × 30/60/120 Hz | 87/90: ziarno 18, uciekający transportowiec zawracał na napastnika; naprawione w e886094 |
@@ -147,6 +165,8 @@ Kampanii floty nie powtórzono po scaleniu muzyki: muzyka tylko czyta stan gry, 
 Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na wersji sprzed sprintu), `sunblade/target` (plik `motion/test-only.glb` nigdy nie był w repo), `terra-orbity.mjs` i `dominion/sim.cjs` (osobne wywołanie, test/README.md).
 
 ### 6b. Wydajność
+**Studio postaci (26.12.2026):** bez spowolnienia wobec ece5aeb; tabela w [docs/CHARACTER-REPORT.md](docs/CHARACTER-REPORT.md).
+
 **Stan do odbioru: 96d48a7 (produkcja) → 903d5bb (25.12.2026).** Na przemian, 3 rundy, Chrome headless 1920×1080, RTX 5060 Laptop, 12 s na scenę, mediana rund; w nawiasie rozrzut najdłuższej klatki.
 
 | Scena | FPS | p95 ms | p99 ms | najdłuższa klatka ms |
@@ -212,6 +232,9 @@ Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni s
 
 **Kontrola na przemian (fb40bd8 i b8292fb z muzyką, 4 rundy):** komputer zwalniał w trakcie pomiaru, więc wiarygodna jest głównie pierwsza runda: lot 136 → 141, dżungla 140 → 127, osada 132 → 129, obrona osady 118 → 121, Lewiatan 137 → 131 FPS; najdłuższa klatka z Lewiatanem 21 → 49 ms. Różnice z tabeli wyżej są w części szumem; wersje porównuj tylko na przemian. Osobne przebiegi z muzyką i bez niej (dżungla 128 i 128, obrona 125 i 113 FPS) nie pokazały kosztu muzyki.
 
+### 6c-0. Nagrania studia postaci (`qa-out/postac/`, poza gitem)
+Spis w [docs/CHARACTER-REPORT.md](docs/CHARACTER-REPORT.md). Ponowne nagranie: `SCENY=./sceny-postac.cjs node tools/qa/nagraj.cjs "<url>/?dev=1" <scena> plik.mp4`.
+
 ### 6c. Nagrania do odbioru (`qa-out/odbior/`, poza gitem, 1920×1080, kod 903d5bb; film 07 z e886094)
 Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dziennikiem, ułatwieniami i czasami klatek; kadry w `kadry/`; opis i ocena w `ODBIOR.md`.
 
@@ -241,6 +264,7 @@ Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dzienni
 „Przed” = fb40bd8. Najmniej widoczne różnice: rozcięcie planety i posterunek (były gotowe przed sprintem), zmiana broni, hamowanie.
 
 ## 7. Ograniczenia i następny krok
+**Następny krok:** odbiór postaci przez Filipa (film `meridian-minuta-bez-efektow`, potem gra). Po nim zaległości sprintu ECLIPSE: długie klatki przy budowie strefy, w osadzie, obronie i u Lewiatana; wady obrazu z listy niżej. Księżyce i nowe moce są wstrzymane decyzją Filipa.
 **Decyzja Filipa:** żadna z próbek A, B, C na razie nie wchodzi do gry; nie usuwać, nie generować nowych (`qa-out/godlike/muzyka-proby/`).
 **GODLIKE, NOT IMPLEMENTED:** Corona Prison; księżyce dla poziomu III (w grze nie ma księżyców); rozrywanie wroga między dwoma polami grawitacji; skutki fabularne zderzeń planet; głosy postaci sagi; nowa ścieżka dźwiękowa; chwyt planet dotykiem.
 **Do poprawy po odbiorze:** wydajność dżungli, przycięcie w osadzie, kuter z bliska (prosta bryła), skała i piana wodospadu, liście i drapieżniki zasłaniające kamerę, NEMEA z wysokości (jednolita zieleń, mgła).

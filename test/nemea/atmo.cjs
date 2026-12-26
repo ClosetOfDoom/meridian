@@ -62,6 +62,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   // trzecie mierzy; wyciek rośnie w każdym okrążeniu, pierwsze pokazanie nie
   const lap=async()=>{for(let k=0;k<6;k++){await p.evaluate(()=>F.life.hour(11));await goto(20+k*3,60-k*8,600)}}; // stała godzina: wieczorem mieszkańcy wchodzą do domów i oddają modele
   await lap();await lap();
+  // próbne rysowanie obsady i wysyłka tekstur (motion/frontier.js) idą po jednym zadaniu setTimeout w przerwach między krokami testu;
+  // gra tu stoi (__NORAF), więc czekanie, aż kolejka się opróżni, nie ukryje wycieku z klatek
+  await p.evaluate(async()=>{const m=G.renderer.info.memory;let k='',n=0;for(let i=0;i<200&&n<20;i++){await new Promise(r=>setTimeout(r,100));const q=m.geometries+'/'+m.textures;n=q===k?n+1:0;k=q}});
   const s0=await snap();await lap();
   const s1=await snap();
   const cost=await p.evaluate(()=>{const c=F.life.zone.atmo.__cost;return {n:c.n,avg:c.ms/c.n,max:c.max}});
