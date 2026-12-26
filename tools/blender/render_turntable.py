@@ -1,0 +1,2 @@
+# Obrot modelu 360 st.: blender -b --factory-startup --python tools/blender/render_turntable.py -- --in model.glb --out arkusz.jpg [--video obrot.mp4] [--turn 24] [--px 360]
+import sys, os; sys.argv += [] if '--turn' in sys.argv else ['--turn', '24']; exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'preview_actions.py'), encoding='utf8').read(), os.path.join(os.path.dirname(os.path.abspath(__file__)), 'preview_actions.py'), 'exec'))

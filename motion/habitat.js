@@ -66,6 +66,7 @@ export const zonePrep={get size(){return prepared.size},built:0,taken:0,partial:
   zonePrep.taken++;return e.out
  }
 };
+const ESCAPE=[.4,-.4,.8,-.8,1.2,-1.2,1.6,-1.6,2.1,-2.1],ESCAPE_AT=[.5,2,5,9]; // kąty i odległości sprawdzane przy ucieczce koło przeszkody
 const NEAR=9.5; // odległość środków ciał wroga i bohatera w zwarciu
 // błysk ostrzegawczy: jedna tekstura na całą grę, na karcie już przy budowie strefy, a nie w klatce pierwszego ataku
 let glintOne=null;
@@ -489,11 +490,13 @@ export function habitat(b,G,F,ground){
    const x=o.x+Math.sin(o.yaw)*travel,z=o.z+Math.cos(o.yaw)*travel;
    const look=Math.atan2(dx,dz)-o.yaw;
    o.gaze=T.MathUtils.damp(o.gaze||0,L<(o.person||o.hostile?32:60)?T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.62,.62):0,8,sd);
-   const probe=V(x,0,z).applyMatrix4(frame);let blocked=false;
-   for(let k=0;k<colliders.length;k+=5)if((probe.x-colliders[k])**2+(probe.y-colliders[k+1])**2+(probe.z-colliders[k+2])**2<(colliders[k+3]+2)**2){blocked=true;break}
-   if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6)blocked=true;
+   const flee=o.person&&o.fear>0,wall=obstacle(x,z),blocked=wall>0&&!(flee&&wall<obstacle(o.x,o.z)); // uciekający, który stoi już przy samej ścianie, może z niej wyjść
    if(!blocked){o.x=x;o.z=z;o.walk+=travel*(o.person?Math.PI/(2.42*o.sc):Math.PI/(2.48*o.sc))}
-   else if(ds>0){if(o.det>0){if(o.hostile)o.arc=Math.min(2.5,(o.arc||1.3)+4*sd)}else{o.stuck=(o.stuck|0)+1;o.side=o.stuck&(o.hostile?2:1)?(o.hostile?-1:1):o.hostile?1:-1;o.det=.7+.5*(o.stuck%3);o.arc=1.3}} // obejście bokiem; gdy dalej napiera na przeszkodę (płot, ściana), drapieżnik odchodzi szerszym łukiem (mieszkańcy: trasy bez zmian)
+   else if(ds>0&&flee){ // ucieczka: najbliższy wolny kierunek (sprawdzony na 0,5, 2, 5 i 9 j.) zamiast dreptania przy ścianie
+    if(!(o.det>0)||Math.cos(yaw-o.yaw)>.9){const base=Math.atan2(tx-o.x,tz-o.z),s0=o.id&1?1:-1;
+     let best=Infinity,turn=0;for(const a of ESCAPE){const g=base+a*s0;let c=0;for(const r of ESCAPE_AT)c+=obstacle(o.x+Math.sin(g)*r,o.z+Math.cos(g)*r);if(c<best){best=c;turn=a*s0;if(!c)break}}
+     o.arc=Math.abs(turn);o.side=Math.sign(turn);o.det=.6}
+   }else if(ds>0){if(o.det>0){if(o.hostile)o.arc=Math.min(2.5,(o.arc||1.3)+4*sd)}else{o.stuck=(o.stuck|0)+1;o.side=o.stuck&(o.hostile?2:1)?(o.hostile?-1:1):o.hostile?1:-1;o.det=.7+.5*(o.stuck%3);o.arc=1.3}} // obejście bokiem; gdy dalej napiera na przeszkodę (płot, ściana), drapieżnik odchodzi szerszym łukiem (mieszkańcy: trasy bez zmian)
    if(o.person&&(o.inside||o.away)){o.world=(o.world||V()).set(o.x,height(o.x,o.z)+4,o.z).applyMatrix4(frame);continue}
    const y=o.gy=height(o.x,o.z),sc=o.sc;
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
@@ -580,6 +583,10 @@ export function habitat(b,G,F,ground){
   if(!v)return;
   const len=v.length();return v.transformDirection(frame).multiplyScalar(len)
  }
+ // głębokość w przeszkodzie lub wodzie (0 = wolne)
+ function obstacle(x,z){const p=V(x,0,z).applyMatrix4(frame);let deep=0;
+  for(let k=0;k<colliders.length;k+=5){const r=colliders[k+3]+2,q=(p.x-colliders[k])**2+(p.y-colliders[k+1])**2+(p.z-colliders[k+2])**2;if(q<r*r)deep=Math.max(deep,r-Math.sqrt(q))}
+  return deep||(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6?1:0)}
  // silny atak w pobliżu (fala, lądowanie, wybuch): panika ludzi i stad
  function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
  return {update,hit,strike,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){

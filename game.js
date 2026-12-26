@@ -702,7 +702,7 @@ function update(dt){transitLine.start.copy(H.pos);
   // bez mnożenia zbliżenia przez zoom łuku; kierunek strzału i bark zostają
   const cruiseDist=46+.09*clamp(H.spd,0,130);
   // kamera naziemna: bliżej niż lot, bohater ~1/4 wysokości kadru (było 46/15 – postać ginęła w kadrze)
-  const GND_D=26,GND_H=8.4; // bohater ok. 24-25% wysokości kadru w marszu, 28-33% w walce (motion/camera.js)
+  const GND_D=23.5,GND_H=7.6; // bohater ok. 24-25% wysokości kadru w marszu, 28-33% w walce (motion/camera.js)
   const closeDist=26,closeHeight=8.5; // KINETIC: było 13.6/7.6 - pierścień i smuga zasłaniały pół kadru w boost/ULTRA
   const dist=msAir?lerp(lerp(cruiseDist,closeDist,pushIn),cruiseDist*.58,S.aimK)*gk:
     (lerp(GND_D,MS.ok?28:15,Math.pow(H.boost,1.4))+H.spd*.015*(1-H.boost*(MS.ok?.5:.85)))*(1-.42*S.aimK)*gk;
