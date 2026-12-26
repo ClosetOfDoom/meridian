@@ -462,7 +462,7 @@ export function habitat(b,G,F,ground){
     o.face=null;o.torch=false;const near=people.find(q=>q.hostile&&q.hp>0&&Math.hypot(q.x-o.x,q.z-o.z)<34);
     if(near&&!(o.fear>0)&&!o.inside&&!o.guard){o.fear=1.4;o.fx=near.x;o.fz=near.z}
     const p=vill.think(o,t,sd,people,local,L,day);tx=p[0];tz=p[1];speed=p[2]
-   }else if(!o.person&&!o.raid){const p=herd.think(o,t,sd,night);tx=p[0];tz=p[1];speed=p[2]}
+   }else if(!o.person&&!o.raid){const p=herd.think(o,t,sd,night);tx=p[0];tz=p[1];speed=p[2];if(o.pose&&!o.hostile&&L<54&&F.landed===b)o.pose='look'} // czujność: przestaje się paść i patrzy na bohatera, zanim ucieknie
    if(o.raid){tx=0;tz=21;speed=8.5}
    if(o===chief){tx=0;tz=21;o.activity=raid?'alarm':'watch'}
    if(o.scare>0)o.scare-=sd;
@@ -480,6 +480,7 @@ export function habitat(b,G,F,ground){
     }else if(L<37||o.scare>0){tx=o.x-dx;tz=o.z-dz;speed=29}
    }else o.warn=0;
    if(o.stun>0){F.deaths.reel(o,sd);speed=0}
+   else if(speed<9&&!o.hostile&&o!==chief)speed*=.93+(o.id*.618%1)*.14; // każdy chodzi własnym tempem
    const len=Math.hypot(tx-o.x,tz-o.z);let yaw=Math.atan2(tx-o.x,tz-o.z);if(o.det>0){o.det-=sd;yaw+=(o.arc||1.3)*o.side}const ds=Math.min(speed*sd,len);
    const angle=o===chief&&L<48?Math.atan2(dx,dz):ds<.01&&o.look?Math.atan2(dx,dz):ds<.01&&o.face!=null?o.face:len>.25&&speed>0?yaw:o.yaw;o.look=false;
    o.yaw+=Math.atan2(Math.sin(angle-o.yaw),Math.cos(angle-o.yaw))*(1-Math.exp(-7*sd));
@@ -487,7 +488,7 @@ export function habitat(b,G,F,ground){
    const travel=ds*strideSpeed;
    const x=o.x+Math.sin(o.yaw)*travel,z=o.z+Math.cos(o.yaw)*travel;
    const look=Math.atan2(dx,dz)-o.yaw;
-   o.gaze=T.MathUtils.damp(o.gaze||0,L<32?T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.62,.62):0,8,sd);
+   o.gaze=T.MathUtils.damp(o.gaze||0,L<(o.person||o.hostile?32:60)?T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.62,.62):0,8,sd);
    const probe=V(x,0,z).applyMatrix4(frame);let blocked=false;
    for(let k=0;k<colliders.length;k+=5)if((probe.x-colliders[k])**2+(probe.y-colliders[k+1])**2+(probe.z-colliders[k+2])**2<(colliders[k+3]+2)**2){blocked=true;break}
    if(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6)blocked=true;
@@ -499,9 +500,12 @@ export function habitat(b,G,F,ground){
    const put=(name,a,h,z,rx=0,rz=0,turn=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw+turn,rx,rz);
    const kind=F.cast&&castKind(o),inst=kind&&(o.rig?.key===kind?o.rig:(F.cast.give(o.rig),o.rig=F.cast.take(kind)));
    if(inst){
+    // warstwa życia (motion/cast.js): daleko tylko klip; strażnik osady stoi nieruchomo, dopóki nikt do niego nie podejdzie
+    o.far=L>90;o.quiet=o===chief&&L>=26;
+    if(!o.person&&inst.act.idle&&L<70){const c=1.7*sc,u=Math.sin(o.yaw)*c,v=Math.cos(o.yaw)*c;o.slope=T.MathUtils.clamp(Math.atan2(height(o.x+u,o.z+v)-height(o.x-u,o.z-v),2*c),-.5,.5)}else o.slope=0;
     inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(sd,1e-4),gait=Math.min(1,sp/6);
     // zwierze bez szkieletu: podskok i kolysanie w rytmie kroku
-    const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=o.stun>0?-.34*Math.min(1,o.stun*5):inst.act.walk?(o.warn?.18:0):.05*Math.sin(2*o.walk)*gait;
+    const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=o.stun>0?-(inst.act.walk?.2:.34)*Math.min(1,o.stun*5):inst.act.walk?0:.05*Math.sin(2*o.walk)*gait;
     F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,sd,tilt,o.warn||o.scare>0?null:o===chief&&L<20&&F.stage?.gesture||o.pose);if(o.person)vill?.props(o,y,day,t)
    }
    else if(o.person)pose(o,put,t,sd,travel>.001&&!blocked,o===chief&&L<34);
