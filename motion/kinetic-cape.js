@@ -23,8 +23,8 @@ export function capeChain(mesh,ends,pos,ch,pivot,len){
  ends.forEach((i,j)=>{const u=T.MathUtils.clamp((pivot-pos.getY(i))/len,0,1)*(N-1),k=Math.min(N-2,Math.floor(u));vk[j]=k;vf[j]=u-k;
   const x=T.MathUtils.clamp(pos.getX(i),XS[0],XS[2]),c=x<0?0:1;vc[j]=c;vx[j]=(x-XS[c])/(XS[c+1]-XS[c])});
  const M=new T.Matrix4(),Mi=new T.Matrix4(),V=()=>new T.Vector3();
- let P=null,Q=null,acc=0,scale=1,started=false;
- const off=XS.map(()=>Array.from({length:N},V)),tmp=V(),tmp2=V(),gdir=V(),air=V(),vel=V(),anc=V(),ranc=V(),rv=V(),dA=V(),hv=V(),ha=V();
+ let P=null,Q=null,acc=0,wave=0,scale=1,started=false;
+ const off=XS.map(()=>Array.from({length:N},V)),tmp=V(),tmp2=V(),gdir=V(),air=V(),vel=V(),anc=V(),ranc=V(),rv=V(),dA=V(),hv=V(),ha=V(),wid=V(),nor=V();
  const legPts=[[V(),V(),V()],[V(),V(),V()]],legA=legPts.map(L=>L.map(V)),legB=legPts.map(L=>L.map(V));let legs=false;
  const rot=XS.map(()=>Array.from({length:N-1},()=>new T.Quaternion()));
  function frame(){bone.updateWorldMatrix(true,false);M.multiplyMatrices(bone.matrixWorld,inv);Mi.copy(M).invert();scale=M.getMaxScaleOnAxis()}
@@ -65,14 +65,18 @@ export function capeChain(mesh,ends,pos,ch,pivot,len){
    acc+=Math.min(dt,.1);
    // nogi (kolizja) idą płynnie przez podkroki, inaczej przy 30 Hz wymach nogi popychał pelerynę skokowo i rzadziej niż przy 120 Hz
    const sub=Math.max(1,Math.floor(acc/SUB+1e-6));let si=0;
-   while(acc>=SUB){acc-=SUB;const h=SUB;si++;for(let j=0;j<2;j++)for(let s=0;s<3;s++)legPts[j][s].lerpVectors(legA[j][s],legB[j][s],Math.min(1,si/sub));
+   while(acc>=SUB){acc-=SUB;const h=SUB;si++;const vm=hv.length()/scale,calm=vm>.1?T.MathUtils.clamp(1+ha.dot(hv)/(vm*scale*scale*6),0,1):0;wave+=h*Math.min(15,3+vm*1.05);for(let j=0;j<2;j++)for(let s=0;s<3;s++)legPts[j][s].lerpVectors(legA[j][s],legB[j][s],Math.min(1,si/sub));
     for(let c=0;c<3;c++){
      const p0=P[c][0];p0.copy(rest[c][0]).applyMatrix4(M);Q[c][0].copy(p0);
      for(let k=1;k<N;k++){const p=P[c][k],q=Q[c][k];
       vel.subVectors(p,q).divideScalar(h);
       // opór: prędkość węzła względem powietrza = prędkość w układzie + prędkość bohatera
       air.copy(vel).add(hv).negate();let s=air.length();if(s>lim){air.multiplyScalar(lim/s);s=lim}
-      tmp.copy(gdir).addScaledVector(air,water?9:.5+cq*s);
+      // rąbek cięższy i osłonięty: góra peleryny unosi się bardziej niż dół (łuk zamiast prostej listwy)
+      tmp.copy(gdir).addScaledVector(air,water?9:(.5+cq*s)*(1.12-.5*(k-1)/(N-2)));
+      // łopot: fala biegnie od karku w dół, rośnie z ciśnieniem powietrza i odległością od zawieszenia; skrzydła peleryny lekko przesunięte w fazie
+      if(!water&&vm>1.5&&calm>0){wid.subVectors(P[2][k],P[0][k]);nor.subVectors(p0,p).normalize().cross(wid).normalize();const am=Math.min(6,vm*vm*.08+vm*.16)*scale*(k/(N-1))*calm; // przy hamowaniu łopot gaśnie: rąbek opada do przodu, zamiast podrywać się nad barki
+       tmp.addScaledVector(nor,am*(Math.sin(wave-k*1.15+(c-1)*.8)+.35*Math.sin(wave*1.73-k*2+c*1.9)))}
       q.copy(p);p.addScaledVector(vel,h*(water?.9:.97)).addScaledVector(tmp,h*h);
      }
      for(let it=0;it<3;it++){
