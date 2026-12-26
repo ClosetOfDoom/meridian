@@ -76,7 +76,7 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **903d5bb** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- `sprint-aaa`, ostatni commit z kodem gry: **e886094** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
 
 ### 5.0 Sprint GODLIKE (od 24.12.2026)
@@ -127,8 +127,10 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 **GODLIKE:**
 | Kod | Zestaw | Wynik |
 |---|---|---|
-| **903d5bb** (stan do odbioru) | pełna regresja, 194 testy, 3 naraz | 191/194; `nemea/atmo`, `godlike/combat/trafienia` (26 trafień przy limicie 25), `muzyka/muzyka` puszczone potem pojedynczo: każdy 3/3 PASS, kod i testy bez zmian |
-| 903d5bb | kampania floty, 30 ziaren × 30/60/120 Hz | w toku w chwili zapisu; wynik w `qa-out/odbior/ODBIOR.md` |
+| **e886094** (stan do odbioru) | pełna regresja, 194 testy | **194/194** |
+| **e886094** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
+| 903d5bb | pełna regresja, 194 testy, 3 naraz | 191/194; `nemea/atmo`, `godlike/combat/trafienia` (26 trafień przy limicie 25), `muzyka/muzyka` puszczone potem pojedynczo: każdy 3/3 PASS, kod i testy bez zmian |
+| 903d5bb | kampania floty, 30 ziaren × 30/60/120 Hz | 87/90: ziarno 18, uciekający transportowiec zawracał na napastnika; naprawione w e886094 |
 | 1ff9e3a | kampania floty | 90/90 |
 | ae8f71e | pełna regresja | 193/193 |
 | 081b5ac (przed planetami i sanktuariami poza Orionem; później nie powtórzona) | kampania floty, 30 ziaren × 30/60/120 Hz | 90/90 |
@@ -210,7 +212,7 @@ Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni s
 
 **Kontrola na przemian (fb40bd8 i b8292fb z muzyką, 4 rundy):** komputer zwalniał w trakcie pomiaru, więc wiarygodna jest głównie pierwsza runda: lot 136 → 141, dżungla 140 → 127, osada 132 → 129, obrona osady 118 → 121, Lewiatan 137 → 131 FPS; najdłuższa klatka z Lewiatanem 21 → 49 ms. Różnice z tabeli wyżej są w części szumem; wersje porównuj tylko na przemian. Osobne przebiegi z muzyką i bez niej (dżungla 128 i 128, obrona 125 i 113 FPS) nie pokazały kosztu muzyki.
 
-### 6c. Nagrania do odbioru (`qa-out/odbior/`, poza gitem, 1920×1080, kod 903d5bb)
+### 6c. Nagrania do odbioru (`qa-out/odbior/`, poza gitem, 1920×1080, kod 903d5bb; film 07 z e886094)
 Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dziennikiem, ułatwieniami i czasami klatek; kadry w `kadry/`; opis i ocena w `ODBIOR.md`.
 
 ### 6c-2. Starsze nagrania GODLIKE (`qa-out/godlike/demo/`, poza gitem i buildem, 1280×720, bez dźwięku)
