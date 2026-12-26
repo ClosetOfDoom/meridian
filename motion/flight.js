@@ -49,7 +49,7 @@ export function flightLayer(mixer,{clips,feet},G){
   g.Orbit=(1-cruise)*(1-st);g.Stance=(1-cruise)*st;g.Cruise=cruise*(1-gl);g.Glide=cruise*gl;
   if(low)over('Low',low*.9);if(cl)over('Climb',cl);if(dv)over('Dive',dv);if(fast)over('Zenith',fast*(1-.55*Math.max(cl,dv)));if(bk*cruise)over('Brake',bk*cruise*.55);
   if(bank)over(turn>0?'BankLeft':'BankRight',bank*Math.max(cruise,.45));if(rev)over(sig.yaw>0?'TurnLeft':'TurnRight',rev*(1-.4*fast));
-  const push=s(sig.az,90,430)*.85,stop=s(-sig.az,80,380)*.95;if(push)over('Ignition',push);if(stop)over('Brake',stop);
+  const push=s(sig.az,130,430)*.85*(1-.5*s(boost,.85,1)),stop=s(-sig.az,80,380)*.95;if(push)over('Ignition',push);if(stop)over('Brake',stop);
   if(sig.sink)over('Alight',sig.sink*(1-fast));
   // tarcza: stopy odrywają się (Levitate), w powrocie nogi szukają obręczy (Reach), kontakt ugina całe ciało (Settle)
   const L=Au?clamp(Au.lift/.3,0,1):0,up_=!!Au&&(Au.levitating||Au.arc>.55);m.reach=damp(m.reach,up_?0:1,up_?20:9,dt);m.lev=s(L,.04,.4);
