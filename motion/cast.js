@@ -18,8 +18,14 @@ const src=n=>FORGE[n]?'assets/forge/'+n+'/'+n+'.glb':'assets/meshy/'+n+'.glb';
 // (pliki <gatunek>_lod1.glb, _lod2.glb; geometria LOD normalizowana ta sama transformacja co LOD0)
 export const FLORA={tree_jungle:{id:'tree_ancient',scale:32},tree_broad:{id:'tree_canopy',scale:27},tree_desert:{id:'tree_desert',scale:17}};
 const flora=(n,l)=>'assets/forge/'+FLORA[n].id+'/'+FLORA[n].id+(l?'_lod'+l:'')+'.glb';
-// predkosc (j./s), przy ktorej klip idzie w tempie 1:1
-const WALK=5.4,RUN=15;
+// [chód, bieg]: prędkość podporowej stopy w klipie (j./s przy sc=1), zmierzona na szkielecie (test/osada/ruch.cjs) – przy tej prędkości stopa stoi w miejscu
+const PACE={npc_nemea:[6.05,20.5],npc_sarga:[6.6,22],npc_velin:[6.35,20.8],npc_guard:[6.5,21],mob_raider:[6.4,21],mob_brute:[5.15,16.6],animal_grazer:[5.38,14.8]};
+const TAU=Math.PI*2,ss=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+// poza stojąca ludzi: średnia z całego cyklu chodu (obie podeszwy na ziemi; pierwsza klatka chodu, używana dawniej, trzymała lewą stopę 0,3 j. nad gruntem)
+function standing(walk){
+const N=48;return new T.AnimationClip('stand',1,walk.tracks.map(k=>{
+ const n=k.getValueSize(),f=k.createInterpolant(),a=new Float32Array(n);for(let i=0;i<N;i++){const v=f.evaluate(walk.duration*i/N);let d=1;if(n===4&&v[0]*a[0]+v[1]*a[1]+v[2]*a[2]+v[3]*a[3]<0)d=-1;for(let j=0;j<n;j++)a[j]+=d*v[j]/N}
+ if(n===4){const l=Math.hypot(...a);for(let j=0;j<4;j++)a[j]/=l}return new k.constructor(k.name,[0],a)}))}
 export function cast(G){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),lib={},alt={},trees={},pool={};let pending=0;
  const box=new T.Box3(),tmp=new T.Box3();
@@ -39,7 +45,7 @@ export function cast(G){
     fur=m=>{if(n==='npc_velin'){m.color.setScalar(.6);m.emissiveIntensity=.2}return m}; // białe futra przepalały się w słońcu do poświaty bloom
    g.scene.traverse(o=>{if(o.isMesh){o.material=one(o.material);o.frustumCulled=false;o.castShadow=false}});
    const body=i=>{const s=skClone(g.scene),del=[];s.traverse(o=>{if(o.isMesh&&o.name!=='body'+i)del.push(o)});for(const o of del)o.removeFromParent();return s};
-   const base=vs?body(0):g.scene,bb=measure(base),h=bb.max.y-bb.min.y,clips=Object.fromEntries(g.animations.map(a=>[a.name,a]));
+   const base=vs?body(0):g.scene,bb=measure(base),h=bb.max.y-bb.min.y,clips=Object.fromEntries(g.animations.map(a=>[a.name,a]));if(clips.walk&&!clips.idle)clips.stand=standing(clips.walk);
    const entry=(scene,k)=>({scene,clips,norm:CAST[n]/h,base:-bb.min.y,rig:g.animations.length>0,vs:k});
    lib[n]=entry(base,1);if(vs)alt[n]=vs.map((k,i)=>i?entry(body(i),k):lib[n]);pending--
   },old=()=>loader.load(src(n),g=>set(g,null),undefined,()=>{pending--;lib[n]=null});
@@ -71,41 +77,85 @@ export function cast(G){
   const [n,v]=k.split('#'),L=v?alt[n]?.[v]:lib[n];if(!L)return null;
   const free=pool[k]||(pool[k]=[]);if(free.length)return free.pop();
   const obj=skClone(L.scene),mixer=new T.AnimationMixer(obj),inst={n,key:k,vs:L.vs,obj,mixer,norm:L.norm,base:L.base,act:{}};
-  for(const c of ['walk','run','idle'])if(L.clips[c]){const a=mixer.clipAction(L.clips[c]);a.play();a.setEffectiveWeight(0);inst.act[c]=a}
+  for(const c of ['walk','run','idle','stand'])if(L.clips[c]){const a=mixer.clipAction(L.clips[c]);a.play();a.setEffectiveWeight(0);a.setEffectiveTimeScale(0);inst.act[c]=a}
   obj.name='cast_'+n;return inst
  }
  function give(inst){if(!inst)return;inst.obj.removeFromParent();(pool[inst.key]||(pool[inst.key]=[])).push(inst)}
  // ustawienie egzemplarza: pozycja lokalna w ukladzie osady, kurs, skala, predkosc do mieszania chod/bieg
+ // Faza kroku jest wspólna dla chodu i biegu i liczy się z przebytej drogi, więc stopa nie ślizga się także między nimi.
+ // Właściciel (inst.owner: gaze, warn, cool, stun, slope, far, quiet) steruje warstwą życia: oddech, ciężar ciała, spojrzenie, atak, trafienie.
  function drive(inst,parent,x,y,z,yaw,sc,speed,dt,lean=0,act=null){
   if(inst.obj.parent!==parent)parent.add(inst.obj);sc*=inst.vs;
-  inst.obj.visible=true;inst.obj.position.set(x,y+inst.base*inst.norm*sc,z);inst.obj.rotation.set(lean,yaw,0,'YXZ');inst.obj.scale.setScalar(inst.norm*sc);
-  if(act==='down'){inst.obj.position.y=y+1.1*sc;inst.obj.rotation.set(0,yaw,1.45,'YXZ')}
-  const {walk,run,idle}=inst.act;
+  const o=inst.owner||NONE,down=act==='down',{walk,run,idle,stand}=inst.act;
+  if(inst.who!==o){inst.who=o;const r=((o.id||0)*.618034+(o.phase||0)*.37)%1;inst.seed=(r<0?r+1:r)*TAU;inst.t=inst.seed*7;inst.ph=inst.seed/TAU;inst.m=inst.v=inst.w=0;inst.yaw=yaw;inst.hitT=9;inst.wound=false} // inna postać = inna faza, żadna grupa nie idzie w takt
+  inst.t+=dt;
+  const w0=Math.atan2(Math.sin(yaw-inst.yaw),Math.cos(yaw-inst.yaw))/Math.max(dt,1e-3);inst.yaw=yaw;inst.w+=(clamp(w0,-4,4)-inst.w)*(1-Math.exp(-9*dt));
+  // ciężar: pochylenie w przyspieszenie i hamowanie, przechył do wnętrza zakrętu
+  const push=down?0:clamp((speed-inst.v)*.016,-.13,.15);inst.v+=(speed-inst.v)*(1-Math.exp(-4.5*dt));
+  const slope=inst.slope=(inst.slope||0)+((down?0:o.slope||0)-(inst.slope||0))*(1-Math.exp(-7*dt));
+  inst.obj.visible=true;inst.obj.position.set(x,y+inst.base*inst.norm*sc,z);inst.obj.rotation.set(lean+(idle?push*.5:push)-slope,yaw,down?0:clamp(-inst.w*speed*.006,-.13,.13),'YXZ');inst.obj.scale.setScalar(inst.norm*sc);
+  if(down){inst.obj.position.y=y+1.1*sc;inst.obj.rotation.set(0,yaw,1.45,'YXZ')}
   if(walk){
-   const k=sc>0?speed/sc:0,r=T.MathUtils.smoothstep(k,WALK*1.15,RUN*.8);
-   walk.setEffectiveWeight(1-r);if(run)run.setEffectiveWeight(r);
-   // w miejscu: klip chodu zatrzymany w pozie stojacej (bez T-pozy)
-   const moving=k>.4;walk.setEffectiveTimeScale(moving?Math.max(.35,k/WALK):0);if(run)run.setEffectiveTimeScale(moving?Math.max(.5,k/RUN):0);
-   if(!moving&&inst.still!==true){walk.time=0;if(run)run.time=0}
-   inst.still=!moving;
-   if(idle){const w=inst.idleW=(inst.idleW||0)+((moving||act==='down'?0:1)-(inst.idleW||0))*(1-Math.exp(-6*dt));idle.setEffectiveWeight(w);if(w>.01){walk.setEffectiveWeight(walk.getEffectiveWeight()*(1-w))}}
-   inst.mixer.update(dt);gesture(inst,act,sc,dt)
+   const [vw,vr]=PACE[inst.n],k=sc>0?speed/sc:0,r=run?ss(vw*1.4,vr*.68,k):0,Dw=walk.getClip().duration,Dr=run?run.getClip().duration:Dw;
+   // obrót w miejscu: drobne kroki zamiast jazdy na nieruchomych stopach
+   const spin=Math.abs(inst.w),turn=k<.4&&!down&&spin>.3?Math.min(.5,spin*.28):0,want=k>.4?Math.min(1,.45+k/vw):turn;
+   inst.m+=(want-inst.m)*(1-Math.exp(-(want>inst.m?11:7)*dt));if(inst.m<.002&&!want)inst.m=0;const m=inst.m;
+   const rate=k>.4?Math.min(idle?4.2:2.3,k/((1-r)*vw*Dw+r*vr*Dr)/Math.max(.6,Math.min(1,.45+k/vw))):turn?.9+spin*.2:0;
+   inst.ph=(inst.ph+rate*dt)%1;walk.time=inst.ph*Dw;walk.setEffectiveWeight(m*(1-r));if(run){run.time=inst.ph*Dr;run.setEffectiveWeight(m*r)}
+   if(idle){idle.time=(down?0:inst.t*(.85+.05*inst.seed))%idle.getClip().duration;idle.setEffectiveWeight(1-m)}else if(stand)stand.setEffectiveWeight(1-m);
+   inst.mixer.update(0);gesture(inst,o,act,sc,dt)
   }
  }
- // ZIELONA2: gesty mieszkańców i zwierząt nakładane na klip (ramiona/tułów/nogi obracane w układzie postaci wokół osi X i Z):
+ const NONE={};
+ // ZIELONA2: gesty mieszkańców i zwierząt nakładane na klip (kończyny obracane w układzie postaci):
  // carry, talk, listen, work, wave, panic, guard, sit, sittalk; zwierzęta: graze, rest. Wejście i wyjście wygładzone.
- const BONES=['LeftArm','LeftForeArm','RightArm','RightForeArm','Spine','Head','LeftUpLeg','LeftLeg','RightUpLeg','RightLeg'],BEAST=['Neck1','Neck2','Head'];
- const gq=new T.Quaternion(),gp=new T.Quaternion(),ge=new T.Euler(),gt=new Float32Array(20);
- function gesture(inst,act,sc,dt){
-  const w=inst.gw=(inst.gw||0)+((act&&act!=='down'?1:0)-(inst.gw||0))*(1-Math.exp(-8*dt));
-  if(act&&act!=='down')inst.gact=act;if(w<.01&&!inst.gon)return;inst.gon=w>=.01;
-  const beast=!inst.act.idle?0:1,names=beast?BEAST:BONES;
+ const BONES=['LeftArm','LeftForeArm','RightArm','RightForeArm','Spine','Head','LeftUpLeg','LeftLeg','RightUpLeg','RightLeg','Spine02','LeftFoot','RightFoot'];
+ const BEAST=['Neck1','Neck2','Head','UpperArm_L','Forearm_L','CannonF_L','UpperArm_R','Forearm_R','CannonF_R','Thigh_L','Shin_L','CannonH_L','Thigh_R','Shin_R','CannonH_R','Tail1','Tail2'];
+ const gq=new T.Quaternion(),gp=new T.Quaternion(),ge=new T.Euler(),gt=new Float32Array(40),E=new Float32Array(60),qe=new T.Quaternion();
+ const add=(i,x,y,z)=>{E[3*i]+=x;E[3*i+1]+=y;E[3*i+2]+=z};
+ // przysiad: stopy zostają pod biodrami, ciało schodzi; zwraca obniżenie (j. przy sc=1)
+ function squat(a){for(const [u,l,f] of [[6,7,11],[8,9,12]]){add(u,-a,0,0);add(l,2*a,0,0);add(f,-a,0,0)}return 4*(1-Math.cos(a))}
+ // warstwa życia ludzi i mobów (kąty dodatkowe E, zwraca [bok, dół, przód] korzenia w j. przy sc=1)
+ const shift=[0,0,0];
+ function human(inst,o,act,dt){
+  const t=inst.t,s=inst.seed,q=1-inst.m,sit=inst.sit||0;shift[0]=shift[1]=shift[2]=0;
+  if(act==='down'){add(0,-.5,0,.75);add(1,-.5,0,0);add(2,.25,0,-.6);add(3,-.7,0,0);add(6,-.35,0,.1);add(7,.7,0,0);add(9,.35,0,0);return}
+  if(!o.quiet){
+   const b=Math.sin(t*(1.35+.06*s));add(10,-.012*b,0,0);add(4,.022*b,0,0);add(5,-.012*b,0,0);add(0,0,0,.014*b);add(2,0,0,-.014*b); // oddech
+   // ciężar z nogi na nogę: biodra w bok, stopy na miejscu, odciążone kolano ugięte, barki kontrują
+   const c=Math.tanh(2.4*Math.sin(t*(.21+.012*s)+s*2))*q*(1-sit),L=c*.045;shift[0]=c*.18;add(6,0,0,-L);add(8,0,0,-L);add(11,0,0,L);add(12,0,0,L);add(10,0,0,-.035*c);add(4,0,0,.05*c);add(5,0,0,-.02*c);
+   const rl=.16*Math.max(0,c),ll=.16*Math.max(0,-c);add(8,-rl,0,0);add(9,2*rl,0,0);add(12,-rl,0,0);add(6,-ll,0,0);add(7,2*ll,0,0);add(11,-ll,0,0);
+   const g=(o.gaze||0),idle=Math.abs(g)>.05?0:.34*q*Math.sin(t*.37+s)*Math.max(0,Math.sin(t*.19+s*3));add(5,-.05*Math.abs(g),g*.62+idle,0);add(4,0,g*.24+idle*.25,0)
+  }
+  if(o.stun>0){const k=Math.min(1,o.stun*5);add(4,-.3*k,.25*k,0);add(5,.3*k,0,.1*k);add(0,-.7*k,0,.7*k);add(2,-.5*k,0,-.75*k);shift[1]+=squat(.28*k);inst.wound=false;inst.hitT=9}
+  // atak: zamach (0,74 s zapowiedzi z habitat.js), cios dokładnie w chwili obrażeń, dobieg i powrót; brutal – oburącz z góry, zbir – pazurami z prawej
+  if(o.warn>0){inst.wound=true;inst.hitT=9;const u=1-o.warn/.74;strike(inst.n==='mob_brute',ss(0,.5,u)*(1-ss(.84,1,u)),ss(.84,1,u),ss(.3,.8,u)*Math.sin(t*46)*.02)}
+  else if(inst.wound){inst.wound=false;inst.hitT=o.cool>1.6?0:9}
+  if(inst.hitT<.8){strike(inst.n==='mob_brute',0,1-ss(.16,.8,inst.hitT),0);inst.hitT+=dt}
+ }
+ function strike(brute,a,b,j){
+  if(brute){add(0,-2.75*a-.95*b,0,.25*a);add(2,-2.75*a-.95*b,0,-.25*a);add(1,-.7*a-.25*b,0,0);add(3,-.7*a-.25*b,0,0);add(10,-.2*a+.42*b+j,0,0);add(4,-.2*a+.4*b,0,0);add(5,.25*a-.45*b,0,0);shift[1]+=squat(.3*a+.62*b);shift[2]+=-.7*a+1.5*b}
+  else{add(2,-2.1*a-.75*b,0,-.75*a+.45*b);add(3,-1.25*a-.2*b,0,0);add(0,-.75*a+.5*b,0,.25*a+.35*b);add(1,-1.1*a,0,0);add(10,-.06*a+.3*b+j,-.42*a+.5*b,0);add(4,.24*b,-.34*a+.36*b,0);add(5,-.3*b,.6*a-.6*b,0);
+   shift[1]+=squat(.42*a);add(6,-.8*b,0,0);add(7,.72*b,0,0);add(11,.08*b,0,0);add(8,.42*b,0,0);add(9,.3*b,0,0);add(12,-.28*b,0,0);shift[1]+=.62*b;shift[2]+=-.6*a+2.1*b} // wypad: lewa noga z przodu, prawa odpycha
+ }
+ function animal(inst,o,act){
+  const t=inst.t,s=inst.seed,q=1-inst.m;shift[0]=shift[1]=shift[2]=0;
+  if(act==='down'){for(const i of [3,6,9,12])add(i,-.2+.1*(i%4),0,0);for(const i of [4,7,10,13])add(i,.35,0,0);add(0,.3,0,0);return}
+  const g=o.gaze||0,up=Math.min(1,Math.abs(g)*2)*(act==='graze'?0:1);add(0,-.16*up,g*.45,0);add(1,-.08*up,g*.42,0);add(2,.2*up,g*.3,0);
+  const fl=Math.max(0,Math.sin(t*.5+s*2))**6;add(15,-.25*inst.m,.55*fl*Math.sin(t*11),0);add(16,0,.5*fl*Math.sin(t*11-.8),0) // machnięcia ogonem seriami
+ }
+ function gesture(inst,o,act,sc,dt){
+  const w=inst.gw=(inst.gw||0)+((act&&act!=='down'&&act!=='look'?1:0)-(inst.gw||0))*(1-Math.exp(-(inst.act.idle?3.2:8)*dt));
+  if(act&&act!=='down'&&act!=='look')inst.gact=act;const beast=!!inst.act.idle,near=!o.far||act==='down'||o.warn>0;if(w<.01&&!inst.gon&&!near)return;inst.gon=w>=.01||near;
+  const names=beast?BEAST:BONES;
   if(!inst.bones){inst.bones=names.map(n=>inst.obj.getObjectByName(n)||null);inst.pose0=names.map(()=>new T.Quaternion());inst.pose1=names.map(()=>new T.Quaternion(9,9,9,9))}
   // mikser three.js nie zapisuje kości, gdy klip stoi (wartość bez zmian): wtedy najpierw wraca poza bez gestu, inaczej gest by się kumulował
-  for(let i=0;i<names.length;i++){const o=inst.bones[i];if(o&&o.quaternion.equals(inst.pose1[i]))o.quaternion.copy(inst.pose0[i])}
-  const cur=inst.gv??=new Float32Array(20),g=gt.fill(0),t=inst.gt=(inst.gt||0)+dt;
+  for(let i=0;i<names.length;i++){const b=inst.bones[i];if(b&&b.quaternion.equals(inst.pose1[i]))b.quaternion.copy(inst.pose0[i])}
+  const cur=inst.gv??=new Float32Array(40),g=gt.fill(0),t=inst.t;
   // kąty [x,z] na kość; ramiona wiszą wzdłuż -y, więc -x podnosi je do przodu
-  if(beast){if(inst.gact==='graze'){g[0]=.78+.05*Math.sin(t*1.3);g[2]=.52;g[4]=-.25+.1*Math.sin(t*5)}else if(inst.gact==='rest'){g[0]=.3;g[2]=.2}}
+  if(beast){
+   if(inst.gact==='graze'){const st=Math.sin(t*.55+inst.seed)>.72?.22:0;g[0]=1.32-st*1.6+.04*Math.sin(t*1.3);g[2]=.62;g[4]=-.62+.09*Math.sin(t*6.5)}
+   else if(inst.gact==='rest'){g[0]=-.12+.05*Math.sin(t*.4);g[2]=.1;g[4]=.12;for(const i of [3,6]){g[2*i]=-1.05;g[2*i+2]=2.45;g[2*i+4]=.5}for(const i of [9,12]){g[2*i]=-1.0;g[2*i+2]=1.9;g[2*i+4]=-2.0}}}
   else switch(inst.gact){
    case 'carry':g[0]=g[4]=-.62;g[2]=g[6]=-1.02;g[8]=-.06;break;
    case 'talk':g[4]=-.42+.24*Math.sin(t*2.3);g[6]=-1.12+.34*Math.sin(t*3.1+1);g[5]=-.16;g[0]=-.16+.1*Math.sin(t*1.7);g[2]=-.58+.2*Math.sin(t*2.7);g[10]=.05*Math.sin(t*2.2);break;
@@ -116,16 +166,18 @@ export function cast(G){
    case 'guard':g[4]=-.75;g[6]=-1.25;g[0]=-.2;g[8]=.05;break;
    case 'sit':case 'sittalk':g[12]=g[16]=-1.45;g[14]=g[18]=1.35;g[13]=.12;g[17]=-.12;g[8]=.1;g[0]=g[4]=-.55;g[2]=g[6]=-.7;if(inst.gact==='sittalk'){g[4]=-.7+.25*Math.sin(t*2.4);g[6]=-1.1+.35*Math.sin(t*3.2)}break
   }
-  const k=1-Math.exp(-10*dt);for(let i=0;i<20;i++)cur[i]+=(g[i]-cur[i])*k;
-  const sit=!beast&&/^sit/.test(inst.gact)?1:0;inst.sit=(inst.sit||0)+(sit-(inst.sit||0))*k;
+  const k=1-Math.exp(-10*dt);for(let i=0;i<2*names.length;i++)cur[i]+=(g[i]-cur[i])*k;
+  const sit=/^(sit|rest)/.test(inst.gact)?1:0;inst.sit=(inst.sit||0)+(sit-(inst.sit||0))*k;
+  E.fill(0);if(near){if(beast)animal(inst,o,act);else human(inst,o,act,dt)}
   // obrót kości o R w układzie postaci: local' = P^-1 R P local (P = złożenie rodziców do korzenia postaci)
   for(let i=0;i<names.length;i++){
-   const o=inst.bones[i];if(o)inst.pose0[i].copy(o.quaternion);const x=cur[2*i]*w,z=cur[2*i+1]*w;if(!o||Math.abs(x)+Math.abs(z)<.004){if(o)inst.pose1[i].copy(o.quaternion);continue}
-   gp.identity();for(let p=o.parent;p&&p!==inst.obj;p=p.parent)gp.premultiply(p.quaternion);
-   gq.copy(gp).invert().multiply(qe.setFromEuler(ge.set(x,0,z))).multiply(gp);o.quaternion.premultiply(gq).normalize();inst.pose1[i].copy(o.quaternion)
+   const b=inst.bones[i];if(!b)continue;inst.pose0[i].copy(b.quaternion);const x=cur[2*i]*w+E[3*i],y=E[3*i+1],z=cur[2*i+1]*w+E[3*i+2];if(Math.abs(x)+Math.abs(y)+Math.abs(z)<.0005){inst.pose1[i].copy(b.quaternion);continue}
+   gp.identity();for(let p=b.parent;p&&p!==inst.obj;p=p.parent)gp.premultiply(p.quaternion);
+   gq.copy(gp).invert().multiply(qe.setFromEuler(ge.set(x,y,z))).multiply(gp);b.quaternion.premultiply(gq).normalize();inst.pose1[i].copy(b.quaternion)
   }
-  if(inst.sit>.01)inst.obj.position.y-=1.72*sc*inst.sit*w
+  const P=inst.obj.position;if(inst.sit>.01)P.y-=(beast?LIE:1.72)*sc*inst.sit*w;
+  if(near&&act!=='down'){const sy=Math.sin(inst.yaw),cy=Math.cos(inst.yaw);P.x+=sc*(shift[0]*cy+shift[2]*sy);P.z+=sc*(shift[2]*cy-shift[0]*sy);P.y-=sc*shift[1]}
  }
- const qe=new T.Quaternion();
+ const LIE=1.75;
  return {take,give,drive,key,alt,lib,trees,get ready(){return pending===0},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
 }
