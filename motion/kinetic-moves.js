@@ -23,7 +23,7 @@ export function moves(G,F,clips){
  // 4 gniazda: nowe przejście zastępuje poprzednie (stare gaśnie w .1 s). Postój, hamowanie, skok i lądowanie to pełne klipy w motion/ground.js
  const slots=[0,1,2,3].map(()=>({m:null,name:'',t:0,w:0,rate:1,out:0,k:1}));
  const dq=new Float64Array(NB*4),dp=new T.Vector3(),q=new T.Quaternion(),q2=new T.Quaternion(),pq=new T.Quaternion(),v=new T.Vector3();
- const st={key:'',pivot:0,v:0,moving:false,err:0,wpn:F.W.wpn,step:F.style?.st?.count?.step||0,clip:null,ct:0,cd:0,guard:0,fall:0,roll:0,rollD:0,rt:0},log=[];
+ const st={key:'',pivot:0,v:0,moving:false,err:0,wpn:F.W.wpn,step:F.style?.st?.count?.step||0,clip:null,ct:0,cd:0,guard:0,fall:0,roll:0,rollD:0,rt:0,ph:0,pd:0},log=[];let hipB=null;
  const A=[new T.Vector3(),new T.Vector3()],AQ=[new T.Quaternion(),new T.Quaternion()];
  function find(){const b={};G.heroModel.traverse(o=>{if(o.isBone)b[o.name.replace(/^mixamorig:?/,'')]=o});B=NAMES.map(n=>b[n]);
   legs=['Left','Right'].map(s=>[b[s+'UpLeg'],b[s+'Leg'],b[s+'Foot']]);let sk=null;G.heroModel.traverse(o=>{if(!sk&&o.isSkinnedMesh)sk=o.skeleton});
@@ -90,9 +90,11 @@ export function moves(G,F,clips){
  return {play,cut,log,st,slots,
   get busy(){return slots.some(s=>s.m)},
   // obrót beczki w uniku bocznym w locie (rad); game.js dodaje go do przechyłu modelu
-  roll(dt){if(st.roll<=0)return 0;st.roll=Math.max(0,st.roll-dt);const u=1-st.roll/.46;return st.rollD*2*Math.PI*T.MathUtils.smootherstep(u,0,1)},
+  roll(dt){if(st.roll<=0)return 0;st.pd=dt;st.roll=Math.max(0,st.roll-dt);const u=1-st.roll/.46;return st.rollD*2*Math.PI*T.MathUtils.smootherstep(u,0,1)},
   // beczka wokół środka masy (1 m nad stopami), nie wokół stóp: bohater nie wypada z kadru
-  pivot(a){const m=G.heroModel;m.position.x=m.position.z=0;if(a)m.position.add(v.set(Math.sin(a),Math.cos(a)-1,0).applyQuaternion(m.quaternion))},
+  // beczka obraca się wokół bioder na ich bieżącej wysokości (w przechyle i dopalaczu są niżej)
+  pivot(a){const m=G.heroModel;m.position.x=m.position.z=0;if(!a)st.ph=0;else{hipB??=m.getObjectByName('mixamorigHips')||m.getObjectByName('mixamorig:Hips');
+   const h=hipB?T.MathUtils.clamp(m.worldToLocal(hipB.getWorldPosition(v)).y*m.scale.y,.5,1.1):1;st.ph=st.ph?st.ph+(h-st.ph)*(1-Math.exp(-20*st.pd)):h;m.position.add(v.set(Math.sin(a),Math.cos(a)-1,0).multiplyScalar(st.ph).applyQuaternion(m.quaternion))}},
   reset(){for(const s of slots)s.m=null;st.roll=0},
   update(dt,key,was,feet){
    if(!B)find();detect(dt,key,was);

@@ -15,8 +15,13 @@ Krótki zbiór zasad dla każdego, kto dotyka animacji Meridiana. Liczby pochodz
   - postój: `Stand`, `Ready` (broń, celowanie), warianty `Shift`, `Look`, `Hand` po kilku sekundach spokoju;
   - jednorazowe: `BrakeL/R` (bieg), `SkidL/R` (sprint, > 40 j./s), `LandSoft`, `LandHard`;
   - sterowane parametrem: `Coil` (naładowanie skoku), `Air`, `LeapL/R` (czas z prędkości pionowej), `Drop` (długie spadanie).
+- Lot na obręczy: `motion/hero-flight.glb` (19 klipów `FL_*`) z `tools/blender/forge_flight.py`, warstwa `motion/flight.js`:
+  - zawis `Orbit` i swobodna `Stance`, przelot `Cruise` i `Glide` (zmieniają się co kilka sekund), `Low` nisko nad ziemią, `Ignition`, `Zenith` (dopalacz), `Brake`, `BankLeft/Right`, `TurnLeft/Right` (szybki zwrot), `Climb`, `Dive`;
+  - obręcz i tarcza: `Tuck`, `Reach`, `Settle` (wejście i powrót stóp), `Levitate` (za tarczą), `Alight` (zejście tuż nad ziemią);
+  - wagi liczy z przemieszczenia korzenia (prędkość i przyspieszenie w osiach ciała, prędkość kątowa, kąt toru), nie z klawiszy; model nie obraca się w całości, obraca się tylko korzeń z obręczą;
+  - `y=0` klipu to płaszczyzna obręczy. Stopy stoją w kotwicach (`extras.feet`), `flight.feet()` dociska je po zmieszaniu, przed bezwładnością pozy; obręcz pochyla się przy zrywie i hamowaniu (`flight.ring`), stopy idą za nią.
 - `meridian-motion.glb` (`motion/motion.js`, `readMotion`) zawiera:
-  - lot: `Orbit`, `Cruise`, `BankLeft`, `BankRight`, `Ignition`, `Zenith`, `Brake`;
+  - dawny lot (nieużywany od `hero-flight.glb`): `Orbit`, `Cruise`, `BankLeft`, `BankRight`, `Ignition`, `Zenith`, `Brake`;
   - pozostałe: `Stand`, `Coil`, `Rise`, `Fall`, `Land`, `Tread`, `Swim`, `Draw`, `Anchor`, `Loose`, `Pulse`, `Beam`, `Create`, `Run`, `Sprint`.
 
   `MS_Run` i `MS_Sprint` to tylko rezerwa (słabe dane).
@@ -99,12 +104,13 @@ Pozostałe testy:
 - `cadence.cjs`: kadencje, bieg pod przeszkodą, komplet klipów;
 - `turns.cjs`: start, stop, zawrót, przechył i obrót w miejscu;
 - `cape.cjs`: penetracja i reakcje peleryny;
-- `bank.cjs`: przechył w locie, pochylenie w boost i kadr kamery.
+- `bank.cjs`: przechył w locie, pochylenie w boost i kadr kamery;
+- `flight.cjs`: lot i obręcz: ciągłość przejść, różnorodność stanów, stopy w płaszczyźnie obręczy, brak zastygania (`--only wzorzec` = wybrane przejścia).
 
 Arkusze kontaktowe: `node test/kinetic/audit.cjs URL katalog [scenariusze]`. Rzędy: kamera gry, bok i przód. Tempo 1x i 0,25x.
 
 ## Jak dodać klip
 1. W Blenderze: szkielet Mixamo bez zmian nazw. Klip w miejscu z kanałem `Hips.position`, bez kości palców, jeśli nie są potrzebne. Eksport do `meridian-motion.glb` (lub osobnego pliku `motion/*.glb`), bez zmiany siatki.
 2. Nazwa bez spacji. Jeśli to pętla, dopisz ją do `loops` i `all` w `motion/motion.js`.
-3. Klip lokomocji dopisz w `tools/blender/forge_locomotion.py` (`LOOPS` albo `KEYED`), obejrzyj arkusz `--sheet`, wygeneruj `--out motion/hero-locomotion.glb` i ustaw wagę w `motion/ground.js`. Nowe nazwy: listy `GAITS`/`SOLO` w `motion/kinetic-gait.js`.
+3. Klip lokomocji dopisz w `tools/blender/forge_locomotion.py` (`LOOPS` albo `KEYED`), obejrzyj arkusz `--sheet`, wygeneruj `--out motion/hero-locomotion.glb` i ustaw wagę w `motion/ground.js`. Nowe nazwy: listy `GAITS`/`SOLO` w `motion/kinetic-gait.js`. Klip lotu: `FLY` w `tools/blender/forge_flight.py`, nazwa i waga w `motion/flight.js`, test `flight.cjs`.
 4. Uruchom `slip.cjs`, `turns.cjs`, `strafe.cjs` i `audit.cjs`, obejrzyj arkusz 0,25x z boku, dopisz wynik do `docs/kinetic/`.

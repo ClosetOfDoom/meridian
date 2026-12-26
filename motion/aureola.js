@@ -22,7 +22,7 @@ export function aureola(G,F){
  const lift=spring(15),arc=spring(11.5),open=spring(10),grow=spring(9,1),dist=spring(12,1.05),plates=spring(9),dome=spring(RULE.dome.open),rec=spring(13),wob=spring(7),arm=spring(12);
  const st={key:false,t:0,energy:100,wait:0,store:0,storeT:0,lock:0,over:0,brk:0,active:false,up:false,want:false,since:0,side:1,spin:0,cd:0,pulse:0,blade:null,dome:false,gnd:false,reqs:new Map(),ids:new Map(),aimWas:false,rmb:false,
   count:{raise:0,block:0,perfect:0,reflect:0,overload:0,pulse:0,blade:0,bladeHits:0,dome:0,missed:0},last:null,stress:0,dropped:''};
- const D=V(0,0,1),dir=V(0,-1,0),Q=new T.Quaternion(),R=new T.Quaternion(),q=new T.Quaternion(),Q0=new T.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2),DOWN=V(0,-1,0),ZA=V(0,0,1),ax=V(),a=V(),b=V(),c=V(),d=V(),home=V(),homeW=V(),nrm=V(0,0,1),veilQ=new T.Quaternion(),mi=new T.Matrix4();
+ const D=V(0,0,1),dir=V(0,-1,0),Q=new T.Quaternion(),R=new T.Quaternion(),q=new T.Quaternion(),Q0=new T.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2),DOWN=V(0,-1,0),ZA=V(0,0,1),ax=V(),a=V(),b=V(),c=V(),d=V(),home=V(),homeW=V(),nrm=V(0,0,1),veilQ=new T.Quaternion(),mi=new T.Matrix4(),tilt=new T.Euler();
  const free=()=>S.mode==='free'&&!S.over&&!F.talk&&!window.__PAUSE&&!F.dock&&!F.swim&&!F.life?.trip&&!F.jcOn&&!(F.megaT>0)&&!F.style?.active;
  const scaleW=()=>heroRoot.scale.x;
  // ————— wejście —————
@@ -179,9 +179,12 @@ export function aureola(G,F){
   const A=clamp(arc.x,0,1);if(st.side<0)nrm.set(0,.17,-1).normalize();else nrm.copy(D);
   ax.crossVectors(DOWN,nrm).normalize();R.setFromAxisAngle(ax,Math.acos(clamp(DOWN.dot(nrm),-1,1))*A);dir.copy(DOWN).applyQuaternion(R);
   const push=rec.x*.55;
-  home.set(0,1.05+(ground?.27:.30*lift.x)*A+Math.sin(S.t*2.1)*.02*A+(st.side<0?.16*A:0),0).addScaledVector(dir,dist.x-push*A);
+  // w locie dysk odpowiada na przyspieszenie i skręt razem z ciałem (motion/flight.js); tarcza ma własny kierunek
+  const rg=ground?null:window.__MS?.flight?.ring,flat=1-A;
+  home.set(0,1.05+(ground?.27:.30*lift.x)*A+Math.sin(S.t*2.1)*.02*A+(st.side<0?.16*A:0)+(rg?rg.y*flat:0),0).addScaledVector(dir,dist.x-push*A);
   st.spin+=dt*((2+H.boost*8)*(1-.75*A)+(st.up?1.1:0)+Math.abs(rec.v)*.25+(st.dome?.8:0));
   veilQ.copy(R).multiply(Q0);if(wob.x>1e-3)veilQ.multiply(q.setFromAxisAngle(a.set(Math.cos(S.t*9),Math.sin(S.t*9),0),wob.x*.5));
+  if(rg&&flat>.001)veilQ.premultiply(q.setFromEuler(tilt.set(rg.pitch*flat,0,rg.roll*flat)));
   Q.copy(veilQ).multiply(q.setFromAxisAngle(ZA,st.spin));
   const wide=(ground?1-.17*A:1+.06*A*(st.side>0?1:3))*(anchor?1.3:1);st.wide=st.wide===undefined?wide:st.wide+(wide-st.wide)*(1-Math.exp(-10*dt));
   const sc=(1+H.boost*.3*(1-A))*grow.x*st.wide;
@@ -202,9 +205,12 @@ export function aureola(G,F){
   u.uOpen.value=vo;u.uStress.value=clamp(Math.max(st.stress,sm(.45,1,1-st.energy/100)*.9),0,1);u.uStore.value=st.store/100;fx.tick(dt);
   const glow=st.over?.18:.9-.45*A+u.uFlash.value*.9+(st.dome?.5:0)+(st.side<0?.8*A:0);fx.metal.emissiveIntensity+=(glow-fx.metal.emissiveIntensity)*(1-Math.exp(-9*dt));
   hud()}
- // ————— poza: ręka prowadzi obręcz, nogi wiszą swobodnie —————
+ // ————— poza: ręka prowadzi obręcz, dłoń otwarta ku obronie; nogi prowadzi motion/flight.js (Levitate, Reach, Settle) —————
+ let fingers=null;
+ function palm(){if(fingers)return fingers;const c=window.__MS?.flight?.clips.Levitate;if(!c)return [];
+  return fingers=c.tracks.filter(t=>/LeftHand(Middle|Thumb)\d\.quaternion$/.test(t.name)).map(t=>[t.name.replace(/^mixamorig:?/,'').replace(/\..*/,''),new T.Quaternion().fromArray(t.createInterpolant().evaluate(0))])}
  function pose(dt,rig){
-  const w=clamp(arm.x,0,1),l=F.landed||F.dock?0:clamp(lift.x,0,1),halo=st.side<0?sm(.1,1,arc.x):0,dk=clamp(dome.x,0,1);if(w<.004&&l<.004&&halo<.004&&dk<.004)return;
+  const w=clamp(arm.x,0,1),halo=st.side<0?sm(.1,1,arc.x):0,dk=clamp(dome.x,0,1);if(w<.004&&halo<.004&&dk<.004)return;
   if(!rig.begin())return;const B=rig.bones(),bend=clamp(rec.x*1.6,-.2,.8),t=S.t;
   // cel dłoni: środek obręczy w układzie modelu; ramię idzie za nią przez cały łuk
   if(w>.004){
@@ -213,12 +219,10 @@ export function aureola(G,F){
    rig.aim('LeftArm','LeftForeArm',a.x+.16+.5*bend,a.y-.10-.45*bend,a.z,w);rig.aim('LeftForeArm','LeftHand',a.x-.10-.25*bend,a.y+.10+.3*bend,a.z,w);
    rig.aim('LeftHand','LeftHandMiddle1',a.x*.4+.12,a.y+1.15,a.z*.42,w*.95);
    const g=w*(F.landed?.55:.8);rig.aim('RightArm','RightForeArm',-.62,-.74+.05*Math.sin(t*1.7),-.26,g);rig.aim('RightForeArm','RightHand',-.40,-.80,.34,g*.85);
-   rig.turn('Neck',0,1,0,.18,w);rig.turn('Head',0,1,0,.2,w)}
+   rig.turn('Neck',0,1,0,.18,w);rig.turn('Head',0,1,0,.2,w);
+   for(const [n,k] of palm())rig.local(n,k,w)}
   if(halo>.004){rig.aim('LeftArm','LeftForeArm',.74,-.6,.12,halo*.9);rig.aim('LeftForeArm','LeftHand',.5,-.55,.55,halo*.9);rig.aim('RightArm','RightForeArm',-.74,-.6,.12,halo*.8);rig.aim('RightForeArm','RightHand',-.5,-.55,.55,halo*.8);rig.turn('Spine2',-1,0,0,.14,halo);rig.turn('Head',-1,0,0,.08,halo)}
-  if(dk>.004){rig.aim('LeftArm','LeftForeArm',.52,.80,.16,dk);rig.aim('LeftForeArm','LeftHand',.16,.98,.12,dk);rig.turn('Head',-1,0,0,.22,dk);rig.turn('Spine2',-1,0,0,.1,dk)}
-  if(l>.004){const s=Math.sin(t*1.3)*.05;
-   rig.turn('LeftUpLeg',1,0,0,-.50-s,l);rig.turn('LeftLeg',1,0,0,.86+s,l);rig.turn('RightUpLeg',1,0,0,.10+s*.6,l);rig.turn('RightLeg',1,0,0,.24,l);
-   rig.turn('LeftFoot',1,0,0,.50,l);rig.turn('RightFoot',1,0,0,.55,l)}}
+  if(dk>.004){rig.aim('LeftArm','LeftForeArm',.52,.80,.16,dk);rig.aim('LeftForeArm','LeftHand',.16,.98,.12,dk);rig.turn('Head',-1,0,0,.22,dk);rig.turn('Spine2',-1,0,0,.1,dk)}}
  // ————— HUD: cienka kreska nad paskiem życia, tylko gdy coś się dzieje —————
  let el=null,fill=null,gold=null;
  function hud(){
