@@ -69,21 +69,32 @@ export function solar(G,F,targets){
  const q=new T.Quaternion().setFromUnitVectors(cur,d.clone().normalize().applyQuaternion(inv));
  save(b);b.quaternion.premultiply(new T.Quaternion().slerp(q,w));b.updateWorldMatrix(true,true);
  }
- function hands(dt,on){
+ // ciało pracuje z energią: przy ładowaniu dłonie zbierają się przy piersi i tułów cofa się, przy strzale ręce wypychają promień,
+ // odrzut szarpie barki do tyłu i gaśnie, a tułów napiera do przodu przez cały czas trwania promienia
+ let reach=.81,lean=0,spine=null;
+ function twist(b,ax,a){const inv=b.parent.getWorldQuaternion(new T.Quaternion()).invert();save(b);b.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(ax.clone().applyQuaternion(inv).normalize(),a));b.updateWorldMatrix(true,true)}
+ function brace(dt,z,k){
+ const kick=z?Math.exp(-z.t*7)*Math.min(1,z.t*40):0;
+ reach=T.MathUtils.damp(reach,z?.94-.2*kick:.82-.27*T.MathUtils.smoothstep(k,0,.7),z?26:9,dt);
+ lean=T.MathUtils.damp(lean,z?.2:-.1*k,z?16:7,dt);
+ if(!spine){const bone=n=>G.heroModel.getObjectByName('mixamorig'+n)||G.heroModel.getObjectByName('mixamorig:'+n);spine=['Spine','Spine1','Neck'].map(bone);if(spine.some(b=>!b))spine=[]}
+ if(!spine.length)return;const ax=V(1,0,0).applyQuaternion(G.heroModel.getWorldQuaternion(new T.Quaternion())),a=(lean-.24*kick+(z?Math.sin(S.t*47)*.007:0))*blend;
+ twist(spine[0],ax,a*.55);twist(spine[1],ax,a*.45);twist(spine[2],ax,-a*.8)}
+ function hands(dt,on,z,k=0){
  if(!rig){
  const bone=n=>G.heroModel?.getObjectByName('mixamorig'+n)||G.heroModel?.getObjectByName('mixamorig:'+n);
  rig=['Left','Right'].map(s=>['Arm','ForeArm','Hand','HandMiddle1'].map(k=>bone(s+k)));
  if(rig.flat().some(x=>!x)){rig=null;return false}}
  blend=T.MathUtils.damp(blend,+on,on?22:14,dt);
- if(blend<.002)return false;
- camera.getWorldDirection(dir);
+ if(blend<.002){reach=.81;lean=0;return false}
+ camera.getWorldDirection(dir);brace(dt,z,k);
  const shoulders=rig.map(a=>a[0].getWorldPosition(V()));
  const center=shoulders[0].clone().lerp(shoulders[1],.5);
  side.subVectors(shoulders[1],shoulders[0]).normalize();
  pt.setScalar(0);
  rig.forEach(([a,b,c,f],i)=>{
  const l=a.getWorldPosition(V()).distanceTo(b.getWorldPosition(V()))+b.getWorldPosition(V()).distanceTo(c.getWorldPosition(V()));
- const goal=center.clone().addScaledVector(dir,l*.81).addScaledVector(side,(i-.5)*l*.32).addScaledVector(G.up,-.16*l);
+ const goal=center.clone().addScaledVector(dir,l*reach).addScaledVector(side,(i-.5)*l*.32).addScaledVector(G.up,-.16*l);
  const to=goal.clone().sub(shoulders[i]),pole=G.up.clone().negate().addScaledVector(side,(i-.5)*1.6).projectOnPlane(to).normalize();
  const u=a.getWorldPosition(V()).distanceTo(b.getWorldPosition(V())),v=l-u,h=Math.min(l*.998,to.length()),x=(h*h+u*u-v*v)/(2*h);
  aim(a,b,to.normalize().multiplyScalar(x).addScaledVector(pole,Math.sqrt(Math.max(0,u*u-x*x))),blend);
@@ -133,7 +144,7 @@ export function solar(G,F,targets){
  for(const m of decals)if(m.visible){m.material.opacity=Math.max(0,(m.userData.until-S.t)*.65);if(!m.material.opacity)m.visible=false}
  const z=W.lz,charging=W.wpn===2&&S.aim&&W.mode===1&&W.ch&&W.cd<=0;
  beam.visible=cloud.visible=tip.visible=false;
- if(!hands(dt,!!z||charging)||!(z||charging))return;
+ if(!hands(dt,!!z||charging,z,W.lzK)||!(z||charging))return;
  const tier=z?.tier??W.tier,col=colors[tier],k=z?1:W.lzK,t=S.t;
  cloud.visible=true;cloud.position.copy(pt);cloud.scale.setScalar((S.grow||1)*(.35+k*.75));
  orb.material.color.setHex(col);orb.scale.setScalar(5+.28*Math.sin(t*31));hot.scale.setScalar(1.25);
