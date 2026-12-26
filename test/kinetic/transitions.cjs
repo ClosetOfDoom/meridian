@@ -8,7 +8,8 @@
    - hip:  największy przeskok bioder względem korzenia (heroRoot) (cm modelu, ta sama ekstrapolacja),
    - bent: największe zgięcie kręgosłupa Hips->Spine2 (°), under: najgłębsze zejście kostki pod teren (cm),
    - foot: udział klatek, w których co najmniej jedna stopa stoi (blokada foot-ik) w stanie spoczynku na końcu sceny,
-   - ctrl: opóźnienie sterowania (s) od wejścia do 50% prędkości docelowej (sceny ze startem ruchu). */
+   - ctrl: opóźnienie sterowania (s) od wejścia do 50% prędkości docelowej (sceny ze startem ruchu); próg 8 j./s, w chodzie
+     (pełna prędkość 8,5 j./s) 4,25 j./s = pole half w limitach. */
 const L=require('./lib.cjs'),{S,install}=require('./scenes.cjs'),fs=require('node:fs');
 const args=process.argv.slice(3),opt=k=>args.includes(k)?args[args.indexOf(k)+1]:null,report=args.includes('--report');
 const names=(opt('--only')||'idle,idlewalk,idlerun,runsprint,sprintstop,stop,turn90,turn180,sprint180,jump,combatstrafe,aimflip,takeoff,landsoft,landhard,landrun,waterexit,weapon,slashrun,slashcancel,dashside,dashback,airdodge').split(',');
@@ -21,7 +22,7 @@ const LIM=require('./transitions-limits.json');
    const {THREE:T,H,S}=G,B=K.B,skip=/Hand|Finger|Thumb|Middle|Index|Ring|Pinky|ToeBase|Toe_End/;
    const list=Object.entries(B).filter(([n])=>!skip.test(n));
    const deg=r=>r*180/Math.PI,q=new T.Quaternion(),d=new T.Quaternion(),v=new T.Vector3(),w=new T.Vector3();
-   K.measure=(sc,hz)=>{
+   K.measure=(sc,hz,half=8)=>{
     K.begin(sc,hz);
     const prev=list.map(([n,b])=>b.quaternion.clone()),del=list.map(()=>new T.Quaternion()),hist=[[],[]];let seen=0,mq=null,md=new T.Quaternion();
     const o={rate:0,rateB:'',pop:0,popB:'',popT:0,mpop:0,mpopT:0,hip:0,hipT:0,bent:0,under:99,nan:false,foot:0},N=Math.round((sc.span||1)*hz);let tail=0,stand=0,ctrl=null;const v0=F.stepInfo?.v||0;
@@ -43,7 +44,7 @@ const LIM=require('./transitions-limits.json');
      const qa=B.Hips.getWorldQuaternion(new T.Quaternion()),qb=B.Spine2.getWorldQuaternion(new T.Quaternion());o.bent=Math.max(o.bent,deg(qa.angleTo(qb)));
      if(b&&!F.swim&&!(F.ja>0))for(const s of ['Left','Right'])o.under=Math.min(o.under,K.cm(K.alt(b,B[s+'Foot'].getWorldPosition(v))));
      if(b&&!F.swim&&F.lb>=1&&K.t>(sc.span||1)-.35){tail++;if(__MS.ik.locks.some(x=>x>.9))stand++}
-     if(ctrl===null&&Math.abs((F.stepInfo?.v||0)-v0)>(sc.dv||8))ctrl=K.t;
+     if(ctrl===null&&Math.abs((F.stepInfo?.v||0)-v0)>half)ctrl=K.t;
      seen++;
     }
     K.clearKeys();S.aim=false;K.each=null;
@@ -52,7 +53,7 @@ const LIM=require('./transitions-limits.json');
     return o};
   });
   for(const n of names)for(const hz of [30,60,120]){
-   const r={n,hz,...await g.p.evaluate(([sc,hz])=>K.measure(sc,hz),[S[n],hz])};rows.push(r);
+   const r={n,hz,...await g.p.evaluate(([sc,hz,half])=>K.measure(sc,hz,half),[S[n],hz,LIM[n]?.half])};rows.push(r);
    console.log(`${n.padEnd(13)}${String(hz).padStart(4)}  pop ${String(r.pop).padStart(5)} ${r.popB.padEnd(13)}@${r.popT}  model ${String(r.mpop).padStart(5)}@${r.mpopT}  hip ${r.hip}@${r.hipT}  rate ${r.rate.toFixed(0)} ${r.rateB}  bent ${r.bent}  under ${r.under}  foot ${r.foot}  ctrl ${r.ctrl}${r.nan?'  NaN':''}`);
   }
   if(opt('--json'))fs.writeFileSync(opt('--json'),JSON.stringify(rows,null,1));

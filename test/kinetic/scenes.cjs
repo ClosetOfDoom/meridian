@@ -24,7 +24,7 @@ const S={
  bankL:{fly:true,pre:1.2,keys:{KeyW:1,KeyA:1}},
  bankR:{fly:true,pre:1.2,keys:{KeyW:1,KeyD:1}},
  // SPRINT2/MOTION2: przejścia (pola: do = wywołania w chwili t, wykonywane w stronie; site 'shore' = brzeg planety z morzem)
- idlewalk:{dv:4,/* połowa prędkości chodu (8,5 j/s) */pre:1,keys:{},at:{0:{KeyW:1,ControlLeft:1}}},
+ idlewalk:{/* połowa prędkości chodu (8,5 j/s) */pre:1,keys:{},at:{0:{KeyW:1,ControlLeft:1}}},
  idlerun:{pre:1,keys:{},at:{0:{KeyW:1}}},
  runsprint:{pre:1,keys:{KeyW:1},at:{0:{ShiftLeft:1}}},
  sprintstop:{pre:1.4,keys:{KeyW:1,ShiftLeft:1},at:{0:{KeyW:0,ShiftLeft:0}}},
