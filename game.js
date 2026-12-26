@@ -706,11 +706,11 @@ function update(dt){transitLine.start.copy(H.pos);
   const cruiseDist=46+.09*clamp(H.spd,0,130);
   // kamera naziemna: bliżej niż lot, bohater ~1/4 wysokości kadru (było 46/15 – postać ginęła w kadrze)
   // ustawienie kamery (motion/camera-view.js); przy celowaniu zawsze dawny kadr: 23,5 / 7,6
-  const cv=camView.step(dt),cvK=1-S.aimK,GND_D=lerp(23.5,cv.gd,cvK),GND_H=lerp(7.6,cv.gh,cvK),airK=lerp(1,cv.air,cvK);
+  const cv=camView.step(dt,!!window.F?.talk),cvK=1-S.aimK,GND_D=lerp(23.5,cv.gd,cvK),GND_H=lerp(7.6,cv.gh,cvK),airK=lerp(1,cv.air,cvK);
   const closeDist=26,closeHeight=8.5; // KINETIC: było 13.6/7.6 - pierścień i smuga zasłaniały pół kadru w boost/ULTRA
   const dist=msAir?lerp(lerp(cruiseDist,closeDist,pushIn)*airK,cruiseDist*.58,S.aimK)*gk:
     (lerp(GND_D,MS.ok?28:15,Math.pow(H.boost,1.4))+H.spd*.015*(1-H.boost*(MS.ok?.5:.85)))*(1-.42*S.aimK)*gk;
-  const hgt=msAir?lerp(lerp(15,closeHeight,pushIn)*airK,12,S.aimK)*gk:lerp(GND_H,MS.ok?5:4.2,H.boost)*(1-.2*S.aimK)*gk;
+  const hgt=msAir?lerp(lerp(15,closeHeight,pushIn)*Math.max(1,airK),12,S.aimK)*gk:lerp(GND_H,MS.ok?5:4.2,H.boost)*(1-.2*S.aimK)*gk;
   const cf=(MS.camFeel??=cameraFeel(window.G)).arm(dt,msAir); // zryw, bieg, walka, lądowanie (motion/camera.js)
   T1.copy(H.pos).addScaledVector(fwd,-dist-cf.dist*gk).addScaledVector(up,hgt+cf.hgt*gk).addScaledVector(right,-9*S.aimK-cv.side*cvK*gk);
   tmpQ.setFromAxisAngle(T2.set(0,1,0),Math.PI);const tq=H.q.clone().multiply(tmpQ);

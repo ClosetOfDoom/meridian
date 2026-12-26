@@ -61,10 +61,18 @@ export function ecology(G,F,FS){
   const m=u.m;t1.copy(u.form).applyQuaternion(r.q).add(r.pos);F.sanct?.detour(t1,r.fw,u.hr);m.position.copy(t1);m.quaternion.slerp(r.q,fk(.12,dt));
   m.visible=!(u.dead>0)&&m.position.distanceTo(H.pos)<VIS}
  const alive=list=>list.filter(u=>!(u.dead>0)&&!(u.dying>0)&&!u.gone);
- const cripCargo=cv=>cv.units.find(u=>u.crip&&u.type!=='fighter'&&!(u.dead>0)&&!(u.dying>0)&&!u.gone)||null;
+ /* wrak, który piraci dobijają: tylko w zasięgu pościgu. Frachtowiec bez napędu z poprzedniej walki dryfuje do 150 s i bywa kilkadziesiąt tysięcy j.
+    od konwoju; nowy rajd w sekundę przeskakiwał za nim, zamiast atakować konwój */
+ const WRECK=12000,cripCargo=(cv,from)=>cv.units.find(u=>u.crip&&u.type!=='fighter'&&!(u.dead>0)&&!(u.dying>0)&&!u.gone&&u.m.position.distanceTo(from)<WRECK)||null;
+ // czy na prostej p→q stoi planeta
+ const t4=V(),t5=V();
+ function blocked(p,q){t4.copy(q).sub(p);const L=t4.length();t4.multiplyScalar(1/Math.max(L,1));
+  for(const b of planetsOK()){const k=clamp(t5.copy(b.ctr).sub(p).dot(t4),0,L);if(t5.copy(p).addScaledVector(t4,k).distanceTo(b.ctr)<b.R+600)return true}return false}
  function startRaid(r,cv){
   r.target=cv;r.state='hunt';r.hold=0;r.story=false;r.helped=false;r.resolved=false;r.flee=0;stats.raids++;
-  const a=rnd(0,6.28);t1.set(Math.cos(a),rnd(-.15,.15),Math.sin(a)).multiplyScalar(rnd(9000,13000));
+  /* wolny kierunek nadlotu: rajd lecący na wprost przez planetę był spychany na jej powierzchnię, do 9000 j. od własnego szyku */
+  let a=rnd(0,6.28);t1.set(Math.cos(a),rnd(-.15,.15),Math.sin(a)).multiplyScalar(rnd(9000,13000));
+  for(let i=0;i<12&&blocked(r.pos.copy(cv.pos).add(t1),cv.pos);i++)t1.applyAxisAngle(UP,Math.PI/6);
   r.pos.copy(cv.pos).add(t1);
   for(const u of r.units){u.dead=0;FS.respawn(u);u.pDmg=0;u.pKill=false;u.m.position.copy(r.pos);u.pp.copy(r.pos);u.fp.copy(r.pos);u.nom.copy(r.pos)}
   r.fw.copy(cv.pos).sub(r.pos).normalize();lookQ(r.q,r.fw)}
@@ -89,7 +97,7 @@ export function ecology(G,F,FS){
   else if(r.state==='attack'){
    r.attackT+=dt;r.orbit+=dt*(r.story?.2:.35); // rajd fabularny: ok. 300 j./s; przy 525 j./s Błysk (560 j./s) praktycznie nie dolatywał do celu
    /* uszkodzony frachtowiec dryfuje poza konwój: piraci lecą za nim i go dobijają (wcześniej zostawał poza zasięgiem i rajd wisiał do limitu 150 s) */
-   const wr=cripCargo(cv),ctr=wr?wr.m.position:cv.pos;
+   const wr=cripCargo(cv,r.pos),ctr=wr?wr.m.position:cv.pos;
    t1.set(Math.cos(r.orbit)*1500,Math.sin(r.orbit*1.7)*300,Math.sin(r.orbit)*1500).add(ctr);t2.copy(t1).sub(r.pos);const d=t2.length();
    if(d>1)r.pos.addScaledVector(t2,Math.min(1,dt*1.2));
    t3.copy(ctr).sub(r.pos).normalize();r.fw.lerp(t3,fk(.1,dt)).normalize();lookQ(r.q,r.fw);
@@ -101,7 +109,7 @@ export function ecology(G,F,FS){
    if(r.flee>30||r.pos.distanceTo(H.pos)>VIS*1.2&&r.flee>10){retire(r)}}}
  function combat(r,cv){
   stats.ticks++;const near=r.pos.distanceTo(H.pos)<FS.LOD_FULL*1.2;
-  const prey=alive(cv.units),def=alive(cv.units).filter(u=>u.type==='fighter'),wr=cripCargo(cv);
+  const prey=alive(cv.units),def=alive(cv.units).filter(u=>u.type==='fighter'),wr=cripCargo(cv,r.pos);
   for(const p of alive(r.units)){
    if(!prey.length)break;const tgt=wr||prey[(Math.random()*prey.length)|0];
    if(p.m.position.distanceTo(tgt.m.position)<2600){
