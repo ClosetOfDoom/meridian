@@ -21,7 +21,7 @@ export function herds(){
  // wspólny punkt stada: co ok. 50 s przejście na następne pastwisko; nocą stado stoi
  function tick(dt,t,night){
   for(const p of packs){
-   if(p.flee>0)p.flee-=dt;
+   if(p.flee>0){p.flee-=dt;p.ft=(p.ft||0)+dt}else p.ft=0;
    const k=Math.floor((t+p.id*17)/50)%5,a=k*2.4+p.id,r=night?0:26,[gx,gz]=away(p.hx+r*Math.sin(a),p.hz+r*Math.cos(a)),d=Math.hypot(gx-p.x,gz-p.z);
    if(p.flee<=0&&d>.5){const s=Math.min(d,4.2*dt)/d;p.x+=(gx-p.x)*s;p.z+=(gz-p.z)*s}
   }
@@ -34,8 +34,9 @@ export function herds(){
   if(o.fear>0){o.fear-=dt;if(o.pack)alarm(o,o.fx,o.fz,1.2);const dx=o.x-o.fx,dz=o.z-o.fz,d=Math.max(1,Math.hypot(dx,dz));return to(o.x+dx/d*40,o.z+dz/d*40,o.hostile?22:29)}
   if(o.hostile)return predator(o,t,dt,night);
   const p=o.pack;if(!p)return to(o.home.x,o.home.z,5);
+  if(p.flee>0&&!o.fear&&(p.ft||0)<(o.id*.618%1)*.38){o.pose='look';return to(o.x,o.z,0)} // spłoszone podrywają się jedno po drugim
   if(p.flee>0){const dx=p.x-p.fx,dz=p.z-p.fz,d=Math.max(1,Math.hypot(dx,dz)),ex=o.x-p.fx,ez=o.z-p.fz,e=Math.max(1,Math.hypot(ex,ez));
-   return to(o.x+(dx/d+ex/e)*22,o.z+(dz/d+ez/e)*22,27)}
+   return to(o.x+(dx/d+ex/e)*22,o.z+(dz/d+ez/e)*22,25+(o.id*.37%1)*4)}
   const x=p.x+o.ox,z=p.z+o.oz,d=Math.hypot(x-o.x,z-o.z);
   if(d>5||o.go&&d>1.4){o.go=true;return to(x,z,d>55?20:d>18?11:5)}
   o.go=false;o.pose=night?'rest':Math.sin(t*.43+o.phase*2.9)>-.35?'graze':'look';return to(o.x,o.z,0)

@@ -10,31 +10,37 @@ Krótki zbiór zasad dla każdego, kto dotyka animacji Meridiana. Liczby pochodz
 - `assets/meridian_atk.glb` rozpoznaje `motion/skin.js` po odcisku siatki (21 223 wierzchołki, FNV-1a pozycji). Zmiana siatki w Blenderze wymaga kopii źródła i świadomej aktualizacji `fingerprint` w `motion/mask.js`.
 
 ## Klipy
-- Chód i bieg: `Walking` i `Running` z `meridian_atk.glb` (w miejscu, ze ścieżką `Hips.position`). Sprint to `Running` z poszerzonym krokiem (`warpStride` w `motion/kinetic-gait.js`: odchylenie ud ×1,3, biodra −3,5 cm). Te trzy klipy buduje `buildGait`.
+- Ruch po ziemi i skok: `motion/hero-locomotion.glb` (34 klipy `ML_*`, w grze `MS_*`), w całości z kluczy w `tools/blender/forge_locomotion.py`:
+  - pętle: `Walk`, `Jog`, `Run`, `Sprint` oraz `Walk`/`Jog` w kierunkach `FL L BL B BR R FR` (strona prawa to lustro lewej);
+  - postój: `Stand`, `Ready` (broń, celowanie), warianty `Shift`, `Look`, `Hand` po kilku sekundach spokoju;
+  - jednorazowe: `BrakeL/R` (bieg), `SkidL/R` (sprint, > 40 j./s), `LandSoft`, `LandHard`;
+  - sterowane parametrem: `Coil` (naładowanie skoku), `Air`, `LeapL/R` (czas z prędkości pionowej), `Drop` (długie spadanie).
 - `meridian-motion.glb` (`motion/motion.js`, `readMotion`) zawiera:
   - lot: `Orbit`, `Cruise`, `BankLeft`, `BankRight`, `Ignition`, `Zenith`, `Brake`;
   - pozostałe: `Stand`, `Coil`, `Rise`, `Fall`, `Land`, `Tread`, `Swim`, `Draw`, `Anchor`, `Loose`, `Pulse`, `Beam`, `Create`, `Run`, `Sprint`.
 
   `MS_Run` i `MS_Sprint` to tylko rezerwa (słabe dane).
-- Wspólna faza chodu: 0 = kontakt lewej stopy. Parametry każdego klipu mierzy z danych `calibrate()` (`MS.cal`).
+- Wspólna faza kroku: 0 = postawienie lewej stopy we wszystkich pętlach. Krok i podporę niosą `extras` klipu (`MS.cal`), nic nie jest mierzone przy starcie.
 
-  | Klip | Krok (m/cykl) | Czas (s) | Przesunięcie fazy |
-  |---|---|---|---|
-  | Walk | 1,784 | 1,033 | ,275 |
-  | Run | 3,496 | ,633 | ,25 |
-  | Sprint | 4,399 | ,633 | ,292 |
+  | Klip | Krok (m/cykl) | Prędkość w grze (m/s) | Kadencja (cykle/s) | Podpora |
+  |---|---|---|---|---|
+  | Walk | 1,86 | 1,85 (Ctrl) | ,99 | ,59 |
+  | Jog | 2,9 | 3,7–5,2 (walka) | 1,3–1,8 | ,33 |
+  | Run | 4,5 | 6,96 | 1,55 | ,172 |
+  | Sprint | 5,9 | 10,87 | 1,84 | ,142 |
 
-  Faza rośnie o `prędkość · dt / (krok · skala)`. Nigdy nie przyspieszaj klipu „na oko”.
+  Faza rośnie o `prędkość · dt / (krok · skala)`, a prędkość pochodzi z rzeczywistego przemieszczenia (pod ścianą nie ma biegu w miejscu). Nigdy nie przyspieszaj klipu „na oko”.
+- W podporze noga ma w klipie najwyżej ok. 95–96% długości: ostatnie 4% `foot-ik.js` ściska, więc dłuższa odrywała podeszwę od ziemi.
 - Nazwy klipów nie mają spacji. Pętle wymieniamy w zbiorze `loops` w `motion.js`. Klipy górnej części ciała robimy maską `upperBody()`.
 
 ## Warstwy (kolejność w klatce)
 1. `steering()` (`motion/footwork.js`) ustala osobno: kierunek wejścia, prędkość docelową, prędkość rzeczywistą (`F.stepInfo.v`, z przemieszczenia po kolizjach) i kierunek twarzy. Parametry: przyspieszenie `.18 s`, hamowanie `.15 s`, dobieg `F.glide`, obrót w miejscu powyżej 75°.
-2. `strafe.pre()` (`motion/kinetic.js`): przy celowaniu biodra odwracają się w stronę ruchu (do ±100°), tułów zostaje na celu, a cofanie to odwrócony bieg.
+2. `strafe().pre()` (`motion/kinetic.js`) podaje kąt ruchu względem tułowia; `groundLayer` (`motion/ground.js`) miesza dwa sąsiednie klipy kierunkowe. Miednica oddaje najwyżej ok. 26°, kręgosłup się nie przekręca.
 3. Transformacja modelu **przed** mikserem:
    - `rootDrop` (miednica do najniższej stopy);
    - pochylenie i przechył `posture()`: `roll = −atan(v·ω/g)·.4`, `pitch = atan(a/g)·.3`;
    - w locie `MS.airLean` (boost do ,46 rad, ULTRA +,14, hamowanie −,18).
-4. `mixer.update`, `narrowLegs`, `strafe.apply()`.
+4. `mixer.update`, `gaze().apply()` (głowa i barki wyprzedzają skręt, na postoju głowa za kamerą, w walce barki na cel), bezwładność pozy.
 5. `footIK.update()` (`motion/foot-ik.js`):
    - kontakt wykryty z animowanej kostki (< 18 cm nad gruntem modelu, mała prędkość);
    - blokada stopy, IK dwóch kości i stopa wyrównana do normalnej terenu;
@@ -83,7 +89,8 @@ Limity poślizgu skalują się z częstotliwością (×60/Hz). Każdy test dzia�
 - Przed zmianą zapisz `--json docs/kinetic/slip-przed.json`, po zmianie `slip-po.json`.
 
 Pozostałe testy:
-- `strafe.cjs`: 8 kierunków przy celowaniu;
+- `strafe.cjs`: 8 kierunków przy celowaniu (barki na cel, skręt miednicy < 45°, kroki wzdłuż ruchu);
+- `cadence.cjs`: kadencje, bieg pod przeszkodą, komplet klipów;
 - `turns.cjs`: start, stop, zawrót, przechył i obrót w miejscu;
 - `cape.cjs`: penetracja i reakcje peleryny;
 - `bank.cjs`: przechył w locie, pochylenie w boost i kadr kamery.
@@ -93,5 +100,5 @@ Arkusze kontaktowe: `node test/kinetic/audit.cjs URL katalog [scenariusze]`. Rz�
 ## Jak dodać klip
 1. W Blenderze: szkielet Mixamo bez zmian nazw. Klip w miejscu z kanałem `Hips.position`, bez kości palców, jeśli nie są potrzebne. Eksport do `meridian-motion.glb` (lub osobnego pliku `motion/*.glb`), bez zmiany siatki.
 2. Nazwa bez spacji. Jeśli to pętla, dopisz ją do `loops` i `all` w `motion/motion.js`.
-3. Klip lokomocji (z kontaktami stóp) musi przejść przez `calibrate()`: sprawdź `MS.cal[nazwa]` (krok, faza i okna podparcia). Wagę ustaw w `motion/ground.js` według prędkości w m/s.
+3. Klip lokomocji dopisz w `tools/blender/forge_locomotion.py` (`LOOPS` albo `KEYED`), obejrzyj arkusz `--sheet`, wygeneruj `--out motion/hero-locomotion.glb` i ustaw wagę w `motion/ground.js`. Nowe nazwy: listy `GAITS`/`SOLO` w `motion/kinetic-gait.js`.
 4. Uruchom `slip.cjs`, `turns.cjs`, `strafe.cjs` i `audit.cjs`, obejrzyj arkusz 0,25x z boku, dopisz wynik do `docs/kinetic/`.

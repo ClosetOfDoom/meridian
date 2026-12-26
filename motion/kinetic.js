@@ -1,45 +1,33 @@
 import * as T from 'three';
-// KINETIC: lokomocja w trybie walki/celowania (uzbrojony). Górna część ciała trzyma kierunek broni (= kierunek modelu,
-// który w trybie uzbrojonym patrzy wzdłuż kamery), dolna część biegnie w kierunku faktycznego ruchu:
-// - kąt ruchu θ w układzie bohatera (z F.stepInfo: x,z = kierunek faktycznego przemieszczenia po kolizjach),
-// - przód/bok (|θ| <= 90° z histerezą): biodra obrócone o θ, faza chodu do przodu,
-// - tył (|θ| > 90°): biodra obrócone o θ-180°, faza chodu wstecz (backpedal),
-// - kręgosłup oddaje skręt bioder w trzech segmentach (Spine 40%, Spine1 30%, Spine2 30%), więc barki i broń
-//   zostają w kierunku celowania; zmiana trybu przód/tył = obrót bioder wygładzony (pivot), stopy trzyma foot-ik.
-// pre() wołaj PRZED warstwą chodu (zwraca kierunek fazy), apply() PO mixer.update i PRZED foot-ik.
-const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
-export function strafe(G){
- let bones=null,yaw=0,back=false,w=0;
- const Q=new T.Quaternion(),P=new T.Quaternion(),up=new T.Vector3();
- function find(){
-  const b={};G.heroModel.traverse(o=>{if(o.isBone)b[o.name.replace(/^mixamorig:?/,'')]=o});
-  return b.Hips&&b.Spine&&b.Spine1&&b.Spine2?b:null}
- // obrót kości wokół osi świata (przez jej własny przegub)
- function turn(b,axis,a){
-  b.parent.getWorldQuaternion(P);Q.setFromAxisAngle(axis,a);
-  b.quaternion.premultiply(P.clone().invert().multiply(Q).multiply(P));b.updateWorldMatrix(false,true)}
- return {
-  get yaw(){return yaw*w},get back(){return back},
+// RUCH: kąt ruchu względem tułowia. W walce i przy celowaniu tułów patrzy wzdłuż kamery, a nogi niosą go w dowolną stronę: warstwa chodu
+// (motion/ground.js) miesza dwa sąsiednie z ośmiu klipów kierunkowych. Miednica w klipach oddaje najwyżej 28°, więc kręgosłup się nie skręca.
+const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x)),clamp=T.MathUtils.clamp;
+export function strafe(){
+ let dir=0,on=false;
+ return {get yaw(){return dir},get back(){return Math.abs(dir)>Math.PI/2},
   pre(dt,armed,a){
    const moving=armed&&a&&a.v>1.5&&!a.fixed;
-   w=T.MathUtils.damp(w,moving?1:0,moving?12:8,dt);
-   if(moving){
-    const th=Math.atan2(a.x,a.z);
-    // histereza wokół 90°: nie przełączaj przód/tył przy czystym kroku w bok
-    if(back&&Math.abs(th)<Math.PI/2-.25)back=false;else if(!back&&Math.abs(th)>Math.PI/2+.25)back=true;
-    const goal=back?wrap(th-Math.PI):th;
-    yaw=T.MathUtils.clamp(yaw+T.MathUtils.clamp(wrap(goal-yaw),-dt*14,dt*14),-1.75,1.75);
-   }else yaw=T.MathUtils.damp(yaw,0,8,dt);
-   if(w<.02)back=false;
-   return {back};
-  },
-  apply(){
-   const k=yaw*w;if(Math.abs(k)<1e-4)return;
-   bones??=find();if(!bones)return;
-   G.heroModel.updateWorldMatrix(true,true);up.set(0,1,0).transformDirection(G.heroModel.matrixWorld);
-   turn(bones.Hips,up,k);turn(bones.Spine,up,-k*.4);turn(bones.Spine1,up,-k*.3);turn(bones.Spine2,up,-k*.3);
-  }
- };
+   if(moving){const th=Math.atan2(a.x,a.z);dir=on?wrap(dir+clamp(wrap(th-dir),-dt*16,dt*16)):th}else if(!armed)dir=0;
+   on=!!moving;return dir}};
+}
+// RUCH: głowa wyprzedza ciało. W biegu patrzy tam, dokąd gracz skręca (błąd kierunku ze steering), barki oddają część skrętu;
+// na postoju głowa idzie za kamerą do granicy anatomicznej, dopiero potem obracają się nogi (motion/footwork.js).
+// W walce i przy celowaniu barki trzymają kierunek celu: nadmiar skrętu z klipu kierunkowego (ponad 8°) zdejmuje kręgosłup.
+export function gaze(G,F){
+ let B=null,yaw=0,ch=0,pit=0,arm=0;const up=new T.Vector3(),rt=new T.Vector3(),c=new T.Vector3(),P=new T.Quaternion(),Q=new T.Quaternion();
+ function turn(b,axis,a){b.parent.getWorldQuaternion(P);Q.setFromAxisAngle(axis,a);b.quaternion.premultiply(P.clone().invert().multiply(Q).multiply(P));b.updateWorldMatrix(false,true)}
+ return {get yaw(){return yaw},apply(dt,on,k=1){
+  const a=F.stepInfo||{},moving=a.v>1.5&&!F.glide;let want=0,wp=0;
+  if(on&&!a.armed){want=moving?clamp((a.err||0)*.75,-.85,.85):clamp(-(F.myaw||0)*.8,-1,1)*k;G.camera.getWorldDirection(c);wp=moving?0:clamp(-c.dot(G.up)*.5-.1,-.22,.22)*k}
+  yaw=T.MathUtils.damp(yaw,want,moving?13:5.5,dt);ch=T.MathUtils.damp(ch,moving?want*.45:want*.16,9,dt);pit=T.MathUtils.damp(pit,wp,4,dt);arm=T.MathUtils.damp(arm,on&&a.armed?1:0,12,dt);
+  if(Math.abs(yaw)+Math.abs(ch)+Math.abs(pit)+arm<.002)return;
+  if(!B){B={};G.heroModel.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'')]=o})}
+  G.heroModel.updateWorldMatrix(true,true);up.set(0,1,0).transformDirection(G.heroModel.matrixWorld);rt.set(1,0,0).transformDirection(G.heroModel.matrixWorld);
+  if(arm>.01&&F.hd){c.subVectors(B.LeftArm.getWorldPosition(c),B.RightArm.getWorldPosition(rt)).cross(up).projectOnPlane(up).normalize();rt.copy(F.hd).projectOnPlane(up).normalize();
+   const e=Math.atan2(rt.cross(c).dot(up),rt.copy(F.hd).projectOnPlane(up).normalize().dot(c)),x=-(e-clamp(e,-.14,.14))*arm;if(x)for(const n of ['Spine','Spine1','Spine2'])turn(B[n],up,x/3);
+   rt.set(1,0,0).transformDirection(G.heroModel.matrixWorld)}
+  turn(B.Spine1,up,ch*.5);turn(B.Spine2,up,ch*.5);turn(B.Neck,up,(yaw-ch)*.45);turn(B.Head,up,(yaw-ch)*.55);
+  if(Math.abs(pit)>.002){rt.applyAxisAngle(up,yaw);turn(B.Neck,rt,pit*.4);turn(B.Head,rt,pit*.6)}}};
 }
 // KINETIC: pochylenie całego ciała wokół punktu podparcia (początek modelu = grunt pod korzeniem):
 // w zakręcie do środka (przyspieszenie dośrodkowe v·ω), przy przyspieszaniu do przodu, przy hamowaniu do tyłu.

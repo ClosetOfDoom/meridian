@@ -65,7 +65,7 @@ export function footIK(G,F){
   for(let i=0;i<Math.min(5,c.length);i++){const w=c[i].multiplyScalar(sc).add(A).sub(ctr),r=w.length();m=Math.min(m,r-floor(b,w.divideScalar(r)))}
   return m}
  const scaleOf=()=>Math.max(.5,(G.hscale||4.6)*(G.S.grow||1));
- function release(){for(const s of st){s.lock=null;s.lw=0;s.on=false;s.prev=null;s.qL=null;s.twist=0;s.step=null;s.disp=null}}
+ function release(){for(const s of st){s.lock=null;s.lw=0;s.on=false;s.prev=null;s.qL=null;s.twist=0;s.step=null;s.disp=null;s.k=0;s.pole=null;s.nq=null;s.lf=0;s.dj=0;s.pdg=undefined;s.tp=0;s.shown=s.off=null}}
  return {get weight(){return wgt},get shift(){return shift},get drop(){return drop},get locks(){return st.map(s=>s.lw)},get feet(){return st},release,
  rootDrop(dt,active){
   const b=F.landed;
@@ -82,7 +82,7 @@ export function footIK(G,F){
   const b=F.landed;if(!b){release();return}
   const {H}=G,hs=scaleOf(),ctr=b.ctr;
   // zryw/teleport (Solar Step, blink): blokady jadą z bohaterem (ta sama wysokość nad gruntem), inaczej nogi zostawały 20 j. z tyłu i strzelały o ~130°
-  tmp.a.copy(H.pos).sub(ctr);if(at===b&&tmp.a.distanceTo(pos)>Math.max(hs*.7,160*(G.S.grow||1)*dt)){tmp.b.copy(tmp.a).sub(pos);for(const s of st){for(const p of [s.lock,s.prev,s.disp,s.step?.from])if(p){const h=p.length()-floor(b,tmp.c.copy(p).normalize());p.add(tmp.b);p.setLength(floor(b,tmp.c.copy(p).normalize())+h)}}}
+  tmp.a.copy(H.pos).sub(ctr);if(at===b&&tmp.a.distanceTo(pos)>Math.max(hs*.7,160*(G.S.grow||1)*dt)){tmp.b.copy(tmp.a).sub(pos);for(const s of st){s.tp=1;for(const p of [s.lock,s.prev,s.disp,s.step?.from])if(p){const h=p.length()-floor(b,tmp.c.copy(p).normalize());p.add(tmp.b);p.setLength(floor(b,tmp.c.copy(p).normalize())+h)}}}
   pos.copy(tmp.a);at=b;
   G.heroRoot.updateWorldMatrix(true,true);
   const nrm=tmp.n.copy(H.pos).sub(ctr).normalize(),G0=floor(b,nrm),base=ctr.clone().addScaledVector(nrm,G0);
@@ -90,19 +90,22 @@ export function footIK(G,F){
   const pv=active&&(F.stepInfo?.pivot||0)>.5,low=bones.L.map(([u,k,f])=>f.getWorldPosition(V()).sub(base).dot(nrm)),pf=low[0]<=low[1]?0:1;
   const info=bones.L.map(([u,k,f],i)=>{
    const P=f.getWorldPosition(V()),dir=P.clone().sub(ctr).normalize();
-   const dg=floor(b,dir)-G0,hA=P.clone().sub(base).dot(nrm);
-   const free=P.clone().addScaledVector(nrm,dg),rel=free.clone().sub(ctr);
-   const s=st[i];
+   const s=st[i],dg=floor(b,dir)-G0,hA=P.clone().sub(base).dot(nrm);
+   // próg terenu pod stopą w zamachu (brzeg, krater, stopień): różnica wysokości gaśnie w kilka klatek zamiast skoku
+   if(s.pdg!==undefined&&Math.abs(dg-s.pdg)>.05*hs+1.2*(F.stepInfo?.v||0)*dt)s.dj=T.MathUtils.clamp((s.dj||0)+s.pdg-dg,-.5*hs,.5*hs);s.pdg=dg;s.dj=s.on?0:T.MathUtils.damp(s.dj||0,0,18,dt);
+   const free=P.clone().addScaledVector(nrm,dg+(s.on?0:s.dj)),rel=free.clone().sub(ctr);
    // normalna gruntu pod stopą, na długości buta
    const so=bones.sole[i],ef=hs*(so?.14:.4),tA=V().crossVectors(nrm,G.fwd).normalize(),tB=V().crossVectors(tA,nrm).normalize();
    const nAt=c0=>{const hg=o=>{const dd=c0.clone().addScaledVector(o,ef/b.R).normalize();return dd.multiplyScalar(floor(b,dd))};
-    const n=V().crossVectors(hg(tA).sub(hg(tA.clone().negate())),hg(tB).sub(hg(tB.clone().negate()))).normalize();return n.dot(nrm)<0?n.negate():n};
+    const n=V().crossVectors(hg(tA).sub(hg(tA.clone().negate())),hg(tB).sub(hg(tB.clone().negate()))).normalize();if(n.dot(nrm)<0)n.negate();const c=n.dot(nrm);/* staw skokowy: przechył stopy do 35 st. (brzeg, krawędź krateru) */if(c<.82){n.addScaledVector(nrm,-c).normalize().multiplyScalar(.572).addScaledVector(nrm,.82)}return n};
    const sc=f.getWorldScale(V()).x,q0=f.getWorldQuaternion(Q());
    /* kostka tak, by podeszwa dotykała terenu (k=1) albo tylko w niego nie wchodziła (k=0) */
    const seat=(tgt,k)=>{const nt=nAt(tgt.clone().sub(ctr).normalize());s.nt=nt;if(!so)return tgt;
-    const e=Q().setFromUnitVectors(nrm,nt),qa=Q().slerp(e,.4+.6*k).multiply(q0),yaw=s.yaw;if(yaw)qa.premultiply(yaw);
+    if(s.nq)s.nq.lerp(nt,1-Math.exp(-dt*30)).normalize();else s.nq=nt.clone();const e=Q().setFromUnitVectors(nrm,s.nq),qa=Q().slerp(e,.4+.6*k).multiply(q0),yaw=s.yaw;if(yaw)qa.premultiply(yaw);
     const ps=poseFoot(so,qa,so.t.quaternion,nt,k,sc);s.ps=ps;tgt=tgt.clone().addScaledVector(ps.roll,k);
-    const c=clear(b,so,tgt,ps,nt,sc,ctr);return tgt.addScaledVector(nrm,c<0?-c:-c*k)};
+    const c=clear(b,so,tgt,ps,nt,sc,ctr);
+    // zamach nad progiem terenu: stopa unosi się w kilka klatek, nie skokiem; w podporze kontakt dokładny
+    s.lf=k>=1?0:T.MathUtils.damp(s.lf||0,Math.max(0,-c),45,dt);return tgt.addScaledVector(nrm,s.lf*(1-k)-c*k)};
    s.yaw=null;
    // kontakt z animacji (niezależnie od klipu, kierunku i mieszanki): kostka nisko nad gruntem modelu
    // i stopa prawie nieruchoma względem planety (zsynchronizowany krok) -> blokada; zwolnienie: uniesienie lub rozjazd
@@ -129,13 +132,13 @@ export function footIK(G,F){
     // rozjazd (pozycja lub obrót stopy względem blokady) -> krok, o ile druga stopa nie jest w kroku
     if(s.on&&s.pivot&&s.reach){s.on=false;s.pivot=false}
     if(s.on&&!s.pivot&&(L.distanceTo(free)>hs*.24||s.twist>.75||s.reach)){
-     // w biegu noga u kresu zasięgu po prostu odrywa się w zamach (krok .2 s trzymał ją prostą i kolano strzelało przy 30 Hz)
-     if(body>6&&s.reach)s.on=false;
+     // w biegu noga po rozjeździe albo u kresu zasięgu po prostu odrywa się w zamach (krok .2 s trzymał ją prostą, a but przeskakiwał o ~40° w klatce)
+     if(body>6)s.on=false;
      else if(!st[1-i].step&&active){s.on=false;const fr=(s.disp||s.lock).clone();s.step={from:fr,t:0,dur:.2,tw:s.tw};s.lw=0;s.lock=null;s.qL=null;s.yaw=s.tw;return {dir,dg,tgt:seat(fr.clone().add(ctr),0),sup:0}}
      // na postoju stopa czeka na swoją kolej (druga jest w kroku), zamiast puścić blokadę i jechać po ziemi
      if(body>1&&(L.distanceTo(free)>hs*.34||s.reach))s.on=false;
     }
-    s.lw=s.on?1:T.MathUtils.damp(s.lw,0,18,dt); // łagodne zwolnienie w zamachu (przy 32 kolano przeskakiwało w 3 klatkach)
+    if(s.on){s.lw=1;s.rl=0}else{s.rl=(s.rl||0)+dt/.2;s.lw=Math.min(s.lw,1-T.MathUtils.smoothstep(s.rl,0,1))} // łagodne zwolnienie w zamachu (przy 32 kolano przeskakiwało w 3 klatkach)
     if(s.lw<.01&&!s.on){s.lock=null;s.qL=null}
     else{
      const ld=L.clone().sub(ctr).normalize(),dgL=floor(b,ld)-G0;
@@ -153,7 +156,9 @@ export function footIK(G,F){
     const e=s.qL.clone().multiply(qw.invert()),along=e.x*nrm.x+e.y*nrm.y+e.z*nrm.z,tw=Q().set(nrm.x*along,nrm.y*along,nrm.z*along,e.w).normalize();
     if(tw.w<0)tw.set(-tw.x,-tw.y,-tw.z,-tw.w);s.twist=2*Math.acos(Math.min(1,tw.w));s.tw=Q().slerp(tw,s.lw*wgt);s.yaw=s.tw}
    else if(s.pivot)s.qL=null;
-   return {dir,dg,tgt:seat(tgt,s.lw),sup:s.lw}});
+   // docisk podeszwy narasta przez ~2 klatki (przy postawieniu but nie przeskakuje do płasko w jednej)
+   s.k=s.on&&s.lw===1?Math.min(1,(s.k||0)+dt/.045):Math.min(s.k||0,s.lw);
+   return {dir,dg,tgt:seat(tgt,s.k),sup:s.lw}});
   // miednica: w dół do najniżej stojącej stopy (z limitem zasięgu)
   let want=Math.min(0,...info.map(x=>x.dg));// postój na stoku: miednica schodzi tyle, by obie stopy były w zasięgu (97% nogi); inaczej noga niżej bez końca przestępowała w miejscu
   if(active&&!((F.stepInfo?.v||0)>2))bones.L.forEach(([u,k,f],i)=>{const A=u.getWorldPosition(tmp.a),K=k.getWorldPosition(tmp.b),l=(A.distanceTo(K)+K.distanceTo(f.getWorldPosition(tmp.c)))*.97;
@@ -169,9 +174,10 @@ export function footIK(G,F){
    const x=info[i];
    const A=u.getWorldPosition(V()),B=k.getWorldPosition(V()),C=f.getWorldPosition(V());
    const tgt=C.clone().lerp(x.tgt,wgt);
+   if(wgt<.995){const w=tgt.clone().sub(ctr),r=w.length(),low=.095*hs-(r-floor(b,w.divideScalar(r)));if(low>0)tgt.addScaledVector(nrm,low)} // wejście warstwy: kostka nie nurkuje
    const l1=A.distanceTo(B),l2=B.distanceTo(C);
    const AT=tgt.clone().sub(A);let d=AT.length();const dirAT=AT.clone().divideScalar(d||1);
-   {const far=d>(l1+l2)*((F.stepInfo?.v||0)>2?1.0:.985)&&st[i].on;st[i].rt=far?(st[i].rt||0)+dt:0;st[i].reach=far&&((F.stepInfo?.v||0)>2||st[i].rt>.35)}/* na postoju dopiero, gdy miednica zdążyła zejść */ // poza zasięgiem nogi: w następnej klatce krok albo zwolnienie (bez rozciągania)
+   {const far=d>(l1+l2)*((F.stepInfo?.v||0)>2?1.0:.985)&&st[i].on;st[i].rt=far?(st[i].rt||0)+dt:0;st[i].reach=far&&((F.stepInfo?.v||0)>2||st[i].rt>.35);if(st[i].reach&&(F.stepInfo?.v||0)>6&&!st[i].pivot)st[i].on=st[i].reach=false}/* na postoju dopiero, gdy miednica zdążyła zejść */ // poza zasięgiem nogi: w następnej klatce krok albo zwolnienie (bez rozciągania)
    // miękki zasięg: ostatnie 4% długości nogi dochodzi wykładniczo, więc kolano nie "strzela" przy prostowaniu
    {const L=l1+l2,ds=L*.04,da=L-ds;if(d>da)d=da+ds*(1-Math.exp(-(d-da)/ds))}
    d=T.MathUtils.clamp(d,Math.abs(l1-l2)+1e-3,(l1+l2)*.999);
@@ -180,7 +186,11 @@ export function footIK(G,F){
    // Liczony względem nowej osi zmieniał znak (kolano do tyłu, skok goleni o ~170°), gdy stopa odchodziła od animacji (stok, brzeg, zwrot).
    const ac=C.clone().sub(A).normalize(),pole=B.clone().sub(A);pole.addScaledVector(ac,-pole.dot(ac));
    if(bones.fw[i]){const h=bones.fw[i].clone().applyQuaternion(u.getWorldQuaternion(Q()));h.addScaledVector(ac,-h.dot(ac));pole.addScaledVector(h,l1*.2)}
+   // kolano nigdy nie zgina się do tyłu: gdy poza (np. gasnące przejście z pływania) ustawia je za osią nogi, wraca przed miednicę
+   {const pf=tmp.c.set(0,0,1).applyQuaternion(G.heroModel.getWorldQuaternion(Q()));pf.addScaledVector(ac,-pf.dot(ac));const L=pf.length();if(L>.15){pf.divideScalar(L);const m=pole.length(),c=m>1e-6?pole.dot(pf)/m:0,min=.25;if(c<min)pole.addScaledVector(pf,(min-c)*m+l1*.05)}}
    pole.applyQuaternion(Q().setFromUnitVectors(ac,dirAT));pole.addScaledVector(dirAT,-pole.dot(dirAT));if(pole.lengthSq()<1e-8)pole.copy(G.fwd);pole.normalize();
+   // płaszczyzna kolana gładko w czasie (układ modelu): przy mocno ugiętej nodze drobna zmiana celu obracała kolano o kilkadziesiąt stopni w klatce
+   {const mq=G.heroModel.getWorldQuaternion(Q()),z=st[i],loc=pole.clone().applyQuaternion(mq.clone().invert());if(z.pole&&wgt>.02)loc.lerp(z.pole,Math.exp(-dt*26)).normalize();z.pole=loc.clone();pole.copy(loc).applyQuaternion(mq);pole.addScaledVector(dirAT,-pole.dot(dirAT)).normalize()}
    const knee=A.clone().addScaledVector(dirAT,xx).addScaledVector(pole,hh);
    const q0=f.getWorldQuaternion(Q());
    aim(u,k,knee.clone().sub(A));
@@ -189,6 +199,10 @@ export function footIK(G,F){
    s.qd=(s.qd||Q()).copy(qw);
    f.quaternion.copy(f.parent.getWorldQuaternion(Q()).invert().multiply(qw));
    if(s.ps)bones.sole[i].t.quaternion.slerp(qw.clone().invert().multiply(s.ps.qT),wgt);
+   // przeniesienie o kilka metrów (Solar Step): jedna dziesiąta różnicy pozy gaśnie w ~30 ms (więcej wkładałoby but w nowy stok)
+   {const J=[u,k,f];if(s.tp===1&&s.shown&&(s.tp=.24))s.off=J.map((o,j)=>s.shown[j].clone().multiply(o.quaternion.clone().invert()));
+    if(s.tp>0&&s.off){const w=T.MathUtils.smootherstep(s.tp,0,1);J.forEach((o,j)=>o.quaternion.premultiply(Q().slerp(s.off[j],w)));s.tp=Math.max(0,s.tp-dt/.09)}else{s.tp=0;s.off=null}
+    s.shown=J.map((o,j)=>(s.shown?.[j]||Q()).copy(o.quaternion))}
    f.updateWorldMatrix(true,true)});
  }}
 }

@@ -20,6 +20,8 @@ const L=require('./lib.cjs'),assert=require('node:assert/strict');
    K.site=()=>{const d=G.sunDir.clone().multiplyScalar(4).add(new T.Vector3(.3,1,.2)).normalize();return K.land('PIASKOWA',d.toArray(),[0,0,1])};
    // dolny środkowy węzeł (łańcuch 1, węzeł 5) i średnia z 3 łańcuchów
    K.bot=()=>{const o=K.chain().offsets;return {x:(o[0][5].x+o[1][5].x+o[2][5].x)/3,y:o[1][5].y,z:o[1][5].z}};
+   // wychylenie rąbka względem zawieszenia wzdłuż przodu bohatera w ŚWIECIE (m): klip hamowania odchyla plecy, więc w układzie pleców pion wygląda jak "do tyłu"
+   K.hem=()=>{const P=K.chain().nodes[1],n=G.H.pos.clone().sub(F.landed.ctr).normalize(),h=F.hd.clone().projectOnPlane(n).normalize();return P[5].clone().sub(P[0]).dot(h)/K.chain().matrix.getMaxScaleOnAxis()};
    K.pen={back:0,leg:0};
    const legB=['Left','Right'].map(s=>['UpLeg','Leg','Foot'].map(k=>K.B[s+k]));
    K.check=()=>{const c=K.chain(),M=c.matrix,Mi=M.clone().invert(),R=c.rest,P=c.nodes;
@@ -36,8 +38,8 @@ const L=require('./lib.cjs'),assert=require('node:assert/strict');
     const {THREE:T,H,S,keys}=G,o={hz},r3=v=>+v.toFixed(3),R=m=>({x:r3(m.x),y:r3(m.y),z:r3(m.z)});
     const b=K.site();K.pen={back:0,leg:0};
     o.idle=R(K.run(hz*1.5,hz));
-    keys.KeyW=true;K.step(hz,hz);o.run=R(K.run(hz*.8,hz));
-    keys.KeyW=false;let bz=-9;o.brake=R(K.run(Math.round(hz*.6),hz,()=>{bz=Math.max(bz,K.bot().z)}));o.brakeMax=r3(bz);K.step(hz,hz);
+    keys.KeyW=true;K.step(hz,hz);let hr=0;o.run=R(K.run(hz*2.4,hz,()=>{hr+=K.hem()/(hz*2.4)}));o.runHem=r3(hr);
+    keys.KeyW=false;let bz=-9;o.brake=R(K.run(Math.round(hz*.6),hz,()=>{bz=Math.max(bz,K.hem())}));o.brakeMax=r3(bz);K.step(hz,hz);
     const turn=dir=>{keys.KeyW=true;K.step(hz,hz);K.run(Math.round(hz*.4),hz,()=>{const n=H.pos.clone().sub(b.ctr).normalize();F.hd.applyAxisAngle(n,dir*2/hz)});const m=K.run(Math.round(hz*1.6),hz,()=>{const n=H.pos.clone().sub(b.ctr).normalize();F.hd.applyAxisAngle(n,dir*2/hz)});keys.KeyW=false;K.step(hz,hz);return R(m)};
     o.turnL=turn(1);o.turnR=turn(-1);
     // skok z miejsca: wybicie (pierwsze 0,15 s) i opadanie (F.jv<0)
@@ -65,7 +67,7 @@ const L=require('./lib.cjs'),assert=require('node:assert/strict');
    assert(o.pen.back<.025,'peleryna wchodzi w plecy '+s);
    assert(o.pen.leg<.01,'peleryna wchodzi w nogi '+s);
    assert(o.run.z<o.idle.z-.05,'bieg: peleryna nie odlatuje do tyłu '+s);
-   assert(o.brakeMax>o.run.z+.15,'hamowanie: dół nie idzie do przodu '+s);
+   assert(o.brakeMax>o.runHem+.15,'hamowanie: dół nie idzie do przodu '+s);
    assert(o.turnL.x<o.run.x-.05&&o.turnR.x>o.run.x+.05,'skręt: dół peleryny nie idzie na zewnątrz łuku '+s);
    assert(o.jumpAir>0&&o.jumpDown>o.jumpUp+.02,'skok: brak reakcji pionowej '+s);
    assert(!o.nan&&o.boostSpd>400&&o.boostBack<35,'lot: peleryna nie odlatuje do tyłu '+s);
