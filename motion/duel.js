@@ -46,9 +46,10 @@ export function duel(G,F,{strike,nova,salvo}){
  const side=()=>keys.KeyA&&!keys.KeyD?1:keys.KeyD&&!keys.KeyA?-1:0;
  const branch=()=>side()>0?'West':side()<0?'East':keys.KeyW?'Fall':'Crown';
  function play(id){
-  if(!ready){for(const clip of bake(G.acts))G.acts[clip.name]=G.mixer.clipAction(clip);ready=true}
+  if(!ready&&!F.stance?.st.ready){for(const clip of bake(G.acts))G.acts[clip.name]=G.mixer.clipAction(clip);ready=true}
   const name='Sun_'+id,duration=G.acts[name]?.getClip().duration;
-  if(!duration||!G.playClip(name,0,duration,1,.082))return false;
+  if(!duration||!G.playClip(F.stance?.variant(id)||name,0,duration,1,.082))return false;
+  S.clip.v=S.clip.n;S.clip.n=name; // odmiana (lot, odskok, kontra...) ma te same czasy; logika zna ruch bazowy
   W.sunMove=id;W.rec=3.5;W.guard=0;W.swing=duration;return true
  }
  function start(id){
@@ -146,6 +147,7 @@ export function bladeCharge(){
  return (blade,k,t)=>{
   if(!blade||k<=0||!blade.visible){if(mesh)mesh.visible=false;return}
   if(!mesh){mesh=sunFocus();blade.add(mesh)}
+  const b=blade.userData.base;if(b!==undefined&&!mesh._fit){mesh._fit=true;const y=(blade.userData.L+2.9-b)/9.5;mesh.scale.set(.6,y,.6);mesh.position.y=b-2.9*y;if(mesh.parent!==blade)blade.add(mesh)}
   mesh.visible=true;mesh.material.uniforms.t.value=t;mesh.material.uniforms.k.value=k
  }
 }

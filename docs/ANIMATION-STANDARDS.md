@@ -50,6 +50,13 @@ Krótki zbiór zasad dla każdego, kto dotyka animacji Meridiana. Liczby pochodz
 
 Zasada: nie obracamy kości na sztywno, żeby ukryć złe dane. Zły klip poprawiamy w Blenderze (bpy), a procedurami dodajemy tylko fizykę: IK, pochylenia i bezwładność.
 
+## Miecz SOL INVICTUS
+- Model: `assets/forge/sol_invictus/sol_invictus.glb` z `tools/blender/sol_invictus.py --set A --glb` (wypalenie w `sword_export.py`), potem `tools/assets/asset-optimize.mjs --tex 2048 --webp 88`. Mapa emisji to maska: R kanał, G krawędź, B grawer. Stany energii: `motion/sol-invictus.js`.
+- Osadzenie jest stałe (układ gniazda w `tools/blender/grip_pose.py` i te same liczby w `sol-invictus.js`). Kod nigdy nie obraca klingi względem dłoni: kierunek ostrza ustala klip.
+- Klipy: `motion/sword-moves.glb` z `tools/blender/forge_sword.py` (`Sun_*` na ziemi, `Air_*` z nogami w powietrzu, `Sol_*` postawa, ruch, lot, przyzwanie, odwołanie). Chwila trafienia w klipie musi zgadzać się z `moves` w `motion/duel.js`; zmieniamy klip, nie tabelę.
+- Warstwa `motion/sword-stance.js` działa między ciosami. Każda zmiana źródła pozy (cios → postawa, postawa → odwołanie w ruchu) musi wywołać `inert.trigger`, inaczej klinga przeskakuje o 50–90° w jednej klatce (pilnuje `test/sunblade/sol.cjs`).
+- Arkusze klatek: Blender `forge_sword.py --only Dawn --sheet katalog`, gra `tools/qa/miecz.cjs URL katalog dawn,zenith,crown --view side,front`. Stary miecz: `?miecz=stary`.
+
 ## Peleryna
 - 3 łańcuchy Verleta × 6 węzłów zawieszone na `Spine2`, stały podkrok 1/120 s. Siły:
   - grawitacja wzdłuż `−up`;

@@ -125,7 +125,7 @@ export function bladeWake(scene,root=null){
   if(anchor.distanceToSquared(prev)>40000)len=0;
   mesh.position.copy(anchor);prev.copy(anchor);
   blade.updateWorldMatrix(true,false);const e=sample.pop();
-  e.a.set(0,4,0).applyMatrix4(blade.matrixWorld).sub(anchor);e.b.set(0,2.9+blade.userData.L,0).applyMatrix4(blade.matrixWorld).sub(anchor);e.t=now;
+  e.a.set(0,blade.userData.root??4,0).applyMatrix4(blade.matrixWorld).sub(anchor);e.b.set(0,2.9+blade.userData.L,0).applyMatrix4(blade.matrixWorld).sub(anchor);e.t=now;
   if(len&&e.b.distanceTo(sample[0].b)>4*e.a.distanceTo(e.b))len=0;
   sample.unshift(e);len=Math.min(len+1,22);
   while(len>1&&now-sample[len-1].t>.118)len--;

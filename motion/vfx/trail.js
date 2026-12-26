@@ -94,7 +94,7 @@ export function slashTrail(scene,{samples=36,sub=3,name='NovaSlashTrail'}={}){
   if(on&&visible){
    blade.updateWorldMatrix(true,false);
    const L=blade.userData.L||9.5;
-   wb.set(0,3.6,0).applyMatrix4(blade.matrixWorld);wt.set(0,2.9+L,0).applyMatrix4(blade.matrixWorld);
+   wb.set(0,blade.userData.root??3.6,0).applyMatrix4(blade.matrixWorld);wt.set(0,2.9+L,0).applyMatrix4(blade.matrixWorld);
    const len=wb.distanceTo(wt);
    wb.sub(anchor);wt.sub(anchor);
    if(n&&wt.distanceTo(ring[0].t)>Math.max(6*len,1))reset();
