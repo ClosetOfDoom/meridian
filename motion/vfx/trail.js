@@ -47,8 +47,8 @@ void main(){
  vec3 plasma=mix(deep,gold,hot*(1.-age*.7));
  plasma=mix(plasma,pale,core*.6);
  plasma=mix(plasma,vec3(1.,.18,.35),uC*.25*ext);
- float fadeIn=smoothstep(0.,.3,blade);
- float a=body*fadeIn*(1.-age*age)*(.45+.55*hot)*(1.-ext*.5)*pw;
+ float fadeIn=smoothstep(.2,.85,blade); // przy ciele smuga gaśnie: czytelna ma być sylwetka i klinga
+ float a=body*fadeIn*(1.-age*age)*(.22+.78*hot)*(1.-ext*.5)*pw;
  vec3 c=plasma*a*(.75+uC*.5)+pale*rim*.55*fadeIn*pw+vec3(1.,.82,.6)*core*body*pw*(.85+uC*1.1);
  c*=uI;
  float al=clamp(a*.62,0.,1.);

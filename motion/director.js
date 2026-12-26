@@ -52,7 +52,7 @@ export function director(G){
  /* — bez efektów: sam model i jego ruch (bloom, cząstki, poświaty na sprite'ach); niebo zostaje — */
  const hid=new Set();
  function fxOff(){const sky=new Set(window.__skyAll||[]);for(const p of G.composer.passes)if(p.strength!==undefined&&p.threshold!==undefined)p.enabled=false;
-  scene.traverse(o=>{if((o.isPoints||o.isSprite)&&o.visible&&!sky.has(o)){o.visible=false;hid.add(o)}})}
+  scene.traverse(o=>{if((o.isPoints||o.isSprite||o.isMesh&&/^(Nova|Solar(Wave|Slash|Veil)|SwordWake|HeatMarks)/.test(o.name))&&o.visible&&!sky.has(o)){o.visible=false;hid.add(o)}})}
  function fx(on){st.fx=!!on;if(on){for(const o of hid)o.visible=true;hid.clear();for(const p of G.composer.passes)if(p.strength!==undefined&&p.threshold!==undefined)p.enabled=true}return st.fx}
  async function sole(on=!st.sole){if(!on){st.sole?.off?.();st.sole=null;return false}if(st.sole)return true;const m=await import('./sole.js');st.sole=m.soleOverlay(G,F());return true}
  /* — wizualizacje — */
