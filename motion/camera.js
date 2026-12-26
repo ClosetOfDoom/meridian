@@ -1,5 +1,5 @@
 // Wrażenia kamery: reakcja na przyspieszenie, przechył w zakręcie, bieg, lądowanie, walka, ciosy i wstrząs.
-// Bazowe kadry zostają w game.js (naziemny 34/11, lot 46 -> 26); ten moduł dodaje tylko małe poprawki do ramienia i obrotu wokół
+// Bazowe kadry zostają w game.js (naziemny 26/8,4, lot 46 -> 26); ten moduł dodaje tylko małe poprawki do ramienia i obrotu wokół
 // osi patrzenia, więc celownik (środek ekranu) i kierunek ruchu są nietknięte. Celowanie i rozmowa wygaszają poprawki.
 // Suwak „Efekty ruchu" (gfx.motion) skaluje przechył, zryw i FOV; „Wstrząsy kamery" (F.vol.k) – drgania i szarpnięcia.
 import {gfx} from './gfx.js';
@@ -22,14 +22,14 @@ export function cameraFeel(G){
   c.surge=damp(c.surge,air&&Math.abs(acc)<6000?clamp(acc/800,-.5,1):0,air&&acc>120?7:3.6,dt);
   c.side=damp(c.side,air?clamp(H.bank/.7,-1,1):0,3,dt);
   const vT=gnd?(window.__MS?.vT||0):0;c.run=damp(c.run,gnd&&!F.swim?clamp((vT-34)/12,0,1):0,3,dt);
-  // walka na ziemi: przeciwnik w pobliżu = nieco dalej i wyżej (sprawdzane 5 razy na sekundę)
+  // walka na ziemi: przeciwnik w pobliżu = kamera bliżej, widać klingę i pracę nóg (sprawdzane 5 razy na sekundę)
   if((c.scan-=dt)<=0){c.scan=.2;c.foe=c.cover=0;if(gnd)for(const o of F.life?.zone?.people||[])if(o.hostile&&o.hp>0&&o.world){const d=o.world.distanceTo(H.pos);if(d<62)c.foe=1;if(d<34&&between(o.world))c.cover=1}c.evR=free?spectacle(F):0}
   c.fight=damp(c.fight,c.foe,1.8,dt);c.lift=damp(c.lift,c.cover,c.cover>c.lift?3.2:1.4,dt);c.event=damp(c.event,c.evR,c.evR>c.event?2.2:1.1,dt);
   // lądowanie po skoku lub z lotu: krótkie ugięcie (sprężyna tłumiona)
   const up=gnd&&F.ja>.25;if(gnd&&!up&&c.air)c.dipV-=clamp(c.fall*.16,2.5,11);if(up)c.fall=Math.max(c.fall*.98,Math.abs(F.jv||0));else if(!c.air)c.fall=0;c.air=up;
   for(let left=Math.min(dt,.1);left>1e-5;left-=1/120){const h=Math.min(left,1/120);c.dipV+=(-150*c.dip-17*c.dipV)*h;c.dip+=c.dipV*h;c.joltV+=(-260*c.jolt-19*c.joltV)*h;c.jolt+=c.joltV*h}
-  out.dist=m*(c.surge*6.5+c.run*4+c.event*16)+(1-(S.aimK||0))*c.fight*5;
-  out.hgt=m*(-c.run*1.6+c.event*3)+(1-(S.aimK||0))*(c.fight*1.6+c.lift*8)+c.dip*gfx.motion;
+  out.dist=m*(c.surge*6.5+c.run*2.4+c.event*16)-(1-(S.aimK||0))*c.fight*4.6;
+  out.hgt=m*(-c.run*1.6+c.event*3)+(1-(S.aimK||0))*(-c.fight*.6+c.lift*8)+c.dip*gfx.motion;
   out.side=m*c.side*3.2;
   // Aureola: tarcza w przelocie bliżej i lekko z boku, żeby było widać obręcz, dłoń i membranę
   {const k=free?(F.aureola?.cam||0)*(1-(S.aimK||0))*(F.talk?0:1):0;if(k){out.dist-=(air?17:7)*k;out.hgt-=(air?6.5:2)*k;out.side+=(air?8:4.5)*k}}
