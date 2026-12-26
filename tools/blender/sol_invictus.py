@@ -157,13 +157,13 @@ def sym(up): return lambda z: [(x, y, z) for x, y in up]+[(x, -y, z) for x, y in
 def concept_A():
     P = Part(); L = Z1-Z0
     def half(s):  # łagodne zwężenie, smukły sztych, zwężone ricasso
-        a = lerp(.0270, .0182, s**1.15)
+        a = lerp(.0340, .0240, s**1.15)  # szerokość dobrana do kamery gry: bohater ma w kadrze ok. 190 px
         if s > .84: a *= max(0, 1-((s-.84)/.16)**1.75)
-        return a if s > .055 else a*.82
-    thick = lambda s: lerp(.0052, .0027, s)*(1 if s < .9 else max(.12, 1-(s-.9)/.1*.88))
+        return a if s > .055 else a*.70
+    thick = lambda s: lerp(.0062, .0034, s)*(1 if s < .9 else max(.12, 1-(s-.9)/.1*.88))
     ss = stations(46, (.0499, .0581, .735, .86, .9, .93, .955, .975, .99, .997)); rs = []
     for s in ss:
-        a, t = half(s), thick(s); c = min(.0036*(1-smooth(.62, .74, s))+.0001, a*.3); d = .0030*(1-smooth(.66, .745, s)); sharp = s > .055
+        a, t = half(s), thick(s); c = min(.0050*(1-smooth(.62, .74, s))+.0001, a*.3); d = .0030*(1-smooth(.66, .745, s)); sharp = s > .055
         ed = min(.0004 if sharp else .0022, t); h = .84 if sharp else .97; hy = min(.0017 if sharp else .0036, t)
         rs.append(sym([(a, ed), (a*h, hy), (a*.55, t*.97), (c+a*.05, t), (c, t-.0002), (c*.72, t-d), (0, t-d*1.06), (-c*.72, t-d), (-c, t-.0002), (-c-a*.05, t), (-a*.55, t*.97), (-a*h, hy), (-a, ed)])(Z0+L*s))
     seg = [STEEL, DARK, DARK, GOLD, GOLD, GLOW, GLOW, GOLD, GOLD, DARK, DARK, STEEL, STEEL]
