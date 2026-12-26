@@ -64,9 +64,9 @@ CL = {
   .125: dict(H=(6, -9, -2, 6, 36, -3), S=(6, 40, -4), G=(.14, -.12, .32), B=(.93, .05, -.32), L=(.28, -.40, .04), FR=(-14, -8, 4, -30, 0)),
   .205: dict(H=(0, -11, 3, 7, 12, 0), S=(5, 20, 0), G=(.08, -.12, .44), B=(.95, 0, .30), L=(.30, -.28, .18), FR=(-28, 2, 0, -46, 0), FL=(2, 18, 0, 0, 8)),
   .28: dict(H=(-8, -13, 6, 7, -16, 3), S=(3, -8, 2), G=(-.18, -.08, .50), B=(.26, .04, .96), L=(.28, -.20, .24), FL=(2, 18, 0, -6, 20)),
-  .35: dict(H=(-13, -13, 6, 5, -36, 5), S=(0, -28, 5), G=(-.44, -.02, .34), B=(-.76, .10, .64), L=(.24, -.18, .30), FL=(2, 18, 0, -12, 30)),
-  .47: dict(H=(-14, -12, 5, 3, -44, 5), S=(-3, -36, 6), G=(-.50, .06, .22), B=(-.96, .24, .02), L=(.24, -.22, .28)),
-  .72: dict(H=(-9, -8, 3, 2, -28, 2), S=(0, -16, 2), G=(-.45, -.26, .20), B=(-.74, -.22, .56), L=(.30, -.42, .14), FL=(2, 18, 0, 0, 10), FR=(-26, 0, 0, -44, 0))}),
+  .35: dict(P=(-.35, -.85, -.35), H=(-13, -13, 6, 5, -36, 5), S=(0, -28, 5), G=(-.44, -.02, .34), B=(-.76, .10, .64), L=(.24, -.18, .30), FL=(2, 18, 0, -12, 30)),
+  .47: dict(P=(-.35, -.85, -.35), H=(-14, -12, 5, 3, -44, 5), S=(-3, -36, 6), G=(-.50, .06, .22), B=(-.96, .24, .02), L=(.24, -.22, .28)),
+  .72: dict(P=(-.35, -.85, -.35), H=(-9, -8, 3, 2, -28, 2), S=(0, -16, 2), G=(-.45, -.26, .20), B=(-.74, -.22, .56), L=(.30, -.42, .14), FL=(2, 18, 0, 0, 10), FR=(-26, 0, 0, -44, 0))}),
  # 05 pchnięcie w głębokim wypadzie (LPM w celowaniu po dwóch cięciach: salwa promieni z czubka)
  'Arc': (.243, {0: g(H=(-3, -3, 0, -1, -26, 1), S=(-3, -24, 2), G=(-.40, -.02, .20), B=(-.40, .62, .60), L=(.24, -.24, .32), FL=(2, 16, 0, 5, 0), FR=(-4, -12, 0, -30, 0)),
   .125: dict(H=(-3, -8, -11, 3, -40, 1), S=(2, -34, 1), G=(-.38, -.15, .08), B=(.10, .10, .97), L=(.14, -.10, .48), FL=(2, 14, 4, 4, 0), P=(-.7, -.2, -.7)),
@@ -104,8 +104,8 @@ CL = {
   .52: dict(H=(0, 4, 6, -8, 6, 0), S=(-17, 6, 0), G=(-.18, .40, .24), B=(-.02, .98, .05), L=(.34, -.46, -.12)),
   .66: dict(H=(0, -2, 3, -2, -6, 0), S=(-6, -6, 0), D=(-2, 0, 0), G=(-.30, .14, .26), B=(-.30, .88, .30), L=(.33, -.50, -.02), FL=(2, 16, 0, 5, 0), FR=(-4, -8, 0, -22, 6))}),
  # 11 zejście: ostrze pionowo w dół, oburącz, ciało nad klingą
- 'Dive': (.32, {0: g(T=0, L=(.10, .0, .34), G=(-.24, .20, .30), B=(-.20, .90, .30)),
-  .15: dict(H=(0, -4, -2, -6, 0, 0), S=(-14, 0, 0), D=(8, 0, 0), G=(-.05, .30, .30), B=(0, .45, .89), T=1, FL=(4, 6, 24, 4, 20), FR=(-5, -16, 34, -12, 40)),
+ 'Dive': (.32, {0: g(T=0, L=(.10, .0, .34), G=(-.24, .20, .30), B=(-.20, .90, .30), P=(-.75, .1, -.4)),
+  .15: dict(P=(-.95, .35, 0), H=(0, -4, -2, -6, 0, 0), S=(-14, 0, 0), D=(8, 0, 0), G=(-.05, .30, .30), B=(0, .45, .89), T=1, FL=(4, 6, 24, 4, 20), FR=(-5, -16, 34, -12, 40)),
   .32: dict(H=(0, -6, 2, 12, 0, 0), S=(8, 0, 0), D=(10, 0, 0), G=(-.04, .02, .42), B=(0, -.93, .36), T=1, FL=(5, 8, 34, 4, 25), FR=(-6, -22, 42, -12, 48)),
   .78: dict(H=(0, -6, 2, 14, 0, 0), S=(10, 0, 0), D=(10, 0, 0), G=(-.04, -.02, .41), B=(0, -.95, .30), T=1, FL=(5, 8, 34, 4, 25), FR=(-6, -22, 42, -12, 48))}),
  # 13 parada: klinga ukosem przed ciałem w .06 s, lewa dłoń podpiera płaz, potem odbicie na zewnątrz
@@ -113,16 +113,16 @@ CL = {
   .07: dict(H=(-1, -8, -4, -2, -8, 0), S=(-3, -8, 0), G=(-.20, -.16, .40), B=(.62, .78, .10), L=(.13, .17, .44), FL=(2, 12, 0, 5, 0), FR=(-5, -20, 0, -34, 0)),
   .24: dict(H=(-1, -9, -5, -2, -10, 0), S=(-3, -9, 0), G=(-.20, -.15, .39), B=(.62, .78, .08), L=(.13, .18, .43)),
   .33: dict(H=(-3, -6, 4, 2, -24, 1), S=(0, -20, 2), G=(-.42, .02, .36), B=(-.10, .97, .20), L=(.26, -.14, .30), FL=(2, 20, 0, 5, 0)),
-  .43: dict(H=(-3, -6, 4, 2, -28, 1), S=(0, -24, 2), G=(-.48, .02, .26), B=(-.56, .82, .10), L=(.28, -.22, .24)),
-  .64: dict(H=(-2, -4, 1, 1, -18, 0), S=(1, -4, 0), G=(-.42, -.38, .18), B=(-.58, -.12, .70), L=(.32, -.48, .10), FR=(-4, -16, 0, -30, 0))}),
+  .43: dict(P=(-.35, -.85, -.35), H=(-3, -6, 4, 2, -28, 1), S=(0, -24, 2), G=(-.48, .02, .26), B=(-.56, .82, .10), L=(.28, -.22, .24)),
+  .64: dict(P=(-.35, -.85, -.35), H=(-2, -4, 1, 1, -18, 0), S=(1, -4, 0), G=(-.42, -.38, .18), B=(-.58, -.12, .70), L=(.32, -.48, .10), FR=(-4, -16, 0, -30, 0))}),
  # 14 kontra: skręt z niskiej pozycji i cięcie z lewej w górę przez cel
  'Counter': (.28, {0: g(H=(6, -14, 0, 10, 36, -2), S=(10, 36, -3), G=(.10, -.34, .30), B=(.86, -.48, -.10), L=(.28, -.40, .06), FL=(2, 20, 0, 10, 0), FR=(-6, -14, 0, -10, 20)),
   .13: dict(H=(6, -19, 0, 13, 46, -3), S=(14, 42, -4), G=(.12, -.38, .28), B=(.80, -.52, -.32), L=(.26, -.40, .06)),
   .21: dict(H=(1, -15, 8, 9, 12, 0), S=(8, 18, 0), G=(.06, -.30, .43), B=(.88, -.34, .34), L=(.30, -.26, .18), FR=(-10, 16, 3, -30, -6)),
   .28: dict(H=(-4, -11, 14, 4, -16, 2), S=(2, -8, 2), G=(-.18, -.06, .50), B=(.22, .16, .96), L=(.28, -.18, .26), FR=(-12, 26, 0, -34, 0), FL=(2, 20, 0, 0, 22)),
-  .35: dict(H=(-7, -8, 15, 0, -36, 4), S=(-5, -30, 4), G=(-.42, .22, .34), B=(-.66, .58, .48), L=(.24, -.20, .30), FL=(2, 20, 0, -8, 32)),
-  .47: dict(H=(-8, -7, 14, -2, -42, 4), S=(-7, -36, 5), G=(-.46, .28, .22), B=(-.74, .66, .08), L=(.24, -.24, .28)),
-  .72: dict(H=(-5, -6, 8, 1, -26, 2), S=(-1, -14, 2), G=(-.45, -.20, .18), B=(-.72, -.10, .62), L=(.30, -.42, .14), FL=(2, 20, 0, 4, 10), FR=(-11, 18, 0, -36, 0))}),
+  .35: dict(P=(-.35, -.85, -.35), H=(-7, -8, 15, 0, -36, 4), S=(-5, -30, 4), G=(-.42, .22, .34), B=(-.66, .58, .48), L=(.24, -.20, .30), FL=(2, 20, 0, -8, 32)),
+  .47: dict(P=(-.35, -.85, -.35), H=(-8, -7, 14, -2, -42, 4), S=(-7, -36, 5), G=(-.46, .28, .22), B=(-.74, .66, .08), L=(.24, -.24, .28)),
+  .72: dict(P=(-.35, -.85, -.35), H=(-5, -6, 8, 1, -26, 2), S=(-1, -14, 2), G=(-.45, -.20, .18), B=(-.72, -.10, .62), L=(.30, -.42, .14), FL=(2, 20, 0, 4, 10), FR=(-11, 18, 0, -36, 0))}),
  # 15 cios z uniku: z głębokiego przysiadu, nisko, z obrotem bioder
  'Dodge': (.31, {0: g(H=(-6, -22, -2, 16, -34, 4), S=(14, -26, 6), G=(-.42, -.30, .06), B=(-.72, -.10, -.66), L=(.24, -.28, .32), FL=(8, 16, 0, 14, 0), FR=(-16, -20, 0, -40, 0)),
   .16: dict(H=(-7, -26, -3, 18, -42, 4), S=(16, -34, 6), G=(-.42, -.28, .02), B=(-.62, .0, -.78), L=(.20, -.24, .36), FL=(8, 20, 2, 12, 0)),
@@ -135,8 +135,8 @@ CL = {
  'Summon': (0, {0: g(H=(0, -1, 0, 0, 0, 0), S=(0, 0, 0), G=(-.32, -.58, .06), B=(-.2, -.75, .60), FL=(0, 2, 0, 3, 0), FR=(0, -2, 0, -6, 0), grip=0),
   .16: dict(H=(1, -4, 1, 3, 12, 0), S=(4, 16, 0), D=(6, 0, 0), G=(-.02, -.40, .30), B=(.66, -.40, .60), L=(.26, -.44, .22), grip=.15),
   .30: dict(H=(0, -4, 1, 2, 2, 0), S=(2, 4, 0), D=(3, 0, 0), G=(-.12, -.18, .42), B=(.30, .62, .70), L=(.30, -.42, .18), grip=1),
-  .46: dict(H=(-1, -3, 0, -1, -12, 0), S=(-3, -10, 1), D=(0, 0, 0), G=(-.40, .02, .34), B=(-.42, .86, .28), L=(.32, -.46, .12), FL=SL, FR=(-2, -8, 1, -18, 0), grip=1),
-  .66: dict(H=(-1, -4, -1, 1, -18, 0), S=(1, -4, 1), G=(-.46, -.34, .22), B=(-.68, -.12, .70), L=(.33, -.56, .07), FR=SR, grip=1),
+  .46: dict(P=(-.35, -.85, -.35), H=(-1, -3, 0, -1, -12, 0), S=(-3, -10, 1), D=(0, 0, 0), G=(-.40, .02, .34), B=(-.42, .86, .28), L=(.32, -.46, .12), FL=SL, FR=(-2, -8, 1, -18, 0), grip=1),
+  .66: dict(P=(-.35, -.85, -.35), H=(-1, -4, -1, 1, -18, 0), S=(1, -4, 1), G=(-.46, -.34, .22), B=(-.68, -.12, .70), L=(.33, -.56, .07), FR=SR, grip=1),
   .85: g(grip=1)}),
  # 17 odwołanie: krótkie strząśnięcie w dół, uniesienie, dłoń otwiera się, a klinga gaśnie od czubka
  'Dismiss': (0, {0: g(grip=1),
@@ -229,7 +229,7 @@ def roll(F, dt, n):
 
 def solve_clip(name, keys, air=False, strike=0):
     keys = {t: dict(k) for t, k in keys.items()}
-    if strike:  # klucz trafienia zapisany w układzie klatki piersiowej: na świat
+    if strike in keys and strike:  # klucz trafienia zapisany w układzie klatki piersiowej: na świat
         k = keys[strike]; k['B'] = tuple((lambda v: (v.x, v.z, -v.y))(eul(*k['H'][3:]) @ (eul(k['S'][0], k['S'][1]*YAW, k['S'][2]) @ W(k['B'])).normalized()))
     tr = tracks(keys); end = max(keys); n = round(end*(30 if end > 1.6 else FPS)); ts = [end*i/n for i in range(n+1)]; F = []
     for t in ts:
@@ -287,17 +287,21 @@ if SHEET:
     import sheet_view as SV; view = SV.Sheet(sc, hero.body, sword, (opt('--views') or 'przod,bok,gora').split(','), int(opt('--px') or 300))
 for name, air in jobs:
     strike, keys = CL[name]; hero._h = {}; tr, ts, F, path = solve_clip(name, keys, air, strike); full = ('Air_' if air else 'Sun_')+name if name not in ('Summon', 'Dismiss', 'Guard', 'Move', 'Fly') else 'Sol_'+name; end = ts[-1]
-    act = bpy.data.actions.new(full); act.use_fake_user = True; slot = act.slots.new(id_type='OBJECT', name=hero.arm.name); hero.ad.action = act; hero.ad.action_slot = slot; prev = {}; pick = set(round(i*(len(ts)-1)/(int(opt('--frames') or 12)-1)) for i in range(int(opt('--frames') or 12))) if SHEET else ()
+    prev = {}; rec = []; nf = int(opt('--frames') or 12); pick = set(round(i*(len(ts)-1)/(nf-1)) for i in range(nf)) if SHEET else ()
+    # najpierw same pozy, akcja powstaje po nich: przypięta w trakcie nadpisywałaby pozę przy każdym przeliczeniu sceny
     for i, t in enumerate(ts):
-        pose(tr, t, F[i], path[i], air)
+        pose(tr, t, F[i], path[i], air); row = {}
         for k in KEEP:
-            b = PB[k]; q = b.rotation_quaternion
-            if k in prev and q.dot(prev[k]) < 0: b.rotation_quaternion = -q
-            prev[k] = b.rotation_quaternion.copy(); b.keyframe_insert('rotation_quaternion', frame=t*FPS)
-        PB['Hips'].keyframe_insert('location', frame=t*FPS)
-        if i in pick:
-            sc.frame_set(int(t*FPS), subframe=t*FPS-int(t*FPS))
-            M = hero.wm('RightHand') @ SOCK; sword.matrix_world = M @ Matrix.Rotation(0, 4, 'X'); view.shot(t, strike)
+            q = PB[k].rotation_quaternion.copy()
+            if k in prev and q.dot(prev[k]) < 0: q = -q
+            prev[k] = row[k] = q
+        rec.append((row, PB['Hips'].location.copy()))
+        if i in pick: sword.matrix_world = hero.wm('RightHand') @ SOCK; view.shot(t, strike)
+    act = bpy.data.actions.new(full); act.use_fake_user = True; slot = act.slots.new(id_type='OBJECT', name=hero.arm.name); hero.ad.action = act; hero.ad.action_slot = slot
+    for t, (row, loc) in zip(ts, rec):
+        for k, q in row.items(): PB[k].rotation_quaternion = q; PB[k].keyframe_insert('rotation_quaternion', frame=t*FPS)
+        PB['Hips'].location = loc; PB['Hips'].keyframe_insert('location', frame=t*FPS)
+    hero.ad.action = None
     if SHEET: view.save(os.path.join(SHEET, full+'.jpg'))
     made.append(act)
 hero.reset(); hero.ad.action = None; out = opt('--out', os.path.join(R.ROOT, 'motion', 'sword-moves.glb'))

@@ -62,10 +62,10 @@ class Hero:
         for n, (a, d) in {**{n: (GP.BLADE.normalized(), d) for n, d in GP.CURL.items()}, **GP.THUMB}.items(): GP.turn(s.arm, 'LeftHand'+n, (a[0], -a[1], -a[2]), d*k, 'Left')
     def wm(s, k): return s.AW @ s.PB[k].matrix
     def reset(s):
-        for b in s.arm.pose.bones: b.location, b.rotation_quaternion = s.REST[b.name][0].copy(), s.REST[b.name][1].copy()
+        for b in s.arm.pose.bones: b.location, b.rotation_quaternion = s.REST[b.name][0].copy(), s.REST[b.name][1].copy(); b.scale = (1, 1, 1)  # skala: zapis pose.matrix zostawia błąd zaokrąglenia, który narastał z klipu na klip
         upd()
     def setw(s, k, rot, pos=None):
-        m = rot.to_matrix().to_4x4() if isinstance(rot, Quaternion) else rot.to_4x4(); m.translation = pos if pos is not None else s.wm(k).translation; s.PB[k].matrix = s.AI @ m; upd()
+        m = rot.to_matrix().to_4x4() if isinstance(rot, Quaternion) else rot.to_4x4(); m.translation = pos if pos is not None else s.wm(k).translation; s.PB[k].matrix = s.AI @ m; s.PB[k].scale = (1, 1, 1); upd()
     def turn(s, k, q, move=None):
         m = s.wm(k); s.setw(k, q.to_matrix() @ m.to_3x3(), m.translation+(move or Vector()))
     # --- ręce ---
