@@ -16,7 +16,7 @@ export async function loadFlight(root,url=new URL('hero-flight.glb',import.meta.
 export function flightLayer(mixer,{clips,feet},G){
  const {H,S}=G,{clamp,smoothstep:s,damp}=T.MathUtils,A={},w={},g={};for(const k of list){A[k]=mixer.clipAction(clips[k]);w[k]=g[k]=0}
  const V=()=>new T.Vector3(),pos=V(),v=V(),v0=V(),a=V(),acc=V(),loc=V(),up=V(),q0=new T.Quaternion(),q=new T.Quaternion(),q2=new T.Quaternion(),e=V();
- const sig={speed:0,ax:0,ay:0,az:0,yaw:0,climb:0,low:0,sink:0},ring={pitch:0,roll:0,y:0},m={lev:0,reach:0,air:false,mount:-1,settle:-1,press:0,pin:0,plant:1,th:0,tc:0};
+ const sig={speed:0,ax:0,ay:0,az:0,yaw:0,climb:0,low:0,sink:0},ring={pitch:0,roll:0,y:0},m={lev:0,reach:0,air:false,mount:-1,settle:-1,press:0,pin:0,k:1,plant:1,th:0,tc:0};
  let playing=false,total=0,have=0;
  function reset(){for(const k of list){A[k].stop();w[k]=g[k]=0}playing=false;total=0;m.mount=m.settle=-1;m.lev=m.reach=m.press=m.pin=0;m.air=false;m.th=m.tc=0;have=0;acc.set(0,0,0);loc.set(0,0,0)}
  // co ciało robi naprawdę; przeskok (mapa, odrodzenie, tunel) to nie ruch
@@ -68,7 +68,7 @@ export function flightLayer(mixer,{clips,feet},G){
  function aim(b,child,dir){b.parent.getWorldQuaternion(pq).invert();b.getWorldPosition(e);const c=child.getWorldPosition(C).sub(e).normalize().applyQuaternion(pq);b.quaternion.premultiply(q.setFromUnitVectors(c,e.copy(dir).normalize().applyQuaternion(pq)));b.updateWorldMatrix(false,true)}
  // k: siła dociśnięcia z zewnątrz (0 w beczce uniku i zaraz po zmianie stanu, gdy poza jeszcze wygasa)
  function pinFeet(dt,k=1){
-  if(!playing)return;if(!legs)find();
+  if(!playing){m.k=k;return}if(!legs)find();k=m.k=damp(m.k,k,k?9:22,dt);
   m.pin=k*s(m.plant,.35,.95);if(m.press&&m.pin)hips.position.y-=m.press*m.pin;if(m.pin<.002)return;
   let sum=0;for(let i=0;i<2;i++){tg[i].set(0,0,0);tq[i].set(0,0,0,0)}
   for(const n of list)if(feet[n]&&w[n]){sum+=w[n];for(let i=0;i<2;i++){const f=feet[n][i],o=tq[i],x=w[n]*(o.x*f[3]+o.y*f[4]+o.z*f[5]+o.w*f[6]<0?-1:1);tg[i].x+=f[0]*w[n];tg[i].y+=f[1]*w[n];tg[i].z+=f[2]*w[n];o.set(o.x+f[3]*x,o.y+f[4]*x,o.z+f[5]*x,o.w+f[6]*x)}}
