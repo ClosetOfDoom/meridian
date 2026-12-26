@@ -6,7 +6,25 @@ import * as T from 'three';
 //   o różnicę terenu pod stopą i pod korzeniem. W fazie podparcia (gait.support z warstwy chodu) punkt postawienia stopy
 //   jest zamrażany względem środka planety (kontakt wykrywany z animowanej kostki: wysokość + prędkość względem planety) (stopa nie jedzie po ziemi przy skręcie, hamowaniu, zmianie prędkości),
 //   miednica schodzi do najniżej stojącej stopy, dwuczłonowe IK (udo-łydka) bez rozciągania kości,
-//   podeszwa układana wg normalnej terenu (ważona podparciem). Wysokość terenu: floor(b,dir) (siatka renderowana).
+//   Wysokość terenu: floor(b,dir) (siatka renderowana).
+// PODESZWA: wysokość kostki nie jest stałą. Punkty spodu buta (pięta, śródstopie, palce) pochodzą z geometrii modelu i jadą z kośćmi
+//   Foot/ToeBase; kostka stoi tam, gdzie najniższy z nich dotyka terenu. W podporze but leży płasko, a wychylenie klipu ponad FLAT
+//   (uderzenie piętą, odbicie) przetacza się przez piętę albo staw palców (blokada trzyma punkt kontaktu, nie kostkę); palce zostają na ziemi.
+const FLAT=.42,TOE=.8;
+/* punkty podparcia: wierzchołki spodu buta skrajne w kierunkach, w których but może się pochylić */
+function soles(sk,mesh,L){
+ const g=mesh.geometry,P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,K=['getX','getY','getZ','getW'],v=new T.Vector3();
+ return L.map(([, ,f],s)=>{const t=f.children.find(c=>/ToeBase/.test(c.name));if(!t)return null;
+  const ids=[f,t].map(b=>sk.bones.indexOf(b)),pick=ids.map(()=>[]);
+  for(let i=0;i<P.count;i++){if(P.getY(i)>.06)continue;for(const k of K)if(W[k](i)>.8){const j=ids.indexOf(I[k](i));if(j>=0)pick[j].push(i)}}
+  if(!pick[0].length||!pick[1].length)return null;
+  const out=ids.map((id,j)=>{const S=new Set(),Bi=sk.boneInverses[id];
+   for(let a=-75;a<=75;a+=15)for(const r of [-25,0,25]){const d=v.set(Math.sin(r*T.MathUtils.DEG2RAD),-1,Math.tan(a*T.MathUtils.DEG2RAD)).normalize().clone();let m=-1e9,q=-1;for(const i of pick[j]){const h=P.getX(i)*d.x+P.getY(i)*d.y+P.getZ(i)*d.z;if(h>m){m=h;q=i}}S.add(q)}
+   return {pts:[...S].map(i=>new T.Vector3().fromBufferAttribute(P,i).applyMatrix4(mesh.bindMatrix).applyMatrix4(Bi)),up:new T.Vector3(0,1,0).transformDirection(Bi)}});
+  // osie przetoczenia (układ kości Foot): tył pięty i staw palców rzutowany na podeszwę
+  const Bi=sk.boneInverses[ids[0]],zm=Math.min(...pick[0].map(i=>P.getZ(i))),heel=pick[0].filter(i=>P.getY(i)<.022&&P.getZ(i)<zm+.02).reduce((a,i,_,A)=>a.addScaledVector(v.fromBufferAttribute(P,i),1/A.length),new T.Vector3());
+  const ball=new T.Vector3().setFromMatrixPosition(sk.boneInverses[ids[1]].clone().invert());ball.y=0;
+  return {t,foot:out[0],toe:out[1],heel:heel.applyMatrix4(Bi),ball:ball.applyMatrix4(Bi)}})}
 export function footIK(G,F){
  const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
  let bones=null,wgt=0,shift=0,drop=0,at=null;const pos=new T.Vector3();
@@ -21,12 +39,31 @@ export function footIK(G,F){
   // kierunek zgięcia kolana w układzie uda (przód siatki w pozie wiązania): jednoznaczny także przy prawie prostej nodze
   let sk=null;G.heroModel.traverse(o=>{if(!sk&&o.isSkinnedMesh)sk=o.skeleton});
   const fw=L.map(([u])=>{const i=sk?sk.bones.indexOf(u):-1;return i<0?null:V().set(0,0,1).transformDirection(sk.boneInverses[i])});
-  return {hips,L,fw}}
+  let ms=null;G.heroModel.traverse(o=>{if(!ms&&o.isSkinnedMesh)ms=o});
+  return {hips,L,fw,sole:sk?soles(sk,ms,L):[null,null]}}
  function aim(b,child,dir){ // obróć kość b tak, by kierunek b->child był równy dir (świat)
   const inv=b.parent.getWorldQuaternion(Q()).invert();
   const cur=child.getWorldPosition(tmp.a).sub(b.getWorldPosition(tmp.b)).normalize().applyQuaternion(inv);
   const q=Q().setFromUnitVectors(cur,tmp.c.copy(dir).normalize().applyQuaternion(inv));
   b.quaternion.premultiply(q);b.updateWorldMatrix(true,true)}
+ /* ustawienie buta: q0 = obrót z klipu (świat), n = normalna gruntu, k = podparcie 0..1. Zwraca obrót stopy i palców oraz przesunięcie osi przetoczenia. */
+ function poseFoot(so,q0,qt,n,k,sc){
+  const up=so.foot.up.clone().applyQuaternion(q0),R0=Q().setFromUnitVectors(up,n),ang=2*Math.acos(Math.min(1,Math.abs(R0.w)));
+  const keep=ang>1e-4?Math.max(0,ang-FLAT)/ang:0,flat=R0.clone().multiply(q0),q=Q().slerp(R0,k*(1-keep)).multiply(q0);
+  // palce: w podporze leżą na ziemi do kąta TOE (odbicie), w zamachu poza z klipu
+  const qT=q.clone().multiply(qt),ut=so.toe.up.clone().applyQuaternion(qT),RT=Q().setFromUnitVectors(ut,n),at=2*Math.acos(Math.min(1,Math.abs(RT.w)));
+  qT.premultiply(Q().slerp(RT,k*Math.min(1,TOE/(at||1))));
+  // przetoczenie: kostka krąży wokół pięty (palce w górze) albo stawu palców (pięta w górze)
+  const pv=V().copy(so.ball).sub(so.heel).applyQuaternion(q).dot(n)>0?so.heel:so.ball;
+  const roll=pv.clone().applyQuaternion(flat).sub(pv.clone().applyQuaternion(q)).multiplyScalar(sc);roll.addScaledVector(n,-roll.dot(n));
+  return {q,qT,roll,flat}}
+ /* odległość najniższego punktu buta od terenu, gdy kostka stoi w A (świat) */
+ function clear(b,so,A,ps,n,sc,ctr){
+  const c=[],t0=so.t.position.clone().applyQuaternion(ps.q);
+  for(const p of so.foot.pts)c.push(p.clone().applyQuaternion(ps.q));for(const p of so.toe.pts)c.push(p.clone().applyQuaternion(ps.qT).add(t0));
+  for(const p of c)p.h=p.dot(n);c.sort((x,y)=>x.h-y.h);let m=1e9;
+  for(let i=0;i<Math.min(5,c.length);i++){const w=c[i].multiplyScalar(sc).add(A).sub(ctr),r=w.length();m=Math.min(m,r-floor(b,w.divideScalar(r)))}
+  return m}
  const scaleOf=()=>Math.max(.5,(G.hscale||4.6)*(G.S.grow||1));
  function release(){for(const s of st){s.lock=null;s.lw=0;s.on=false;s.prev=null;s.qL=null;s.twist=0;s.step=null;s.disp=null}}
  return {get weight(){return wgt},get shift(){return shift},get drop(){return drop},get locks(){return st.map(s=>s.lw)},get feet(){return st},release,
@@ -56,6 +93,17 @@ export function footIK(G,F){
    const dg=floor(b,dir)-G0,hA=P.clone().sub(base).dot(nrm);
    const free=P.clone().addScaledVector(nrm,dg),rel=free.clone().sub(ctr);
    const s=st[i];
+   // normalna gruntu pod stopą, na długości buta
+   const so=bones.sole[i],ef=hs*(so?.14:.4),tA=V().crossVectors(nrm,G.fwd).normalize(),tB=V().crossVectors(tA,nrm).normalize();
+   const nAt=c0=>{const hg=o=>{const dd=c0.clone().addScaledVector(o,ef/b.R).normalize();return dd.multiplyScalar(floor(b,dd))};
+    const n=V().crossVectors(hg(tA).sub(hg(tA.clone().negate())),hg(tB).sub(hg(tB.clone().negate()))).normalize();return n.dot(nrm)<0?n.negate():n};
+   const sc=f.getWorldScale(V()).x,q0=f.getWorldQuaternion(Q());
+   /* kostka tak, by podeszwa dotykała terenu (k=1) albo tylko w niego nie wchodziła (k=0) */
+   const seat=(tgt,k)=>{const nt=nAt(tgt.clone().sub(ctr).normalize());s.nt=nt;if(!so)return tgt;
+    const e=Q().setFromUnitVectors(nrm,nt),qa=Q().slerp(e,.4+.6*k).multiply(q0),yaw=s.yaw;if(yaw)qa.premultiply(yaw);
+    const ps=poseFoot(so,qa,so.t.quaternion,nt,k,sc);s.ps=ps;tgt=tgt.clone().addScaledVector(ps.roll,k);
+    const c=clear(b,so,tgt,ps,nt,sc,ctr);return tgt.addScaledVector(nrm,c<0?-c:-c*k)};
+   s.yaw=null;
    // kontakt z animacji (niezależnie od klipu, kierunku i mieszanki): kostka nisko nad gruntem modelu
    // i stopa prawie nieruchoma względem planety (zsynchronizowany krok) -> blokada; zwolnienie: uniesienie lub rozjazd
    const v=s.prev&&dt>0?s.prev.distanceTo(rel)/dt:0;s.prev=(s.prev||V()).copy(rel);
@@ -67,7 +115,8 @@ export function footIK(G,F){
     const tgt=from.lerp(free,e).addScaledVector(nrm,Math.sin(Math.PI*Math.min(1,s.step.t))*.08*hs);
     if(s.step.t>=1){s.step=null;s.on=active&&hA<.18*hs;s.lock=(s.lock||V()).copy(rel);s.qL=null;s.lw=s.on?1:0}
     s.disp=(s.disp||V()).copy(tgt).sub(ctr);
-    return {dir,dg,tgt,land:free,sup:0};
+    if(s.step?.tw)s.yaw=Q().slerp(s.step.tw,1-e);s.twist=0;
+    {const t1=seat(tgt,0),land=body>2?null:seat(free,1);if(land)seat(tgt,0);return {dir,dg,tgt:t1,land,sup:0}}
    }
    s.pivot=pv&&i===pf&&!st[i].step;
    if(active&&!s.on&&(s.pivot||hA<.18*hs&&v<Math.max(.6*hs,.2*body))){s.on=true;
@@ -82,7 +131,7 @@ export function footIK(G,F){
     if(s.on&&!s.pivot&&(L.distanceTo(free)>hs*.24||s.twist>.75||s.reach)){
      // w biegu noga u kresu zasięgu po prostu odrywa się w zamach (krok .2 s trzymał ją prostą i kolano strzelało przy 30 Hz)
      if(body>6&&s.reach)s.on=false;
-     else if(!st[1-i].step&&active){s.on=false;const fr=(s.disp||s.lock).clone();s.step={from:fr,t:0,dur:.2,tw:s.tw};s.lw=0;s.lock=null;s.qL=null;return {dir,dg,tgt:fr.clone().add(ctr),sup:0}}
+     else if(!st[1-i].step&&active){s.on=false;const fr=(s.disp||s.lock).clone();s.step={from:fr,t:0,dur:.2,tw:s.tw};s.lw=0;s.lock=null;s.qL=null;s.yaw=s.tw;return {dir,dg,tgt:seat(fr.clone().add(ctr),0),sup:0}}
      // na postoju stopa czeka na swoją kolej (druga jest w kroku), zamiast puścić blokadę i jechać po ziemi
      if(body>1&&(L.distanceTo(free)>hs*.34||s.reach))s.on=false;
     }
@@ -96,13 +145,22 @@ export function footIK(G,F){
     }
    }else s.lw=0;
    // stopa nie schodzi pod teren (wyjście z wody, głębokie przyklęki): kostka co najmniej 9,5 cm nad gruntem pod nią
-   {const lowest=.095*hs-tgt.clone().sub(base).dot(nrm)+(floor(b,tgt.clone().sub(ctr).normalize())-G0);if(lowest>0)tgt=tgt.clone().addScaledVector(nrm,lowest)}
+   if(!so){const lowest=.095*hs-tgt.clone().sub(base).dot(nrm)+(floor(b,tgt.clone().sub(ctr).normalize())-G0);if(lowest>0)tgt=tgt.clone().addScaledVector(nrm,lowest)}
    s.disp=(s.disp||V()).copy(tgt).sub(ctr);
-   return {dir,dg,tgt,sup:s.lw}});
+   // zablokowana stopa trzyma kierunek (obrót wokół pionu) z chwili postawienia; wychylenie pięta-palce zostaje z klipu
+   s.twist=0;
+   if(s.lock&&s.lw>0&&!s.pivot){const nt=nAt(tgt.clone().sub(ctr).normalize()),qw=Q().slerp(Q().setFromUnitVectors(nrm,nt),.4+.6*s.lw).multiply(q0);if(!s.qL)s.qL=qw.clone();
+    const e=s.qL.clone().multiply(qw.invert()),along=e.x*nrm.x+e.y*nrm.y+e.z*nrm.z,tw=Q().set(nrm.x*along,nrm.y*along,nrm.z*along,e.w).normalize();
+    if(tw.w<0)tw.set(-tw.x,-tw.y,-tw.z,-tw.w);s.twist=2*Math.acos(Math.min(1,tw.w));s.tw=Q().slerp(tw,s.lw*wgt);s.yaw=s.tw}
+   else if(s.pivot)s.qL=null;
+   return {dir,dg,tgt:seat(tgt,s.lw),sup:s.lw}});
   // miednica: w dół do najniżej stojącej stopy (z limitem zasięgu)
   let want=Math.min(0,...info.map(x=>x.dg));// postój na stoku: miednica schodzi tyle, by obie stopy były w zasięgu (97% nogi); inaczej noga niżej bez końca przestępowała w miejscu
   if(active&&!((F.stepInfo?.v||0)>2))bones.L.forEach(([u,k,f],i)=>{const A=u.getWorldPosition(tmp.a),K=k.getWorldPosition(tmp.b),l=(A.distanceTo(K)+K.distanceTo(f.getWorldPosition(tmp.c)))*.97;
    const d=tmp.b.copy(info[i].land||info[i].tgt).sub(A),y=-d.dot(nrm),h2=d.lengthSq()-y*y;want=Math.min(want,Math.sqrt(Math.max(0,l*l-h2))-y)});
+  // w ruchu miednica ugina się tylko tyle, by stopa podporowa sięgnęła ziemi (do 4,5 cm; bez pompowania ciałem)
+  else if(active)bones.L.forEach(([u,k,f],i)=>{if(!st[i].on)return;const A=u.getWorldPosition(tmp.a),K=k.getWorldPosition(tmp.b),l=(A.distanceTo(K)+K.distanceTo(f.getWorldPosition(tmp.c)))*.985;
+   const d=tmp.b.copy(info[i].tgt).sub(A),y=-d.dot(nrm),h2=d.lengthSq()-y*y;want=Math.min(want,Math.max(-.045*hs+Math.min(0,...info.map(x=>x.dg)),Math.sqrt(Math.max(0,l*l-h2))-y))});
   want=Math.max(want,-hs*.45);
   shift=T.MathUtils.damp(shift,want,14,dt);
   const hp=bones.hips.getWorldPosition(V()).addScaledVector(nrm,shift*wgt);
@@ -113,7 +171,7 @@ export function footIK(G,F){
    const tgt=C.clone().lerp(x.tgt,wgt);
    const l1=A.distanceTo(B),l2=B.distanceTo(C);
    const AT=tgt.clone().sub(A);let d=AT.length();const dirAT=AT.clone().divideScalar(d||1);
-   st[i].reach=d>(l1+l2)*.985&&st[i].on; // poza zasięgiem nogi: w następnej klatce krok albo zwolnienie (bez rozciągania)
+   {const far=d>(l1+l2)*((F.stepInfo?.v||0)>2?1.0:.985)&&st[i].on;st[i].rt=far?(st[i].rt||0)+dt:0;st[i].reach=far&&((F.stepInfo?.v||0)>2||st[i].rt>.35)}/* na postoju dopiero, gdy miednica zdążyła zejść */ // poza zasięgiem nogi: w następnej klatce krok albo zwolnienie (bez rozciągania)
    // miękki zasięg: ostatnie 4% długości nogi dochodzi wykładniczo, więc kolano nie "strzela" przy prostowaniu
    {const L=l1+l2,ds=L*.04,da=L-ds;if(d>da)d=da+ds*(1-Math.exp(-(d-da)/ds))}
    d=T.MathUtils.clamp(d,Math.abs(l1-l2)+1e-3,(l1+l2)*.999);
@@ -127,23 +185,10 @@ export function footIK(G,F){
    const q0=f.getWorldQuaternion(Q());
    aim(u,k,knee.clone().sub(A));
    aim(k,f,A.clone().addScaledVector(dirAT,d).sub(knee));
-   // podeszwa: normalna terenu pod stopą; w zamachu stopa w większości zachowuje pozę klipu
-   const e=hs*.4,tA=V().crossVectors(nrm,G.fwd).normalize(),tB=V().crossVectors(tA,nrm).normalize();
-   const hgt=o=>{const dd=x.dir.clone().addScaledVector(o,e/b.R).normalize();return dd.multiplyScalar(floor(b,dd))};
-   const pa=hgt(tA),pb=hgt(tA.clone().negate()),pc=hgt(tB),pd=hgt(tB.clone().negate());
-   const nt=V().crossVectors(pa.sub(pb),pc.sub(pd)).normalize();if(nt.dot(nrm)<0)nt.negate();
-   const qa=Q().setFromUnitVectors(nrm,nt);
-   const qi=Q().slerp(qa,Math.min(1,(.4+.6*x.sup)*wgt));
-   const qw=qi.multiply(q0),s=st[i];
-   // zablokowana stopa trzyma też obrót (nie obraca się z biodrami przy skręcie w miejscu)
-   if(s.lock&&s.lw>0&&!s.pivot){if(!s.qL)s.qL=qw.clone();
-    // blokada trzyma tylko kierunek stopy (obrót wokół pionu); przetoczenie pięta-palce zostaje z klipu, więc stopa odrywa się bez skoku
-    const e=s.qL.clone().multiply(qw.clone().invert()),along=e.x*nrm.x+e.y*nrm.y+e.z*nrm.z,tw=Q().set(nrm.x*along,nrm.y*along,nrm.z*along,e.w).normalize();
-    if(tw.w<0)tw.set(-tw.x,-tw.y,-tw.z,-tw.w);s.twist=2*Math.acos(Math.min(1,tw.w));s.tw=Q().slerp(tw,s.lw*wgt);qw.premultiply(s.tw)}
-   // krok: skręt trzymany przez blokadę schodzi do zera w trakcie kroku (dawniej stopa obracała się o ten kąt w jednej klatce)
-   else{s.twist=0;if(s.step?.tw)qw.premultiply(Q().slerp(s.step.tw,1-T.MathUtils.smootherstep(Math.min(1,s.step.t),0,1)));if(s.pivot)s.qL=null}
+   const s=st[i],qw=q0.slerp(s.ps?s.ps.q:Q().setFromUnitVectors(nrm,s.nt).multiply(q0),wgt);
    s.qd=(s.qd||Q()).copy(qw);
    f.quaternion.copy(f.parent.getWorldQuaternion(Q()).invert().multiply(qw));
+   if(s.ps)bones.sole[i].t.quaternion.slerp(qw.clone().invert().multiply(s.ps.qT),wgt);
    f.updateWorldMatrix(true,true)});
  }}
 }

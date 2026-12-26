@@ -17,3 +17,4 @@ _archiwum/
 !paczki/
 !paczki/*.zip
 qa-out/
+__pycache__/

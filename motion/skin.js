@@ -20,7 +20,9 @@ export function adjustSkin(mesh) {
   if(Math.min(ch,left,right,hips)<0)return null;
   const geo=orig.clone(),a=geo.attributes,idx=a.skinIndex,w=a.skinWeight;
   geo.userData={...orig.userData,meridianSkin:true};
-  each(body,i=>{
+  // assets/meridian_hero.glb: wagi poprawione w Blenderze (tools/blender/fix_skin.py), bez poprawek w locie
+  const fixed=mesh.userData.meridianSkin===2;
+  if(!fixed)each(body,i=>{
     const support=pos.getY(i)>1.16?names.indexOf('Spine'):pos.getY(i)>1.055?hips:pos.getX(i)>0?left:right;
     const ids=[idx.getX(i),idx.getY(i),idx.getZ(i),idx.getW(i)];
     const weights=[w.getX(i),w.getY(i),w.getZ(i),w.getW(i)];
@@ -45,8 +47,8 @@ export function adjustSkin(mesh) {
   each(cape,i=>{
     const y=pos.getY(i),t=1-smooth(y,1.44,1.58);
     if(t===0)return;
-    const top=idx.getX(i);
-    idx.setXYZW(i,ch,top,0,0);w.setXYZW(i,t,1-t,0,0);
+    if(!fixed){const top=idx.getX(i);
+    idx.setXYZW(i,ch,top,0,0);w.setXYZW(i,t,1-t,0,0);}
     if(y<1.48)ends.push(i);
   });
   mesh.geometry=geo;

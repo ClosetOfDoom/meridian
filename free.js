@@ -358,7 +358,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   let dep=-1;if(b.sea!==undefined)dep=(b.sea-tH(b,n,true))*b.R;
   const swm=dep>3.2,wasSw=F.swim>0;
   const charging=F.jcOn&&F.jc>=.2&&!F.swim;
-  let sp=(swm?(run?46:28):(run?50:keys.ControlLeft?17:32)*(S.aim?.65:F.aureola?.holds?.6:1))*(charging?.25:1)*(S.spdMul||1)*Math.pow(S.grow||1,.6);
+  let sp=(swm?(run?46:28):(run?50:keys.ControlLeft?8.5:32)*(S.aim?.65:F.aureola?.holds?.6:1))*(charging?.25:1)*(S.spdMul||1)*Math.pow(S.grow||1,.6);
   const mv=_mv.set(0,0,0).addScaledVector(F.hd,f).addScaledVector(rt,s);const moving=!charging&&mv.lengthSq()>.01;
   sp=steer(F,G,b,n,mv,sp,dt,swm,charging,moving);
   const wading=F.life.zone?.stream(H.pos);
