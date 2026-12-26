@@ -125,7 +125,7 @@ export const CAST={
  // URSA: stary niedźwiedź na tronie; powolny, ciężki, prawie wszystko robi barkami i łbem
  ursa:{fit:[93.302,0.0009,0.5595,0.0008],w:4.6,pause:7,omega:{Head:5,Paw1:5,PawL1:5},
   breath:{rate:.82,p:{Spine:[-1.6,0,0],Chest:[-3.4,0,0],Neck:[2.6,0,0],Head:[1.6,0,0],ArmL:[2.6,0,1.6],ArmR:[2.6,0,-1.6]},y:{Chest:.009,Spine:.004}},
-  look:{max:58,p:[-16,16],b:[['Spine',.05,0],['Chest',.2,.1],['Neck',.27,.3],['Head',.48,.6]]},
+  look:{max:58,p:[-12,26],b:[['Spine',.05,0],['Chest',.2,.1],['Neck',.27,.3],['Head',.48,.6]]},
   stance:{},speak:{Chest:[-2,0,0],Head:[-3,0,0]},listen:{Spine:[2,0,0],Chest:[3,0,0],Head:[5,0,-8]},
   greet:{d:4.6,k:[[1.3,{Chest:[-4,0,0],Neck:[-5,0,0],Head:[-9,0,0]}],[2.6,{Chest:[6,0,0],Spine:[2,0,0],Neck:[7,0,0],Head:[9,0,0],ArmL:[-3,0,0],ArmR:[-3,0,0]}],[4.6,{}]]},
   talk:[{d:4,k:[[1.1,{ArmL:[-8,0,4],ForeL:[-8,0,0],Paw1:[-12,0,0],Chest:[-2,5,0],Head:[-4,0,4]}],[1.7,{ArmL:[-2,0,1],Paw1:[6,0,0],Chest:[3,4,0],Head:[8,0,3]}],[4,{}]]},

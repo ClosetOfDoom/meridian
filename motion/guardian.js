@@ -34,7 +34,7 @@ export function guardian(gltf,id){
  const upper=order.filter(b=>!legBones.has(b)&&!under.has(b)),held=new Set(C.reach?C.reach.b.slice(0,3):[]);
  const cloth=(C.cloth||[]).map(c=>({...c,b:B[c.n],x:[0,0,0],v:[0,0,0]}));for(const c of cloth)c.b.cloth=true;
  // ── stan ──
- let yaw=0,yawV=0,goal=0,queue=[],turning=0,idleStep=8+rnd()*10,clock=rnd()*20,near=false,skip=0,conv=0,lis=0,gw=0,sw=0;
+ let yaw=0,yawV=0,goal=0,hurry=0,queue=[],turning=0,idleStep=8+rnd()*10,clock=rnd()*20,near=false,skip=0,conv=0,lis=0,gw=0,sw=0;
  let breath=rnd()*TAU,side=1,shiftT=3+rnd()*4,act=null,actT=0,last=null,wait=1.5+rnd()*2,wasTalk=false,glT=2+rnd()*3,glY=0,glP=0,glH=0,gY=0,gP=0,holdT=0;
  const off=V(),offV=V(),offT=V(),layer=w=>({getEffectiveWeight:w});
  const actions={Rest:layer(()=>Math.max(0,1-gw-sw)),Greet:layer(()=>gw),Speak:layer(()=>sw),Listen:layer(()=>sw*lis)};
@@ -49,16 +49,16 @@ export function guardian(gltf,id){
   const S=C.turn;if(!S)return;
   if(!queue.length&&feet.every(f=>f.t>=1)){
    const err=wrap(want-goal),thr=turning>0?.12:talk?S.thr*.6:S.thr;turning-=dt;
-   if(Math.abs(err)>thr){goal+=clamp(err,-S.max,S.max);queue=(err>0?S.left:S.right).slice();turning=.5}
-   else if((idleStep-=dt)<0&&!talk&&!act){idleStep=14+rnd()*16;queue=[real[(rnd()*real.length)|0].i]} // od czasu do czasu poprawia stopę
+   if(Math.abs(err)>thr){{hurry=ss(.8,2,Math.abs(err));const m=S.max*(1+.8*hurry);goal+=clamp(err,-m,m)}queue=(err>0?S.left:S.right).slice();turning=.5}
+   else if((idleStep-=dt)<0&&!talk&&!act){idleStep=14+rnd()*16;queue=[real[(rnd()*real.length)|0].i];hurry=0} // od czasu do czasu poprawia stopę
   }
-  if(queue.length&&feet.every(f=>f.t>=S.gap)){const f=feet[queue.shift()];f.from=f.yaw;f.to=goal;f.t=0;f.dur=S.dur*(.92+.16*rnd());f.fx=f.jx;f.fz=f.jz;f.tx=(rnd()-.5)*S.jit;f.tz=(rnd()-.5)*S.jit}
+  if(queue.length&&feet.every(f=>f.t>=S.gap*(1-.2*hurry))){const f=feet[queue.shift()];f.from=f.yaw;f.to=goal;f.t=0;f.dur=S.dur*(.92+.16*rnd())*(1-.34*hurry);f.fx=f.jx;f.fz=f.jz;f.tx=(rnd()-.5)*S.jit;f.tz=(rnd()-.5)*S.jit}
   let sum=0;
   for(const f of feet)if(f.t<1){f.t=Math.min(1,f.t+dt/f.dur);const u=clamp((f.t-.24)/.66,0,1),s=u*u*u*(u*(6*u-15)+10),far=Math.min(1,.45+Math.abs(wrap(f.to-f.from))*1.6);
    f.yaw=f.from+wrap(f.to-f.from)*s;f.jx=f.fx+(f.tx-f.fx)*s;f.jz=f.fz+(f.tz-f.fz)*s;f.lift=S.lift*far*Math.pow(4*u*(1-u),1.6);
    f.pitch=(ss(0,.3,u)*(1-ss(.35,.8,u))*S.toe-ss(.6,.85,u)*(1-ss(.9,1,u))*S.heel)*D*far}
   for(const l of real)sum+=wrap(feet[l.i].yaw-yaw);
-  const k=S.body||5.5;yawV+=(sum/real.length*k*k-2*k*yawV)*dt;yaw+=yawV*dt;
+  const k=(S.body||5.5)*(1+.35*hurry);yawV+=(sum/real.length*k*k-2*k*yawV)*dt;yaw+=yawV*dt;
  }
  // cel stopy w układzie modelu; q1 zostaje obrotem stopy względem tułowia
  function aim(L){const f=feet[L.i];q1.setFromAxisAngle(UP,f.yaw-yaw);X.set(L.rest.x+f.jx+f.ax-pivot.x,0,L.rest.z+f.jz+f.az-pivot.z).applyQuaternion(q1);X.x+=pivot.x;X.z+=pivot.z;X.y=L.rest.y+f.lift+f.ay;return f}
