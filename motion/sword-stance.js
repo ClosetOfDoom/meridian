@@ -32,16 +32,16 @@ export function swordStance(G,F){
   if(!st.ready||!(dt>0))return;
   const I=window.__MS?.inert;
   if(!active()){if(st.on&&!S.clip&&st.out>.05)I?.trigger(.2);st.on=0;st.sum=-1;st.dis=-1;st.t=0;st.mode='';st.look=0;return}
-  const a=F.stepInfo||{},moving=!air&&(a.v||0)>1&&!F.glide,fresh=!st.on;if(fresh)I?.trigger(st.sum>=0?.14:.3); // koniec ciosu -> postawa: bez tego klinga przeskakiwała 50-90° w jednej klatce
+  const a=F.stepInfo||{},moving=!air&&(a.v||0)>1&&!F.glide,fresh=!st.on;if(fresh)I?.trigger(st.sum>=0?.24:.3); // koniec ciosu -> postawa: bez tego klinga przeskakiwała 50-90° w jednej klatce
   st.on=1;st.t+=dt;
   const still=!air&&!moving?1:0;if(fresh){st.still=still;st.air=air?1:0}
   st.still=T.MathUtils.damp(st.still,still,still?9:16,dt);st.air=T.MathUtils.damp(st.air,air?1:0,10,dt);
-  if(st.sum>=0){st.sum+=dt;if(st.sum>=tracks.Summon.d){st.sum=-1;if(st.still<.5)I?.trigger(.25)}}
+  if(st.sum>=0){st.sum+=dt;if(st.sum>=tracks.Summon.d+.07){st.sum=-1;if(st.still<.5)I?.trigger(.25)}}
   if(W.guard<=DISMISS&&st.sum<0&&!W.guardPending){if(st.dis<0&&st.still<.5)I?.trigger(.25);st.dis=DISMISS-W.guard}else st.dis=-1;
   for(const [b,o] of fingers)o.copy(b.quaternion);saved=true;
   const full=st.still,out=st.dis<0?1:1-T.MathUtils.smoothstep(st.dis,.42,DISMISS),w=[full*out,full*out,1,full*out];st.out=out;
   if(full<.999){const m=[0,out,1,0];if(st.air<.999)pose('Move',.6*(((F.stridePhase||0)%1+1)%1),m);if(st.air>.001)pose('Fly',st.t%tracks.Fly.d,m.map(x=>x*st.air))}
-  const name=st.sum>=0?'Summon':st.dis>=0?'Dismiss':'Guard',t=st.sum>=0?st.sum:st.dis>=0?st.dis:st.t%tracks.Guard.d;st.mode=name;
+  const name=st.sum>=0?'Summon':st.dis>=0?'Dismiss':'Guard',t=st.sum>=0?st.sum-.07*(1-Math.exp(-st.sum/.07)):st.dis>=0?st.dis:st.t%tracks.Guard.d;st.mode=name;
   // w ruchu przyzwanie i odwołanie prowadzą samą rękę
   if(name!=='Guard')w[1]=out;if(w[1]>.001)pose(name,t,w);
   threat(dt);if(full>.01&&Math.abs(st.look)>.01){G.heroModel.getWorldQuaternion(q2);v2.set(0,1,0).applyQuaternion(q2);for(const [n,k] of [['Neck',.4],['Head',.45]]){const b=B[n];b.updateWorldMatrix(true,false);v.copy(v2).applyQuaternion(b.parent.getWorldQuaternion(q2).invert());b.quaternion.premultiply(q.setFromAxisAngle(v,st.look*k*full*out));b.updateMatrixWorld()}}
