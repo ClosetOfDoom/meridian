@@ -14,10 +14,11 @@ export function vitals(G,F,X){
 #vit .n{font:800 9px/11px system-ui;letter-spacing:.1em;color:#fff2c4;text-align:center;text-shadow:0 0 2px #000,0 1px 2px #000;white-space:nowrap}
 #vit .b{position:relative;height:5px;background:#0a0818d9;border:1.5px solid #000;box-shadow:0 0 0 1px #ffc92899;border-radius:2px;overflow:hidden}
 #vit .b i,#vit .a i{position:absolute;inset:0;transform-origin:0 50%;display:block}
-#vit .t{background:#fff4d6}#vit .h{background:linear-gradient(#ff8a4a,#e8361f)}
+#vit .t{background:#fff4d6}#vit .h{background:#e8361f;border-top:1px solid #ff8a4a}
 #vit .a{position:relative;height:3px;margin-bottom:2px;background:#0a0818d9;border:1px solid #000;border-radius:2px;overflow:hidden;display:none}
 #vit .a i{background:#9cc4e8}#vit .a.s i{background:#5fe0ff}
-#vit .k{position:absolute;left:0;top:0;width:100px;height:100px;margin:-50px 0 0 -50px;opacity:0;will-change:transform,opacity;color:#ffe08a}
+#vit .k{position:absolute;left:0;top:0;width:92px;height:92px;margin:-46px 0 0 -46px;opacity:0;will-change:transform,opacity;color:#ffe08a}
+#vit .k i{position:absolute;width:17.4%;height:17.4%;border:0 solid currentColor}#vit .k .lt{left:0;top:0;border-width:3px 0 0 3px}#vit .k .rt{right:0;top:0;border-width:3px 3px 0 0}#vit .k .rb{right:0;bottom:0;border-width:0 3px 3px 0}#vit .k .lb{left:0;bottom:0;border-width:0 0 3px 3px}
 #vit .k.on{color:#ffb21c}
 #ret.manual.blocked{background:transparent!important;box-shadow:0 0 0 1.5px #ff5a3c,0 0 3px 2px #000a;border-radius:1px;transform:translate(-50%,-50%) rotate(45deg)!important}
 #boss .bar{position:relative}#boss .bar i{position:absolute;inset:0;z-index:1}#boss .bar i.tr{background:#fff4d6;z-index:0;transition:none;transform-origin:0 50%}
@@ -29,7 +30,8 @@ export function vitals(G,F,X){
  const pool=Array.from({length:POOL},()=>{const el=document.createElement('div');el.className='v';el.innerHTML='<div class="n"></div><div class="a"><i></i></div><div class="b"><i class="t"></i><i class="h"></i></div>';root.append(el);
   return {el,name:el.children[0],arm:el.children[1],armI:el.children[1].firstChild,tr:el.querySelector('.t'),hp:el.querySelector('.h'),o:null,k:'',pr:0,op:0,opT:0,seen:true,h:1,trail:1,wait:0,sH:-1,sT:-1,sA:-1,die:0,at:V()}});
  // narożniki wokół celu: słabe = potencjalny cel pod celownikiem, pełne = lock-on (nie jest to drugi celownik)
- const mark0=document.createElement('div');mark0.className='k';mark0.innerHTML='<svg viewBox="0 0 100 100" width="100" height="100" fill="none" stroke="currentColor" stroke-width="3" vector-effect="non-scaling-stroke"><path vector-effect="non-scaling-stroke" stroke="#000" stroke-opacity=".5" stroke-width="5" d="M4 20V4H20M80 4H96V20M96 80V96H80M20 96H4V80"/><path vector-effect="non-scaling-stroke" d="M4 20V4H20M80 4H96V20M96 80V96H80M20 96H4V80"/></svg>';root.append(mark0);
+ const mark0=document.createElement('div');mark0.className='k';for(const c of ['lt','rt','rb','lb'])mark0.append(Object.assign(document.createElement('i'),{className:c})); // rogi z prostokątów: obrys SVG w tej skali kompilował osobny potok karty (118 ms w chwili namierzenia)
+ const reach=(el,x,y,k)=>{const w=Math.round(92*k);if(el._w!==w){el._w=w;el.style.width=el.style.height=w+'px';el.style.margin=-w/2+'px 0 0 '+-w/2+'px'}el.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)'};root.append(mark0);
  const recent=new Map();
  const mark=o=>{recent.set(o,S.t);if(recent.size>40)for(const [k,t] of recent)if(S.t-t>RECENT)recent.delete(k)};
  F.combat?.on(r=>{if(r.kind!=='mob')mark(r.o)});
@@ -59,7 +61,7 @@ export function vitals(G,F,X){
     Dlatego zaraz po starcie próbny pasek z pancerzem i znacznik są przez WARM s rysowane z niewidocznym kryciem .01. */
  const WARM=.6;let warm=WARM;
  const probe=pool[0].el.cloneNode(true),probeK=mark0.cloneNode(true);probe.children[0].textContent='PRÓBA';probe.children[1].style.display='block';
- probe.style.cssText='opacity:.01;transform:translate(300.4px,200.3px) translateY(-100%) scale(.9)';probeK.style.cssText='opacity:.01;transform:translate(400.4px,300.3px) scale(1.4)';
+ probe.style.cssText='opacity:.01;transform:translate(300.4px,200.3px) translateY(-100%) scale(.9)';probeK.style.cssText='opacity:.01;transform:translate(400.4px,300.3px)';
  for(const q of probe.querySelectorAll('.t,.h'))q.style.transform='scaleX(.7)';root.append(probe,probeK);
  let pickT=0,losI=0,losT=0;const mk={el:mark0,op:0,o:null};
  function update(dt){
@@ -84,7 +86,7 @@ export function vitals(G,F,X){
  function marker(dt,hide,w,h){
   const L=F.aim?.lock,on=!!L?.o,o=on?L.o:lock.p&&lock.o&&lock.kind!=='ast'?lock.o:null,k=o?D.kindOf(o):'';
   let want=0;if(o&&!hide&&D.alive(o)&&!(!on&&passive(k,o))){const p=D.posOf(k,o),r=radius(k,o);pos.copy(p);const d=pos.distanceTo(camera.position);v.copy(pos).project(camera);
-   if(v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1){const px=clamp(r*1.15/d*camera.projectionMatrix.elements[5]*h*.5,13,h*.42);want=on?.95:.38;mark0.style.transform='translate('+((v.x*.5+.5)*w).toFixed(1)+'px,'+((.5-v.y*.5)*h).toFixed(1)+'px) scale('+(px/46).toFixed(3)+')'}}
+   if(v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1){const px=clamp(r*1.15/d*camera.projectionMatrix.elements[5]*h*.5,13,h*.42);want=on?.95:.38;reach(mark0,(v.x*.5+.5)*w,(.5-v.y*.5)*h,px/46)}}
   if(mk.on!==on){mk.on=on;mark0.classList.toggle('on',on)}fade(mk,want,dt)}
  /* ——— boss ——— */
  const bossEl=document.getElementById('boss'),bar=bossEl?.querySelector('.bar'),B={trail:1,wait:0,h:1,o:null,sT:-1};let tr,pl,stt;

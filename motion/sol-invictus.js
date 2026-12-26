@@ -17,10 +17,14 @@ export function solInvictus(G,F){
  // cięcie energii: kolor żaru z temperatury; front odsłania model od dłoni do czubka i zjada go od czubka
  function material(m){
   if(m.emissiveMap)m.emissiveMap.colorSpace=T.NoColorSpace;
-  m.emissive.setRGB(1,1,1);m.emissiveIntensity=1;m.envMapIntensity=.9;m.name='SolInvictus';m.side=T.FrontSide;
+  m.emissive.setRGB(1,1,1);m.emissiveIntensity=1;m.envMapIntensity=1.5;m.name='SolInvictus';m.side=T.FrontSide;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
    s.vertexShader='varying float vS;varying vec3 vL;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>\nvL=position;vS=(position.y-${Z0})/${LEN};`);
-   s.fragmentShader='varying float vS;varying vec3 vL;uniform float uFront,uBase,uEdge,uEng,uFill,uHeat,uWave,uT,uUp;uniform vec3 uCol;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
+   s.fragmentShader='varying float vS;varying vec3 vL;uniform float uFront,uBase,uEdge,uEng,uFill,uHeat,uWave,uT,uUp;uniform vec3 uCol;\n'+s.fragmentShader.replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+   {/* czytelność bez poświaty: szlif krawędzi (maska G) jest jaśniejszy i gładszy, płaz ciemniejszy; grubość klingi bez zmian */
+    float kl=smoothstep(-.01,.03,vS),sz=smoothstep(.12,.55,texture2D(emissiveMap,vEmissiveMapUv).g)*kl;
+    roughnessFactor=mix(mix(roughnessFactor,max(roughnessFactor,.27),kl),.2,sz);metalnessFactor=mix(metalnessFactor,.42,sz);
+    diffuseColor.rgb=mix(diffuseColor.rgb+vec3(.07,.078,.1)*kl,vec3(.86,.88,.92),sz);}`).replace('#include <emissivemap_fragment>',`
    {
     float d=uFront-vS+.016*sin(vL.x*210.+uT*9.)+.01*sin(vL.x*430.-uT*13.);
     if(d<0.)discard;
@@ -36,7 +40,7 @@ export function solInvictus(G,F){
     e+=vec3(2.6,1.25,.32)*(1.-smoothstep(0.,.055,d))*step(uFront,1.03);
     totalEmissiveRadiance=e;
    }`)};
-  m.customProgramCacheKey=()=>'sol-invictus1';m.needsUpdate=true;return m}
+  m.customProgramCacheKey=()=>'sol-invictus3';m.needsUpdate=true;return m}
  function mount(hand,blade,bladeParts){ // blade: ta sama grupa, którą zna reszta gry (F.blade())
   if(!mesh)return false;group=blade;
   const old=[...blade.children];for(const o of old){o.removeFromParent();o.geometry?.dispose?.()}
@@ -54,7 +58,7 @@ export function solInvictus(G,F){
   st.state=falling?'DISMISSING':rising&&k<1?'SUMMONING':power>=1?'FULLY CHARGED':charge?'CHARGING':lv>0?'SOLAR RESONANCE':swing?'ACTIVE':'DORMANT';
   U.uT.value=t%1000;U.uFront.value=k>=1?1.4:-.3+1.36*k*k*(3-2*k);
   const ease=(u,v,r)=>u.value+=(v-u.value)*(1-Math.exp(-r*dt));
-  ease(U.uBase,st.state==='DORMANT'?1.25:lv?1.7+.2*lv:1.9,9);ease(U.uEdge,swing?1.15:lv?.55+.12*lv:.42,14);ease(U.uEng,.18+.16*lv+.2*(swing?1:0),8);
+  ease(U.uBase,st.state==='DORMANT'?1.25:lv?1.7+.2*lv:1.9,9);ease(U.uEdge,swing?1.1:lv?.4+.12*lv:.05,14);ease(U.uEng,.36+.16*lv+.2*(swing?1:0),8);
   U.uFill.value=charge?.04+power*1.1:Math.max(0,U.uFill.value-dt*5);ease(U.uHeat,power>=1?.85+.15*Math.sin(t*19):lv*.14+.3*power,10);
   // jedna fala energii od jelca do czubka: po przyzwaniu, w chwili cięcia i przy pełnym ładunku
   const full=power>=1;if(k>=1&&!st.lit||full&&!st.full||swing&&!st.sw&&k>=1)st.wave=0;st.lit=k>=1;st.full=full;st.sw=swing;

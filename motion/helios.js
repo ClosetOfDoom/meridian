@@ -7,33 +7,34 @@ export function entry(o,d,c,r){
  return Math.max(0,a-Math.sqrt(q));
 }
 const frag=`
-uniform float uT,uA,cut,uV;
+uniform float uT,uA,cut,uV,uL;
 uniform vec3 tint;
 varying vec2 v;
 void main(){
  float x=v.x,y=v.y*2.-1.,t=uT;
+ if(cut<.5)y*=1.15/mix(.5,1.15,smoothstep(0.,45.,x*uL)); // u dłoni wąsko: sylwetka zostaje czytelna, dalej pełna szerokość; liczone w pikselu, bo zwężanie siatki łamało oś promienia
  float edge=pow(max(0.,sin(3.141593*x)),.5);
  float a=sin(21.*x-t*12.+sin(13.*x+t*4.));
  float b=sin(56.*x-t*21.+a*2.);
  float z=y-(.078*a+.038*b)*edge;
  float fil=exp(-92.*abs(z-.31*a*edge))* .8+exp(-73.*abs(z+.39*b*edge))*.43;
  float h=exp(-5.*abs(z))*(.67+.27*b+.13*sin(x*135.-t*33.));
- float core=exp(-abs(z)*36.);
+ float core=exp(-abs(z)*mix(23.,36.,cut));
  float mask=mix(1.,smoothstep(.0,.13,edge)*edge,cut)*(1.-smoothstep(.68,1.,abs(y)));
- vec3 col=tint*(h*1.7+fil)+vec3(1.,.96,.81)*core*2.7;float a0=uA*mask;
+ vec3 col=tint*(h*mix(2.5,1.7,cut)+fil*mix(1.4,1.,cut))+vec3(1.,.96,.81)*core*2.7;float a0=uA*mask;
  // promień (cut=0) częściowo zakrywa tło (uV) zamiast tylko się do niego dodawać: na czerni wynik jest ten sam, a na jasnej planecie
  // energia zostaje złota zamiast sumować się z gruntem do bieli i zalewać kadr poświatą bloom
- gl_FragColor=cut>.5?vec4(col,a0):vec4(col*a0,a0*uV*clamp(h*1.15+fil*.4+core,0.,1.));
+ gl_FragColor=cut>.5?vec4(col,a0):vec4(col*a0,a0*uV*clamp(h*1.45+fil*.4+core,0.,1.));
 }`;
 const VEIL=.8;
 export function ribbon(cut=false){
  const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,...(cut?{blending:T.AdditiveBlending}:{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}),
  uniforms:{uT:{value:0},uA:{value:1},uL:{value:1},uV:{value:VEIL},cut:{value:+cut},tint:{value:new T.Color(0xff9a28)}},
- vertexShader:`varying vec2 v;uniform float uT,cut,uL;void main(){
+ vertexShader:`varying vec2 v;uniform float uT,cut;void main(){
  v=uv;float x=uv.x*2.-1.;vec3 p=position;
  if(cut>.5){float k=1.-x*x;p=vec3(x*170.,(uv.y-.5)*53.*(.16+.84*k)+k*32.+k*5.*sin(x*6.+uT*14.),-x*x*72.+(uv.y-.5)*21.);}
 
- else p.y*=mix(.3,1.,smoothstep(0.,60.,uv.x*uL)); // u dłoni wąsko: sylwetka zostaje czytelna, dalej pełna szerokość
+ else p.y*=1.15;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:frag});
  mat.forceSinglePass=true;
  const m=new T.Mesh(new T.PlaneGeometry(1,1,112,1),mat);m.frustumCulled=false;return m;
@@ -190,7 +191,7 @@ export function solar(G,F,targets){
  trail(col,(i,p,size)=>{const x=(i*.618+t*1.65)%1, spiral=tier>0&&i%3===0;
  const a=spiral?x*33-t*12+(tier===2?Math.PI*(i%2):0):i*17+t*7,r=spiral?.43:.14+.36*Math.sin(i*19+x*7);
  const f=x*x;
- const w=.3+.7*T.MathUtils.smoothstep(f*len,0,60);
+ const w=.4+.6*T.MathUtils.smoothstep(f*len,0,45);
  p.setXYZ(i,f-.5,r*w*Math.cos(a),r*w*Math.sin(a)*width);
  size.setX(i,env*(.2+.65*(i%9)/9)*Math.min(1,8*x))});
  tip.visible=true;tip.position.copy(end);tip.scale.setScalar(width*(hit?2.6:1.3));dye(tip,col);

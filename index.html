@@ -20,7 +20,8 @@ html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none}
 #ret.lock{width:52px;height:52px;margin:-26px 0 0 -26px;border-color:#ff4a3a;border-radius:6px}
 #ret.manual{inset:50% auto auto 50%;transform:translate(-50%,-50%);margin:0;width:5px;height:5px;background:#fff2bc;box-shadow:0 0 0 1px #171126,0 1px 5px #000;opacity:1;border:0;transition:background .08s;pointer-events:none}
 #ret.manual.over{background:#ff8957}
-#ret.manual.precise::after{content:'';position:absolute;inset:-9px;color:inherit;background:linear-gradient(currentColor,currentColor) center top/2px 5px,linear-gradient(currentColor,currentColor) center bottom/2px 5px,linear-gradient(currentColor,currentColor) left center/5px 2px,linear-gradient(currentColor,currentColor) right center/5px 2px;background-repeat:no-repeat;filter:drop-shadow(0 1px 1px #111)}
+#ret.manual.precise::before{content:'';position:absolute;background:currentColor;left:1.5px;top:-9px;width:2px;height:5px;box-shadow:0 1px #111,0 18px currentColor,0 19px #111}
+#ret.manual.precise::after{content:'';position:absolute;background:currentColor;left:-9px;top:1.5px;width:5px;height:2px;box-shadow:0 1px #111,18px 0 currentColor,18px 1px #111}
 #ret.manual{color:#fff2bc}
 #ret.manual.over{color:#ff8957}
 #obj{position:absolute;top:22px;left:50%;transform:translateX(-50%);text-align:center}
