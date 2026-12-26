@@ -5,11 +5,11 @@ const start=async()=>{const b=R.P('SARGA'),sun=b.sun||G.sunDir,V=R.V;let best=nu
  // równa polana: najmniejsze przewyższenie i bez kolizji na 260 j. kursu
  for(let i=0;i<700;i++){const n=sun.clone().add(V(Math.cos(i*2.4)*.03*i**.5,Math.sin(i*1.7)*.03*i**.5,Math.sin(i*2.4)*.03*i**.5)).normalize(),a=V().crossVectors(n,V(0,1,0)).normalize(),q=V().crossVectors(n,a);
   for(let j=0;j<6;j++){const t=a.clone().multiplyScalar(Math.cos(j*1.047)).addScaledVector(q,Math.sin(j*1.047));let up=0,p=null,lo=1e9;for(let r=-20;r<=520;r+=12){const h=F.heightAt(b,n.clone().addScaledVector(t,r/b.R).normalize());lo=Math.min(lo,h);if(p!=null)up+=Math.abs(h-p);p=h}
-   if(lo-b.R<14)continue;let hit=0;const c=b.col||[],P=n.clone().multiplyScalar(b.R).add(b.ctr);for(let k=0;k<c.length;k+=5){const x=V(c[k],c[k+1],c[k+2]).sub(P),f=x.dot(t);if(f<-30||f>520)continue;x.addScaledVector(t,-f);x.addScaledVector(n,-x.dot(n));if(x.length()<c[k+3]+12)hit++}
+   if(lo-b.R<14)continue;let hit=0;const c=b.col||[],P=n.clone().multiplyScalar(b.R).add(b.ctr);for(let k=0;k<c.length;k+=5){const x=V(c[k],c[k+1],c[k+2]).sub(P),f=x.dot(t);if(f<-60||f>560)continue;x.addScaledVector(t,-f);x.addScaledVector(n,-x.dot(n));if(x.length()<c[k+3]+48)hit++}
    const s=up+hit*25;if(s<bs){bs=s;best={n,to:n.clone().addScaledVector(t,900/b.R).normalize().multiplyScalar(b.R).add(b.ctr),up,hit}}}}
  window.TOR=best;R.say('tor',{suma:Math.round(best.up),przeszkody:best.hit});F.restorePos({pl:b.n,rel:best.n.clone().multiplyScalar(1.02).toArray(),landed:true,h:1});G.S.hover=false;await R.until(()=>F.landed===b,30);await R.sec(6,k=>B.turn(best.to,.08*k));
  window.CISZA=()=>{const z=F.life.zone;for(const o of [...(z?.people||[]),...(z?.sky?.actors||[])])if(o.hostile)o.hostile=false};
- window.KURS=k=>{CISZA();B.turn(TOR.to,.06*k)};
+ window.KURS=k=>{CISZA();if(!(window.PORA>G.S.t)){__DIR.hour(10);window.PORA=G.S.t+2}/* pora dnia stoi: postać ma być widać do końca */B.turn(TOR.to,.06*k)};
  __DIR.hud(false);__DIR.fx(false)};
 const L=['start na równej polanie dziennej strony SARGI','drapieżniki nie atakują','HUD, bloom i cząstki wyłączone, kamera inspekcyjna (tryb ?dev=1)'];
 module.exports={

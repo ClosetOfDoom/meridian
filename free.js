@@ -382,8 +382,8 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   if(F.jcOn){if(spc)F.jc=Math.min(F.jc+dt,1.6);else{F.jcOn=false;const jc=F.jc;releaseJump();if(jc>=.2)return}}
   F.jv-=b.g*dt;F.ja+=F.jv*dt;if(F.ja<0){F.ja=0;F.jv=0}
   const d=_d.copy(H.pos).sub(b.ctr).normalize();
-  let hh=heightAt(b,d);{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=b.sanct?4:0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=heightAt(b,T1);if(h2>hh)hh=h2}}
-  if(F.gy===undefined||F.gb!==b||F.ja>.5)F.gy=hh;else F.gy=hh>F.gy?hh:lerp(F.gy,hh,clamp(dt*14,0,1));F.gb=b;hh=F.gy;
+  let hh=heightAt(b,d);const h0=hh;{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=b.sanct?4:0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=heightAt(b,T1);if(h2>hh)hh=h2}}
+  if(F.gy===undefined||F.gb!==b||F.ja>.5)F.gy=hh;else F.gy=hh>F.gy?Math.max(h0,lerp(F.gy,hh,1-Math.exp(-dt*24))):lerp(F.gy,hh,clamp(dt*14,0,1)); /* krawędź terenu obok: wejście w kilku klatkach zamiast podskoku, nigdy pod grunt */F.gb=b;hh=F.gy;
   H.pos.copy(b.ctr).addScaledVector(d,hh+1.1+F.ja);
   F.hd.addScaledVector(d,-F.hd.dot(d)).normalize();const X=_p1.copy(d).cross(F.hd);
   tmpM.makeBasis(X,d,F.hd);H.q.setFromRotationMatrix(tmpM);

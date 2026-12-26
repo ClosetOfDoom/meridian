@@ -78,7 +78,12 @@ export function ground(b,n,fallback){
  function test(i,j,k){
   return ray.intersectTriangle(aa.fromBufferAttribute(p,i),bb.fromBufferAttribute(p,j),cc.fromBufferAttribute(p,k),false,point)
  }
- let r=(test(a+1,a,a+w+2)||test(a,a+w+1,a+w+2))?point.length():fallback(b,n);
+ // krawędź trójkąta jest łukiem wielkim, a granica wiersza równoleżnikiem: tuż przy niej punkt leży już w sąsiedniej komórce.
+ // Bez sprawdzenia sąsiadów wchodziła tu wysokość z funkcji (do 2,7 j. nad siatką): niewidzialny próg pod stopami
+ const cell=a=>test(a+1,a,a+w+2)||test(a,a+w+1,a+w+2);
+ let hit=cell(a)||row>0&&cell(a-w-1)||row<h-1&&cell(a+w+1);
+ if(!hit)for(let i=-1;i<2&&!hit;i++){const y=row+i;if(y<0||y>=h)continue;hit=cell(y*(w+1)+(col+1)%w)||cell(y*(w+1)+(col+w-1)%w)}
+ let r=hit?point.length():fallback(b,n);
  for(const c of b.pits||[])r+=offset(c,n,b.R);
  return b.sea===undefined?r:Math.max(r,b.R*(1+b.sea))
 }
