@@ -43,7 +43,7 @@ const LIM=require('./transitions-limits.json');
      const qa=B.Hips.getWorldQuaternion(new T.Quaternion()),qb=B.Spine2.getWorldQuaternion(new T.Quaternion());o.bent=Math.max(o.bent,deg(qa.angleTo(qb)));
      if(b&&!F.swim&&!(F.ja>0))for(const s of ['Left','Right'])o.under=Math.min(o.under,K.cm(K.alt(b,B[s+'Foot'].getWorldPosition(v))));
      if(b&&!F.swim&&F.lb>=1&&K.t>(sc.span||1)-.35){tail++;if(__MS.ik.locks.some(x=>x>.9))stand++}
-     if(ctrl===null&&Math.abs((F.stepInfo?.v||0)-v0)>8)ctrl=K.t;
+     if(ctrl===null&&Math.abs((F.stepInfo?.v||0)-v0)>(sc.dv||8))ctrl=K.t;
      seen++;
     }
     K.clearKeys();S.aim=false;K.each=null;
