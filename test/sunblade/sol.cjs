@@ -11,8 +11,8 @@ const body=()=>{
  const c3=(f,k)=>[[0,tap],[.5,tap],[1.05,f],[1.12,()=>{if(k)keys[k]=false}]];
  const SCN={Dawn:[[[0,tap]],4.2],Crown:[c3(tap),2.4],Fall:[c3(dirKey('KeyW'),'KeyW'),2.4],East:[c3(dirKey('KeyD'),'KeyD'),2.4],West:[c3(dirKey('KeyA'),'KeyA'),2.4],Nova:[[[0,tap],[.5,tap],[1.05,press],[2.7,rel]],4],Parry:[[[0,()=>F.style.parry()]],1.4],Przerwany:[[[0,tap],[.24,()=>F.duel.cancel()]],1.4],Resonance:[[[0,()=>{F.style.st.res=100}],[.05,tap]],1.6]};
  window.solRun=(name,hz)=>{
-  const [ev0,span]=SCN[name],ev=[...ev0];K.clearKeys();F.style.reset();F.duel.cancel();K.land('PIASKOWA',[0,1,.2],[0,0,1]);W.wpn=0;W.cd=0;W.guard=0;S.hp=100;K.step(200);
-  const b=F.blade(),q0=b.quaternion.clone(),p0=b.position.clone(),o={rot:0,pos:0,states:{},modes:{},jump:0,jumpAt:'',hits:[],early:0,grip:0,hidden:0,name},d=V(),pd=V(),iq=Q();let have=false,h0=W.hits||0,clip=null,pc=null;
+  const [ev0,span]=SCN[name],ev=[...ev0];K.clearKeys();F.style.reset();F.duel.cancel();const pl=K.land('PIASKOWA',[0,1,.2],[0,0,1]);W.wpn=0;W.cd=0;W.guard=0;S.hp=100;K.step(200);
+  const b=F.blade(),q0=b.quaternion.clone(),p0=b.position.clone(),o={rot:0,pos:0,states:{},modes:{},jump:0,jumpAt:'',hits:[],early:0,grip:0,hidden:0,leg:9,gnd:9,name},d=V(),pd=V(),iq=Q();let have=false,h0=W.hits||0,clip=null,pc=null;
   const mv=window.__moves;
   for(let i=1;i<=span*hz;i++){const t=i/hz;while(ev.length&&ev[0][0]<=t-1/hz+1e-6)ev.shift()[1]();S.hp=100;K.step(1,hz);
    o.states[F.sol.state]=1;if(F.stance.st.mode)o.modes[F.stance.st.mode]=1;clip=S.clip?.n||null;
@@ -24,6 +24,10 @@ const body=()=>{
    pd.copy(d);have=true;pc=clip;
    // koniec środkowego palca od osi rękojeści (cm); otwarta dłoń ma ponad 8 cm
    if(W.blade>.9){const g=b.worldToLocal(K.B.RightHandMiddle3.getWorldPosition(V()));o.grip=Math.max(o.grip,Math.hypot(g.x,g.z)/9.2*100)}
+   // cała klinga: odstęp od nóg (kapsuły uda 8,5 cm i łydki 5,5 cm) i wysokość czubka nad terenem, w metrach modelu
+   if(W.blade>.95){G.heroModel.updateWorldMatrix(true,true);const a=b.localToWorld(V().set(0,1.5,0)),c=b.localToWorld(V().set(0,2.9+b.userData.L,0)),B=n=>K.B[n].getWorldPosition(V());
+    for(const s of ['Left','Right'])for(const [x,y,r] of [['UpLeg','Leg',.085],['Leg','Foot',.055]]){const l=new T.Line3(B(s+x),B(s+y));for(let j=0;j<=12;j++){const p=a.clone().lerp(c,j/12);o.leg=Math.min(o.leg,l.closestPointToPoint(p,true,V()).distanceTo(p)/4.6-r)}}
+    o.gnd=Math.min(o.gnd,K.alt(pl,c)/4.6)}
    const h=W.hits||0;if(h>h0){const m=W.sunMove;o.hits.push([m,+(S.clip?S.clip.t:-1).toFixed(3),+d.z.toFixed(2),+W.blade.toFixed(2),mv[m][1]]);h0=h}}
   o.states=Object.keys(o.states);o.modes=Object.keys(o.modes);o.jump=Math.round(o.jump);K.clearKeys();return o};
 };
@@ -36,6 +40,7 @@ const body=()=>{
     const r=await g.p.evaluate(([n,f])=>solRun(n,f),[n,f]),t=`${f} Hz ${n}`;r.states.forEach(s=>seen.add(s));
     ok(t+' klinga nie obraca się niezależnie od dłoni',r.rot<.1&&r.pos<1e-4,r.rot<.1?undefined:r.rot);
     ok(t+' dłoń zaciśnięta',r.grip>0&&r.grip<6,r.grip>0&&r.grip<6?undefined:r.grip.toFixed(1)+' cm');
+    ok(t+' klinga nie wchodzi w nogi ani w teren (cm)',r.leg>0&&r.gnd>0,r.leg>0&&r.gnd>0?undefined:`noga ${(r.leg*100).toFixed(1)}, teren ${(r.gnd*100).toFixed(1)}`);
     ok(t+' przejście bez przeskoku (°/s)',r.jump<1500,r.jump<1500?undefined:r.jump+' w '+r.jumpAt);
     if(['Dawn','Crown','Fall','East','West'].includes(n)){const h=r.hits;ok(t+' trafienia',h.length===(n==='Dawn'?1:3),h.map(x=>x[0]+' '+x[1]+' z='+x[2]).join(', '));
      ok(t+' klinga cała i przed bohaterem przy trafieniu',h.every(x=>x[2]>.2&&x[3]===1),undefined);
