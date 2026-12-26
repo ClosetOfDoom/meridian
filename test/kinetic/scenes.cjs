@@ -42,6 +42,15 @@ const S={
  dashside:{pre:1,keys:{KeyD:1},do:{0:"F.style.reset();dispatchEvent(new KeyboardEvent('keydown',{code:'KeyX'}))"},span:.8},
  dashback:{pre:1,keys:{},do:{0:"F.style.reset();dispatchEvent(new KeyboardEvent('keydown',{code:'KeyX'}))"},span:.8},
  airdodge:{fly:true,pre:1.5,keys:{KeyW:1,KeyA:1},do:{0:"F.style.reset();dispatchEvent(new KeyboardEvent('keydown',{code:'KeyX'}))"},span:.8},
+ // przejścia walki i broni: cios w odwrocie, z biegu bokiem, unik z ciosu, walka w biegu, zmiana broni w biegu, lądowanie w sprint, lot -> walka, zawis -> tarcza
+ retreatslash:{pre:1,keys:{KeyS:1},do:{0:'F.duel.down();F.duel.up()'},span:1.2},
+ lateralslash:{pre:1,keys:{KeyD:1},do:{0:'F.duel.down();F.duel.up()'},span:1.2},
+ slashdodge:{pre:1,keys:{},do:{0:'F.duel.down();F.duel.up()',.2:"F.style.reset();G.keys.KeyA=true;dispatchEvent(new KeyboardEvent('keydown',{code:'KeyX'}))"},at:{.6:{KeyA:0}},span:1.4},
+ fightrun:{pre:1,keys:{KeyW:1},do:{0:'F.duel.down();F.duel.up()',.42:'F.duel.down();F.duel.up()',.9:'F.duel.down();F.duel.up()'},span:2.2},
+ swaprun:{pre:1,keys:{KeyW:1},do:{0:"dispatchEvent(new KeyboardEvent('keydown',{code:'Digit2'}))",.5:"dispatchEvent(new KeyboardEvent('keydown',{code:'Digit3'}))",1:"dispatchEvent(new KeyboardEvent('keydown',{code:'Digit1'}))"},span:1.6},
+ landsprint:{drop:[14,70],keys:{KeyW:1,ShiftLeft:1},span:1.6},
+ flyslash:{fly:true,pre:1.5,keys:{KeyW:1},do:{0:'F.duel.down();F.duel.up()'},span:1.4},
+ hovershield:{fly:true,pre:1.5,keys:{},do:{0:"dispatchEvent(new KeyboardEvent('keydown',{code:'KeyF'}));G.keys.KeyF=true",1:"dispatchEvent(new KeyboardEvent('keyup',{code:'KeyF'}));G.keys.KeyF=false"},span:1.7},
  brake:{fly:true,pre:2,keys:{KeyW:1,ShiftLeft:1},at:{0:{KeyW:0,ShiftLeft:0}},span:1.6},
 };
 exports.S=S;

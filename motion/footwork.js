@@ -28,7 +28,8 @@ export function steering(){
   side.crossVectors(normal,F.hd).normalize();
   let amount=1;
   if(armed){
-   yaw=0;plant=0;turning=false;
+   // cios albo celowanie w biegu w inną stronę: ciało obraca się na stopie podporowej (foot-ik czyta pivot)
+   plant=Math.abs(yaw)>.9?1:Math.max(0,plant-dt*2.4);yaw=0;turning=false;
    if(moving){const forward=mv.dot(F.hd)/mv.length();speed=Math.min(speed,(forward<-.25?17:forward<.8?19:24)*(S.spdMul||1)*Math.pow(S.grow||1,.6))}
   }else if(moving&&!fixed&&F.ja<.2){
    turning=false;
@@ -61,7 +62,7 @@ export function steering(){
   else if(vel>.5&&F.ja<.2&&dir.lengthSq()>.5){dir.projectOnPlane(normal).normalize();F.glide=dir.clone().multiplyScalar(vel)}
   else if(!moving)vel=0;
   lean=T.MathUtils.damp(lean,!armed&&moving&&!fixed?sat(-a.turn*.009,-.115,.115)*amount:0,14,dt);
-  a.lean=lean;a.pivot=plant;a.turning=turning;F.myaw=yaw;
+  a.lean=lean;a.pivot=fixed||!armed?plant:0;a.turning=turning;F.myaw=yaw;
   return fixed?0:moving?vel:0
  }
 }

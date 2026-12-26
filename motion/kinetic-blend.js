@@ -32,10 +32,12 @@ export function inertia(G,skip=/Hand(Thumb|Index|Middle|Ring|Pinky)|Toe_End|Head
   reset(){t=mt=1;pend=0;mhave=0;have=Math.min(have,1)},
   // wysokość i orientacja modelu w świecie (PRZED mikserem i IK). y = lokalna wysokość docelowa; obrót modelu ustaw przed wywołaniem.
   // Start z planety obracał korzeń o ok. 57° w jednej klatce, a wejście/wyjście z wody przestawiało model o 0,55-0,75 m.
+  // Duży obrót (cios w odwrocie: ciało biegło tyłem do celu) trwa dłużej niż wygaszenie pozy: 180° w ok. ćwierć sekundy, przed chwilą trafienia.
+  // Barki prowadzą, bo motion/kinetic.js kieruje je na cel, a stopa podporowa obraca się w miejscu (stepInfo.pivot).
   model(dt,y){
    const m=G.heroModel,r=G.heroRoot,fresh=pend>0&&mhave>1;
    c.copy(r.quaternion).multiply(m.quaternion);
-   if(fresh){md=pend;mt=0;my=y1-y;const l=Math.abs(my);myv=T.MathUtils.clamp((y1-y2)/dt1,-3*l/md,3*l/md);if(myv*my>0)myv*=.35;
+   if(fresh){md=pend;mt=0;if(G.S.clip){const l=log(w1,c,wx).length();if(l>.6)md=Math.max(md,.1+.05*l)}my=y1-y;const l=Math.abs(my);myv=T.MathUtils.clamp((y1-y2)/dt1,-3*l/md,3*l/md);if(myv*my>0)myv*=.35;
     log(w1,c,wx);log(w2,c,wv).sub(wx).multiplyScalar(-1/dt1);lim(wx,wv,md)}
    if(mt<1){mt=Math.min(1,mt+dt/md);const s=1-mt,k0=s*s*(1+2*mt),k1=s*s*mt*md;
     if(mt<1){y+=my*k0+myv*k1;a.copy(wx).multiplyScalar(k0).addScaledVector(wv,k1);c.premultiply(exp(a,q));

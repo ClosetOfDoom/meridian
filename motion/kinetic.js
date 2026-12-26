@@ -24,7 +24,7 @@ export function gaze(G,F){
   if(!B){B={};G.heroModel.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'')]=o})}
   G.heroModel.updateWorldMatrix(true,true);up.set(0,1,0).transformDirection(G.heroModel.matrixWorld);rt.set(1,0,0).transformDirection(G.heroModel.matrixWorld);
   if(arm>.01&&F.hd){c.subVectors(B.LeftArm.getWorldPosition(c),B.RightArm.getWorldPosition(rt)).cross(up).projectOnPlane(up).normalize();rt.copy(F.hd).projectOnPlane(up).normalize();
-   const e=Math.atan2(rt.cross(c).dot(up),rt.copy(F.hd).projectOnPlane(up).normalize().dot(c)),x=-(e-clamp(e,-.14,.14))*arm;if(x)for(const n of ['Spine','Spine1','Spine2'])turn(B[n],up,x/3);
+   const e=Math.atan2(rt.cross(c).dot(up),rt.copy(F.hd).projectOnPlane(up).normalize().dot(c)),x=clamp(-(e-clamp(e,-.14,.14))*arm,-.7,.7);/* przy obrocie całego ciała barki wyprzedzają biodra najwyżej o 40° */if(x)for(const n of ['Spine','Spine1','Spine2'])turn(B[n],up,x/3);
    rt.set(1,0,0).transformDirection(G.heroModel.matrixWorld)}
   turn(B.Spine1,up,ch*.5);turn(B.Spine2,up,ch*.5);turn(B.Neck,up,(yaw-ch)*.45);turn(B.Head,up,(yaw-ch)*.55);
   if(Math.abs(pit)>.002){rt.applyAxisAngle(up,yaw);turn(B.Neck,rt,pit*.4);turn(B.Head,rt,pit*.6)}}};

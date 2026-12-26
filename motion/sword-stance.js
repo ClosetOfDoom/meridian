@@ -7,10 +7,24 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 export const DISMISS=.6,DISMISS_CLIP=.42; // odwołanie zaczyna się przy tylu s gardy; klinga gaśnie po tylu s klipu
 const short=n=>n.replace(/^mixamorig:?/,'');
 const LEG=/^(Hips|(Left|Right)(UpLeg|Leg|Foot|ToeBase))$/,ARM=/^Right(Shoulder|Arm|ForeArm|Hand)$/,FINGER=/^(Left|Right)Hand(Thumb|Middle)/,BODY=/^(Spine[12]?|Neck|Head|Left(Shoulder|Arm|ForeArm|Hand))$/;
+// Klipy z Blendera miały pojedyncze przeskoki ręki w jednej klatce (Sun_Dive: przedramiona o 170°, Sun_Fall: lewa ręka o 50°, Sun_Nova: dłoń o 57°):
+// kość obracała się wokół własnej osi na drugą stronę. Skok zostaje rozłożony na SPAN klatek po obu stronach; początek, koniec i czasy klipu bez zmian.
+// Kość ramienia zmienia się po stronie własnej osi, dłoń po stronie rodzica, więc skręt przedramienia i dłoni znosi się i klinga nie skacze.
+export function mendJumps(clip,SPAN=5){
+ const p=new T.Quaternion(),q=new T.Quaternion(),J=new T.Quaternion(),one=new T.Quaternion(),k=new T.Quaternion(),done=[];
+ for(const t of clip.tracks){
+  if(!/(Arm|Hand)\.quaternion$/.test(t.name))continue;const v=t.values,n=t.times.length,hand=/Hand\./.test(t.name);if(n<8)continue;
+  const step=i=>p.fromArray(v,i*4).angleTo(q.fromArray(v,i*4+4))*180/Math.PI/Math.max(1e-4,(t.times[i+1]-t.times[i])*60),w=Array.from({length:n-1},(_,i)=>step(i));
+  for(let i=1;i<n-2;i++){if(w[i]<25||w[i]<2*Math.max(w[i-1],w[i+1]))continue;
+   p.fromArray(v,i*4);q.fromArray(v,i*4+4);if(hand)J.copy(q).multiply(k.copy(p).invert());else J.copy(p).invert().multiply(q);if(J.w<0)J.set(-J.x,-J.y,-J.z,-J.w);
+   const a=Math.min(SPAN,i),b=Math.min(SPAN,n-2-i);
+   for(let j=-a;j<=b+1;j++){const s=T.MathUtils.smoothstep(j,-a,b+1),f=j<=0?s:s-1;if(!f)continue;const o=(i+j)*4;q.fromArray(v,o);k.copy(one).slerp(J,Math.abs(f));if(f<0)k.invert();(hand?q.premultiply(k):q.multiply(k)).normalize().toArray(v,o)}
+   done.push(t.name+'@'+t.times[i].toFixed(3)+' '+w[i].toFixed(0));i+=b+1}}
+ return done}
 export function swordStance(G,F){
  const {S,H}=G,W=F.W,clips={},q=new T.Quaternion(),q2=new T.Quaternion(),v=new T.Vector3(),v2=new T.Vector3();
  const st={on:0,still:1,air:0,t:0,mode:'',look:0,want:0,lt:0,sum:-1,dis:-1,ready:false,wpn:W.wpn};let B=null,fingers=[],saved=false,tracks={};
- const load=new GLTFLoader().loadAsync(new URL('sword-moves.glb',import.meta.url).href).then(g=>{for(const c of g.animations)clips[c.name]=c;if(!clips.Sun_Dawn||!clips.Sol_Guard)throw Error('niepełny plik klipów');return clips});
+ const load=new GLTFLoader().loadAsync(new URL('sword-moves.glb',import.meta.url).href).then(g=>{for(const c of g.animations){clips[c.name]=c;if(!/^Sol_/.test(c.name))mendJumps(c)}if(!clips.Sun_Dawn||!clips.Sol_Guard)throw Error('niepełny plik klipów');return clips});
  // akcje pod nazwami, których szuka motion/duel.js; dawne klipy z bake() zostają zapasem
  function install(){for(const n in clips)if(!/^Sol_/.test(n)){G.acts[n]?.stop();G.acts[n]=G.mixer.clipAction(clips[n])}
   B={};G.heroModel.traverse(o=>{if(o.isBone)B[short(o.name)]=o});

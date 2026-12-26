@@ -7,7 +7,7 @@ export function entry(o,d,c,r){
  return Math.max(0,a-Math.sqrt(q));
 }
 const frag=`
-uniform float uT,uA,cut;
+uniform float uT,uA,cut,uV;
 uniform vec3 tint;
 varying vec2 v;
 void main(){
@@ -20,14 +20,20 @@ void main(){
  float h=exp(-5.*abs(z))*(.67+.27*b+.13*sin(x*135.-t*33.));
  float core=exp(-abs(z)*36.);
  float mask=mix(1.,smoothstep(.0,.13,edge)*edge,cut)*(1.-smoothstep(.68,1.,abs(y)));
- gl_FragColor=vec4(tint*(h*1.7+fil)+vec3(1.,.96,.81)*core*2.7,uA*mask);
+ vec3 col=tint*(h*1.7+fil)+vec3(1.,.96,.81)*core*2.7;float a0=uA*mask;
+ // promień (cut=0) częściowo zakrywa tło (uV) zamiast tylko się do niego dodawać: na czerni wynik jest ten sam, a na jasnej planecie
+ // energia zostaje złota zamiast sumować się z gruntem do bieli i zalewać kadr poświatą bloom
+ gl_FragColor=cut>.5?vec4(col,a0):vec4(col*a0,a0*uV*clamp(h*1.15+fil*.4+core,0.,1.));
 }`;
+const VEIL=.8;
 export function ribbon(cut=false){
- const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,
- uniforms:{uT:{value:0},uA:{value:1},cut:{value:+cut},tint:{value:new T.Color(0xff9a28)}},
- vertexShader:`varying vec2 v;uniform float uT,cut;void main(){
+ const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,...(cut?{blending:T.AdditiveBlending}:{blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}),
+ uniforms:{uT:{value:0},uA:{value:1},uL:{value:1},uV:{value:VEIL},cut:{value:+cut},tint:{value:new T.Color(0xff9a28)}},
+ vertexShader:`varying vec2 v;uniform float uT,cut,uL;void main(){
  v=uv;float x=uv.x*2.-1.;vec3 p=position;
  if(cut>.5){float k=1.-x*x;p=vec3(x*170.,(uv.y-.5)*53.*(.16+.84*k)+k*32.+k*5.*sin(x*6.+uT*14.),-x*x*72.+(uv.y-.5)*21.);}
+
+ else p.y*=mix(.3,1.,smoothstep(0.,60.,uv.x*uL)); // u dłoni wąsko: sylwetka zostaje czytelna, dalej pełna szerokość
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:frag});
  mat.forceSinglePass=true;
  const m=new T.Mesh(new T.PlaneGeometry(1,1,112,1),mat);m.frustumCulled=false;return m;
@@ -42,8 +48,10 @@ export function solar(G,F,targets){
  ctx.fillStyle=g;ctx.fillRect(0,0,96,96);
  const map=new T.CanvasTexture(canvas);
  function glow(parent){
- const s=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
- parent.add(s);return s}
+ // jak promień: poświata zakrywa tło w połowie (kolor x2, krycie /2 = ta sama jasność na czerni)
+ const s=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,opacity:.5}));
+ s.material.color.setScalar(2);parent.add(s);return s}
+ const dye=(s,c)=>s.material.color.setHex(c).multiplyScalar(2);
  const orb=glow(cloud),hot=glow(cloud),tip=glow(scene);tip.visible=false;
  function swarm(parent,n){
  const geo=new T.BufferGeometry(),pos=new T.BufferAttribute(new Float32Array(n*3),3),amp=new T.BufferAttribute(new Float32Array(n),1);
@@ -142,13 +150,13 @@ export function solar(G,F,targets){
  function update(dt){
  if(heldL){F.vfx?.hold(null);heldL=0}
  gauge.visible=false;
- for(const m of decals)if(m.visible){m.material.opacity=Math.max(0,(m.userData.until-S.t)*.65);if(!m.material.opacity)m.visible=false}
+ for(const m of decals)if(m.visible){m.material.opacity=Math.max(0,(m.userData.until-S.t)*.325);if(!m.material.opacity)m.visible=false}
  const z=W.lz,charging=W.wpn===2&&S.aim&&W.mode===1&&W.ch&&W.cd<=0;
  beam.visible=cloud.visible=tip.visible=false;
  if(!hands(dt,!!z||charging,z,W.lzK)||!(z||charging))return;
  const tier=z?.tier??W.tier,col=colors[tier],k=z?1:W.lzK,t=S.t;
  cloud.visible=true;cloud.position.copy(pt);cloud.scale.setScalar((S.grow||1)*(.35+k*.75));
- orb.material.color.setHex(col);orb.scale.setScalar(5+.28*Math.sin(t*31));hot.scale.setScalar(1.25);
+ dye(orb,col);orb.scale.setScalar(5+.28*Math.sin(t*31));hot.scale.setScalar(1.25);
  dust(col,(i,p,size)=>{const a=i*2.4+t*3,r=(1-(t*1.8+i*.618)%1)*3;
  p.setXYZ(i,Math.sin(a)*r,Math.cos(a)*r,Math.sin(i*17+t*6)*r);
  size.setX(i,.08+.25*(1-r/3))});
@@ -178,17 +186,18 @@ export function solar(G,F,targets){
  beam.visible=true;beam.position.copy(pt).lerp(end,.5);beam.quaternion.setFromRotationMatrix(basis.makeBasis(dir,side,top));
  const env=Math.min(1,z.t*14,(z.dur-z.t)*4),width=(10+tier*4)*env;
  beam.scale.set(len,width,1);
- const u=beam.material.uniforms;u.uT.value=t;u.uA.value=env;u.tint.value.setHex(col);
+ const u=beam.material.uniforms;u.uT.value=t;u.uA.value=env;u.uL.value=len;u.tint.value.setHex(col);
  trail(col,(i,p,size)=>{const x=(i*.618+t*1.65)%1, spiral=tier>0&&i%3===0;
  const a=spiral?x*33-t*12+(tier===2?Math.PI*(i%2):0):i*17+t*7,r=spiral?.43:.14+.36*Math.sin(i*19+x*7);
  const f=x*x;
- p.setXYZ(i,f-.5,r*Math.cos(a),r*Math.sin(a)*width);
+ const w=.3+.7*T.MathUtils.smoothstep(f*len,0,60);
+ p.setXYZ(i,f-.5,r*w*Math.cos(a),r*w*Math.sin(a)*width);
  size.setX(i,env*(.2+.65*(i%9)/9)*Math.min(1,8*x))});
- tip.visible=true;tip.position.copy(end);tip.scale.setScalar(width*(hit?2.6:1.3));tip.material.color.setHex(col);
+ tip.visible=true;tip.position.copy(end);tip.scale.setScalar(width*(hit?2.6:1.3));dye(tip,col);
  z.hit=hit?.type;z.len=len;
  if(hit&&t-last>.065){
  last=t;const m=decals[stamp++%decals.length];m.visible=true;m.position.copy(end).addScaledVector(dir,-.3);
- m.userData.until=t+1.15;m.scale.setScalar(15+8*tier);m.material.color.setHex(col);m.material.opacity=.55;
+ m.userData.until=t+1.15;m.scale.setScalar(15+8*tier);dye(m,col);m.material.opacity=.275;
  if(F.combat){// miejscowy ślad cieplny na powierzchni, w normalnej trafionego obiektu; na statku i stacji przypięty do bryły
   const o=hit.o,H2=F.combat.heat,sz=4+2.2*tier;
   if(hit.type==='planet')H2.onPlanet(o,end,sz*1.6,{power:1});
