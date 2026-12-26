@@ -28,7 +28,7 @@ export function cameraFeel(G){
   // lądowanie po skoku lub z lotu: krótkie ugięcie (sprężyna tłumiona)
   const up=gnd&&F.ja>.25;if(gnd&&!up&&c.air)c.dipV-=clamp(c.fall*.16,2.5,11);if(up)c.fall=Math.max(c.fall*.98,Math.abs(F.jv||0));else if(!c.air)c.fall=0;c.air=up;
   for(let left=Math.min(dt,.1);left>1e-5;left-=1/120){const h=Math.min(left,1/120);c.dipV+=(-150*c.dip-17*c.dipV)*h;c.dip+=c.dipV*h;c.joltV+=(-260*c.jolt-19*c.joltV)*h;c.jolt+=c.joltV*h}
-  out.dist=m*(c.surge*6.5+c.run*2.4+c.event*16)-(1-(S.aimK||0))*c.fight*4.6;
+  out.dist=m*(c.surge*6.5+c.run*1.2+c.event*16)-(1-(S.aimK||0))*c.fight*4.6;
   out.hgt=m*(-c.run*1.6+c.event*3)+(1-(S.aimK||0))*(-c.fight*.6+c.lift*8)+c.dip*gfx.motion;
   out.side=m*c.side*3.2;
   // Aureola: tarcza w przelocie bliżej i lekko z boku, żeby było widać obręcz, dłoń i membranę
