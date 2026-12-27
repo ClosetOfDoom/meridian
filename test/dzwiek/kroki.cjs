@@ -82,14 +82,16 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
  const Lk=await ev(async()=>{const {AU}=G,B=AU.body,live=new Set(),AN=AudioNode.prototype,c0=AN.connect,d0=AN.disconnect,wait=t=>new Promise(r=>setTimeout(r,t));
   AN.connect=function(...a){live.add(this);return c0.apply(this,a)};AN.disconnect=function(...a){live.delete(this);return d0.apply(this,a)};
   const spokoj=async()=>{K.clearKeys();for(let i=0;i<180;i++){__M.update(1/60);await wait(16)}};
+  // stan spoczynku = najmniej węzłów w ciągu 6 s: osada co chwilę gra pojedynczą nutę (soundscape.js), która sama gaśnie; wyciek podniósłby też minimum
+  const spoczynek=async()=>{await spokoj();let m=live.size;for(let i=0;i<360;i++){__M.update(1/60);await wait(16);m=Math.min(m,live.size)}return m};
   // stałe węzły gry (szum osady, pełna pula torów) zliczone w spoczynku po rozbiegu
   for(const [g,n] of [['step','step:sand'],['hit','hit:metal'],['misc','thud'],['clink','clink']])for(let i=0;i<9;i++)B.play(g,n,.02);
-  K.land('PIASKOWA',[0,1,.3],[1,0,0]);G.keys.KeyW=true;for(let i=0;i<120;i++){__M.update(1/60);await wait(16)}await spokoj();const baza=live.size,v0=AU.voices.live;
+  K.land('PIASKOWA',[0,1,.3],[1,0,0]);G.keys.KeyW=true;for(let i=0;i<120;i++){__M.update(1/60);await wait(16)}const baza=await spoczynek(),v0=AU.voices.live;
   const p0=B.stats.played,s0=B.steps;let mx=0,t0=performance.now(),last=t0;const probki=[];
   while(performance.now()-t0<60000){const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;const k=Math.floor((n-t0)/1000);G.keys.KeyW=k%8<6;G.keys.ShiftLeft=k%16>8;G.keys.Space=(n-t0)%5000>4950;
    if(dt>0)__M.update(dt);mx=Math.max(mx,live.size);if(probki.length<k/10)probki.push(live.size);await wait(Math.max(0,16-(performance.now()-n)))}
-  await spokoj();
-  AN.connect=c0;AN.disconnect=d0;return {grane:B.stats.played-p0,kroki:B.steps-s0,max:mx,probki,baza,zostalo:live.size,glosy:{...B.live},przed:v0,po:AU.voices.live}});
+  const zostalo=await spoczynek();
+  AN.connect=c0;AN.disconnect=d0;return {grane:B.stats.played-p0,kroki:B.steps-s0,max:mx,probki,baza,zostalo,glosy:{...B.live},przed:v0,po:AU.voices.live}});
  ok('60 s biegu, skoków i sprintu: liczba podłączonych węzłów wraca do stanu spoczynku, 0 głosów',Lk.kroki>60&&Lk.grane>150&&Lk.zostalo<=Lk.baza&&Object.values(Lk.glosy).every(x=>!x)&&Lk.po<=Lk.przed&&Lk.max<130,Lk);
  ok('0 błędów strony',!s.errors.length,s.errors.slice(0,3));
  }finally{await s.close()}
