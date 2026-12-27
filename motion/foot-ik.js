@@ -105,11 +105,11 @@ export function footIK(G,F){
     const ps=poseFoot(so,qa,so.t.quaternion,nt,k,sc);s.ps=ps;tgt=tgt.clone().addScaledVector(ps.roll,k);
     const c=clear(b,so,tgt,ps,nt,sc,ctr);
     // zamach nad progiem terenu: stopa unosi się w kilka klatek, nie skokiem; w podporze kontakt dokładny
-    s.lf=k>=1?0:T.MathUtils.damp(s.lf||0,Math.max(0,-c),45,dt);return tgt.addScaledVector(nrm,s.lf*(1-k)-c*k)};
+    s.lf=k>=1?0:T.MathUtils.damp(s.lf||0,Math.max(0,-c),45,dt);s.gap=(c+s.lf)*(1-k);/* odstęp rysowanej podeszwy od gruntu: motion/step-audio.js */return tgt.addScaledVector(nrm,s.lf*(1-k)-c*k)};
    s.yaw=null;
    // kontakt z animacji (niezależnie od klipu, kierunku i mieszanki): kostka nisko nad gruntem modelu
    // i stopa prawie nieruchoma względem planety (zsynchronizowany krok) -> blokada; zwolnienie: uniesienie lub rozjazd
-   const v=s.prev&&dt>0?s.prev.distanceTo(rel)/dt:0;s.prev=(s.prev||V()).copy(rel);
+   const v=s.v=s.prev&&dt>0?s.prev.distanceTo(rel)/dt:0;s.prev=(s.prev||V()).copy(rel);
    const body=(F.stepInfo?.v)||0;
    // krok proceduralny (obrót w miejscu, rozjazd zablokowanej stopy): łuk od punktu blokady do celu z animacji
    if(s.step){

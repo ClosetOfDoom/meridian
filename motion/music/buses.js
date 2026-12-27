@@ -12,4 +12,4 @@ export function guard(AU,SFX,skip=['swap']){const last={},st=AU.voices={live:0,p
    /* w tej samej chwili z innego miejsca (AU.out) to inny dźwięk */
    const id=k+(AU.out?'@':'');if(AU.ctx&&t-(last[id]??-1)<.03){st.dropped++;return}last[id]=t;
    if(skip.includes(k)&&AU.ui&&!AU.out){const o=AU.out;AU.out=AU.ui;try{return f.apply(SFX,a)}finally{AU.out=o}}return f.apply(SFX,a)}}
- AU.take=n=>{if(st.live>=MAX){st.dropped++;return false}st.live++;st.peak=Math.max(st.peak,st.live);n.addEventListener('ended',()=>{st.live--;n.disconnect()});return true}}
+ AU.take=n=>{if(st.live>=MAX){st.dropped++;return false}st.live++;st.peak=Math.max(st.peak,st.live);n.addEventListener('ended',()=>{st.live--;n.disconnect()},{once:true});return true}}
