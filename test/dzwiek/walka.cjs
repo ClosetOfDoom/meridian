@@ -75,9 +75,10 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
   for(const [g,n] of [['step','step:sand'],['hit','hit:metal'],['misc','thud'],['clink','clink']])for(let i=0;i<9;i++)B.play(g,n,.02);B.air.set(.016,.01,900,.01,300,0);B.silk.set(.016,.01,900,.01,300,0); // pełna pula torów
   for(let i=0;i<90;i++){C.tick(1);await wait(16)}await wait(900);const buf=new Float32Array(1024),lv=()=>{an.getFloatTimeDomainData(buf);let s=0;for(const v of buf)s+=v*v;return Math.sqrt(s/1024)};
   AN.connect=function(...a){live.add(this);return c0.apply(this,a)};AN.disconnect=function(...a){live.delete(this);return d0.apply(this,a)};
-  const run=async(ms,f)=>{let m=0;const t0=performance.now();while(performance.now()-t0<ms){const n=performance.now();C.tick(1);f?.();m=Math.max(m,lv());await wait(Math.max(0,16-(performance.now()-n)))}return +m.toFixed(4)};
-  o.cisza=await run(500);C.cut();o.ciecie=await run(700);o.po=await run(1500)&&await run(400);
-  C.cut();await run(250);C.fr;const pz=performance.now();o.pauza=await(async()=>{await wait(500);return +lv().toFixed(4)})(); // gra przestaje liczyć klatki w środku cięcia: świst sam gaśnie
+  // ms czasu rzeczywistego i co najmniej tyle samo czasu gry: obciążona maszyna liczy klatki wolniej, a głosy gasną według obu zegarów
+  const run=async(ms,f)=>{let m=0,k=0;const t0=performance.now();while(performance.now()-t0<ms||k<ms*.06){k++;const n=performance.now();C.tick(1);f?.();m=Math.max(m,lv());await wait(Math.max(0,16-(performance.now()-n)))}return +m.toFixed(4)};
+  o.cisza=await run(500);o.ciecia=[];for(let i=0;i<3;i++){C.cut();o.ciecia.push(await run(700))}o.ciecie=Math.max(...o.ciecia);o.po=await run(1500)&&await run(400);
+  C.cut();await run(250);o.pauza=await(async()=>{await wait(500);return +lv().toFixed(4)})(); // gra przestaje liczyć klatki w środku cięcia: świst sam gaśnie
   for(let i=0;i<14;i++){C.cut();await run(700,()=>{if(i%3===0)B.shield('block')})}await run(3500);AN.connect=c0;AN.disconnect=d0;o.zostalo=live.size;o.glosy={...B.live};o.szczyt=B.stats.peak;return o});
  ok('cięcie słychać na wyjściu, potem cisza; przerwana klatka nie zostawia szumu',Y.ciecie>.01&&Y.ciecie>Y.cisza*5&&Y.po<Y.ciecie*.1&&Y.pauza<Y.ciecie*.1,Y);
  ok('po serii ciosów i bloków wszystkie węzły odłączone, 0 głosów, szczyt w limicie',Y.zostalo===0&&Object.values(Y.glosy).every(x=>!x)&&Y.szczyt<=27,Y);

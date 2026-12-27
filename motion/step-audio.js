@@ -33,11 +33,11 @@ export function bodyAudio(G){
  const lanes={};
  function free(group){
   const c=AU.ctx,L=lanes[group]??=[];
-  for(const q of L){if(!q.s)return q;
-   // przeglądarka pod dużym obciążeniem gubi czasem „ended": źródło, które powinno było się skończyć ponad sekundę temu, zwalnia tor
-   if(c.currentTime>q.end+1){q.s.dispatchEvent(new Event('ended'));if(!q.s)return q}}
+  for(const q of L)if(!q.s)return q;
   if(L.length>=CAP[group])return null;
   const q={s:null,end:0,lp:c.createBiquadFilter(),a:c.createGain(),p:c.createStereoPanner()};q.lp.type='lowpass';q.lp.connect(q.a).connect(q.p).connect(AU.fx);L.push(q);return q}
+ // przeglądarka pod dużym obciążeniem gubi czasem „ended": źródło, które powinno było się skończyć ponad sekundę temu, zwalnia tor
+ function sweep(){const t=AU.ctx?.currentTime;if(!t)return;for(const g in lanes)for(const q of lanes[g])if(q.s&&t>q.end+1)q.s.dispatchEvent(new Event('ended'))}
  function play(group,name,vol,{p=null,ref=110,rate=1,cut=17000,pan=0}={}){
   const near=p?MS.spatial.place(p,ref):null,n=variantsOf(name),lv=lastV[name]??-1;
   const v=n>1?(lv<0?Math.floor(Math.random()*n):(lv+1+Math.floor(Math.random()*(n-1)))%n):0;
@@ -52,6 +52,7 @@ export function bodyAudio(G){
   q.s=s;q.end=t+b.duration/(rate*j);s.connect(q.lp);live[group]++;stats.played++;stats.peak=Math.max(stats.peak,live.step+live.hit+live.misc+live.clink+live.flow);
   s.addEventListener('ended',()=>{q.s=null;live[group]--},{once:true});s.start(t);if(rec)rec.on=true;return rec}
  // ——— głos ciągły (ostrze, tkanina): dwa pasma szumu; sam gaśnie, gdy gra przestaje go odświeżać (pauza, atlas) ———
+ const glide=(q,v,t,k)=>{q.cancelScheduledValues(t);q.setTargetAtTime(v,t,k)};
  function flow(){
   let n=null,m=null,idle=0,old=null,end=0;const par=[0,0,0,0];
   function chain(){const c=AU.ctx,q=c.createStereoPanner();m={q};for(const k of ['h','l']){const f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.Q.value=k==='h'?1.1:.8;g.gain.value=0;f.connect(g).connect(q);m[k+'f']=f;m[k+'g']=g}q.connect(AU.fx)}
@@ -59,12 +60,11 @@ export function bodyAudio(G){
   return {par,get on(){return !!n},stop,
    set(dt,hi,fh,lo,fl,pan){par[0]=hi;par[1]=fh;par[2]=lo;par[3]=fl;
     const c=AU.ctx;if(!c||!AU.on||!AU.nb){stop();return}
-    if(old&&c.currentTime>end+1){old.dispatchEvent(new Event('ended'));old=null} // zgubione „ended" jak w free()
+    if(old&&c.currentTime>end+1){old.dispatchEvent(new Event('ended'));old=null} // zgubione „ended" jak w sweep()
     if(Math.max(hi,lo)<.002){if(n&&(idle+=dt)>.35)stop();return}idle=0;
     if(!n){const s=c.createBufferSource();if(AU.take&&!AU.take(s))return;if(!m)chain();s.buffer=AU.nb;s.loop=true;s.connect(m.hf);s.connect(m.lf);live.flow++;s.addEventListener('ended',()=>live.flow--,{once:true});s.start(c.currentTime,Math.random());n=s}
-    const t=c.currentTime;
-    for(const [q,v,k] of [[m.hf.frequency,fh,.012],[m.lf.frequency,fl,.012],[m.q.pan,pan,.03]]){q.cancelScheduledValues(t);q.setTargetAtTime(v,t,k)}
-    for(const [g,v] of [[m.hg.gain,hi],[m.lg.gain,lo]]){g.cancelScheduledValues(t);g.setTargetAtTime(v,t,.010);g.setTargetAtTime(0,t+.11,.05)}}}}
+    const t=c.currentTime;glide(m.hf.frequency,fh,t,.012);glide(m.lf.frequency,fl,t,.012);glide(m.q.pan,pan,t,.03);
+    glide(m.hg.gain,hi,t,.010);m.hg.gain.setTargetAtTime(0,t+.11,.05);glide(m.lg.gain,lo,t,.010);m.lg.gain.setTargetAtTime(0,t+.11,.05)}}}
  // ——— materiał pod punktem p (świat) na planecie b, n = normalna gruntu ———
  function near(z,re,p,rx,rz){ // czy egzemplarz grupy leży pod punktem (układ osady; elipsa rx, rz × skala)
   inv.copy(z.root.matrixWorld).invert();const q=p3.copy(p).applyMatrix4(inv);
@@ -185,7 +185,7 @@ export function bodyAudio(G){
   if(api.trace)api.trace.push({name:'dawny',group:'old',t:S.t,frame,on:true});return oldSword(...a)};
  function shield(kind,p=null){return play('misc',kind,kind==='raise'?.5:kind==='perfect'?.8:.72,p?{p,ref:220}:{})}
  function update(dt){
-  frame++;const F=window.F;if(AU.ctx&&!worker)warm();
+  frame++;const F=window.F;if(AU.ctx&&!worker)warm();if(frame%30===0)sweep();
   if(!(dt>0)){if(owed.length)settle();return}
   boost(F);if(S.mode!=='free'||!F){settle();return}
   hook(F);const c=F.style?.st.count;if(c){if(c.step<nStep)nStep=c.step;if(c.parry<nParry)nParry=c.parry}
