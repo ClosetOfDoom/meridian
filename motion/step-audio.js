@@ -72,7 +72,7 @@ export function bodyAudio(G){
    for(let i=0,j=0;i<o.count;i++,j+=16){const x=q.x-m[j+12],w=q.z-m[j+14];if(x>9||x<-9||w>9||w<-9)continue;
     const s2=m[j]*m[j]+m[j+1]*m[j+1]+m[j+2]*m[j+2];if(s2<1e-6||Math.abs(q.y-m[j+13])>4)continue;
     const a=(x*m[j]+w*m[j+2])/s2,c=(x*m[j+8]+w*m[j+10])/s2;if(a*a/(rx*rx)+c*c/(rz*rz)<1)return true}}
-  return false}
+  return re===GREENERY&&z.las?.near(q,1.7)>0} // podszyt lasu NEMEI (motion/nemea-forest.js)
  function material(b,p,n=null){
   const F=window.F;dir.copy(p).sub(b.ctr).normalize();
   if(b.sanct){const s=b.be.sanct,l=s.local(p,p3),t=FLOOR[b.id]||FLOOR.orion;let y=-1e9,id='';for(const f of s.P.floors){const h=s.P.level(f,l.x,l.z,true);if(h!==undefined&&h>y){y=h;id=f.id}}return t[id]||t['']}

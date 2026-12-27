@@ -5,7 +5,7 @@
 'use strict';
 const {open}=require('../flota/lib.cjs');
 const fails=[];const ok=(n,c,d)=>{console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(d));if(!c)fails.push(n)};
-const NPC={NEMEA:'npc_nemea',SARGA:'npc_sarga',VELIN:'npc_velin'},TREE={NEMEA:['tree_jungle','tree_broad'],SARGA:['tree_desert'],VELIN:['tree_ice']};
+const NPC={NEMEA:'npc_nemea',SARGA:'npc_sarga',VELIN:'npc_velin'},TREE={NEMEA:['las0','las1'],SARGA:['tree_desert'],VELIN:['tree_ice']};
 (async()=>{
 const s=await open(process.argv[2]);const {p}=s;
 try{
@@ -27,9 +27,11 @@ try{
    inst.obj.traverse(o=>{if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingBox();box.union(tmp.copy(o.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(rinv))}});
    const owner=inst.owner;out.h=+(box.max.y-box.min.y).toFixed(2);out.hWant=+({npc_nemea:7.4,npc_sarga:7.4,npc_velin:7.4,npc_guard:8.2}[inst.n]*owner.sc).toFixed(2);
    // drzewa Meshy w bliskim pasie
-   const tg=['treeMeshy','treeMeshyB'].map(n=>root.children.find(o=>o.name===n)).filter(Boolean);
+   const tg=['treeMeshy','treeMeshyB'].map(n=>root.children.find(o=>o.name===n)||z.las?.group.children.find(o=>o.name===n)).filter(Boolean);
    out.trees=tg.map(o=>({n:o.name,count:o.count,v:o.geometry.attributes.position.count}));
    out.treeV=Object.fromEntries(Object.entries(F.cast.trees).map(([k,v])=>[k,v.geo.attributes.position.count]));
+   // NEMEA ma własny las (motion/nemea-forest.js): bliski olbrzym i drzewo środkowej warstwy zamiast drzew z Meshy; liczą się wszystkie poziomy szczegółu
+   if(z.las){out.treeV.las0=z.las.geo.olbrzym0_l0.attributes.position.count;out.treeV.las1=z.las.geo.srodkowe0_l0.attributes.position.count;out.trees=[['treeMeshy',0],['treeMeshyB',3]].map(([n,k],i)=>({n,count:z.las.LO[k].reduce((a,o)=>a+o.count,0),v:tg[i]?.geometry.attributes.position.count}))}
    // animacja: idacy mieszkaniec rusza koscmi, stojacy nie
    // wszyscy mieszkancy przez 0,5 s: ten, ktory przeszedl najdalej, musi ruszac nogami
    const leg=o=>{let r=null;o.rig.obj.traverse(x=>{if(!r&&x.isBone&&/leg|thigh|knee|calf/i.test(x.name))r=x});return r||o.rig.obj.getObjectByProperty('type','Bone')};
@@ -48,7 +50,7 @@ try{
   ok(R.world+': proceduralne ciala i bestie nie sa rysowane',R.proc.every(c=>c===0),R.proc);
   ok(R.world+': wysokosc mieszkanca jak proceduralnego (+-15%)',Math.abs(R.h-R.hWant)<R.hWant*.15,{h:R.h,want:R.hWant});
   const want=TREE[R.world];
-  ok(R.world+': drzewa z Meshy wedlug klimatu ('+want.join(', ')+')',R.trees.length===want.length&&R.trees.every((t,i)=>t.v===R.treeV[want[i]]&&t.count>0),R.trees);
+  ok(R.world+': drzewa wedlug klimatu ('+want.join(', ')+')',R.trees.length===want.length&&R.trees.every((t,i)=>t.v===R.treeV[want[i]]&&t.count>0),R.trees);
   ok(R.world+': idacy mieszkaniec rusza nogami',R.walkMoved>.5&&R.boneTurn>.02,{moved:R.walkMoved,turn:R.boneTurn});
   ok(R.world+': stojacy straznik bez animacji',R.chiefStill<.001,R.chiefStill);
   ok(R.world+': ciało zabitego moba leży, potem znika i model wraca do puli',R.mob&&R.mobDead&&R.mobBody&&R.mobFreed,R);

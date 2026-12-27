@@ -1,0 +1,28 @@
+{
+ "nazwa": "nemea_olbrzym",
+ "opis": "nadkoronowe olbrzymy z korzeniami skarpowymi, 3 odmiany, LOD 0-2; dalej impostory z nemea_atlas/nemea_dal.webp",
+ "skrypt": "tools/assets/nemea/build.sh (Blender -b: siatka.py, drzewa.py; ziarno w tabeli ROD); własne siatki i tekstury, bez płatnych usług",
+ "zrodloBlend": "%LOCALAPPDATA%/meridian-forge3/las-nemei/las-nemei.blend",
+ "atlas": "../nemea_atlas/nemea_kolor.webp, nemea_nm.webp (R,G normalna, B prześwit)",
+ "poziomyLOD": [
+  {
+   "plik": "nemea_olbrzym.glb",
+   "KB": 1273.7,
+   "trojkaty": 67798,
+   "wierzcholki": 59754,
+   "rozszerzenia": ["EXT_meshopt_compression", "KHR_mesh_quantization"]
+  }
+ ],
+ "siatki": {
+  "// nazwa": ["trójkąty", "wierzchołki"],
+  "olbrzym0_l0": [15996, 13634],
+  "olbrzym0_l1": [4804, 4318],
+  "olbrzym0_l2": [1500, 1629],
+  "olbrzym1_l0": [16710, 14179],
+  "olbrzym1_l1": [5082, 4544],
+  "olbrzym1_l2": [1612, 1746],
+  "olbrzym2_l0": [15862, 13741],
+  "olbrzym2_l1": [4752, 4348],
+  "olbrzym2_l2": [1480, 1615]
+ }
+}
