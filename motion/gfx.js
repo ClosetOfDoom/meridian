@@ -1,5 +1,5 @@
 // Ustawienia grafiki: presety Niska / Średnia / Wysoka / Ultra i Własna. Jedno źródło mnożników dla całej gry (G.gfx).
-// Preset „Wysoka" = wygląd gry sprzed wprowadzenia presetów (wszystkie mnożniki 1). Ustawienia zmieniają WYŁĄCZNIE obraz:
+// Preset „Wysoka" = wygląd gry sprzed wprowadzenia presetów (wszystkie mnożniki 1; rozmycie ruchu `blur` doszło później). Ustawienia zmieniają WYŁĄCZNIE obraz:
 // nie wolno czytać G.gfx w logice (ruch, obrażenia, kolizje, zapis) ani uzależniać od nich liczby wywołań Math.random
 // (test/gfx/rownosc.cjs porównuje przebieg gry Niska i Ultra przy tym samym ziarnie). Dlatego cząstki są przerzedzane
 // w emit() (wywołujący i tak wylosował parametry), a nie w pętlach, które je tworzą.
@@ -26,13 +26,14 @@ export const FIELDS={
  particles:{l:'Cząstki',min:.2,max:1,step:.05,f:v=>Math.round(v*100)+'%'},
  debris:{l:'Limit odłamków',min:.2,max:1,step:.05,f:v=>Math.round(v*100)+'%'},
  bloom:{l:'Poświata (bloom)',min:0,max:1.5,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'},
- motion:{l:'Efekty ruchu',min:0,max:1,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'}
+ motion:{l:'Efekty ruchu',min:0,max:1,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'},
+ blur:{l:'Rozmycie ruchu',min:0,max:1,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'}
 };
 export const PRESETS={
- low:{scale:.7,shadows:1,veg:.45,far:.6,atmo:0,ao:0,water:0,particles:.4,debris:.4,bloom:1,motion:1},
- medium:{scale:.85,shadows:1,veg:.75,far:.8,atmo:1,ao:1,water:1,particles:.7,debris:.7,bloom:1,motion:1},
- high:{scale:1,shadows:2,veg:1,far:1,atmo:2,ao:2,water:1,particles:1,debris:1,bloom:1,motion:1},
- ultra:{scale:1.25,shadows:3,veg:1,far:1.25,atmo:3,ao:3,water:2,particles:1,debris:1,bloom:1,motion:1}
+ low:{scale:.7,shadows:1,veg:.45,far:.6,atmo:0,ao:0,water:0,particles:.4,debris:.4,bloom:1,motion:1,blur:0},
+ medium:{scale:.85,shadows:1,veg:.75,far:.8,atmo:1,ao:1,water:1,particles:.7,debris:.7,bloom:1,motion:1,blur:.35},
+ high:{scale:1,shadows:2,veg:1,far:1,atmo:2,ao:2,water:1,particles:1,debris:1,bloom:1,motion:1,blur:.5},
+ ultra:{scale:1.25,shadows:3,veg:1,far:1.25,atmo:3,ao:3,water:2,particles:1,debris:1,bloom:1,motion:1,blur:.6}
 };
 export const NAMES={low:'Niska',medium:'Średnia',high:'Wysoka',ultra:'Ultra',custom:'Własna'};
 export const SHADOW=[0,1024,1536,2560],RAYS=[0,8,16,28],AO=[0,6,12,20],OCT=[3,4,5,5];
@@ -40,7 +41,7 @@ import {view,VIEWS} from './camera-view.js';import {controlsRow} from './control
 const snap=(k,v)=>{const f=FIELDS[k];v=Math.min(f.max,Math.max(f.min,+v));return +(Math.round((v-f.min)/f.step)*f.step+f.min).toFixed(3)};
 const clean=o=>{const r={...PRESETS.high};for(const k in FIELDS)if(o&&Number.isFinite(o[k]))r[k]=snap(k,o[k]);return r};
 const subs=[];let store={v:1,preset:'high',custom:null,vol:null},forced=false,acc=0;
-export const gfx={ver:1,preset:'high',...PRESETS.high,on(fn){subs.push(fn);return fn},set,setPreset,keep,panel,get vol(){return store.vol},rememberVol(v){store.vol={...v};persist()}};
+export const gfx={ver:1,preset:'high',...PRESETS.high,on(fn){subs.push(fn);return fn},set,setPreset,peek,keep,panel,get vol(){return store.vol},rememberVol(v){store.vol={...v};persist()}};
 // co n-ta cząstka zamiast losowania: nie zużywa Math.random, więc przebieg gry nie zależy od ustawień
 export function keep(){if(gfx.particles>=1)return true;acc+=gfx.particles;if(acc<1)return false;acc-=1;return true}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(_){}}
@@ -48,6 +49,8 @@ function apply(vals,name){Object.assign(gfx,vals);gfx.preset=name;gfx.ver++;for(
 function setPreset(n,save=true){
  if(n==='custom')apply(clean(store.custom||gfx),n);else if(PRESETS[n])apply(PRESETS[n],n);else return false;
  if(save){store.preset=n;if(n==='custom')store.custom=pickVals();persist()}return true}
+// zmiana bez zapisu i bez przejścia na „Własna” (laboratorium grafiki)
+function peek(k,v){if(!FIELDS[k])return false;const o=pickVals();o[k]=snap(k,v);apply(o,gfx.preset);return true}
 const pickVals=()=>{const o={};for(const k in FIELDS)o[k]=gfx[k];return o};
 function set(k,v){if(!FIELDS[k])return false;const o=pickVals();o[k]=snap(k,v);apply(o,'custom');store.preset='custom';store.custom=o;persist();return true}
 {const q=new URLSearchParams(location.search).get('gfx');

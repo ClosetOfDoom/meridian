@@ -1147,7 +1147,7 @@ F.hud=function(dt){
     if(_p.z<1&&d>b.Rs*1.2&&d<b.Rs*40&&b.g.visible){R=Math.min(.3,(b.Rs*1.15)/(2*th*d)*clamp(1.6-d/(b.Rs*40),0,1));lens.uniforms.uC.value[i].set(_p.x*.5+.5,_p.y*.5+.5)}
     lens.uniforms.uR.value[i]=R;i++}
   {const r=F.rift;let R=0;if(r){_p.copy(r.pos).project(camera);const d=camera.position.distanceTo(r.pos);if(_p.z<1&&d>r.r*.3){R=Math.min(.3,r.r*.5/(2*th*d))*r.k;lens.uniforms.uC.value[2].set(_p.x*.5+.5,_p.y*.5+.5);lens.uniforms.uS.value[2]=r.swirl}}lens.uniforms.uR.value[2]=R}
-  lens.uniforms.uAsp.value=asp;
+  lens.uniforms.uAsp.value=asp;lens.enabled=!lens.off&&lens.uniforms.uR.value.some(r=>r>0); // bez czarnej dziury w kadrze przebieg nic nie zmienia, więc go nie ma
   // markery
   const camP=camera.position;
   for(const t of targets){if(t.o?.consumed){t.el.style.opacity=0;continue}const d=H.pos.distanceTo(t.pos);_p.copy(t.pos).project(camera);let x=_p.x,y=_p.y;const behind=_p.z>1;if(behind){x=-x;y=-y}
