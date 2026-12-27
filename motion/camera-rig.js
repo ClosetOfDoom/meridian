@@ -62,7 +62,7 @@ export function cameraRig(G,F){
  function solve(cam,body,dt,{talk=false,aim=0}={}){
   b=body;dt=Math.min(.1,dt||0);st.rays=0;n.subVectors(H.pos,b.ctr).normalize();const gk=st.gk=G.heroRoot.scale.x/(G.hscale||1);
   // ruch i obrót bohatera: do wyprzedzenia
-  if(dt>0){hd.subVectors(H.pos,cam.position).projectOnPlane(n).normalize();if(ready&&hp.distanceToSquared(H.pos)<400){vel.subVectors(H.pos,hp).divideScalar(dt);if(vel.length()>140)vel.setLength(140);st.om=T.MathUtils.clamp(Math.atan2(u.crossVectors(pp,hd).dot(n),pp.dot(hd))/dt,-6,6)}else{vel.setScalar(0);st.om=0;if(ready)idle()}pp.copy(hd);hp.copy(H.pos);ready=true}
+  if(dt>0){hd.subVectors(H.pos,cam.position).projectOnPlane(n).normalize();if(ready&&hp.distanceToSquared(H.pos)<400){vel.subVectors(H.pos,hp).divideScalar(dt);if(vel.length()>140)vel.setLength(140);st.om=T.MathUtils.clamp(Math.atan2(u.crossVectors(pp,hd).dot(n),pp.dot(hd))/dt,-6,6)}else{vel.setScalar(0);st.om=0;left.setScalar(0);off.setScalar(0);if(ready)idle()}pp.copy(hd);hp.copy(H.pos);ready=true}
   meshes(dt);P.copy(H.pos).addScaledVector(n,3*gk);d0.subVectors(cam.position,P);const L=d0.length();if(L<1e-3)return;d0.divideScalar(L);
   gather(L+vel.length()*.3+4);
   if(!near.length&&!b.col?.length&&!F.sanct?.probe?.(P,d0,0,true)&&!st.on){return trunks(cam,gk,dt)}
@@ -107,8 +107,14 @@ export function cameraRig(G,F){
  function tight(cam){const h=Math.max(TAN,Math.tan(cam.fov*Math.PI/360))*1.08,p=cam.position;for(let i=0;i<4;i++){o.set((i&1?1:-1)*h*(cam.aspect||1.78),(i&2?1:-1)*h,-1).applyQuaternion(cam.quaternion);const l=o.length();o.divideScalar(l);if(ray(p.x,p.y,p.z,o.x,o.y,o.z,l)<l)return true}return false}
  // pień przy obiektywie: odsunięcie w bok od osi, ciągłe w miarę zbliżania; ustępuje, gdy brakłoby miejsca na bohatera
  // mijanie osi pnia: obiektyw obiega pień po obwodzie najwyżej TURN rad/s, zamiast przeskoczyć na drugą stronę w jednej klatce
- const td=V(),TURN=13;let tk=-1,ts=0;
- function trunks(cam,gk,dt=0){const col=b.col;st.push=0;if(!col){tk=-1;return}let held=false;for(let k=0;k<col.length;k+=5){const r=col[k+3],wall=r>=6,x=cam.position.x-col[k],y=cam.position.y-col[k+1],z=cam.position.z-col[k+2],R=r+(wall?.15:1.75);if(x*x+y*y+z*z>(R+col[k+4])**2)continue;
+ // puszczony pień: reszta odsunięcia gaśnie w ułamku sekundy (LET), bo zdjęta od razu dawała skok o kilkanaście jednostek
+ const pt=V(),now=V(),td=V(),off=V(),left=V(),TURN=13,LET=12;let tk=-1,ts=0;
+ function trunks(cam,gk,dt=0){const was=tk;trunk(cam,dt);
+  if(tk!==was&&was>=0)left.add(off);if(tk<0)off.setScalar(0);else off.copy(now);
+  if(left.lengthSq()<.0025){left.setScalar(0);return}
+  if(!dt||left.lengthSq()>900){left.setScalar(0);return}
+  left.multiplyScalar(Math.exp(-LET*dt));for(let i=0;i<4;i++){cam.position.add(left);if(!tight(cam))break;cam.position.sub(left);left.multiplyScalar(i<3?.6:0)}}
+ function trunk(cam,dt){const col=b.col;st.push=0;if(!col){tk=-1;return}let held=false;const at=pt.copy(cam.position);for(let k=0;k<col.length;k+=5){const r=col[k+3],wall=r>=6,x=cam.position.x-col[k],y=cam.position.y-col[k+1],z=cam.position.z-col[k+2],R=r+(wall?.15:1.75);if(x*x+y*y+z*z>(R+col[k+4])**2)continue;
    const h=x*n.x+y*n.y+z*n.z;if(h<-2||h>col[k+4])continue;const ax=x-n.x*h,ay=y-n.y*h,az=z-n.z*h,l=Math.hypot(ax,ay,az);if(wall?l>=R||R-l>1.2:l>=(k===tk?R+7:R))continue; // ściana: tylko domknięcie resztkowego zagłębienia po objeździe
    if(l>1e-3)o.set(ax/l,ay/l,az/l);else o.crossVectors(cam.position.clone().sub(P),n).normalize();
    if(wall){cam.position.addScaledVector(o,R-l);st.push+=R-l;continue}
@@ -116,5 +122,5 @@ export function cameraRig(G,F){
    else{td.copy(o);ts=0}
    if(!held){held=true;tk=k}
    const Q=Math.max(R,l);cam.position.addScaledVector(o,-l).addScaledVector(td,Q);st.push+=Math.hypot(ax-td.x*Q,ay-td.y*Q,az-td.z*Q)}
-  if(!held)tk=-1}
+  if(held)now.subVectors(cam.position,at);else tk=-1}
  return {solve,idle,st,free:(p,dir,L,body)=>{b=body;P.copy(p);n.subVectors(p,b.ctr).normalize();gather(L+4);return free(p,dir,L)}}}
