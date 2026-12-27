@@ -105,7 +105,8 @@ export function bladeContact(G,F,X){
   const ribs=[],piv=V();let len=0;const acc=[0];for(let i=3;i<P.length;i+=2)acc.push(len+=P[i].distanceTo(P[i-2]));
   const want=clamp(Math.ceil(len/1.1),6,28);let j=0;for(let i=0;i<=want;i++){const at=len*i/want;while(j<acc.length-2&&acc[j+1]<at)j++;const k=acc[j+1]>acc[j]?(at-acc[j])/(acc[j+1]-acc[j]):0;ribs.push([P[j*2].clone().lerp(P[Math.min(P.length-2,j*2+2)],k),P[j*2+1].clone().lerp(P[Math.min(P.length-1,j*2+3)],k)])}
   for(const r of ribs)piv.add(r[0]);piv.multiplyScalar(1/ribs.length);
-  let rad=0;for(const r of ribs)rad=Math.max(rad,r[1].distanceTo(piv)*(1+EDGE*.35));
+  // skala z wysunięcia w kierunku ciosu (nie z najdłuższego żebra w bok), żeby zasięg nie zależał od tego, które klatki zamachu wypadły w oknie
+  let rad=0,fw=0;for(const r of ribs){t1.subVectors(r[1],piv).addScaledVector(t2.subVectors(r[1],r[0]),EDGE*.35);rad=Math.max(rad,t1.length());fw=Math.max(fw,t1.dot(s.wdir))}rad=Math.max(fw,rad*.8);
   const reach=reachOf(s),adv=s.air?reach*AIR.travel:Math.max(0,reach-22)*.5,scale=clamp((reach-adv-piv.dot(s.wdir))/Math.max(rad,1),1.2,9);
   s.wave={t:0,life:s.air?AIR.life:s.def.life,piv,scale,adv:s.wdir.clone().multiplyScalar(adv),ribs,e:0};
   F.nova.crescent?.({pivot:piv,scale,life:s.wave.life,travel:s.wave.adv,k:s.k});
@@ -120,7 +121,7 @@ export function bladeContact(G,F,X){
   const w=s.wave,k0=w.e;w.t+=dt;const k1=w.e=ease(Math.min(1,w.t/w.life)),g=grow(),reach=reachOf(s),N=clamp(Math.ceil((k1-k0)*reach/(4*g)),1,16);
   targets(reach+12*g,(kind,o,p,r,part)=>{if(s.hit.has(o))return;stats.tests++;const q0=was(o,part??0,p,t2).clone(),P=p.clone();
    for(let i=1;i<=N;i++){const f=i/N,e=k0+(k1-k0)*f,s1=1+(w.scale-1)*e,W1=Math.min(3.4,.55*s1)*g,T0=t1.lerpVectors(q0,P,f).sub(t2.lerpVectors(ph,H.pos,f)).clone();
-    if(T0.length()>reach+r+W1)continue;
+    if(T0.length()>reach+r)continue;
     for(const rb of w.ribs){rib(w,rb,e,e0,e1);const d=segDist(T0,e0,e1,cp0);if(d<=r+W1){cp0.add(t1.lerpVectors(ph,H.pos,f));t1.add(T0);
      // kontakt na powierzchni celu, od strony bohatera
      if(d<r){t3.subVectors(H.pos,t1);const l=t3.length();if(l>r)cp0.copy(t1).addScaledVector(t3,r*.85/l)}
