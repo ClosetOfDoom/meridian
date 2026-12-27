@@ -38,12 +38,14 @@ async function open(u){
    }
    const snap=()=>({geo:info.memory.geometries,tex:info.memory.textures,prog:info.programs.length,kids:G.scene.children.length,vfx:F.nova?F.nova.vfx.stats().created:0,echo:F.nova?F.nova.trail.echoes:0});
    const geos=()=>{const m=new Map();G.scene.traverse(o=>{if(o.geometry)m.set(o.geometry.uuid,(o.name||o.type)+'<'+(o.parent?.name||o.parent?.type||'')+'>')});return m};
-   round();round();round();tick(120);const a=snap();const fx0=fx;const g0=geos();
+   round();round();round();tick(120);const a=snap();const fx0=fx;
+   // program obiektu, który stał w scenie już przed pomiarem i dopiero teraz wszedł w kadr (np. wrak w tle), nie jest wyciekiem efektów
+   const P0=new Set(info.programs),M0=new Set();G.scene.traverse(o=>{for(const m of [].concat(o.material||[]))M0.add(m)});const g0=geos();
    // diagnostyka: geometrie wyrenderowane po rozgrzewce, których nie ma już w scenie i nie dostały dispose
    const seen=new Map(),gone=new WeakSet(),R=G.renderer,orig=R.render.bind(R);
    R.render=(sc,cam)=>{sc.traverse(o=>{if(o.geometry&&!seen.has(o.geometry)&&o!==sc){seen.set(o.geometry,(o.name||o.type)+'<'+(o.parent?.name||o.parent?.type||'')+'>'+o.geometry.type);o.geometry.addEventListener('dispose',e=>gone.add(e.target))}});return orig(sc,cam)};
    let rounds=0;while(fx-fx0<200){round();console.log('# runda '+(++rounds)+' efekty '+(fx-fx0))}
-   tick(240);const z=snap();const g1=geos();z.newGeo=[...g1].filter(([k])=>!g0.has(k)).map(([,v])=>v).slice(0,8);z.goneGeo=[...g0].filter(([k])=>!g1.has(k)).length;
+   tick(240);const z=snap();const g1=geos();z.progNowe=info.programs.filter(p=>!P0.has(p)&&![...M0].some(m=>G.renderer.properties.get(m).programs?.has(p.cacheKey))).map(p=>p.name||p.type);z.newGeo=[...g1].filter(([k])=>!g0.has(k)).map(([,v])=>v).slice(0,8);z.goneGeo=[...g0].filter(([k])=>!g1.has(k)).length;
    R.render=orig;const inS=new Set();G.scene.traverse(o=>{if(o.geometry)inS.add(o.geometry)});
    // wspólne geometrie biblioteki obsady (motion/cast.js) żyją całą grę; egzemplarz oddany do puli znika ze sceny, ale nic nie wycieka
    for(const L of [...Object.values(F.cast?.lib||{}),...Object.values(F.cast?.alt||{}).flat()])L?.scene.traverse(o=>{if(o.geometry)inS.add(o.geometry)});
@@ -58,7 +60,7 @@ async function open(u){
   ok('geometrie w scenie bez wzrostu',r.z.newGeo.length===0,r.z.newGeo);
   ok('geometrie porzucone bez dispose',r.z.orphan.length===0,r.z.orphan);
   ok('tekstury bez wzrostu',r.z.tex<=r.a.tex,[r.a.tex,r.z.tex]);
-  ok('programy bez wzrostu',r.z.prog<=r.a.prog,[r.a.prog,r.z.prog]);
+  ok('programy bez wzrostu',r.z.progNowe.length===0,[r.a.prog,r.z.prog,r.z.progNowe]);
   ok('dzieci sceny bez wzrostu',r.z.kids<=r.a.kids,[r.a.kids,r.z.kids]);
   ok('obiekty VFX z puli (bez tworzenia po rozgrzewce)',r.z.vfx<=r.a.vfx+2&&r.z.vfx<=48,[r.a.vfx,r.z.vfx]);
   ok('echo wygasa',r.z.echo===0,r.z.echo);

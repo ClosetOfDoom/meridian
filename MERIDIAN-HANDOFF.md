@@ -206,7 +206,7 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 **Żywe światy (27–28.12.2026):**
 | Kod | Zestaw | Wynik |
 |---|---|---|
-| **2f7d580** (końcowy kod gry) | pełna regresja, 228 testów, 4 naraz | 225/228. `nova/vfx-leaks`: pojedynczo 3/3. `biosfera/fleet`: pojedynczo 11/11; losowa porażka, zdarza się też na b3ee435 (2 z 9). `wild/doliny`: licznik geometrii całej sceny rósł, gdy obcy obiekt był rysowany pierwszy raz; sprawdzanie wycieku poprawione w ca39ad5 (celowy wyciek wykrywa), 3/3 |
+| **2f7d580** (końcowy kod gry) | pełna regresja, 228 testów, 4 naraz | 225/228. `nova/vfx-leaks`: licznik shaderów rósł o 1, gdy obiekt z tła był rysowany pierwszy raz (tak samo na b3ee435); sprawdzanie poprawione, celowy wyciek wykrywa, 8/8. `biosfera/fleet`: pojedynczo 11/11; losowa porażka, zdarza się też na b3ee435 (2 z 9). `wild/doliny`: licznik geometrii całej sceny rósł, gdy obcy obiekt był rysowany pierwszy raz; sprawdzanie wycieku poprawione w ca39ad5 (celowy wyciek wykrywa), 3/3 |
 | **2f7d580** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
 
 **Studio postaci i GODLIKE:**
