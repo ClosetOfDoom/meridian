@@ -177,7 +177,7 @@ export function novaBlade(G,F,{quality='high'}={}){
   if(e.w){if(e.w.done){e.on=false;e.w=null;e.m.visible=false}continue}
   const k=e.t/e.life;if(k>=1){e.on=false;e.m.visible=false;continue}e.m.position.addScaledVector(e.v,dt);u.k.value=.12+.88*k}}
  function hitStop(sec){
-  if(hitstop>0||!S.clip)return;
+  if(hitstop>0){hitstop=Math.max(hitstop,sec);return}if(!S.clip)return; // iskry o ścianę i trafienie w jednym ciosie: dłuższe z dwóch, bez sumowania
   hitstop=sec;hsClip=S.clip;hsTs=S.clip.ts;S.clip.ts=hsTs*.06;stats.hitstops++;
   S.shake=Math.max(S.shake||0,.08)
  }

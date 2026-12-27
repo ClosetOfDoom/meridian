@@ -81,7 +81,7 @@ export function bladeContact(G,F,X){
  const stopOf=(s,k)=>{const [lo,hi]=STOP[s.def.cls];return clamp(s.def.stop*k,lo,hi)};
  // klinga w ścianie, budowli albo gruncie: iskry i krótki opór, raz na cios
  function clang(s){if(s.clang||!F.landed||!F.aim?.cast)return;t1.subVectors(b,chest);const l=t1.length();if(l<1)return;t1.divideScalar(l);const h=F.aim.cast(chest,t1,l,0,null,false);if(!h||h.kind!=='wall'&&h.kind!=='structure')return;
-  s.clang=true;stats.clangs=(stats.clangs||0)+1;cp0.copy(h.point);F.nova.contact('rock',cp0,t1.clone(),{stop:!s.stopped,sec:STOP.light[0],power:.8,now:true});s.stopped=true}
+  s.clang=true;stats.clangs=(stats.clangs||0)+1;cp0.copy(h.point);F.nova.contact('rock',cp0,t1.clone(),{stop:!s.stopped,sec:STOP.light[0],power:.8,now:true})} // nie zajmuje zatrzymania: trafiony cel w tym samym ciosie nadal je dostaje
  /* ——— 1–2: klinga i krawędź ——— */
  // punkt klingi między klatkami względem bohatera: po łuku (długość promienia zachowana), więc przy 30 Hz zamach nie skraca się do cięciwy
  function arc(p,q,k,out){t2.subVectors(p,ph);t3.subVectors(q,H.pos);const l=t2.length()*(1-k)+t3.length()*k;out.lerpVectors(t2,t3,k);const m=out.length();return m>1e-3&&m>l*.5?out.multiplyScalar(l/m):out}
