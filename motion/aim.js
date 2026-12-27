@@ -8,6 +8,7 @@
    5. lock-on (środkowy przycisk myszy): łagodnie prowadzi kamerę na cel; ruch myszy ma pierwszeństwo, kółko zmienia cel. */
 import {entry} from './helios.js';
 const BONES=['Spine05','Spine10','Spine15','Spine20','Spine23'];
+export const BOLT_LIFE=3.2;
 export const LOCK={angle:.25,range:5000,lose:7000,grace:1.5,rate:1.1,gain:4.5};
 export function aiming(G,F,X){
  const T=G.THREE,{S,H,camera,lock}=G,W=F.W,V=()=>new T.Vector3(),c0=V(),d0=V(),q=V(),n=V(),e1=V(),v1=V(),aimP=V(),m0=V(),md=V(),last=V(),vel=V();
@@ -66,8 +67,8 @@ export function aiming(G,F,X){
  /* ——— 1. punkt pod celownikiem ——— */
  let cand=null,candP=null,ct=0,lastO=null,lastT=-1,sampled=false;
  function solve(){
-  camera.getWorldDirection(d0);c0.copy(camera.position);let best=4200;lock.p=null;lock.kind='';lock.o=null;
-  const near=Math.max(.1,v1.subVectors(H.pos,c0).dot(d0));
+  camera.getWorldDirection(d0);c0.copy(camera.position);lock.p=null;lock.kind='';lock.o=null;
+  const near=Math.max(.1,v1.subVectors(H.pos,c0).dot(d0)),far=near+reach();let best=far;
   // punkty między kamerą a bohaterem się nie liczą; cel tuż przy bohaterze liczy się, gdy jego tylna ściana jest dalej niż bohater
   function offer(p,r,kind,o=null){
    if(!p||kind==='peace')return;const along=v1.subVectors(p,c0).dot(d0);if(along<=near)return;
@@ -78,7 +79,7 @@ export function aiming(G,F,X){
   F.solids?.each((o,c,r)=>offer(c,r,'solid',o));
   const z=F.life?.zone;if(z?.root.visible)for(const o of z.people)if(!o.person&&o.hp>0&&o.world)offer(o.world,6*(o.sc||1),'local',o);
   // przeszkoda stała bliżej niż cel zasłania go; promień startuje za bohaterem, żeby nie łapać ściany za plecami
-  q.copy(c0).addScaledVector(d0,near);e1.copy(q);const L=Math.min(4200,best)-near,start=v1.copy(e1);aimP.copy(start);
+  q.copy(c0).addScaledVector(d0,near);e1.copy(q);const L=Math.min(far,best)-near,start=v1.copy(e1);aimP.copy(start);
   const t=solidWorld(aimP,d0,L);
   if(t<L-.01){lock.p=null;lock.kind='';lock.o=null;lock.depth=near+t;lock.wall=hit.kind}else{lock.depth=lock.p?best:Infinity;lock.wall=''}
   velocity()}
@@ -89,7 +90,10 @@ export function aiming(G,F,X){
   else if(o!==lastO){lastO=o;last.copy(lock.p);vel.setScalar(0);sampled=false}
   else if(dt>1e-5){v1.copy(lock.p).sub(last).divideScalar(dt);if(v1.lengthSq()>9e6)v1.setScalar(0);if(sampled)vel.lerp(v1,1-Math.exp(-dt*22));else{vel.copy(v1);sampled=true}last.copy(lock.p)}
   lastT=S.t}
- const boltSpeed=()=>W.wpn===1?1900+H.spd*.4:1400+H.spd*.8;
+ // Błysk: w prądzie gwiezdnym (ponad 3500 j./s) co najmniej 700 j./s szybszy od bohatera; dawne 1400+0,8·v od 7000 j./s było wolniejsze niż on sam
+ const boltSpeed=()=>W.wpn===1?1900+H.spd*.4:Math.max(1400+H.spd*.8,H.spd+700);
+ // zasięg celownika = zasięg broni w dłoni: pocisk żyje BOLT_LIFE s i leci tym dalej, im szybciej leci bohater; łuk i reszta 4200 j.
+ const reach=()=>W.wpn===0?boltSpeed()*BOLT_LIFE:4200;
  /* ——— 2. kierunek od lufy ——— */
  function dir(o,from,range=1400,speed=boltSpeed()){
   camera.getWorldDirection(d0);const D=lock.depth??Infinity;aimP.copy(camera.position).addScaledVector(d0,Number.isFinite(D)?D:Math.max(range,20000));
@@ -138,4 +142,4 @@ export function aiming(G,F,X){
   const g=(L.user>0?0:1)*LOCK.gain,lim=LOCK.rate,sens=.0021*(S.aim?.55:1),dead=.004,f=x=>Math.abs(x)<dead?0:Math.max(-lim,Math.min(lim,x*g));
   if(!g)return;S.dx+=f(yaw)*dt/sens;S.dy-=f(pit)*dt/sens*(S.invY?-1:1)}
  function update(dt){steer(dt);muzzleCheck(dt);const el=X.ret;if(el&&S.mode==='free'){if(el._b!==api.blocked){el._b=api.blocked}el.classList.toggle('blocked',api.blocked)}}
- return Object.assign(api,{solve,dir,cast,clear,update,acquire,release,toggle,wheel,lock:L,LOCK,vel,posOf,radius,get hit(){return hit}})}
+ return Object.assign(api,{boltSpeed,reach,solve,dir,cast,clear,update,acquire,release,toggle,wheel,lock:L,LOCK,vel,posOf,radius,get hit(){return hit}})}
