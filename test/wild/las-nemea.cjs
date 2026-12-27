@@ -3,7 +3,7 @@
    1. DETERMINIZM: zbiór drzew i podszytu w grze = zbiór policzony od zera z samego planu (świeży forestPlan), po odlocie i powrocie oraz po dojściu z innej strony.
    2. ZAKAZANE MIEJSCA: wokół 6 osad nic nie stoi na trakcie, placu, w budynkach, w rzece ani na miejscach startu i lądowania.
    3. KOLIZJE: każdy pień w zasięgu ma koło w b.col, koło obejmuje widoczne drewno na wysokości bohatera, każde małe koło ma swój przedmiot; wysokie koło r<6 = pień, r≥6 = ściana (tylko olbrzym2), niski cokół z przyporami do 11 j.;
-      24 biegi prosto przed siebie: bohater nie grzęźnie między kołami (stary las: 2 z 24, osobne koła na przypory: 16 z 24).
+      24 biegi prosto przed siebie: bohater nie grzęźnie między kołami (osobne koła na przypory zatrzymywały 16 z 24), a leżącą kłodę przeskakuje.
    4. BEZ WYSKAKIWANIA: marsz i niski przelot; w każdej sprawdzanej klatce każda roślina widoczna wg wag shadera jest w liście swojego poziomu.
    5. LOD: najazd kamery na olbrzyma przez wszystkie progi; zmiana obrazu między klatkami bez skoku.
    6. KOSZT: liczba siatek i trójkątów lasu w granicach. */
@@ -62,10 +62,14 @@ const {chromium}=require('playwright'),path=require('node:path');
     const S0=N.sites[i],far=G.H.pos.clone().sub(N.ctr).normalize().distanceTo(S0.axis)*N.R>560;for(const c of col)if(Math.hypot(c[0]-h.x,c[1]-h.z)<150){o.kola++;if(far&&!c[3])o.widmo++}}
    o.ex=o.ex.slice(0,8);return o});
   console.log('kolizje',JSON.stringify(kol));ok(kol.pnie>60&&kol.bez===0,kol.pnie+' pni, kłód i głazów: bez koła w b.col '+kol.bez);ok(kol.wystaje===0,'koła obejmują widoczne drewno na wysokości bohatera (wystaje '+kol.wystaje+')');ok(kol.widmo===0&&kol.zlyR===0,'kół bez przedmiotu '+kol.widmo+' z '+kol.kola+', pni innych niż najgrubszy olbrzym o promieniu ≥ 6: '+kol.zlyR);
-  // 3b. bieg prosto przed siebie: ile razy bohater staje na co najmniej sekundę
-  const bieg=await p.evaluate(()=>{const o={biegi:0,droga:0,stoi:[]};const k0=G.H.inv;for(let k=0;k<24;k++){const a=k/24*6.283,x=70+330*Math.cos(a*3),z=520+300*Math.sin(a*5),cel=N.ctr.clone().addScaledVector(at(0,x+900*Math.cos(a),z+900*Math.sin(a)),N.R*1.013);land(N,at(0,x,z),cel.clone().sub(G.H.pos));fr(15);let q=G.H.pos.clone(),s=0;o.biegi++;
-    for(let i=0;i<480;i++){F.hd.copy(cel).sub(G.H.pos).projectOnPlane(G.H.pos.clone().sub(N.ctr).normalize()).normalize();G.keys.KeyW=G.keys.ShiftLeft=true;fr(1,1/60);const d=G.H.pos.distanceTo(q);o.droga+=d;q.copy(G.H.pos);s=d<.05?s+1:0;if(s===60){o.stoi.push([k,i]);break}}G.keys.KeyW=G.keys.ShiftLeft=false}o.droga=Math.round(o.droga/24);return o});
-  console.log('biegi',JSON.stringify(bieg));ok(bieg.stoi.length<=3&&bieg.droga>200,bieg.biegi+' biegów prosto przez las po 8 s, średnio '+bieg.droga+' j.: bohater utknął '+bieg.stoi.length+' razy (granica 3)');
+  // 3b. bieg prosto przed siebie: ile razy bohater staje (mniej niż 15 j. drogi w 1,5 s). Przy leżącej kłodzie może stanąć, ale jeden krótki skok ma go przez nią przenieść
+  const bieg=await p.evaluate(()=>{const o={biegi:0,droga:0,stoi:[],kloda:0,skok:0};const klody=()=>F.life.zone.las.items(40,false).filter(e=>/^klo/.test(e[0])&&e[5]<24*e[4]).length;
+   for(let k=0;k<24;k++){const a=k/24*6.283,x=70+330*Math.cos(a*3),z=520+300*Math.sin(a*5),cel=N.ctr.clone().addScaledVector(at(0,x+900*Math.cos(a),z+900*Math.sin(a)),N.R*1.013);land(N,at(0,x,z),cel.clone().sub(G.H.pos));fr(15);const w=G.H.pos.clone(),q0=w.clone();o.biegi++;
+    const go=n=>{for(let i=0;i<n;i++){F.hd.copy(cel).sub(G.H.pos).projectOnPlane(G.H.pos.clone().sub(N.ctr).normalize()).normalize();G.keys.KeyW=G.keys.ShiftLeft=true;fr(1,1/60)}};
+    for(let i=0;i<5;i++){go(90);if(G.H.pos.distanceTo(w)<15){if(klody()){o.kloda++;w.copy(G.H.pos);G.keys.Space=true;go(5);G.keys.Space=false;go(85);if(G.H.pos.distanceTo(w)>15)o.skok++}else o.stoi.push([k,i]);break}w.copy(G.H.pos)}
+    o.droga+=G.H.pos.distanceTo(q0);G.keys.KeyW=G.keys.ShiftLeft=false}o.droga=Math.round(o.droga/24);return o});
+  console.log('biegi',JSON.stringify(bieg));ok(bieg.stoi.length<=1&&bieg.droga>200,bieg.biegi+' biegów prosto przez las po 7,5 s, średnio '+bieg.droga+' j.: bohater utknął między pniami '+bieg.stoi.length+' razy (granica 1)');
+  ok(bieg.kloda<=6&&bieg.skok===bieg.kloda,'zatrzymań przed leżącą kłodą '+bieg.kloda+' (granica 6), krótki skok przeniósł bohatera dalej '+bieg.skok+' razy');
   // 4. bez wyskakiwania
   const wys=await p.evaluate(()=>{const T=G.THREE,out={};const m=new T.Matrix4(),q=V(),sm=T.MathUtils.smoothstep;
    const check=o=>{const L=F.life.zone.las,c=G.camera,inv=F.life.zone.frame.clone().invert(),cam=V().setFromMatrixPosition(c.matrixWorld).applyMatrix4(inv);L.group.updateMatrixWorld(true);
