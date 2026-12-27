@@ -442,9 +442,9 @@ function objective(){const o=$('oa'),b=$('ob');if(S.phase==='fly'){o.textContent
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.65,.6,.82);composer.addPass(bloom);
 composer.addPass(new OutputPass());
-const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uSpeed:{value:0},uStr:{value:0},uPx:{value:1},uBH:{value:new THREE.Vector4(0,0,0,0)},uHero:{value:new THREE.Vector3(0,0,0)}},
+const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uSpeed:{value:0},uStr:{value:0},uPx:{value:1},uInk:{value:1},uVig:{value:1},uBH:{value:new THREE.Vector4(0,0,0,0)},uHero:{value:new THREE.Vector3(0,0,0)}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uTime,uSpeed,uStr,uPx;uniform vec4 uBH;uniform vec3 uHero;varying vec2 vUv;
+  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uTime,uSpeed,uStr,uPx,uInk,uVig;uniform vec4 uBH;uniform vec3 uHero;varying vec2 vUv;
   void main(){vec2 uv=vUv;vec2 c=uv-.5;uv-=c*uSpeed*.03*dot(c,c)*4.;
    float d0=0.,rsB=uBH.z;vec2 aspB=vec2(uRes.x/uRes.y,1.);
    if(uBH.w>0.){vec2 p=(uv-uBH.xy)*aspB;d0=length(p);float f=rsB/max(d0,1e-4);float tw=uBH.w;
@@ -461,12 +461,12 @@ const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes
    float l=dot(col,vec3(.299,.587,.114));
    // raster (halftone) w cieniach
    vec2 g=gl_FragCoord.xy/(5.5*uPx);mat2 R=mat2(.7071,-.7071,.7071,.7071);g=R*g;vec2 f=fract(g)-.5;float d=length(f);
-   float dots=smoothstep(.5,.3,d)*smoothstep(.45,.0,l-.0)*.38;
+   float dots=smoothstep(.5,.3,d)*smoothstep(.45,.0,l-.0)*.38*uInk;
    col*=1.-dots;
    // lekka posteryzacja
-   col=mix(col,floor(col*7.+.5)/7.,.25);
+   col=mix(col,floor(col*7.+.5)/7.,.25*uInk);
    // winieta
-   col*=1.-dot(c,c)*.55;
+   col*=1.-dot(c,c)*.55*uVig;
    gl_FragColor=vec4(col,1.);}`});
 composer.addPass(comic);
 bindGfx({renderer,composer,bloom,comic,neb:nebMat}); // presety grafiki (motion/gfx.js)
@@ -808,14 +808,17 @@ function frameBody(now){let dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-las
     // menu: kamera krąży
     camera.position.set(Math.cos(now*.0001)*900,200,1900+Math.sin(now*.0001)*200);camera.lookAt(0,0,0);heroRoot.position.set(0,-9999,0)}
   window.G.routeUpdate?.();window.__DIR?.post(dt,now);if(window.__NOREN)return;comic.uniforms.uTime.value=now*.001;skyU.uT.value=now*.001;composer.render()}
-window.G={gfx,grab,get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,inkMat,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
+let body=frameBody; // laboratorium grafiki (?gfxlab=1) podmienia ciało klatki; bez niego to zwykłe wywołanie frameBody
+window.G={gfx,comic,bloom,skyU,inkMat,wrapFrame(f){body=f(body)||body},grab,get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
 atlas(window.G,()=>{mouseDown=false});
 // tryb reżyserski tylko dla deweloperów (?dev=1): pauza, krok, tempo, wolna kamera, szkielet, wydajność, scenariusze QA
 if(new URLSearchParams(location.search).get('dev')==='1')import('./motion/director.js').then(m=>m.director(window.G));
+// laboratorium grafiki tylko dla deweloperów (?gfxlab=1): przełączniki efektów, podział ekranu, powtórki, pomiary GPU
+if(new URLSearchParams(location.search).get('gfxlab')==='1')import('./motion/gfx-lab.js').then(m=>m.gfxLab(window.G));
 // Petla: wyjatek w jednej klatce nie moze zatrzymac gry na stale (three r160 zamawia nastepna klatke dopiero po callbacku).
 // Blad nie jest polykany: trafia do konsoli, na ekran i do __diag.report() z buforem ostatnich klatek.
 const DG=diag(window.G,()=>{const F=window.F;return {t:+S.t.toFixed(3),mode:S.mode,running:!!S.running,paused:!!window.__PAUSE,clip:S.clip?.n||null,aim:!!S.aim,planet:F?.landed?.n||F?.near?.n||null,wpn:F?.W?.wpn,ch:!!F?.W?.ch,cK:+(F?.W?.cK||0).toFixed(2),...(F?.diagState?.()||{})}});
-function frame(now){const t0=last;try{frameBody(now)}catch(e){DG.fail('frame',e)}DG.frame(now,(now-t0)/1000)}
+function frame(now){const t0=last;try{body(now)}catch(e){DG.fail('frame',e)}DG.frame(now,(now-t0)/1000)}
 window.__ms=()=>{if(!S.running)return 'theme';if(S.won||(window.F&&F.finale===2))return 'victory';const b=window.F&&F.boss;if(b&&b.fin&&b.state!=='dead')return 'final';if((b&&b.state!=='dead')||(apep.active&&apep.state!=='dead')||fen.active)return 'battle';return 'cruise'};
 window.__M={startFree:()=>startGame('free'),startCamp:()=>startGame('camp'),fen,fenWake,fenDie,nextLevel,setupSeals,LV,get LVI(){return LVI},sealBreak,apepDie,apepKillSeg,S,H,A,apep,seals,update,frame,scene,camera,THREE,planet,shatterPlanet,heroRoot,get mixer(){return mixer},playAct,acts,fire,apepWake,keys,burst,renderer,composer,comic,TESTSTART(){S.running=true;$('start').style.display='none';$('hud').classList.add('on')}};
 uiWarm();

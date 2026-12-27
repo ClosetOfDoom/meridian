@@ -40,7 +40,7 @@ import {view,VIEWS} from './camera-view.js';
 const snap=(k,v)=>{const f=FIELDS[k];v=Math.min(f.max,Math.max(f.min,+v));return +(Math.round((v-f.min)/f.step)*f.step+f.min).toFixed(3)};
 const clean=o=>{const r={...PRESETS.high};for(const k in FIELDS)if(o&&Number.isFinite(o[k]))r[k]=snap(k,o[k]);return r};
 const subs=[];let store={v:1,preset:'high',custom:null,vol:null},forced=false,acc=0;
-export const gfx={ver:1,preset:'high',...PRESETS.high,on(fn){subs.push(fn);return fn},set,setPreset,keep,panel,get vol(){return store.vol},rememberVol(v){store.vol={...v};persist()}};
+export const gfx={ver:1,preset:'high',...PRESETS.high,on(fn){subs.push(fn);return fn},set,setPreset,peek,keep,panel,get vol(){return store.vol},rememberVol(v){store.vol={...v};persist()}};
 // co n-ta cząstka zamiast losowania: nie zużywa Math.random, więc przebieg gry nie zależy od ustawień
 export function keep(){if(gfx.particles>=1)return true;acc+=gfx.particles;if(acc<1)return false;acc-=1;return true}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(_){}}
@@ -48,6 +48,8 @@ function apply(vals,name){Object.assign(gfx,vals);gfx.preset=name;gfx.ver++;for(
 function setPreset(n,save=true){
  if(n==='custom')apply(clean(store.custom||gfx),n);else if(PRESETS[n])apply(PRESETS[n],n);else return false;
  if(save){store.preset=n;if(n==='custom')store.custom=pickVals();persist()}return true}
+// zmiana bez zapisu i bez przejścia na „Własna” (laboratorium grafiki)
+function peek(k,v){if(!FIELDS[k])return false;const o=pickVals();o[k]=snap(k,v);apply(o,gfx.preset);return true}
 const pickVals=()=>{const o={};for(const k in FIELDS)o[k]=gfx[k];return o};
 function set(k,v){if(!FIELDS[k])return false;const o=pickVals();o[k]=snap(k,v);apply(o,'custom');store.preset='custom';store.custom=o;persist();return true}
 {const q=new URLSearchParams(location.search).get('gfx');
