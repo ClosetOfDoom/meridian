@@ -498,7 +498,8 @@ export function habitat(b,G,F,ground){
    // bez roślin na ziemi (nowe miejsce) nie ma czego pokazywać: nisko od razu do końca, przy zniżaniu las i tak dopiero wyrasta (grow)
    if(!refresh){const ms=alt>1250?6:Infinity;if(ms===Infinity)stats.naraz++;if(scatter(n,ms))root.userData.gfx=gfx.ver}
    // start tym wcześniej, im szybciej idzie bohater i im wolniejszy komputer (koszt poprzedniego układu / 3 ms na klatkę); przelot > 6 j. na klatkę: zegar
-   else if(job||again||off>T.MathUtils.clamp(EDGE-stats.koszt/3*skok,10,26)){const nowy=!job;if(nowy){again=false;root.userData.gfx=gfx.ver;start=Math.min(off,EDGE-2)}
+   else if(job||again||off>T.MathUtils.clamp(EDGE-stats.koszt/3*skok,10,26)){const nowy=!job;if(nowy){again=false;root.userData.gfx=gfx.ver;start=Math.min(off,EDGE-2);if(las&&off>60){leafCols=[];las.cols(leafCols,H.pos.clone().applyMatrix4(inv));b.col=baseCols.concat(colliders,leafCols)}} // przeniesienie: pnie stoją od razu, więc kolizje też
+
     // poprzedni układ wystarcza do ok. 42 j. od swojego środka; im bliżej tej granicy, tym większy przydział. Przeniesienie bohatera: 14 ms na klatkę
     scatter(n,planted!==gfx.ver?Infinity:off>120?14:off>42?9:off>34?6:nowy?1:2.5,skok>6||off>120?0:T.MathUtils.clamp((off+skok-start)/(EDGE-start),0,1))}
   }

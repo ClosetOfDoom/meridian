@@ -103,7 +103,7 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
  function cols(out,at){const n=pos.copy(at).applyMatrix4(frame).sub(b.ctr).normalize().clone();for(const q of faces(n,COLR+TREE,b.R,b.R/TREE))for(let x=q.x0;x<=q.x1;x++)for(let y=q.y0;y<=q.y1;y++){const N=b.R/TREE,fc=plan.faces[q.ax*2+(q.sign<0?1:0)];if(plan.dir(fc,(x+.5)/N,(y+.5)/N,tl).distanceTo(n)*b.R>COLR+TREE*.8)continue;
    const c=trees.get(key(q,x,y))||build(trees,TREE,q,x,y);c.seen=tick;const a=c.a,m=c.m,w=V();
    for(let i=0;i<c.n;i++){const k=a[i*W],s=a[i*W+4],o=i*16;if(Math.hypot(m[o+12]-at.x,m[o+14]-at.z)>COLR)continue;const I=info[k],add=(lx,ly,lz,r,h)=>{w.set(lx,ly,lz).applyMatrix4(m4.fromArray(m,o)).applyMatrix4(frame);out.push(w.x,w.y,w.z,r,h)};
-    if(k<3){add(0,0,0,I.r*s,I.H*s*.9);for(const [fa,fr,fh] of I.przypory)add(Math.cos(fa)*fr,0,Math.sin(fa)*fr,1.15*s,fh*s)}
+    if(k<3){add(0,0,0,Math.min(5.9,I.r*s),I.H*s*.9);if(I.r*s>5.9)for(let j=0;j<6;j++)add(Math.cos(j*1.0472)*(I.r*s-3.6)/s,0,Math.sin(j*1.0472)*(I.r*s-3.6)/s,3.6,I.H*s*.9);for(const [fa,fr,fh] of I.przypory)add(Math.cos(fa)*fr,0,Math.sin(fa)*fr,1.15*s,fh*s);if(s>1.2)for(const [fa,fr,fh] of I.przypory)add(Math.cos(fa)*fr*.8,0,Math.sin(fa)*fr*.8,2.3*s,fh*1.5*s)/* największe drzewo: nasada szersza na wysokości bohatera */}
     else if(k<K.kloda0)add(0,0,0,Math.max(.6,I.r*s),I.H*s*.8);
     else if(k<=K.kloda1){const e=Math.ceil(I.L/(I.r*1.5));for(let j=0;j<=e;j++){const u=j/e-.5;add(u*I.L*.96,0,1.1*Math.sin((u+.5)*2.6+(k===K.kloda0?2:9)),I.r*s*(1.05-.3*(u+.5)),I.r*1.55*s)}}
     else add(0,0,0,I.H*s*.5,I.H*s*.62)}}}
