@@ -1,7 +1,7 @@
 import * as T from 'three';
 export function starflight(G,F){
  const {H,S,scene,keys,fwd}=G;
- const gate=new T.Group(),last=H.pos.clone(),aim=new T.Vector3(),v=new T.Vector3(),step=new T.Vector3(),tmp=new T.Vector3();
+ const gate=new T.Group(),last=H.pos.clone(),aim=new T.Vector3(),v=new T.Vector3(),step=new T.Vector3(),tmp=new T.Vector3(),dir=new T.Vector3();
  gate.name='StellarSlipstream';gate.visible=false;scene.add(gate);
  const arcs=[];
  for(let i=0;i<3;i++){
@@ -27,17 +27,17 @@ export function starflight(G,F){
   active=true;hold+=dt;charge=Math.max(0,charge-dt);if(!charge)level=0;
   cool=Math.max(0,cool-dt);
   let gap=Infinity;
-  function avoid(p,r,safety,low=false){
+  function avoid(p,r,safety,low=null){
    v.subVectors(p,H.pos);
    const dot=v.dot(fwd),dist=v.length();
    if(dot<=0&&dist>r){
-    // lot tuż nad gruntem: prędkość gwiezdna dopiero przy rzeczywistym wznoszeniu; od 760 j. wysokości ograniczenie szybko znika (lot w poziomie na 900 j. rozpędza się jak zawsze); dawniej lekko uniesiony nos nad wodą przełączał pułap z 560 na 4300 j./s
-    if(low&&dist-r<safety){const climb=-(dot*H.spd+Math.max(0,v.dot(H.gv)))/dist;gap=Math.min(gap,Math.max(0,climb-250)*20+Math.max(0,dist-r-760)*400)}
+    // lot tuż nad gruntem: prędkość gwiezdna dopiero przy rzeczywistym wznoszeniu; od 760 j. nad gruntem (nie nad średnim promieniem: góry sięgają wyżej) ograniczenie szybko znika (lot w poziomie na 900 j. rozpędza się jak zawsze); dawniej lekko uniesiony nos nad wodą przełączał pułap z 560 na 4300 j./s
+    if(low&&dist-r<safety){const climb=-(dot*H.spd+Math.max(0,v.dot(H.gv)))/dist;gap=Math.min(gap,Math.max(0,climb-250)*20+Math.max(0,dist-Math.max(r,F.heightAt?.(low,dir.copy(v).divideScalar(-dist))??r)-760)*400)}
     return
    }
    gap=Math.min(gap,dist-r-safety)
   }
-  for(const b of F.planets)if(!b.absT&&!b.cutT)avoid(b.ctr,b.R*(b.size??1),Math.max(950,b.R*.085),true);
+  for(const b of F.planets)if(!b.absT&&!b.cutT)avoid(b.ctr,b.R*(b.size??1),Math.max(950,b.R*.085),b);
   for(const b of F.bhs)avoid(b.ctr,b.Rs*5,1200);
   F.solids?.each((o,p,r)=>avoid(p,r,800));
   if(F.echoes?.active){

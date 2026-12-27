@@ -61,6 +61,9 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 | E | start z planety, odlot z sanktuarium | free.js |
 | Tab | Cosmic Blink – mrugnięcie na orbitę planety w celowniku | motion/blink.js |
 | Q | Stellar Light (Duch Słońca) | free.js |
+| **5** | przytrzymane: koło zdolności (mysz, strzałki albo kółko wybiera, puszczenie lub LPM uruchamia, PPM lub Esc zamyka); krótko: ostatnia zdolność; w rozmowie odpowiedź 5 | motion/ability-wheel.js |
+| P lub O → Sterowanie | zmiana klawiszy i przycisków myszy, przytrzymanie albo przełączanie, czułość i martwa strefa pada; zapis `mer_klawisze_v1` | motion/controls.js |
+| Pad | lewy drążek ruch, prawy kamera, RT atak, LT celowanie, RB parada / tarcza, LB koło, A skok / zawis, B unik, X interakcja (w zawisie w dół, na planecie przytrzymany: start), Y chwyt, L3 bieg, R3 namierzenie, krzyżak: góra Duch Słońca, dół wariant, boki broń; View mapa, Menu pauza | motion/gamepad.js |
 | X / Z / G | Solar Step / Helios Descent / Ascension | motion/style.js |
 | Y | unik w walce z Lewiatanem (krótkie przytrzymanie: stan klawisza czytany raz na klatkę) | motion/abyss.js |
 | 0 | ustawienie kamery: zbalansowana, taktyczna, dawna, kinowa (także panel Grafika) | game.js, motion/camera-view.js |
@@ -77,13 +80,36 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 | 6, 7, 8, C, U, L | skróty z wcześniejszych wersji, działają, ale nie są w podpowiedziach | free.js, motion/frontier.js |
 | ` (Backquote) | reżyser QA – tylko `?dev=1`; przy otwartym panelu I = kamera inspekcyjna, O = pomiar stóp, N = bez bloomu i cząstek | motion/director.js |
 
-Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`), `?miecz=stary` (poprzedni miecz), `?kamera=kinowa` (też `zbalansowana`, `taktyczna`, `dawna`; bez zapisu). Sterowanie dotykowe nie było sprawdzane w sprincie II.
+Kody klawiszy w grze są logiczne; na prawdziwe tłumaczy je `motion/controls.js`, dlatego jest pierwszym importem w `game.js`. Podpowiedzi nauki znikają po użyciu albo trzech pokazaniach (`mer_nauka_v1`). Pad sprawdzono tylko na podstawionym `navigator.getGamepads`, nie na prawdziwym urządzeniu.
+
+Parametry adresu do porównań: `?gfxlab=1` (laboratorium grafiki), `?las=0` (dawny las), `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`), `?miecz=stary` (poprzedni miecz), `?kamera=kinowa` (też `zbalansowana`, `taktyczna`, `dawna`; bez zapisu). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
 - `sprint-aaa`, ostatni commit z kodem gry: **b3ee435** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
 - **Najnowsza paczka (etap płynności):** `_archiwum/MERIDIAN-graj-<commit>.zip` z najnowszego commita; tag `baza-postac` = ead6ed9, wersja do porównań.
 - **Paczka studia postaci:** `_archiwum/MERIDIAN-graj-ead6ed9.zip` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js); do wdrożenia: `MERIDIAN-build-ead6ed9.zip`. Poprzednia grywalna wersja: `MERIDIAN-graj-e886094.zip`.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
+
+### 5.1 Żywe światy, grafika i walka (27.12.2026)
+Trzy zlecenia: czucie gry, grafika, żywe światy. Kod na `godlike-scalanie`, scalany do `sprint-aaa` po pełnej regresji.
+
+| Obszar | Moduły | Co robi |
+|---|---|---|
+| Kamera | `motion/camera.js`, `sight.js` | kolizja objętościowa we wszystkich kierunkach; w walce z bestią w gąszczu przesuwa się nad ramię |
+| Miecz | `motion/blade-contact.js`, `combat-feel.js` | trafia klinga, krawędź i widoczna fala; ten sam wynik przy 30, 60 i 120 Hz |
+| Wrogowie na ziemi | `motion/foe-mind.js` | role, kolejność ataków, zasłona, unik; obrażenia bez zmian |
+| Grafika | `gfx-lab.js`, `grade.js`, `skylight.js`, `relief.js`, `daylight.js` | barwy każdego świata, światło nieba, relief, rozmycie ruchu kamery (suwak) |
+| Pogoda | `weather-cycle.js` i `habitat.js` | przebieg z ziarna: deszcz, burza, mgła, zamieć, burza piaskowa; mokre powierzchnie; w budynku nie pada |
+| Lot | `flight-state.js`, `flight-air.js`, `skim-wake.js`, `cloud-deck.js` | stany i pozy, para w powietrzu, ślad na wodzie, piasku i śniegu, chmury z tunelem za bohaterem |
+| Otoczenie | `ground-react.js`, `ground-tracks.js`, `herd.js` | rośliny i woda reagują na bohatera i bestie, ślady stóp, stado pije i ucieka |
+
+**Zmiana w prowadzeniu bohatera:** lot na dopalaczu nisko nad gruntem trzyma poziom i odpycha się od zboczy, a prędkość gwiezdna włącza się dopiero przy wznoszeniu albo od 760 j. nad gruntem. Dawniej lekko uniesiony nos nad wodą od razu dawał 4300 j./s. Test: `wild/niski-lot`.
+
+**Dla programistów:**
+- `F.noSoar=true` wyłącza niski lot; używają go testy porównujące tor ze starym wzorcem;
+- chmury z bliska (`cloud-deck.js`) zastępują powłokę planety w promieniu 2700 j.; powłoka gaśnie między 1500 a 2700 j.;
+- pojedynczy jasny piksel nie może wejść do poświaty bez ograniczenia (`game.js`), inaczej nad wodą powstają kwadratowe plamy;
+- dalekie drzewa NEMEI są jedną siatką, rodzaj w atrybucie `impK`.
 
 ### 5.0000 Drapieżnik Nemei (27.12.2026, gałąź `gf-kreatura`)
 

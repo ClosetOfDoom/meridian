@@ -30,7 +30,9 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
   for(let l=0;l<n;l++){const f=new T.Vector4();fadeV.push([f,l?B[l-1]:ALW,n===1?B[B.length-1]:B[l]]);const m=plantMaterial(U,{typ,fade:f,H:H[i]});mats.add(m);row.push(inst(st.geo[KINDS[i]+'_l'+l],m,nameOf(i,l),lv==='big'?[24,64,220][l]:lv==='small'?[48,90,220][l]:lv==='floor'?[420,1400][l]:[420,1100][l]))}
   LO.push(row)}
  for(let l=1;l<3;l++)LO[0][0].add(LO[0][l]); // treeMeshy: dzieci = dalsze poziomy szczegółu
- const IMP=[],q=quad();for(let i=0;i<6;i++){const o=st.imp.obiekty[KINDS[i]],f=new T.Vector4();fadeV.push([f,BAND.big[2],BAND.big[3]]);const m=impostorMaterial(U,{...o,fade:f});mats.add(m);IMP.push(inst(q,m,'treeFarLas'+i,1400))}
+ // sześć rodzajów w jednej siatce: jedno wywołanie rysowania zamiast sześciu, rodzaj w atrybucie impK
+ const q=quad(),qi=q.clone();let IMP;{const f=new T.Vector4();fadeV.push([f,BAND.big[2],BAND.big[3]]);const m=impostorMaterial(U,{kinds:[0,1,2,3,4,5].map(i=>st.imp.obiekty[KINDS[i]]),fade:f});mats.add(m);IMP=inst(qi,m,'treeFarLas',6000)}
+ const kindRoom=n=>{const a=new Float32Array(n);if(qi.attributes.impK)a.set(qi.attributes.impK.array);qi.setAttribute('impK',new T.InstancedBufferAttribute(a,1).setUsage(T.DynamicDrawUsage))};kindRoom(6000);
  const shadowM=shadowMaterial(U);mats.add(shadowM);const SH=[];for(let i=0;i<K.paproc0;i++){const o=inst(st.geo[KINDS[i]+'_l'+(info[i].trojkaty.length-1)],shadowM,'cienLas'+i,i<3?60:180);o.userData.smallGrass=false;o.layers.set(27);SH.push(o)}
  const farF=new T.Vector4();
  function scaleBands(){const k=gfx.far;for(const [f,a,c] of fadeV)f.set(a===ALW?-2:a[0]*k,a===ALW?-1:a[1]*k,c[0]*k,c[1]*k);farF.set(BAND.big[3][0]*k,BAND.big[3][1]*k,4500*k*.93,4500*k)}
@@ -80,7 +82,7 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
  const light=new T.Color(1,1,1),dusk=new T.Color();
  /* ——— listy rysowania: przed renderem, z bieżącej kamery ——— */
  const fr=new T.Frustum(),pm=new T.Matrix4(),cam=V(),pl=Array.from({length:6},()=>new Float64Array(4)),lastCam=V().setScalar(1e9),lastDir=V(),dirNow=V();let lastFov=0;
- const cnt=new Int32Array(KINDS.length*3),impC=new Int32Array(6),shC=new Int32Array(K.paproc0);
+ const cnt=new Int32Array(KINDS.length*3),shC=new Int32Array(K.paproc0);
  function room(o,n){if(n<=o.instanceMatrix.count)return;o.dispatchEvent({type:'dispose'});const a=new Float32Array(Math.ceil(n*1.5)*16);a.set(o.instanceMatrix.array);o.instanceMatrix=new T.InstancedBufferAttribute(a,16);o.instanceMatrix.setUsage(T.DynamicDrawUsage)}
  function push(o,n,m,i){if(n>=o.instanceMatrix.count)room(o,n+1);const a=o.instanceMatrix.array,p=n*16,s=i*16;for(let k=0;k<16;k++)a[p+k]=m[s+k]}
  function block(o,n,m,i,e){const s=n+e-i;if(s>o.instanceMatrix.count)room(o,s);o.instanceMatrix.array.set(m.subarray(i*16,e*16),n*16);return s}
@@ -91,16 +93,16 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
   // listy mają zapas (kula + 12 j. i ok. 6° obrotu; pasma + 10 j.), więc nie trzeba ich liczyć w każdej klatce
   if(!lists&&cam.distanceToSquared(lastCam)<64&&dirNow.dot(lastDir)>.9975&&Math.abs(c.fov-lastFov)<1.5)return;lists=false;lastCam.copy(cam);lastDir.copy(dirNow);lastFov=c.fov;
   pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).multiply(frame);fr.setFromProjectionMatrix(pm);[0,1,2,3,5].forEach((k,i)=>{const p=fr.planes[k];pl[i][0]=p.normal.x;pl[i][1]=p.normal.y;pl[i][2]=p.normal.z;pl[i][3]=p.constant+12});
-  const far=gfx.far,B2=BAND.big[2],bz=[BAND.big,BAND.small,BAND.floor,BAND.tiny];cnt.fill(0);impC.fill(0);const pad=10,smallEnd=BAND.small[2][1]*far+pad;
+  const far=gfx.far,B2=BAND.big[2],bz=[BAND.big,BAND.small,BAND.floor,BAND.tiny];cnt.fill(0);let far6=0;const imp=(m,i,e,k)=>{const s=block(IMP,far6,m,i,e);if(IMP.instanceMatrix.count>qi.attributes.impK.count)kindRoom(IMP.instanceMatrix.count);qi.attributes.impK.array.fill(k,far6,s);far6=s};const pad=10,smallEnd=BAND.small[2][1]*far+pad;
   for(const c of trees.values()){if(!c.n)continue;const x=c.c.x-cam.x,z=c.c.z-cam.z,D=Math.sqrt(x*x+z*z);if(D-c.half>BAND.big[3][1]*far+pad)continue;
    if(!inside(c.c.x,c.c.y,c.c.z,c.R+34+D*.105))continue;const a=c.a,m=c.m,allFar=D-c.half>B2[1]*far+pad;
-   if(allFar){for(let k=0;k<6;k++){const i=c.off[k],e=c.off[k+1];if(e>i)impC[k]=block(IMP[k],impC[k],m,i,e)}continue}
+   if(allFar){for(let k=0;k<6;k++){const i=c.off[k],e=c.off[k+1];if(e>i)imp(m,i,e,k)}continue}
    const end=D-c.half>smallEnd?c.off[6]:c.n;
    for(let i=0;i<end;i++){const k=a[i*W],o=i*16+12,px=m[o],py=m[o+1],pz=m[o+2];
     const tp=c.top[i],yy=Math.min(Math.max(cam.y-py,0),tp*.8),dx=px-cam.x,dy=py+yy-cam.y,dz=pz-cam.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz),band=k<6?BAND.big:BAND.small;
     if(!inside(px,py+tp*.5,pz,RAD[k]*(tp/H[k])+d*.105))continue;const L=LO[k];
     for(let l=0;l<L.length;l++){if(d<band[l][1]*far+pad&&(l===0||d>band[l-1][0]*far-pad))push(L[l],cnt[k*3+l]++,m,i)}
-    if(k<6&&d>B2[0]*far-pad&&d<BAND.big[3][1]*far+pad)push(IMP[k],impC[k]++,m,i)}}
+    if(k<6&&d>B2[0]*far-pad&&d<BAND.big[3][1]*far+pad)imp(m,i,i+1,k)}}
   const veg=gfx.veg;
   for(const c of floors.values()){if(!c.n)continue;const x=c.c.x-cam.x,y=c.c.y-cam.y,z=c.c.z-cam.z,D=Math.sqrt(x*x+y*y+z*z);if(D-c.R>BAND.floor[1][1]*far+pad||!inside(c.c.x,c.c.y,c.c.z,c.R+4+D*.105))continue;const a=c.a,m=c.m;
    for(let i=0;i<c.n;i++){const k=a[i*W],o=i*16+12,dx=m[o]-cam.x,dy=m[o+1]-cam.y,dz=m[o+2]-cam.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz),band=k>=K.runo0&&k<K.korzen0?BAND.tiny:BAND.floor;
@@ -110,7 +112,7 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
   stats.bliskie=stats.impostory=stats.podszyt=0;
   const set=(o,n)=>{o.count=n;o.visible=n>0;if(n){o.instanceMatrix.clearUpdateRanges();o.instanceMatrix.addUpdateRange(0,n*16);o.instanceMatrix.needsUpdate=true}};
   for(let k=0;k<KINDS.length;k++)for(let l=0;l<LO[k].length;l++){const n=cnt[k*3+l];set(LO[k][l],n);if(k<K.paproc0)stats.bliskie+=n;else stats.podszyt+=n}
-  LO[0][0].visible=true;for(let k=0;k<6;k++){set(IMP[k],impC[k]);stats.impostory+=impC[k]}}
+  LO[0][0].visible=true;set(IMP,far6);stats.impostory=far6;if(far6){const a=qi.attributes.impK;a.clearUpdateRanges();a.addUpdateRange(0,far6);a.needsUpdate=true}}
  function shade(){const h=origin.copy(G.H.pos).applyMatrix4(inv);if(!shadeDirty&&h.distanceToSquared(shadowAt)<64)return;shadeDirty=false;shadowAt.copy(h);shC.fill(0);
   for(const c of trees.values()){if(!c.n||Math.hypot(c.c.x-h.x,c.c.z-h.z)-c.half>SHADE)continue;const a=c.a,m=c.m;for(let i=0;i<c.n;i++){const k=a[i*W],o=i*16+12;if(k<K.paproc0&&Math.hypot(m[o]-h.x,m[o+2]-h.z)<SHADE+(k<3?20:0))push(SH[k],shC[k]++,m,i)}}
   for(let k=0;k<K.paproc0;k++){const o=SH[k];o.count=shC[k];o.visible=o.count>0;if(o.count){o.instanceMatrix.clearUpdateRanges();o.instanceMatrix.addUpdateRange(0,o.count*16);o.instanceMatrix.needsUpdate=true}}}
@@ -133,5 +135,5 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
  const sm=T.MathUtils.smoothstep,weight=(k,d)=>{const i=K[k],B=BAND[level(i)],e=B[B.length-1];return 1-sm(d,e[0]*gfx.far,e[1]*gfx.far)};
  // rośliny do szelestu i strzępów po cięciu: runo i paprocie w promieniu r od punktu p (układ strefy)
  function near(p,r){let n=0;for(const c of floors.values()){if(Math.hypot(c.c.x-p.x,c.c.z-p.z)>c.R+r)continue;for(let i=0;i<c.n;i++){const k=c.a[i*W],o=i*16+12;if(k!==K.sciolka0&&k!==K.korzen0&&Math.hypot(c.m[o]-p.x,c.m[o+2]-p.z)<r)n++}}return n}
- return {plan,geo:st.geo,update,cols,get grass(){return LO[K.runo0]},reframe,items,weight,near,stats,light,skyMat,skyGeo:q,uniforms:U,group,BAND,SH,LO,IMP,trees,floors,rebuildLists(){lists=true},dispose(){for(const o of meshes)o.dispose();for(const g of Object.values(st.geo))g.dispose();for(const k of ['map','nm','dal','dalN'])st[k].dispose();q.dispose();group.removeFromParent();setTimeout(()=>{for(const m of mats)m.dispose()},0)}}
+ return {plan,geo:st.geo,update,cols,get grass(){return LO[K.runo0]},reframe,items,weight,near,stats,light,skyMat,skyGeo:q,uniforms:U,group,BAND,SH,LO,IMP,trees,floors,rebuildLists(){lists=true},dispose(){for(const o of meshes)o.dispose();for(const g of Object.values(st.geo))g.dispose();for(const k of ['map','nm','dal','dalN'])st[k].dispose();q.dispose();qi.dispose();group.removeFromParent();setTimeout(()=>{for(const m of mats)m.dispose()},0)}}
 }

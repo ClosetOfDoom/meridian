@@ -33,6 +33,12 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 - `sterowanie/klawisze.cjs`: ekran przypisań, konflikty, zapis, AZERTY (podstawiony układ), przełączanie zamiast trzymania, utrata okna, Ctrl, podpowiedź parady przy zamachu wroga.
 - `sterowanie/pad.cjs`: pad z podstawionym `navigator.getGamepads` (prawdziwego nie ma): ruch, kamera, walka, koło, menu, mapa, odłączenie w trakcie gry.
 
+## Żywe światy, grafika i walka
+- `wild/niski-lot`, `wild/stany-lotu`, `wild/walka-w-locie`: niski lot nad wodą i zboczami, stany i pozy lotu względem wzorca `stany-lotu-wzor.json`, celowanie w locie; każdy przy 30, 60 i 120 Hz.
+- `wild/las-nemea`: rozmieszczenie, 24 biegi przez las, brak wyskakiwania roślin, przejścia szczegółu, koszt. `wild/reakcje`, `wild/odciski`: reakcje otoczenia i ślady.
+- `walka/kontakt`, `walka/wejscie`, `walka/wrogowie`, `walka/drapieznik`: zasięg klingi, kolejka ciosów, decyzje wrogów, ciało drapieżnika.
+- `kamera/kolizje`: kamera wokół przeszkód. `gfx/lab`, `gfx/grade`, `gfx/swiatlo`, `gfx/material`, `gfx/pogoda`: grafika i pogoda. `dzwiek/kroki`, `dzwiek/walka`, `dzwiek/probki`: dźwięk z rzeczywistego styku.
+
 ## Flota (test/flota)
 Uruchamianie: `node test/flota/<test>.cjs http://127.0.0.1:4173/` (zmienne MERIDIAN_CHROME, MERIDIAN_THREE, NODE_PATH jak wyżej). `lib.cjs` to wspólny launcher (opcje `storage`, `seed`). `zniszczenie` (typy, etapy, rozpad, nagroda raz, respawn, czarna dziura), `reakcje` (AI, 8 rodzajów obrażeń, kolizje), `ekosystem` (autonomia, ratunek, wraki, szyk), `zapis` (zapis v2 i migracja), `uklad` (układ planet ×3,5, brak obiektów we wnętrzach).
 

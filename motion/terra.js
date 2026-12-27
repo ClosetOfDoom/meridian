@@ -11,11 +11,11 @@ export function gravity(b,d){
  return b.g*mass*(b.R/Math.max(r,d,1))**2*Math.min(1,d/Math.max(.001,r))*(1-sm(2.4,3.3,d/b.R))
 }
 export function skyLayer(G,F){
- const u={eco:{value:0},axis:{value:V()},sun:{value:G.sunDir},opacity:{value:0},color:{value:new T.Color()},horizon:{value:new T.Color()},time:{value:0},low:{value:0},day:{value:1}};
+ const u={eco:{value:0},axis:{value:V()},sun:{value:G.sunDir},opacity:{value:0},color:{value:new T.Color()},horizon:{value:new T.Color()},time:{value:0},low:{value:0},day:{value:1},far:{value:[new T.Vector4(),new T.Vector4(),new T.Vector4()]},farC:{value:[new T.Vector4(),new T.Vector4(),new T.Vector4()]}};
  const sky=new T.Mesh(new T.SphereGeometry(1,48,32),new T.ShaderMaterial({
   transparent:true,depthWrite:false,side:T.BackSide,uniforms:u,
   vertexShader:`varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec3 d;uniform vec3 axis,sun,color,horizon;uniform float time,opacity,day,low,eco;
+  fragmentShader:`varying vec3 d;uniform vec3 axis,sun,color,horizon;uniform float time,opacity,day,low,eco;uniform vec4 far[3],farC[3];
    float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
    float noise(vec3 p){vec3 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec3 i=vec3(1,0,0);
     return mix(mix(mix(hash(a),hash(a+i),f.x),mix(hash(a+i.yxz),hash(a+i+i.yxz),f.x),f.y),
@@ -27,6 +27,13 @@ export function skyLayer(G,F){
     air=mix(vec3(.006,.013,.046)+.029*horizonK,air,day);
     air+=vec3(1.,.51,.18)*pow(s,9.)*horizonK*(1.-abs(2.*day-1.));
     air+=vec3(1.,.87,.57)*(pow(s,5000.)*4.+pow(s,49.)*.29)*day;
+    // odległe planety na dziennym niebie jak dzienny księżyc: dokładają tylko światło swojej oświetlonej strony, nigdy nie są ciemniejsze od nieba
+    for(int i=0;i<3;i++){float c=dot(v,far[i].xyz);if(farC[i].w<=0.||c<=0.)continue;
+     vec3 p=(v-far[i].xyz*c)/far[i].w;float r=length(p);if(r>=1.)continue;
+     vec3 N=p-far[i].xyz*sqrt(1.-r*r);float lit=smoothstep(-.06,.62,dot(N,sun));
+     float m=noise(N*3.2+farC[i].w*7.)*.6+noise(N*7.3)*.28+noise(N*17.)*.12;
+     vec3 body=mix(farC[i].rgb*.62,vec3(.96,.97,1.),smoothstep(.42,.66,m));
+     air+=body*lit*(.10+.19*sqrt(1.-r*r))*smoothstep(1.,.965,r)*smoothstep(-.02,.30,h)*(1.-.45*horizonK)*day*smoothstep(.55,.9,opacity)*min(1.,farC[i].w);}
     vec3 q=v*3.1/(.37+max(h,0.))+vec3(time*.015,0.,0.);
     float n=noise(q)*.55+noise(q*2.15)*.27+noise(q*5.)*.13+noise(q*11.)*.05;
     float clouds=smoothstep(.53,.72,n)*smoothstep(.0,.17,h)*low;
@@ -45,6 +52,7 @@ export function skyLayer(G,F){
     gl_FragColor=vec4(air,clamp(opacity*(1.+.45*horizonK),0.,1.));}`
  }));
  sky.frustumCulled=false;sky.renderOrder=18;G.scene.add(sky);
+ const far=[],tmp=V(),tint=new T.Color();
  return function(){
   const cam=G.camera;let planet=null,best=1;
   for(const b of F.planets){
@@ -53,6 +61,8 @@ export function skyLayer(G,F){
    if(h<best){best=h;planet=b}
   }
   sky.visible=false;F.air=null;
+  // chmury własnej planety rysują się po niebie, cudzych pod nim: inaczej nocna strona odległej planety stoi na dziennym niebie jako ciemna, łaciata kula
+  for(const b of F.planets)if(b.bands){const o=b===planet&&best<=.32?19:2.2;for(let j=0;j<b.bands.length;j++)b.bands[j].renderOrder=o+j*(o>18?1:.1)}
   if(!planet||best>.32)return;
   const b=planet,n=u.axis.value.subVectors(cam.position,b.ctr).normalize();
   u.eco.value=b.eco||+(b.n==='ZIELONA');u.sun.value=b.sun||G.sunDir;const day=sm(-.21,.23,n.dot(u.sun.value)),a=1-sm(.055,.32,best);
@@ -61,6 +71,9 @@ export function skyLayer(G,F){
   u.day.value=day;u.time.value=G.S.t;u.low.value=(1-sm(.045,.12,best))*(thick?1:.27);
   u.color.value.setHex(b.eco?b.atm:!thick?0xbb6044:b.n==='ZIELONA'?0x2376d5:0x5b8abd);
   u.horizon.value.setHex(b.eco?b.horizon:!thick?0xffca8b:b.n==='ZIELONA'?0xb8deef:0xdaecff);
+  // trzy największe na niebie
+  const L=far;L.length=0;for(const o of F.planets)if(o!==b&&!(o.absT>0||o.cutT>0)&&!unfinished(o)&&o.mesh?.visible!==false){const d=tmp.subVectors(o.ctr,cam.position).length(),s=o.R*(o.size??1)/d;if(s>.05&&s<.95)L.push([s,o])}
+  L.sort((x,y)=>y[0]-x[0]);for(let i=0;i<3;i++){const e=L[i],w=u.farC.value[i];if(!e){w.w=0;continue}tmp.subVectors(e[1].ctr,cam.position).normalize();u.far.value[i].set(tmp.x,tmp.y,tmp.z,e[0]);tint.set(e[1].atm||0xaabbcc);w.set(tint.r,tint.g,tint.b,1)}
   sky.position.copy(cam.position);sky.scale.setScalar(Math.max(320,b.R*.32));sky.visible=true;
   F.air={world:b.n,opacity:u.opacity.value,layer:b.eco?(best<.14?'TROPOSFERA':best<.195?'STRATOSFERA':best<.24?'MEZOSFERA':best<.29?'TERMOSFERA':'EGZOSFERA'):best<.055?'TROPOSFERA':best<.12?'STRATOSFERA':best<.17?'MEZOSFERA':best<.255?'TERMOSFERA':'EGZOSFERA'};
  }

@@ -68,11 +68,11 @@ export function shadowMaterial(U){const m=new T.MeshBasicMaterial({map:store.map
  m.onBeforeCompile=sh=>{sh.uniforms.lasGrow=U.lasGrow;sh.vertexShader='uniform float lasGrow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 base=instanceMatrix[3].xyz;transformed*=smoothstep(0.,1.,lasGrow*1.6-.6*fract(base.x*.137+base.z*.071));}')};m.customProgramCacheKey=()=>'las-cien';return m}
 // impostor: kwadrat zwrócony do kamery, klatka atlasu wg azymutu i wysokości (sąsiednie klatki mieszane wzorem), normalna z atlasu
 export const quad=()=>{const g=new T.PlaneGeometry(2,2);g.computeBoundingSphere();return g};
-export function impostorMaterial(U,{k=0,r=1,h=0,grove=false,fade}){
- const m=new T.MeshBasicMaterial({map:store.dal,alphaTest:.42,side:T.DoubleSide}),own={impO:{value:new T.Vector4(k%2,k>>1,r,h)},lasR:{value:fade}};m.userData.fade=fade;
+export function impostorMaterial(U,{k=0,r=1,h=0,grove=false,kinds=null,fade}){ // kinds = wszystkie rodzaje w jednej siatce, wybór atrybutem impK
+ const m=new T.MeshBasicMaterial({map:store.dal,alphaTest:.42,side:T.DoubleSide}),own={impO:{value:kinds?kinds.map((o,i)=>new T.Vector4(i%2,i>>1,o.r,o.h)):new T.Vector4(k%2,k>>1,r,h)},lasR:{value:fade}};m.userData.fade=fade;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,own,AIR);sh.uniforms.rlTr=RL.tr;
-  sh.vertexShader=`uniform vec3 lasCam,lasSunL;uniform vec4 impO,lasR;uniform float lasGrow;varying vec2 vLod,vXY,vPick;varying vec3 vSt;varying vec4 vCell;varying float vCmp,vLd;\n`+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-  vec3 base=instanceMatrix[3].xyz;float ims=length(instanceMatrix[1].xyz);vec4 O=impO;
+  sh.vertexShader=`uniform vec3 lasCam,lasSunL;uniform vec4 impO${kinds?'[6]':''},lasR;${kinds?'attribute float impK;':''}uniform float lasGrow;varying vec2 vLod,vXY,vPick;varying vec3 vSt;varying vec4 vCell;varying float vCmp,vLd;\n`+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  vec3 base=instanceMatrix[3].xyz;float ims=length(instanceMatrix[1].xyz);vec4 O=impO${kinds?'[int(impK+.5)]':''};
   ${grove?'O.x=step(.5,fract(base.x*.0137+base.z*.0171));':''}
   float gr=smoothstep(0.,1.,lasGrow*1.6-.6*fract(base.x*.137+base.z*.071));
   vec3 c=base+vec3(0.,O.w*ims,0.),v=lasCam-c;float ld=length(v);v/=max(ld,1e-3);
@@ -92,7 +92,7 @@ export function impostorMaterial(U,{k=0,r=1,h=0,grove=false,fade}){
    outgoingLight=mix(outgoingLight,lasAir,lasMist(vLd));}
   #include <opaque_fragment>
   if(rlTr>0.)gl_FragColor.a=mix(gl_FragColor.a,-.55,rlTr);`).replace('#include <common>','#include <common>\n'+MIST)};
- m.customProgramCacheKey=()=>'las-dal'+(grove?'-gaj':'');return m}
+ m.customProgramCacheKey=()=>'las-dal'+(grove?'-gaj':kinds?'-rodzaje':'');return m}
 // powietrze oddali: światło dnia (daylight.js) gasi swoją mgłę między 530 a 850 j.; tu przejmuje ją ten sam kolor nieba dla sylwetek, gajów
 // i gruntu (frontier.js), dzięki czemu nie ma granicy między bladym środkiem a jaskrawą dalą. Kolor: AIR.lasAir (nemea-forest.js)
 export const AIR={lasAir:{value:new T.Color(.32,.50,.49)}};
