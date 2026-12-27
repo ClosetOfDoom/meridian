@@ -12,7 +12,7 @@ const LIFTS=[0,.25,.5,.75,1],YAWS=[0,.45,-.45,.85,-.85,1.3,-1.3,1.75,-1.75];
 const BLD=/^(house|villa\d|roof\d|tower|cliff)$/;
 export function cameraRig(G,F){
  const {H}=G,V=()=>new T.Vector3(),n=V(),P=V(),d0=V(),d=V(),e=V(),u=V(),w=V(),o=V(),pv=V(),pn=V(),pp=V(),vel=V(),hd=V(),hp=V(),best=V(),m4=new T.Matrix4(),q=new T.Quaternion(),c=V();
- const st={arm:1,lift:0,yaw:0,vl:0,vy:0,tl:0,ty:0,free:0,rays:0,tris:0,on:false,om:0,hold:0,good:false,gd:new T.Vector3(),gl:0};let tri=null,sph=null,packs=0,sig='',sigT=0,near=[],b=null,ready=false,root0=null;
+ const st={arm:1,lift:0,yaw:0,vl:0,vy:0,tl:0,ty:0,wl:0,wy:0,via:false,free:0,rays:0,tris:0,on:false,om:0,hold:0,good:false,gd:new T.Vector3(),gl:0};let tri=null,sph=null,packs=0,sig='',sigT=0,near=[],b=null,ready=false,root0=null;
  /* ——— trójkąty budynków ——— */
  function rebuild(root,key){sig=key;const src=[];let N=0;
   if(root)root.traverse(m=>{if(!m.isMesh||!BLD.test(m.name)||m.isInstancedMesh&&!m.count)return;const g=m.geometry,k=(g.index?g.index.count:g.attributes.position.count)/3,c=m.isInstancedMesh?m.count:1;src.push([m,g,k,c]);N+=k*c});
@@ -50,10 +50,15 @@ export function cameraRig(G,F){
  const least=dir=>{const k=Math.max(0,dir.dot(n));return st.gk*(KEEP.side+(KEEP.top-KEEP.side)*k*k)};
  const spring=(x,v,to,w,dt)=>{const a=x-to,e=Math.exp(-w*dt),c=v+w*a;return [to+(a+c*dt)*e,(v-w*c*dt)*e]};
  // zmiana celu objazdu tylko wtedy, gdy droga do niego jest wolna; inaczej kamera zostaje, dopóki obecne miejsce wystarcza
- function turn(l,y,L){if(l===st.tl&&y===st.ty)return;
-  if(st.lift>.02||Math.abs(st.yaw)>.02){const now=Math.min(st.arm*L,16*st.gk)*.8;bend(d0,st.tl,st.ty,o);if(free(P,o,L,false)>=Math.max(least(o),now*.8))for(const s of [.25,.5,.75]){bend(d0,st.lift+(l-st.lift)*s,st.yaw+(y-st.yaw)*s,o);if(free(P,o,L,false)<Math.max(now,least(o)))return}}
-  st.tl=l;st.ty=y}
- function idle(){st.arm=1;st.lift=st.yaw=st.vl=st.vy=st.tl=st.ty=0;st.on=st.good=false;st.hold=0}
+ // gdy na wprost stoi ściana (zmiana strony za plecami bohatera), a nad głową jest wolno, kamera przechodzi górą zamiast przeskakiwać
+ const pass=(l,y,L,min)=>{bend(d0,l,y,o);return free(P,o,L,false)>=Math.max(min,least(o))};
+ function turn(l,y,L){st.wl=l;st.wy=y;if(l===st.tl&&y===st.ty&&!st.via)return;
+  if(st.lift>.02||Math.abs(st.yaw)>.02){const now=Math.min(st.arm*L,16*st.gk)*.8;let way=true;for(const s of [.25,.5,.75])if(!pass(st.lift+(l-st.lift)*s,st.yaw+(y-st.yaw)*s,L,now)){way=false;break}
+   if(!way){
+    if(st.via||pass(.5,st.yaw,L,0)&&pass(1,st.yaw,L,0)&&pass(.5,y,L,0)){if(!st.via){st.via=true;st.ty=st.yaw}st.tl=1;if(st.lift>.62)st.ty=y;return}
+    if(pass(st.tl,st.ty,L,now*.8))return}}
+  st.via=false;st.tl=l;st.ty=y}
+ function idle(){st.arm=1;st.lift=st.yaw=st.vl=st.vy=st.tl=st.ty=st.wl=st.wy=0;st.via=false;st.on=st.good=false;st.hold=0}
  function solve(cam,body,dt,{talk=false,aim=0}={}){
   b=body;dt=Math.min(.1,dt||0);st.rays=0;n.subVectors(H.pos,b.ctr).normalize();const gk=st.gk=G.heroRoot.scale.x/(G.hscale||1);
   // ruch i obrót bohatera: do wyprzedzenia
@@ -65,10 +70,10 @@ export function cameraRig(G,F){
   // najgorszy pomiar z wyprzedzeniem dla kierunku bez odchylenia
   const ahead=(lift,yaw)=>{let m=Infinity;for(const t of LEAD){pv.copy(P).addScaledVector(vel,t);d.copy(d0).applyAxisAngle(n,T.MathUtils.clamp(st.om*t,-1,1));bend(d,lift,yaw,d);m=Math.min(m,free(pv,d,L,false))}return m};
   const moving=vel.lengthSq()>4||Math.abs(st.om)>.05;if(moving)worst=Math.min(f0,ahead(0,0));
-  if(worst<want||st.on&&(st.tl||st.ty)){
+  if(worst<want||st.on&&(st.tl||st.ty||st.wl||st.wy)){
    let bc=Infinity,bl=0,by=0,bf=-1,fl=0,fy=0;
    for(const l of LIFTS)for(const y of YAWS){if(y&&(talk||aim>.3))continue;if(l>.9&&y)continue;
-    const cost=l*1.15+Math.abs(y)*1.05+l*Math.abs(y)*.4+.45*(Math.abs(l-st.tl)+Math.abs(y-st.ty)*.8)+(y&&st.ty&&y*st.ty<0?.5:0);if(cost>=bc)continue;
+    const cost=l*1.15+Math.abs(y)*1.05+l*Math.abs(y)*.4+.45*(Math.abs(l-st.wl)+Math.abs(y-st.wy)*.8)+(y&&st.wy&&y*st.wy<0?.5:0);if(cost>=bc)continue;
     bend(d0,l,y,best);let f=free(P,best,L,false);const need=Math.max(want,least(best)+.6);if(moving&&f>=need&&(l||y))f=Math.min(f,ahead(l,y)+1);else if(!l&&!y)f=worst;
     if(f>=Math.min(need,L*.98)){const full=cost+.55*(1-Math.min(1,f/L));if(full<bc){bc=full;bl=l;by=y}}else{const r=f/least(best)-cost*.12;if(r>bf){bf=r;fl=l;fy=y}}}
    if(bc===Infinity){bl=fl;by=fy}st.on=true;turn(bl,by,L)}
@@ -80,7 +85,7 @@ export function cameraRig(G,F){
   if(f<least(dir)){let ok=false;
    for(let i=1;i<=6&&!ok;i++){const s=i/6,l=st.lift+(st.tl-st.lift)*s,y=st.yaw+(st.ty-st.yaw)*s;bend(d0,l,y,best);const g=free(P,best,L);if(g>=least(best)){st.lift=l;st.yaw=y;st.vl=st.vy=0;dir.copy(best);f=g;ok=true}}
    if(!ok){let bq=f/least(dir),bl=st.lift,by=st.yaw;for(const l of LIFTS)for(const y of YAWS){if(talk&&y)continue;bend(d0,l,y,best);const g=free(P,best,L),r=Math.min(1,g/least(best))-.04*(Math.abs(l-st.lift)+Math.abs(y-st.yaw));if(r>bq){bq=r;bl=l;by=y;f=g;dir.copy(best)}}
-    if(bl!==st.lift||by!==st.yaw){st.lift=st.tl=bl;st.yaw=st.ty=by;st.vl=st.vy=0}}}
+    if(bl!==st.lift||by!==st.yaw){st.lift=st.tl=st.wl=bl;st.yaw=st.ty=st.wy=by;st.vl=st.vy=0;st.via=false}}}
   st.free=f;
   // skracanie z wyprzedzeniem: ramię zdąży się złożyć, zanim ściana tam będzie
   let cap=f;if(dt>0&&(moving||Math.abs(st.lift-st.tl)+Math.abs(st.yaw-st.ty)>.02)){for(const t of LEAD){const l=spring(st.lift,st.vl,st.tl,k,t)[0],y=spring(st.yaw,st.vy,st.ty,k,t)[0];pv.copy(P).addScaledVector(vel,t);o.copy(d0).applyAxisAngle(n,T.MathUtils.clamp(st.om*t,-1,1));bend(o,l,y,o);cap=Math.min(cap,free(pv,o,L,true)+RATE*t)}cap=Math.max(cap,Math.min(f,least(dir)))}
