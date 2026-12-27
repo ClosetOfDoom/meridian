@@ -7,6 +7,7 @@ import {V,tau,random,model} from './grove.js';
 import {channel} from './green.js';
 import {atmosphere} from './nemea-atmo.js';
 import {mineral} from './mineral.js';
+import {terrain} from './relief.js';
 const {smoothstep:S,lerp}=T.MathUtils,fr=x=>x-Math.floor(x);
 /* ——— pole lasu ——— */
 export const NOISE=`
@@ -69,7 +70,7 @@ export function groundSkin(mat,b){
   }}
   #include <alphatest_fragment>`)
  };
- mat.__key='verdant';mat.customProgramCacheKey=()=>'verdant'
+ mat.__key='verdant';mat.customProgramCacheKey=()=>mat.__key;terrain(mat,0)
 }
 export function syncPits(b){const q=b.skinPits;if(!q)return;for(let i=0;i<8;i++){const p=b.pits?.[i];if(p)q[i].set(p.n.x,p.n.y,p.n.z,p.r);else q[i].w=0}}
 /* ——— modele poszycia ——— */

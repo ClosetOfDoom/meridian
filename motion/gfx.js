@@ -17,6 +17,8 @@ export const KEY='mer_gfx_v1';
 export const PX={value:1};
 export const FIELDS={
  scale:{l:'Rozdzielczość renderu',min:.5,max:1.5,step:.05,f:v=>Math.round(v*100)+'%'},
+ msaa:{l:'Wygładzanie krawędzi',min:0,max:2,step:1,f:v=>['wył.','2×','4×'][v]},
+ mat:{l:'Materiały',min:0,max:2,step:1,f:v=>['proste','relief','relief i niebo'][v]},
  shadows:{l:'Cienie na planetach',min:0,max:3,step:1,f:v=>['wył.','1024','1536','2560'][v]},
  veg:{l:'Gęstość roślinności',min:.2,max:1,step:.05,f:v=>Math.round(v*100)+'%'},
  far:{l:'Zasięg rysowania',min:.5,max:1.5,step:.05,f:v=>Math.round(v*100)+'%'},
@@ -27,17 +29,20 @@ export const FIELDS={
  debris:{l:'Limit odłamków',min:.2,max:1,step:.05,f:v=>Math.round(v*100)+'%'},
  bloom:{l:'Poświata (bloom)',min:0,max:1.5,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'},
  motion:{l:'Efekty ruchu',min:0,max:1,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'},
- blur:{l:'Rozmycie ruchu',min:0,max:1,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'}
+ blur:{l:'Rozmycie ruchu',min:0,max:1,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'},
+ grade:{l:'Barwy światów (gradacja)',min:0,max:1.5,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'}
 };
 export const PRESETS={
- low:{scale:.7,shadows:1,veg:.45,far:.6,atmo:0,ao:0,water:0,particles:.4,debris:.4,bloom:1,motion:1,blur:0},
- medium:{scale:.85,shadows:1,veg:.75,far:.8,atmo:1,ao:1,water:1,particles:.7,debris:.7,bloom:1,motion:1,blur:.35},
- high:{scale:1,shadows:2,veg:1,far:1,atmo:2,ao:2,water:1,particles:1,debris:1,bloom:1,motion:1,blur:.5},
- ultra:{scale:1.25,shadows:3,veg:1,far:1.25,atmo:3,ao:3,water:2,particles:1,debris:1,bloom:1,motion:1,blur:.6}
+ low:{scale:.7,msaa:0,mat:0,shadows:1,veg:.45,far:.6,atmo:0,ao:0,water:0,particles:.4,debris:.4,bloom:1,motion:1,blur:0,grade:1},
+ medium:{scale:.85,msaa:1,mat:1,shadows:1,veg:.75,far:.8,atmo:1,ao:1,water:1,particles:.7,debris:.7,bloom:1,motion:1,blur:.35,grade:1},
+ high:{scale:1,msaa:2,mat:2,shadows:2,veg:1,far:1,atmo:2,ao:2,water:1,particles:1,debris:1,bloom:1,motion:1,blur:.5,grade:1},
+ ultra:{scale:1.25,msaa:2,mat:2,shadows:3,veg:1,far:1.25,atmo:3,ao:3,water:2,particles:1,debris:1,bloom:1,motion:1,blur:.6,grade:1}
 };
 export const NAMES={low:'Niska',medium:'Średnia',high:'Wysoka',ultra:'Ultra',custom:'Własna'};
-export const SHADOW=[0,1024,1536,2560],RAYS=[0,8,16,28],AO=[0,6,12,20],OCT=[3,4,5,5];
+export const SHADOW=[0,1024,1536,2560],RAYS=[0,8,16,28],AO=[0,6,12,20],MSAA=[0,2,4],OCT=[3,4,5,5];
 import {view,VIEWS} from './camera-view.js';import {controlsRow} from './controls.js';
+import {RL,TD} from './relief.js';
+import {SKY} from './skylight.js';
 const snap=(k,v)=>{const f=FIELDS[k];v=Math.min(f.max,Math.max(f.min,+v));return +(Math.round((v-f.min)/f.step)*f.step+f.min).toFixed(3)};
 const clean=o=>{const r={...PRESETS.high};for(const k in FIELDS)if(o&&Number.isFinite(o[k]))r[k]=snap(k,o[k]);return r};
 const subs=[];let store={v:1,preset:'high',custom:null,vol:null},forced=false,acc=0;
@@ -57,6 +62,7 @@ function set(k,v){if(!FIELDS[k])return false;const o=pickVals();o[k]=snap(k,v);a
  try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.v===1)store={v:1,preset:NAMES[o.preset]?o.preset:'high',custom:o.custom?clean(o.custom):null,vol:o.vol&&typeof o.vol==='object'?o.vol:null}}catch(_){}
  forced=!!PRESETS[q];setPreset(forced?q:store.preset,false)}
 
+{const f=()=>{RL.k.value=TD.value=+(gfx.mat>0);SKY.on=gfx.mat>1;SKY.apply()};gfx.on(f);f()}
 // podpięcie do renderera i postprocessu (raz, z game.js)
 export function bindGfx({renderer,composer,bloom,comic,neb}){
  const base=()=>Math.min(devicePixelRatio,1.5),bloomSize=bloom.setSize.bind(bloom);let ratio=0,oct=0,br=0;
@@ -99,7 +105,7 @@ function panel(){
  for(const n in NAMES){const b=document.createElement('button');b.type='button';b.textContent=NAMES[n];b.dataset.gfx=n;b.onclick=()=>{setPreset(n);if(n==='custom')dt.open=true};ps.append(b);bt[n]=b}
  for(const k in FIELDS){const f=FIELDS[k],r=document.createElement('label');r.innerHTML='<span>'+f.l+'</span><input type="range" min="'+f.min+'" max="'+f.max+'" step="'+f.step+'" data-gfx="'+k+'"><b></b>';const i=r.querySelector('input');
   // rozdzielczość i shadery przebudowujemy po puszczeniu suwaka, resztę na żywo
-  const live=['scale','shadows','atmo','ao','water'].includes(k)?'change':'input';
+  const live=['scale','msaa','shadows','atmo','ao','water'].includes(k)?'change':'input';
   i.addEventListener('input',()=>{r.lastChild.textContent=f.f(+i.value)});i.addEventListener(live,()=>set(k,+i.value));dt.append(r);rows[k]=[i,r.lastChild]}
  const sync=()=>{for(const n in bt)bt[n].setAttribute('aria-pressed',String(gfx.preset===n));for(const k in rows){rows[k][0].value=gfx[k];rows[k][1].textContent=FIELDS[k].f(gfx[k])}};
  gfx.on(sync);sync();el.append(controlsRow());return el
