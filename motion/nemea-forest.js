@@ -37,7 +37,10 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
   for(let i=0;i<n;i++){const o=i*W;pos.set(a[o+1]+b.ctr.x,a[o+2]+b.ctr.y,a[o+3]+b.ctr.z).applyMatrix4(inv);
    eu.set(a[o+6],a[o+5],a[o+7],'YXZ');qa.setFromEuler(eu);sc.setScalar(a[o+4]);m4.compose(pos,qa,sc).toArray(c.m,i*16);const t=H[a[o]]*a[o+4];c.top[i]=t;if(pos.y<lo)lo=pos.y;if(pos.y+t>hi)hi=pos.y+t}
   c.n=n;c.c.copy(c.d).multiplyScalar(c.r).add(b.ctr).applyMatrix4(inv);if(n){c.c.y=(lo+hi)/2;c.h=(hi-lo)/2}c.R=Math.hypot(c.half,c.h||0)}
- function build(map,size,f,x,y){const N=b.R/size,k=key(f,x,y),fc=plan.faces[f.ax*2+(f.sign<0?1:0)],d=plan.dir(fc,(x+.5)/N,(y+.5)/N),a=Float64Array.from(size===TREE?plan.trees(fc,x,y):plan.floor(fc,x,y)),c={a,d,r:ground(b,d),c:V(),half:size*.75+(size===TREE?32:4),key:k,h:0,rev};place(c);map.set(k,c);stats.kafle++;return c}
+ // rośliny kafla ułożone rodzajami (off[k] = pierwsza roślina rodzaju k): daleki kafel przepisuje się całymi zakresami
+ function byKind(src){const n=src.length/W,off=new Int32Array(KINDS.length+1),a=new Float64Array(n*W);for(let i=0;i<n;i++)off[src[i*W]+1]++;for(let k=0;k<KINDS.length;k++)off[k+1]+=off[k];const at=off.slice();
+  for(let i=0;i<n;i++){const o=at[src[i*W]]++*W;for(let j=0;j<W;j++)a[o+j]=src[i*W+j]}a.off=off;return a}
+ function build(map,size,f,x,y){const N=b.R/size,k=key(f,x,y),fc=plan.faces[f.ax*2+(f.sign<0?1:0)],d=plan.dir(fc,(x+.5)/N,(y+.5)/N),a=byKind(size===TREE?plan.trees(fc,x,y):plan.floor(fc,x,y)),c={a,off:a.off,d,r:ground(b,d),c:V(),half:size*.75+(size===TREE?32:4),key:k,h:0,rev};place(c);map.set(k,c);stats.kafle++;return c}
  let rev='',lists=true;const want=[];
  // zbiór kafli wokół n: brakujące w kolejności odległości; `must` = od razu, reszta po trochu (tyle, żeby zdążyć przed granicą widoczności)
  function stream(map,size,n,reach,need,all){want.length=0;const N=b.R/size,lim=reach+size*.8;
@@ -46,22 +49,24 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
   want.sort((p,q)=>p[0]-q[0]);let made=0;const slack=Math.max(1,reach-need);
   // pas zapasu ma `slack` jednostek; przy prędkości v na klatkę wystarczy v/slack brakujących kafli
   const quota=all?Infinity:Math.max(1,Math.ceil(want.length*Math.min(1,step*2.2/slack)));
-  for(const [D,f,x,y] of want){if(D-size*.71>need&&made>=quota)break;build(map,size,f,x,y);made++}
-  if(made)lists=true;
-  if(map.size>1.6*(3.1416*(lim/size)**2)+20)for(const [k,c] of map)if(c.seen!==tick&&c.d.distanceTo(n)*b.R>lim+size*2){map.delete(k);lists=true}
+  for(const [D,f,x,y] of want){if(D-size*.71>need&&made>=quota){busy=true;break}build(map,size,f,x,y);made++;if(all||D-size*.71<=need)lists=true}
+  // kafel z pasa zapasu jest dalej niż zasięg list (need ma nad nim ≥ 23 j., a listy odświeżają się co 8 j.), więc sam nie wymusza przeliczenia
+  if(map.size>1.6*(3.1416*(lim/size)**2)+20)for(const [k,c] of map)if(c.seen!==tick&&c.d.distanceTo(n)*b.R>lim+size*2)map.delete(k)
   return made}
- let tick=0,step=0,ver=-1,first=true,origin=V(),shadowAt=V().setScalar(1e9);const was=V();
+ let tick=0,step=0,busy=false,wasAlt=0,wasRev='',wasVer=-1,ver=-1,first=true,origin=V(),shadowAt=V().setScalar(1e9);const was=V();
  // zasięg poziomy: przecięcie kuli widoczności (wokół kamery) z gruntem, więc przy zniżaniu las narasta od miejsca pod bohaterem
- const cap=(r,alt)=>{const h=Math.max(0,alt-40);return h>=r?-1:Math.sqrt(r*r-h*h)},needT=()=>BAND.big[3][1]*gfx.far+36,needF=()=>BAND.floor[1][1]*gfx.far+30;
+ const cap=(r,alt)=>{const h=Math.max(0,alt-40);return h>=r?-1:Math.sqrt(r*r-h*h)},needT=()=>BAND.big[3][1]*gfx.far+39,needF=()=>BAND.floor[1][1]*gfx.far+33;
  function setRev(r){if(r!==rev){rev=r;plan.clear()}}
  function update(dt,t,day,n,alt,grow,r){
   const t0=performance.now();setRev(r);if(ver!==gfx.ver){ver=gfx.ver;scaleBands();lists=true}
   U.lasT.value=t%4096;U.lasNight.value=1-day;U.lasGrow.value=grow;U.lasSun.value.copy(b.sun);U.lasSunL.value.copy(b.sun).transformDirection(inv);U.lasUp.value.copy(UPY).transformDirection(frame);
   // ten sam kolor powietrza co w daylight.js (horyzont planety, zmierzch, noc)
   {const e=n.dot(b.sun),dd=T.MathUtils.smoothstep(e,-.17,.23),du=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);AIR.lasAir.value.setHex(b.horizon).multiplyScalar(.68).lerp(dusk.setHex(0xff9061),du*.68).lerp(dusk.setHex(0x162544),1-dd)}
-  step=was.lengthSq()?was.distanceTo(n)*b.R:0;was.copy(n);tick++;const jump=first||step>90,ile=stats.kafle;
+  // przegląd kafli co 3 j. drogi (granica budowy ma ten zapas), a dopóki coś zostało do zbudowania – w każdej klatce
+  tick++;step=was.lengthSq()?was.distanceTo(n)*b.R:0;const jump=first||step>90,ile=stats.kafle;
+  if(jump||busy||step>3||Math.abs(alt-wasAlt)>3||wasRev!==rev||wasVer!==ver){was.copy(n);wasAlt=alt;wasRev=rev;wasVer=ver;busy=false;
   first=false;const T1=cap(needT(),alt),F1=cap(needF(),alt);
-  if(cap(needT()+60,alt-60)>0)stream(trees,TREE,n,cap(needT()+60,alt-60),T1,jump);if(cap(needF()+26,alt-40)>0)stream(floors,FLOOR,n,cap(needF()+26,alt-40),F1,jump);
+  if(cap(needT()+60,alt-60)>0)stream(trees,TREE,n,cap(needT()+60,alt-60),T1,jump);if(cap(needF()+26,alt-40)>0)stream(floors,FLOOR,n,cap(needF()+26,alt-40),F1,jump)}
   stats.maxNaKlatke=Math.max(stats.maxNaKlatke,jump?0:stats.kafle-ile);stats.ms+=(performance.now()-t0-stats.ms)*.05;
   for(const m of mats)if(m!==shadowM)m.color.copy(light);
   if(drawn<tick-1){draw();drawn=tick-1}} // gra liczona bez rysowania (przyspieszanie, testy): listy i tak są aktualne
@@ -71,18 +76,20 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
  const cnt=new Int32Array(KINDS.length*3),impC=new Int32Array(6),shC=new Int32Array(K.paproc0);
  function room(o,n){if(n<=o.instanceMatrix.count)return;o.dispatchEvent({type:'dispose'});const a=new Float32Array(Math.ceil(n*1.5)*16);a.set(o.instanceMatrix.array);o.instanceMatrix=new T.InstancedBufferAttribute(a,16);o.instanceMatrix.setUsage(T.DynamicDrawUsage)}
  function push(o,n,m,i){if(n>=o.instanceMatrix.count)room(o,n+1);const a=o.instanceMatrix.array,p=n*16,s=i*16;for(let k=0;k<16;k++)a[p+k]=m[s+k]}
+ function block(o,n,m,i,e){const s=n+e-i;if(s>o.instanceMatrix.count)room(o,s);o.instanceMatrix.array.set(m.subarray(i*16,e*16),n*16);return s}
  function inside(x,y,z,r){for(let i=0;i<5;i++){const p=pl[i];if(p[0]*x+p[1]*y+p[2]*z+p[3]<-r)return false}return true}
  let drawn=0;
  function draw(){drawn=tick;
   const c=G.camera;if(!c.parent)c.updateMatrixWorld();cam.setFromMatrixPosition(c.matrixWorld).applyMatrix4(inv);U.lasCam.value.copy(cam);c.getWorldDirection(dirNow).transformDirection(inv);
-  // listy mają zapas (kula + 10 j. i ok. 6° obrotu), więc nie trzeba ich liczyć w każdej klatce
-  if(!lists&&cam.distanceToSquared(lastCam)<16&&dirNow.dot(lastDir)>.9975&&c.fov===lastFov)return;lists=false;lastCam.copy(cam);lastDir.copy(dirNow);lastFov=c.fov;
-  pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).multiply(frame);fr.setFromProjectionMatrix(pm);[0,1,2,3,5].forEach((k,i)=>{const p=fr.planes[k];pl[i][0]=p.normal.x;pl[i][1]=p.normal.y;pl[i][2]=p.normal.z;pl[i][3]=p.constant+10});
-  const far=gfx.far,B2=BAND.big[2],bz=[BAND.big,BAND.small,BAND.floor,BAND.tiny];cnt.fill(0);impC.fill(0);const pad=6;
+  // listy mają zapas (kula + 12 j. i ok. 6° obrotu; pasma + 10 j.), więc nie trzeba ich liczyć w każdej klatce
+  if(!lists&&cam.distanceToSquared(lastCam)<64&&dirNow.dot(lastDir)>.9975&&Math.abs(c.fov-lastFov)<1.5)return;lists=false;lastCam.copy(cam);lastDir.copy(dirNow);lastFov=c.fov;
+  pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse).multiply(frame);fr.setFromProjectionMatrix(pm);[0,1,2,3,5].forEach((k,i)=>{const p=fr.planes[k];pl[i][0]=p.normal.x;pl[i][1]=p.normal.y;pl[i][2]=p.normal.z;pl[i][3]=p.constant+12});
+  const far=gfx.far,B2=BAND.big[2],bz=[BAND.big,BAND.small,BAND.floor,BAND.tiny];cnt.fill(0);impC.fill(0);const pad=10,smallEnd=BAND.small[2][1]*far+pad;
   for(const c of trees.values()){if(!c.n)continue;const x=c.c.x-cam.x,z=c.c.z-cam.z,D=Math.sqrt(x*x+z*z);if(D-c.half>BAND.big[3][1]*far+pad)continue;
-   if(!inside(c.c.x,c.c.y,c.c.z,c.R+34+D*.105))continue;const a=c.a,m=c.m,allFar=D-c.half>B2[1]*far+130;
-   for(let i=0;i<c.n;i++){const k=a[i*W],o=i*16+12,px=m[o],py=m[o+1],pz=m[o+2];
-    if(allFar){if(k<6)push(IMP[k],impC[k]++,m,i);continue}
+   if(!inside(c.c.x,c.c.y,c.c.z,c.R+34+D*.105))continue;const a=c.a,m=c.m,allFar=D-c.half>B2[1]*far+pad;
+   if(allFar){for(let k=0;k<6;k++){const i=c.off[k],e=c.off[k+1];if(e>i)impC[k]=block(IMP[k],impC[k],m,i,e)}continue}
+   const end=D-c.half>smallEnd?c.off[6]:c.n;
+   for(let i=0;i<end;i++){const k=a[i*W],o=i*16+12,px=m[o],py=m[o+1],pz=m[o+2];
     const tp=c.top[i],yy=Math.min(Math.max(cam.y-py,0),tp*.8),dx=px-cam.x,dy=py+yy-cam.y,dz=pz-cam.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz),band=k<6?BAND.big:BAND.small;
     if(!inside(px,py+tp*.5,pz,RAD[k]*(tp/H[k])+d*.105))continue;const L=LO[k];
     for(let l=0;l<L.length;l++){if(d<band[l][1]*far+pad&&(l===0||d>band[l-1][0]*far-pad))push(L[l],cnt[k*3+l]++,m,i)}

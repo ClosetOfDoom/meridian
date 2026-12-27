@@ -632,6 +632,8 @@ export function habitat(b,G,F,ground){
   if(warn)text+='\n⚠  Atak! Odskocz';
   for(let i=glints.n;i<glints.length;i++)glints[i].visible=false;glints.n=0;
   for(const k of [...actorKeys,'flame'])groups[k].instanceMatrix.needsUpdate=true;
+  // pusta grupa nie kosztuje: three.js ustawia program i uniformy także dla 0 egzemplarzy, w obrazie i w mapie cienia
+  for(const k in groups){const o=groups[k];o.visible=o.count>0||o.children.length>0}
   return text
  }
  function stream(pos){

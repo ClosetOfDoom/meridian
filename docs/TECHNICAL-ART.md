@@ -168,3 +168,26 @@ Frame-time differences are within run-to-run noise; the module's own CPU cost is
 Hook points: `motion/habitat.js:15` import, `:26` create (eco 1 with bake parts, `?atmo=0`), `:106` `homes[].k` (house type), `:131-133` `furnish` returns chimney tops → `atmo.place`, `:333` `atmo.update(dt,t,heroLocal,day,light,active,n·sun)`, `:382` `atmo` exported on the zone; `motion/nemea.js:84` chimney model, `:161-183` chimney placement + `roofAt`.
 Shots: `node tools/qa/nemea-show.cjs <url> <dir> 7,12,18,21 f,g` (new shots `f-wodospad`, `g-dym`). Sheets: `docs/visual-qa/nemea-atmo-po-{c-rzeka,d-panorama,e-trakt,f-wodospad,g-dym}.jpg`, before: `nemea-atmo-przed-{c-rzeka,f-wodospad,g-dym}.jpg` (c-rzeka from the base commit; f/g with `?atmo=0`, chimney models already present).
 Leftover: from the jungle gate (`a-podejscie`) the waterfall stays hidden behind the big trees – the plume does not clear the canopy there; it reads from the road (`e-trakt`), the plaza, the river and the panorama.
+
+## 9. NEMEA rainforest (`gf-las`)
+Own meshes and textures only (Blender in background mode, numpy atlas). `?las=0` brings back the previous forest for comparison.
+
+| Layer | Files | Notes |
+|---|---|---|
+| Build | `tools/assets/nemea/build.sh [atlas] [siatki] [impostory] [meta]` | seeds and parameters: table `ROD` in `drzewa.py`; `.blend` and PNG sources in `%LOCALAPPDATA%/meridian-forge3/las-nemei` |
+| Meshes | `assets/forge/nemea_{olbrzym,srodkowe,podszyt}/*.glb` | mesh name `<kind><variant>_l<lod>`; `TEXCOORD_1` = branch weight, phase; `TEXCOORD_2` = leaf flutter, glow; `COLOR_0` = AO·tint/2, alpha 1 = leaf, 0 = wood |
+| Atlas | `assets/forge/nemea_atlas/nemea_kolor.webp`, `nemea_nm.webp` | nm: RG normal, **B translucency mask** (written as negative scene alpha, see `relief.js thin()`) |
+| Impostors | `nemea_dal.webp`, `nemea_dal_n.webp`, `nemea_dal.json` | 8 azimuths × 3 elevations, 6 trees + 2 groves; bake: `impostory.cjs` |
+| Placement | `motion/forest-plan.js` | pure function of planet, seed and cell; layers giant > mid > young/logs/boulders, then the floor; keep-out table `M` per class; trail `TRAIL`, landing frame `ANCHORS` |
+| Streaming, LOD, shadows, colliders | `motion/nemea-forest.js` | 64 u tree cells and 32 u floor cells; a cell inside the visible radius is always built in the same frame, so nothing depends on the clock |
+| Materials | `motion/forest-assets.js` | one shader: trunk / branch / leaf wind, complementary dither between LODs, a hole around the camera → hero line, distant air colour (`AIR`, `MIST`) shared with the ground shader |
+| Ground | `forestFloor` in `motion/mineral.js`, `FIELD` and `groundPath` in `forest-plan.js` | litter under dense canopy, moss in wet places, grass in glades, worn trail; the same fields on CPU and GPU |
+
+LOD bands (units from the camera, × `gfx.far`): giants and mid trees 0–74, 58–152, 128–340, impostor 300–700, groves 640–4500; young trees end at 240, ferns at 146, litter at 102.
+Neighbouring bands overlap and use the same dither pattern, so each pixel belongs to exactly one level.
+
+Colliders in `b.col`: one circle per trunk, one per buttress, a chain for logs. Radius < 6 = trunk (camera slides past), ≥ 6 = wall; only the thickest giant (`olbrzym2`) is a wall and stops the sword wave.
+
+`habitat.js` still scatters grass here and the whole forest on ZIELONA. `scatter()` now advances by distance walked as well as by time, so a slow CPU cannot reach the edge of the old layout before the new one is ready.
+
+Tests: `test/wild/las-nemea.cjs`; `MERIDIAN_CPU=2` slows the CPU in this test and in `test/glade/las.cjs`. Recordings: `SCENY=./sceny-las.cjs node tools/qa/nagraj.cjs "<url>/?dev=1" las|przelot out.mp4`.
