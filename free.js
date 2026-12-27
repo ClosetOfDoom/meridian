@@ -1061,14 +1061,15 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   }
   // Dopalacz nisko nad ziemią: pierścień niesie bohatera, więc nos w poziomie to lot w poziomie (bez tego spadał ok. 200 j./s i musiał lecieć z nosem 22° w górę).
   // Nurkowanie oddaje ciężar, powyżej 800 j. nic się nie zmienia: orbity i asysta grawitacyjna liczą się jak dotąd.
-  {const up=near?T1.subVectors(H.pos,near.ctr).normalize():null,low=near&&!F.dock&&!S.hover&&F.megaT<=0?1-sm(300,800,nd):0;
+  {const up=near?T1.subVectors(H.pos,near.ctr).normalize():null,go=near&&!F.dock&&!S.hover&&F.megaT<=0&&(H.boost>.2||_soar>0)&&nd<near.R*.12+800,
+    clr=go?H.pos.distanceTo(near.ctr)-Math.max(heightAt(near,up),near.sea!==undefined?near.R*(1+near.sea):0):1e9,low=1-sm(300,800,clr); // nad terenem, nie nad promieniem planety: wzgórza LODOWEJ mają kilkaset jednostek
    const want=low>0?.96*sm(.2,.8,H.boost)*low*sm(-.62,-.3,fwd.dot(up)):0;
    if(_soarB!==near){_soarB=near;_soar=0}
    _soar+=(want-_soar)*(1-Math.exp(-dt*3.2));if(_soar<.001)_soar=0;F.soar=_soar;
    // opadanie sprzed dopalacza gaśnie razem z ciężarem
    if(_soar>.02&&up){const v=H.gv.dot(up);if(v<0)H.gv.addScaledVector(up,-v*(1-Math.exp(-dt*2.4*_soar)));
     // Poduszka: pierścień odpycha się od zbocza przed bohaterem (do 0,6 s lotu), więc niski lot idzie po terenie zamiast w niego wbijać. Lądowanie: nos w dół, zawis albo puszczony dopalacz.
-    if(nd<420){const r=H.pos.distanceTo(near.ctr),vr=fwd.dot(up)*H.spd+H.gv.dot(up);let need=-1e9;
+    if(clr<420){const r=H.pos.distanceTo(near.ctr),vr=fwd.dot(up)*H.spd+H.gv.dot(up);let need=-1e9;
      for(const s of CUSH){T3.copy(H.pos).addScaledVector(fwd,H.spd*s).addScaledVector(H.gv,s).sub(near.ctr).normalize();const g=Math.max(heightAt(near,T3),near.sea!==undefined?near.R*(1+near.sea):0);need=Math.max(need,(g+11-r)/s)}
      const k=sm(.3,.7,_soar),was=F.cushion||0;need=Math.min(need,430);
      if(need>vr&&need>-60)H.gv.addScaledVector(up,(need-vr)*(1-Math.exp(-dt*11))*k);else if(v>0&&was>0)H.gv.addScaledVector(up,-v*(1-Math.exp(-dt*2.2)));
