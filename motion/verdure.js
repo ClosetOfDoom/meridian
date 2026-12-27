@@ -15,7 +15,7 @@ float vdH(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*
 float vdN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec3 e=vec3(1.,0.,0.);
 return mix(mix(mix(vdH(i),vdH(i+e),f.x),mix(vdH(i+e.yxz),vdH(i+e+e.yxz),f.x),f.y),mix(mix(vdH(i+e.zyx),vdH(i+e.zyx+e),f.x),mix(vdH(i+e.zyx+e.yxz),vdH(i+1.),f.x),f.y),f.z);}`;
 function hash(x,y,z){x=fr(x*.1031);y=fr(y*.1031);z=fr(z*.1031);const d=x*(z+31.32)+y*(y+31.32)+z*(x+31.32);x+=d;y+=d;z+=d;return fr((x+y)*z)}
-function noise(x,y,z){
+export function noise(x,y,z){
  const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);x-=i;y-=j;z-=k;x*=x*(3-2*x);y*=y*(3-2*y);z*=z*(3-2*z);
  return lerp(lerp(lerp(hash(i,j,k),hash(i+1,j,k),x),lerp(hash(i,j+1,k),hash(i+1,j+1,k),x),y),lerp(lerp(hash(i,j,k+1),hash(i+1,j,k+1),x),lerp(hash(i,j+1,k+1),hash(i+1,j+1,k+1),x),y),z)
 }

@@ -13,6 +13,8 @@ import {canopy} from './canopy.js';
 import {aerie} from './aerie.js';
 import {channel,grow} from './green.js';
 import {pitOffset} from './terra.js';
+import {nemeaForest} from './nemea-forest.js';
+import {forestStore} from './forest-assets.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
@@ -156,6 +158,9 @@ export function habitat(b,G,F,ground){
   root.add(o)
  }
  for(const k in bank)batch(k,CAP[k]??VCAP[k]??(b.eco?SCAP[k]:undefined)??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??VSWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
+ // LAS NEMEI (motion/nemea-forest.js): drzewa, podszyt, głazy i dalekie gaje; ?las=0 albo brak plików = dawny las
+ let las=null;const LAS=J&&!!b.eco&&new URLSearchParams(location.search).get('las')!=='0';
+ function plantForest(){if(las||!LAS||!forestStore.ready)return;las=nemeaForest(G,b,root,ground,{frame,inv});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(center){job=null;again=true}}
  const vale=lm?glen(G,root,b,bank,clock,light):null;
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg)return;
@@ -232,7 +237,7 @@ export function habitat(b,G,F,ground){
   // daleki las zostaje: scatter rozstawia go od nowa dopiero co 130 j., więc wyzerowany znikał na ok. 0,5 s przy każdym przeniesieniu strefy
   reframe.premultiply(inv);const kept=(keep?Object.keys(groups).filter(k=>SCATTERED.test(k)||k==='tuft'):[]).concat('skyline','scree').map(k=>{const o=groups[k],m=o.instanceMatrix.array,all=o.userData.all?.();if(all){m.set(all.a.subarray(0,all.n*16));o.count=all.n}for(let i=0;i<o.count;i++)_ri.fromArray(m,i*16).premultiply(reframe).toArray(m,i*16);return [o,o.count]});
   root.position.setFromMatrixPosition(frame);root.quaternion.setFromRotationMatrix(frame);
-  for(const o of Object.values(groups))o.count=0;for(const [o,c] of kept)o.count=c;vale?.place();
+  las?.reframe();for(const o of Object.values(groups))o.count=0;for(const [o,c] of kept)o.count=c;vale?.place();
   const rand=random(s?s.seed:b.seed);
   const homes=[];
   if(s){
@@ -302,11 +307,12 @@ export function habitat(b,G,F,ground){
   // pas daleki (sylwetki do 4500 j., od 305 j.) co 130 j., kępki trawy przy każdym rozstawianiu
   yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'tuft'});
   const farRev=rev+':'+gfx.ver,far=farAt.distanceTo(n)*b.R>130||root.userData.farRev!==farRev;
-  if(far){wipe.add('skyline');wipe.add('scree');yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'far'})}
+  if(far){wipe.add('skyline');wipe.add('scree');yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'far',las})}
   const spots=lm?lm.near(n,1050):[],q0=gfx.veg,open=[];
   if(vale){vale.select(spots,n,lm);vale.cols(cols)}
   const d=V(),pos=V();let tact=0;
-  for(const grass of [false,true]){
+  if(las)las.cols(cols,origin);
+  for(const grass of las?[true]:[false,true]){
    const step=grass?3.7:D?36:J?22:27,N=b.R/step,lim=grass?GRASS_LIM:22;
    for(const f of faces(n,step*lim+2,b.R,N))for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){
     if(!(++tact&15))yield;
@@ -389,8 +395,8 @@ export function habitat(b,G,F,ground){
     }
    }
   }
-  if(!site&&J&&b.eco){for(let j=0;j<90;j+=2){if(!(j&7))yield;const a=j*2.39996,r=30+1.9*j,x=Math.cos(a)*r,z=Math.sin(a)*r,y=height(x,z);if(ground(b,V(x,b.R,z).transformDirection(frame))>tide+.9)add("palm",x,y-.35,z,1.1+.63*Math.sin(j),a)}}
-  if(site&&J){
+  if(!site&&J&&b.eco&&!las){for(let j=0;j<90;j+=2){if(!(j&7))yield;const a=j*2.39996,r=30+1.9*j,x=Math.cos(a)*r,z=Math.sin(a)*r,y=height(x,z);if(ground(b,V(x,b.R,z).transformDirection(frame))>tide+.9)add("palm",x,y-.35,z,1.1+.63*Math.sin(j),a)}}
+  if(site&&J&&!las){
    const rnd=random(site.seed+839);
    for(let j=0;j<120;j++){
     if(!(j&7))yield;
@@ -469,7 +475,8 @@ export function habitat(b,G,F,ground){
   const hint=!s?'Dzika kraina': 'Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
   // PERF2: grupy drzew Meshy tworzone już przy budowie strefy (wysoko nad planetą), a nie w klatce, w której strefa staje się
   // widoczna: ich programy kompiluje prekompilacja strefy (frontier.js warm) z kilkusekundowym wyprzedzeniem
-  if(!groups.treeMeshy&&(PERF2||root.visible)){
+  plantForest();
+  if(!las&&!groups.treeMeshy&&(PERF2||root.visible)){
    // drzewa z Meshy wedlug klimatu (dzungla: dwa gatunki na przemian); bez nich stare drzewo vista na dzungli
    const tr=F.cast?.trees,names=treeNames(visual),got=names.map(n=>tr?.[n]);
    if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm,{walker,lodR:LODR});if(visual.eco===3)snowy(groups[nm].material);thin(groups[nm].material,1,visual.eco===3?'both':'leaf');root.add(groups[nm])});job=null;again=true;LODR.value.set(...(J?[226,256,226,256]:b.eco?[130,154,186,216]:[130,154,186,216]))}
@@ -497,6 +504,7 @@ export function habitat(b,G,F,ground){
   for(const o of Object.values(groups)){
    if(o.userData.glow)o.material.color.setScalar(o.name==='lights'&&vill?vill.windows(b.hour??12,day):1.37+1.6*(1-day));else o.material.color.copy(light.value)
   }
+  if(las){las.light.copy(light.value);las.update(dt,S.t,day,n,alt,grow.value,pitKey())}
   vill?.scene(S.t,dt,day,b.hour??12);
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site&&!vill?.dark?8:0;
   const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
@@ -636,9 +644,9 @@ export function habitat(b,G,F,ground){
   return deep||(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6?1:0)}
  // silny atak w pobliżu (fala, lądowanie, wybuch): panika ludzi i stad
  function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
- return {update,hit,strike,foes,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,get rozstawianie(){return {...stats,trwa:!!job}},LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {get las(){return las},update,hit,strike,foes,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,get rozstawianie(){return {...stats,trwa:!!job}},LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  for(const s of glints)s.material.dispose();grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
+  for(const s of glints)s.material.dispose();grove.tex.dispose();las?.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały
   // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
   setTimeout(()=>{for(const m of old)m.dispose()},0)

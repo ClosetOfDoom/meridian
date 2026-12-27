@@ -5,6 +5,7 @@ import {SK} from './skins.js';
 import {TERRA,TD} from './relief.js';
 import * as T from 'three';
 import {habitat,zonePrep} from './habitat.js';
+import {loadForest} from './forest-assets.js';
 import {syncPits} from './verdure.js';
 const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 // światło dnia planet fabularnych: słońce stałe, więc pora dnia = miejsce na planecie. haze .. perspektywa powietrzna (0..1), dens .. gęstość smug i mgły,
@@ -119,6 +120,9 @@ export function globe(b,G){
 }
 export function frontierLife(G,F,ground,land,box){
  zonePrep.trees=()=>F.cast?.trees;
+ // las NEMEI: pliki w tle od startu; F.cast.ready (na to czekają prekompilacja i testy) obejmuje także je
+ if(new URLSearchParams(location.search).get('las')!=='0'){const st=loadForest(G.renderer);let done=false;st.then(()=>done=true);
+  queueMicrotask(()=>{const cast=F.cast,own=cast&&Object.getOwnPropertyDescriptor(cast,'ready');if(own?.get&&own.configurable)Object.defineProperty(cast,'ready',{configurable:true,enumerable:true,get:()=>own.get.call(cast)&&done})})}
  const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);
  const lighting=daylight(G,F),DAYFX=new URLSearchParams(location.search).get('dayfx')!=='0';
  const offsets=new Map();
@@ -179,7 +183,7 @@ export function frontierLife(G,F,ground,land,box){
   if(!PERF2){compileAll([[root,G.camera]]);return}
   // PERF2: kompilacja w kawałkach (dziecko strefy / model obsady) po ok. 5 ms w kolejnych zadaniach zamiast całej strefy
   // w jednej klatce (34 programy = 30–50 ms CPU); przerwana, gdy strefa zniknie przed końcem (bez programów dla zwolnionych materiałów)
-  const extra=Object.values(F.cast?.lib||{}).filter(L=>L?.scene).map(L=>L.scene),objs=[...root.children,...extra];
+  const extra=Object.values(F.cast?.lib||{}).filter(L=>L?.scene).map(L=>L.scene),objs=[...root.children.flatMap(o=>o.name==='lasNemei'?o.children:[o]),...extra];
   const work=objs.map(o=>[o,G.camera]);
   (function slice(){
    if(zone?.root!==root)return;
