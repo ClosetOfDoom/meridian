@@ -19,7 +19,7 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
   ok(n+': przełączniki wracają do obrazu co do piksela',a.wraca===0,a.wraca)}
  // ciemna czerwień: miejsce o najciemniejszej barwie wierzchołków
  const B=await p.evaluate(()=>{const c=K.planet('PIASKOWA').mesh.geometry,P=c.attributes.position,C=c.attributes.color,v=new G.THREE.Vector3();let best=null,m=9;for(let i=0;i<P.count;i+=7){v.fromBufferAttribute(P,i).normalize();if(Math.abs(v.dot(G.sunDir)-.6)>.1)continue;const l=C.getX(i);if(l<m){m=l;best=v.toArray()}}
-  K.land('PIASKOWA',best);fr(120);return pary(['skins','story'])});
+  K.land('PIASKOWA',best);fr(120);const inne=['air'];/* sama barwa gruntu: smugi pyłu z motes.js zasłaniają go w obu obrazach */for(const i of inne)L.toggle(i,false);const r=pary(['skins','story']);for(const i of inne)L.toggle(i,true);return r});
  {const x=B.skins.ton,y=B.po;ok('PIASKOWA: ciemnoczerwony grunt rozjaśniony do terakoty (zieleń do czerwieni rośnie, jasność rośnie)',y.g/y.r>x.g/x.r*1.15&&y.g/y.r>.42&&y.r>x.r,[x,y])}
  const C=await p.evaluate(()=>{const r={};K.land('LODOWA',spot('LODOWA',.45));fr(200);r.L=pary(['skins']);L.freezeWorld(true);L.toggle('mblur',false);L.compare('przed',null);r.Lp=ton(px());L.compare('po',null);r.lp=ton(px());L.freezeWorld(false);
   K.land('SARGA',K.planet('SARGA').sites[0].axis.toArray());F.life.hour(11);fr(160);r.S=pary(['skins']);

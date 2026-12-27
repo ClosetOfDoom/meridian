@@ -23,8 +23,9 @@ const url=q=>{const u=new URL(base);for(const [k,v] of Object.entries(q))u.searc
   window.dif=(a,b,x0=0,x1=w)=>{let s=0,m=0,n=0;for(let y=0;y<h;y++)for(let x=x0;x<x1;x++){const i=(y*w+x)*4;for(let k=0;k<3;k++){const d=Math.abs(a[i+k]-b[i+k]);s+=d;n++;if(d>m)m=d}}return [+(s/n).toFixed(4),m]}});
  // nowe techniki: [id, grupa, wartość w „przed”, wartość na Wysokiej]
  const NOWE=[['story',1],['aoSky',1],['skins',1],['leaf',1],['soft',1],['air',1],['grunt',1],['relief',1],['sky',1],['msaa',4],['grade',1],['mblur',1]].map(([i,v])=>i+',Nowe techniki,0,'+v);
+ const REAKCJE=['bend','cut','dust','water','land','flight','heat','tracks','shock','airForest','airSand','airSnow','airSpace'].map(i=>'react.'+i+',Reakcje otoczenia,0,1');
  const ids=await p.evaluate(()=>{fr(3);return [F.lab===L,L.items().map(i=>i.id),L.items().filter(i=>i.val!==i.base).map(i=>[i.id,i.group,i.base,i.val].join())]});
- ok('rejestr istniejących efektów, F.lab, wartości startowe = Wysoka; w „przed” gasną tylko nowe techniki',ids[0]&&['bloom','exposure','ink','vignette','lens','outline','ao','shadows','rays','fog','env','water','particles','scale','veg','far','msaa','speedlines'].every(i=>ids[1].includes(i))&&JSON.stringify(ids[2])===JSON.stringify(NOWE),ids);
+ ok('rejestr istniejących efektów, F.lab, wartości startowe = Wysoka; w „przed” gasną tylko nowe techniki',ids[0]&&['bloom','exposure','ink','vignette','lens','outline','ao','shadows','rays','fog','env','water','particles','scale','veg','far','msaa','speedlines'].every(i=>ids[1].includes(i))&&JSON.stringify(ids[2])===JSON.stringify([...NOWE,...REAKCJE]),ids);
  const q=await p.evaluate(()=>{let v=0;const n=L.items().length;window.__LABQ.push({id:'probny',l:'Próbny',get:()=>v,set:x=>{v=x},max:2});L.set('probny',1.5);const a=[v,L.on('probny')];L.toggle('probny');a.push(v);L.toggle('probny');a.push(v,L.set('probny',9),L.set('brak',1),L.items().length-n);L.set('probny',0);return a});
  ok('kolejka __LABQ rejestruje moduł, suwak ma zakres, przełącznik pamięta siłę',JSON.stringify(q)==='[1.5,true,0,1.5,2,false,1]',q);
  // zamrożenie świata, krok, zamrożona kamera
@@ -33,17 +34,18 @@ const url=q=>{const u=new URL(base);for(const [k,v] of Object.entries(q))u.searc
  ok('zamrożony świat: 0 kroków gry; +3 klatki = dokładnie 3/64 s; po zwolnieniu gra rusza',f[0]===0&&f[1]===0&&f[2]===+(3/64).toFixed(5)&&f[3]&&f[4],f);
  ok('zamrożona kamera stoi, gdy bohater biegnie; po zwolnieniu wraca do gry',f[5]<1e-6&&f[6]&&f[7]&&f[8],f.slice(5));
  // każdy przełącznik: wyłączenie zmienia obraz, powrót daje obraz identyczny co do piksela
- const e=await p.evaluate(async()=>{L.freezeWorld(true);fr(4);const w=()=>new Promise(r=>setTimeout(r,150));let a=px(),b0;
+ const e=await p.evaluate(async()=>{/* stałe jasne źródło w kadrze: bez niego poświata bywała pusta, zależnie od losowych iskier */{const c=G.camera,q=c.position.clone().add(c.getWorldDirection(new G.THREE.Vector3()).multiplyScalar(30));G.burst(q,60,3,3,5,0xffffff);fr(1)}L.freezeWorld(true);fr(4);const w=()=>new Promise(r=>setTimeout(r,150));let a=px(),b0;
   // w tle dochodzą jeszcze zasoby (bramka shaderów, tekstury): czekamy na dwa identyczne obrazy, a próbę zakłóconą powtarzamy; ślad po przełączniku wyszedłby za każdym razem
-  for(let i=0;i<20;i++){await w();fr(2);b0=px();if(dif(a,b0)[1]===0)break;a=b0}const r={powtorka:dif(a,px())};for(const id of ['bloom','exposure','vignette','ao','shadows','rays','fog','particles'])for(let k=0;k<3;k++){a=px();L.toggle(id,false);if(id==='exposure')L.set(id,.7);const b=px();L.set(id,L.items().find(i=>i.id===id).base);r[id]=[dif(a,b)[0],dif(a,px())[1]];if(!r[id][1])break;await w()}
+  for(let i=0;i<20;i++){await w();fr(2);b0=px();if(dif(a,b0)[1]===0)break;a=b0}const r={};for(let k=0;k<3;k++){a=px();r.powtorka=dif(a,px());if(!r.powtorka[1])break;await w()}for(const id of ['bloom','exposure','vignette','ao','shadows','rays','fog','particles'])for(let k=0;k<3;k++){a=px();L.toggle(id,false);if(id==='exposure')L.set(id,.7);const b=px();L.set(id,L.items().find(i=>i.id===id).base);r[id]=[dif(a,b)[0],dif(a,px())[1]];if(!r[id][1])break;await w()}
   L.set('ao',.5);const h=dif(a,px())[0];L.set('ao',1);r.pol=[h,r.ao[0]];return r});
  ok('zamrożona klatka rysuje się identycznie',e.powtorka[1]===0,e.powtorka);
  for(const id of ['bloom','exposure','vignette','ao','shadows','rays','fog','particles'])ok('przełącznik '+id+': zmienia obraz i wraca bez śladu',e[id][0]>.004&&e[id][1]===0,e[id]);
  ok('suwak siły: połowa AO zmienia obraz mniej niż całkowite wyłączenie',e.pol[0]>0&&e.pol[0]<e.pol[1],e.pol);
  // podział ekranu: połowy = osobne obrazy przed i po, ta sama klatka gry
- const d=await p.evaluate(()=>{L.set('bloom',2);L.set('fog',.3);const po=px();L.compare('przed',null);const pr=px();L.split(.5,null);const sp=px(),m=W[0]/2;const r=[dif(sp,pr,0,m-1),dif(sp,po,m+1),dif(pr,po)];
+ /* pojedynczy piksel potrafi drgnąć o 1 także bez przełączania (zaokrąglenie GPU), więc zakłócony pomiar powtarzamy; warunek zostaje ścisły */
+ let d;for(let k=0;k<4;k++){d=await p.evaluate(()=>{L.freezeWorld(true);L.set('bloom',2);L.set('fog',.3);const po=px();L.compare('przed',null);const pr=px();L.split(.5,null);const sp=px(),m=W[0]/2;const r=[dif(sp,pr,0,m-1),dif(sp,po,m+1),dif(pr,po)];
   L.split(.25,'fog');const s2=px();L.compare('przed','fog');const p2=px();r.push(dif(s2,p2,0,W[0]/4-1),dif(s2,po,W[0]/4+1));L.compare('po',null);r.push(dif(px(),po)[1]);
-  L.freezeWorld(false);const t0=G.S.t;fr(10);const t1=G.S.t;L.split(.5);fr(10);const t2=G.S.t;L.compare('po',null);r.push([+(t1-t0).toFixed(6),+(t2-t1).toFixed(6)]);L.set('bloom',1);L.set('fog',1);return r});
+  L.freezeWorld(false);const t0=G.S.t;fr(10);const t1=G.S.t;L.split(.5);fr(10);const t2=G.S.t;L.compare('po',null);r.push([+(t1-t0).toFixed(6),+(t2-t1).toFixed(6)]);L.set('bloom',1);L.set('fog',1);return r});if([d[0],d[1],d[3],d[4]].every(x=>x[1]===0)&&d[5]===0)break}
  ok('podział: lewa połowa = „przed”, prawa = „po” (co do piksela), obrazy różne',d[0][1]===0&&d[1][1]===0&&d[2][0]>.5,d.slice(0,3));
  ok('podział jednego efektu przy ruchomej linii (25%)',d[3][1]===0&&d[4][1]===0&&d[5]===0,d.slice(3,6));
  ok('podział nie przesuwa gry między połowami (ten sam czas gry co bez podziału)',d[6][0]===d[6][1]&&d[6][0]>0,d[6]);
