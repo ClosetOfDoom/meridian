@@ -2,7 +2,8 @@
 /* LAS NEMEI (motion/nemea-forest.js, motion/forest-plan.js). node test/wild/las-nemea.cjs http://127.0.0.1:4173/   (zmienne jak w test/README.md)
    1. DETERMINIZM: zbiór drzew i podszytu w grze = zbiór policzony od zera z samego planu (świeży forestPlan), po odlocie i powrocie oraz po dojściu z innej strony.
    2. ZAKAZANE MIEJSCA: wokół 6 osad nic nie stoi na trakcie, placu, w budynkach, w rzece ani na miejscach startu i lądowania.
-   3. KOLIZJE: każdy pień w zasięgu ma koło w b.col, koło obejmuje widoczne drewno na wysokości bohatera, każde małe koło ma swój przedmiot; format r<6 = pień, r≥6 = ściana (tylko olbrzym2).
+   3. KOLIZJE: każdy pień w zasięgu ma koło w b.col, koło obejmuje widoczne drewno na wysokości bohatera, każde małe koło ma swój przedmiot; wysokie koło r<6 = pień, r≥6 = ściana (tylko olbrzym2), niski cokół z przyporami do 11 j.;
+      24 biegi prosto przed siebie: bohater nie grzęźnie między kołami (stary las: 2 z 24, osobne koła na przypory: 16 z 24).
    4. BEZ WYSKAKIWANIA: marsz i niski przelot; w każdej sprawdzanej klatce każda roślina widoczna wg wag shadera jest w liście swojego poziomu.
    5. LOD: najazd kamery na olbrzyma przez wszystkie progi; zmiana obrazu między klatkami bez skoku.
    6. KOSZT: liczba siatek i trójkątów lasu w granicach. */
@@ -41,7 +42,7 @@ const {chromium}=require('playwright'),path=require('node:path');
   // 2. zakazane miejsca (geometria osady liczona tu niezależnie od forest-plan.js)
   const zak=await p.evaluate(()=>{const bad=[];let n=0,budynki=0;
    for(let i=0;i<6;i++){land(N,at(i,0,105));fr(6);const s=N.sites[i],so=V().crossVectors(s.east,s.axis),I=F.life.zone.las.plan,st=G.S;
-    const build=[],gruby=F.life.zone.las.items(260,false).filter(e=>e[0]==='olbrzym2'); // budynki = ściany, które nie są najgrubszym olbrzymem
+    const build=[],gruby=F.life.zone.las.items(260,false).filter(e=>/^olb/.test(e[0])); // budynki = ściany, które nie są olbrzymem
     for(let k=0;k<N.col.length;k+=5)if(N.col[k+3]>=6){const q=V(N.col[k],N.col[k+1],N.col[k+2]).sub(N.ctr);if(gruby.some(e=>Math.hypot(e[1]-q.x,e[2]-q.y,e[3]-q.z)<1.5))continue;q.normalize();const c=q.dot(s.axis);build.push([N.R*1.013*q.dot(s.east)/c,N.R*1.013*q.dot(so)/c,N.col[k+3]])}
     for(const e of scratch(at(i,0,60),330)){const q=V(e[1],e[2],e[3]).normalize(),c=q.dot(s.axis),x=N.R*1.013*q.dot(s.east)/c,z=N.R*1.013*q.dot(so)/c,T0=/^olb/.test(e[0])?5.5*e[4]:/^(sro|mlo|klo|gla)/.test(e[0])?1.6*e[4]:0;n++;
      const h=Math.hypot(x,z),why=Math.abs(x)<12.2+T0&&z>-6&&z<206?'trakt':h<20+T0?'plac':z>-104&&z<270&&Math.abs(x+49)<9+T0?'rzeka':Math.hypot(x,z-105)<12+T0?'start':Math.hypot(x+66,z-238)<8+T0?'lądowanie nad rzeką':build.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]+T0*.6)?'budynek':'';if(why)bad.push([i,why,e[0],Math.round(x),Math.round(z)])}budynki+=build.length
@@ -56,11 +57,15 @@ const {chromium}=require('playwright'),path=require('node:path');
     const near=(x,z,r)=>col.filter(c=>Math.hypot(c[0]-x,c[1]-z)<c[2]+r);
     for(const e of L().items(170,false)){const q=V(e[1],e[2],e[3]).add(N.ctr).applyMatrix4(inv),k=e[0];o.pnie++;const own=near(q.x,q.z,/^klo/.test(k)?24*e[4]:/^olb/.test(k)?13*e[4]:2);const c=own.filter(c=>Math.hypot(c[0]-q.x,c[1]-q.z)<(/^klo/.test(k)?24*e[4]:/^olb/.test(k)?14*e[4]:.6));if(!c.length){o.bez++;o.ex.push([k,'bez koła']);continue}for(const a of c)a[3]=true;
      if(/^(olb|sro|mlo)/.test(k)){const w=wood(k,e[4]),cs=Math.cos(e[6]),sn=Math.sin(e[6]);let out=0;for(const [a,b] of w){const X=q.x+a*cs+b*sn,Z=q.z-a*sn+b*cs;if(!c.some(u=>Math.hypot(u[0]-X,u[1]-Z)<u[2]+.9))out++}if(w.length>8&&out/w.length>(k==='mlode2'?.7:.12))/* bananowiec to kępa: koło ma główny pęd, boczne są miękkie i przechodnie */{o.wystaje++;o.ex.push([k,e[4].toFixed(2),(out/w.length).toFixed(2)])}
-      if(k!=='olbrzym2'&&c.some(u=>u[2]>=6)){o.zlyR++;o.ex.push([k,'r≥6'])}}}
+      if(k!=='olbrzym2'&&c.some(u=>u[2]>=6&&u[4]>11||u[2]>12)){o.zlyR++;o.ex.push([k,'r≥6'])}}}
     // małe koła bliżej niż 150 j. bez przedmiotu z lasu (latarnie i domy należą do osady: sprawdzane tylko poza nią)
     const S0=N.sites[i],far=G.H.pos.clone().sub(N.ctr).normalize().distanceTo(S0.axis)*N.R>560;for(const c of col)if(Math.hypot(c[0]-h.x,c[1]-h.z)<150){o.kola++;if(far&&!c[3])o.widmo++}}
    o.ex=o.ex.slice(0,8);return o});
   console.log('kolizje',JSON.stringify(kol));ok(kol.pnie>60&&kol.bez===0,kol.pnie+' pni, kłód i głazów: bez koła w b.col '+kol.bez);ok(kol.wystaje===0,'koła obejmują widoczne drewno na wysokości bohatera (wystaje '+kol.wystaje+')');ok(kol.widmo===0&&kol.zlyR===0,'kół bez przedmiotu '+kol.widmo+' z '+kol.kola+', pni innych niż najgrubszy olbrzym o promieniu ≥ 6: '+kol.zlyR);
+  // 3b. bieg prosto przed siebie: ile razy bohater staje na co najmniej sekundę
+  const bieg=await p.evaluate(()=>{const o={biegi:0,droga:0,stoi:[]};const k0=G.H.inv;for(let k=0;k<24;k++){const a=k/24*6.283,x=70+330*Math.cos(a*3),z=520+300*Math.sin(a*5),cel=N.ctr.clone().addScaledVector(at(0,x+900*Math.cos(a),z+900*Math.sin(a)),N.R*1.013);land(N,at(0,x,z),cel.clone().sub(G.H.pos));fr(15);let q=G.H.pos.clone(),s=0;o.biegi++;
+    for(let i=0;i<480;i++){F.hd.copy(cel).sub(G.H.pos).projectOnPlane(G.H.pos.clone().sub(N.ctr).normalize()).normalize();G.keys.KeyW=G.keys.ShiftLeft=true;fr(1,1/60);const d=G.H.pos.distanceTo(q);o.droga+=d;q.copy(G.H.pos);s=d<.05?s+1:0;if(s===60){o.stoi.push([k,i]);break}}G.keys.KeyW=G.keys.ShiftLeft=false}o.droga=Math.round(o.droga/24);return o});
+  console.log('biegi',JSON.stringify(bieg));ok(bieg.stoi.length<=3&&bieg.droga>200,bieg.biegi+' biegów prosto przez las po 8 s, średnio '+bieg.droga+' j.: bohater utknął '+bieg.stoi.length+' razy (granica 3)');
   // 4. bez wyskakiwania
   const wys=await p.evaluate(()=>{const T=G.THREE,out={};const m=new T.Matrix4(),q=V(),sm=T.MathUtils.smoothstep;
    const check=o=>{const L=F.life.zone.las,c=G.camera,inv=F.life.zone.frame.clone().invert(),cam=V().setFromMatrixPosition(c.matrixWorld).applyMatrix4(inv);L.group.updateMatrixWorld(true);

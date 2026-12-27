@@ -78,6 +78,13 @@ export function forestPlan(b,ground){
  function near0(f,d,r){const N=Math.round(R/22),u=d.getComponent(f.i)/Math.abs(d.getComponent(f.ax))*N,v=d.getComponent(f.j)/Math.abs(d.getComponent(f.ax))*N,x=Math.floor(u),y=Math.floor(v);
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const e=cand(0,f,x+i,y+j);if(e&&e.d.distanceTo(d)*R<r&&(e.win??=wins(0,f,x+i,y+j,e)))return e}return null}
  const p=V(),d2=V();
+ // Roślina za blisko nasady olbrzyma odsuwa się od niego na odległość need (między nasadą a pniem mieści się wtedy bohater, bez kieszeni, w której staje).
+ // Nic nie znika: gdy nowe miejsce jest zajęte (droga, dom), zostaje stare.
+ function aside(f,o,need,c){let e=near0(f,o.d,need)?.d;if(!e&&o.site)for(const a of anchors(o.site))if(a.d.distanceTo(o.d)*R<need*(a.sc>1.2?1.15:1)){e=a.d;if(a.sc>1.2)need*=1.15;break}
+  if(!e)return o.d;const v=V().subVectors(o.d,e);if(v.lengthSq()*R*R<1)return o.d;const x=v.setLength(need/R).add(e).normalize();return !own(f,x)||near0(f,x,need*.97)||!freeAt(x,c)?o.d:x}
+ // kłoda: pierwszy z sześciu obrotów, przy którym nie opiera się o nasadę olbrzyma
+ const LOGS=[-1,-.6,-.2,.2,.6,1];
+ function turn(f,o,len){for(let t=0;t<6;t++){const yaw=(o.y*tau+t*Math.PI/6)%tau,e=V().addScaledVector(eastOf(o.d),Math.cos(yaw)).addScaledVector(southOf(o.d),-Math.sin(yaw));if(LOGS.every(q=>!near0(f,V().copy(o.d).addScaledVector(e,len*q/R).normalize(),15.5)))return yaw}return o.y*tau}
  function slope(f,d,r,step=5){const a=V().copy(d);a.setComponent(f.i,a.getComponent(f.i)+step/R).normalize();const c=V().copy(d);c.setComponent(f.j,c.getComponent(f.j)+step/R).normalize();return Math.hypot(ground(b,a)-r,ground(b,c)-r)/step}
  const pit=d=>b.pits?.some(q=>d.distanceTo(q.n)*R<q.r*1.05);
  // kafel drzew: lista liczb [rodzaj, x,y,z (od środka planety), skala, obrót, pochylenie, ...]
@@ -87,12 +94,12 @@ export function forestPlan(b,ground){
   for(let l=0;l<5;l++){const n=Math.round(R/L[l].step),x0=Math.ceil(u0*n-1e-9),x1=Math.ceil((cx+1)/N*n-1e-9),y0=Math.ceil(v0*n-1e-9),y1=Math.ceil((cy+1)/N*n-1e-9);
    for(let x=x0;x<x1;x++)for(let y=y0;y<y1;y++){const o=cand(l,f,x,y);if(!o||!(o.win??=wins(l,f,x,y,o))||pit(o.d))continue;
     if(l&&near0(f,o.d,l===1?11.5:l===2?10:l===3?17:11))continue;
-    const r=ground(b,o.d);if(r<tide+[5,3.2,2,2.4,1.6][l])continue;const sl=slope(f,o.d,r);if(sl>[.42,.62,.7,.24,.8][l])continue;const yaw=o.y*tau;
+    const od=l&&l!==3?aside(f,o,[0,15.5,14.8,0,15.5][l],L[l].c):o.d,r=ground(b,od);if(r<tide+[5,3.2,2,2.4,1.6][l])continue;const sl=slope(f,od,r);if(sl>[.42,.62,.7,.24,.8][l])continue;let yaw=o.y*tau;
     if(l===0)put(out,o.t<.40?0:o.t<.76?1:2,o.d,r-.9-sl*3,.86+.28*o.s,yaw,(o.t-.5)*.05);
-    else if(l===1)put(out,3+(o.w>.6?(o.t<.55?0:2):(o.t<.6?1:o.t<.8?0:2)),o.d,r-.35-sl,.78+.44*o.s,yaw,(o.t-.5)*.09);
-    else if(l===2){if(o.g>.8&&o.t<.5)continue;put(out,o.w>.55?(o.t<.42?K.mlode1:o.t<.68?K.mlode2:K.mlode0):(o.t<.36?K.mlode0:o.t<.72?K.mlode3:K.mlode1),o.d,r-.2-sl*.4,.72+.55*o.s,yaw,(o.t-.5)*.12)}
-    else if(l===3){const k=o.t<.55?0:1,len=k?13.5:23,s=.86+.24*o.s,e=V().addScaledVector(eastOf(o.d),Math.cos(yaw)).addScaledVector(southOf(o.d),-Math.sin(yaw)),a=ground(b,p.copy(o.d).addScaledVector(e,len*s/R).normalize()),c=ground(b,d2.copy(o.d).addScaledVector(e,-len*s/R).normalize());if(o.site&&(!freeAt(p,2)||!freeAt(d2,2)))continue;put(out,K.kloda0+k,o.d,Math.min(r,(a+c)/2)-.35,s,yaw,0,Math.atan2(a-c,2*len*s))}
-    else put(out,o.t<.45?K.glaz0:K.glaz1,o.d,r-.5-sl,.55+.75*o.s*o.s,yaw,(o.t-.5)*.3)}}
+    else if(l===1)put(out,3+(o.w>.6?(o.t<.55?0:2):(o.t<.6?1:o.t<.8?0:2)),od,r-.35-sl,.78+.44*o.s,yaw,(o.t-.5)*.09);
+    else if(l===2){if(o.g>.8&&o.t<.5)continue;put(out,o.w>.55?(o.t<.42?K.mlode1:o.t<.68?K.mlode2:K.mlode0):(o.t<.36?K.mlode0:o.t<.72?K.mlode3:K.mlode1),od,r-.2-sl*.4,.72+.55*o.s,yaw,(o.t-.5)*.12)}
+    else if(l===3){const k=o.t<.55?0:1,len=k?13.5:23,s=.86+.24*o.s;yaw=turn(f,o,len*s);const e=V().addScaledVector(eastOf(o.d),Math.cos(yaw)).addScaledVector(southOf(o.d),-Math.sin(yaw)),a=ground(b,p.copy(o.d).addScaledVector(e,len*s/R).normalize()),c=ground(b,d2.copy(o.d).addScaledVector(e,-len*s/R).normalize());if(o.site&&(!freeAt(p,2)||!freeAt(d2,2)))continue;put(out,K.kloda0+k,o.d,Math.min(r,(a+c)/2)-.35,s,yaw,0,Math.atan2(a-c,2*len*s))}
+    else put(out,o.t<.45?K.glaz0:K.glaz1,od,r-.5-sl,.55+.75*o.s*o.s,yaw,(o.t-.5)*.3)}}
   // ustawione ręcznie: rama lądowiska, Matka
   for(const s of sites){const c=dir(f,(cx+.5)/N,(cy+.5)/N,p);if(c.dot(s.axis)<.9997)continue;for(const a of anchors(s)){if(!own(f,a.d))continue;const q=Math.abs(a.d.getComponent(f.ax)),u=a.d.getComponent(f.i)/q,v=a.d.getComponent(f.j)/q;if(u<u0||u>=(cx+1)/N||v<v0||v>=(cy+1)/N)continue;const r=ground(b,a.d);if(r>tide+3&&!pit(a.d))put(out,a.k,a.d,r-1.4,a.sc,(a.x*7.3+a.z)%tau)}}
   return out}

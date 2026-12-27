@@ -10,6 +10,7 @@ import {forestStore,forestUniforms,plantMaterial,shadowMaterial,impostorMaterial
 const V=()=>new T.Vector3(),UPY=new T.Vector3(0,1,0),ALW=[-2,-1];
 export const BAND={big:[[58,74],[128,152],[300,340],[640,700]],small:[[40,52],[92,112],[205,240]],floor:[[34,44],[116,146]],tiny:[[28,36],[78,102]]};
 const SHADE=212,COLR=204;
+const COKOL=[8.8,7.4,9]; // promień nasady z przyporami na wysokości bohatera (przy skali 1)
 export function nemeaForest(G,b,root,ground,{frame,inv}){
  const st=forestStore,plan=forestPlan(b,ground),U=forestUniforms(),group=new T.Group();group.name='lasNemei';root.add(group);U.lasHero.value=G.H.pos;
  const meshes=[],W=plan.W,trees=new Map(),floors=new Map(),stats={kafle:0,maxNaKlatke:0,bliskie:0,impostory:0,podszyt:0,ms:0};
@@ -112,10 +113,11 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
  function cols(out,at){const n=pos.copy(at).applyMatrix4(frame).sub(b.ctr).normalize().clone();for(const q of faces(n,COLR+TREE,b.R,b.R/TREE))for(let x=q.x0;x<=q.x1;x++)for(let y=q.y0;y<=q.y1;y++){const N=b.R/TREE,fc=plan.faces[q.ax*2+(q.sign<0?1:0)];if(plan.dir(fc,(x+.5)/N,(y+.5)/N,tl).distanceTo(n)*b.R>COLR+TREE*.8)continue;
    const c=trees.get(key(q,x,y))||build(trees,TREE,q,x,y);c.seen=tick;const a=c.a,m=c.m,w=V();
    for(let i=0;i<c.n;i++){const k=a[i*W],s=a[i*W+4],o=i*16;if(Math.hypot(m[o+12]-at.x,m[o+14]-at.z)>COLR)continue;const I=info[k],add=(lx,ly,lz,r,h)=>{w.set(lx,ly,lz).applyMatrix4(m4.fromArray(m,o)).applyMatrix4(frame);out.push(w.x,w.y,w.z,r,h)};
-    if(k<3){// najgrubszy olbrzym jest ścianą (r ≥ 6): zatrzymuje falę miecza i kamerę; pozostałe pnie jak dotąd r < 6
-     add(0,0,0,k===2?Math.max(6.05,I.r*s*1.12):Math.min(5.9,I.r*s),I.H*s*.9);for(const [fa,fr,fh] of I.przypory){add(Math.cos(fa)*fr,0,Math.sin(fa)*fr,1.15*s,fh*s);if(s>1.2)add(Math.cos(fa)*fr*1.3,0,Math.sin(fa)*fr*1.3,1.3*s,fh*.7*s)}}
+    if(k<3){// najgrubszy olbrzym jest ścianą (r ≥ 6): zatrzymuje falę miecza i kamerę; pozostałe pnie jak dotąd r < 6.
+     // Przypory: jeden niski, okrągły cokół w dwóch stopniach. Osobne koło na każdą przyporę tworzyło kieszenie, w których biegnący prosto bohater stawał na dobre.
+     const R0=k===2?Math.max(6.05,I.r*s*1.12):Math.min(5.9,I.r*s),R1=COKOL[k]*s;add(0,0,0,R0,I.H*s*.9);add(0,0,0,R1,5*s);add(0,0,0,(R0+R1)/2,8.5*s)}
     else if(k<K.kloda0)add(0,0,0,Math.max(.6,I.r*s),I.H*s*.8);
-    else if(k<=K.kloda1){const e=Math.ceil(I.L/(I.r*1.5));for(let j=0;j<=e;j++){const u=j/e-.5;add(u*I.L*.96,0,1.1*Math.sin((u+.5)*2.6+(k===K.kloda0?2:9)),I.r*s*(1.05-.3*(u+.5)),I.r*1.55*s)}}
+    else if(k<=K.kloda1){const e=Math.ceil(I.L/(I.r*.75));for(let j=0;j<=e;j++){const u=j/e-.5;add(u*I.L*.96,0,1.1*Math.sin((u+.5)*2.6+(k===K.kloda0?2:9)),I.r*s*(1.05-.3*(u+.5)),I.r*1.55*s)}}
     else add(0,0,0,I.H*s*.5,I.H*s*.62)}}}
  // kotwica układu strefy zmieniła się: te same rośliny, nowe macierze
  function reframe(){for(const c of trees.values())place(c);for(const c of floors.values())place(c);lists=shadeDirty=true;shadowAt.setScalar(1e9)}
