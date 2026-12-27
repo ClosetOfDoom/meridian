@@ -1,9 +1,9 @@
 // Dźwięk przestrzenny bez nowych plików: efekty z miejsca zdarzenia (panorama względem kamery, tłumienie i ciemnienie z odległością),
-// głosy postaci z ich strony, dudnienie czarnej dziury (assets/intro/sfx_void.mp3), rozpalenie Ducha Słońca (sfx_ignite.mp3) i kroki.
-// Wszystko przez AU.fx (suwak „Efekty") i AU.m (F8). Pula 10 torów; gdy brak wolnego, używany jest najstarszy.
+// głosy postaci z ich strony, dudnienie czarnej dziury (assets/intro/sfx_void.mp3), rozpalenie Ducha Słońca (sfx_ignite.mp3). Kroki i broń: motion/step-audio.js.
+// Wszystko przez AU.fx (suwak „Efekty") i AU.m (F8). Pula 10 torów, brany jest najdawniej użyty.
 import * as T from 'three';
 export function spatial(G){
- const {AU,SFX,S,H,camera}=G,rt=new T.Vector3(),d=new T.Vector3(),pool=[];let head=0,hole=null,buf=null,ign=null,load=0,wasSl=false,step=0,lastPh=0;
+ const {AU,SFX,S,H,camera}=G,rt=new T.Vector3(),d=new T.Vector3(),pool=[];let head=0,hole=null,buf=null,ign=null,load=0,wasSl=false;
  // panorama i wzmocnienie dla punktu: ref = odległość, przy której słychać połowę głośności
  function place(p,ref){
   d.subVectors(p,camera.position);const L=d.length()||1;rt.set(1,0,0).applyQuaternion(camera.quaternion);
@@ -17,7 +17,7 @@ export function spatial(G){
   if(!AU.ctx||!p||!AU.ctx.createStereoPanner){fn();return}
   const k=place(p,ref);if(k.gain<.012)return;
   const q=lane(),t=AU.ctx.currentTime;q.g.gain.setValueAtTime(k.gain,t);q.p.pan.setValueAtTime(k.pan,t);q.f.frequency.setValueAtTime(k.cut,t);
-  const o=AU.out;AU.out=q.f;try{fn()}finally{AU.out=o}}
+  const o=AU.out,p0=AU.pos;AU.out=q.f;AU.pos=p;try{fn()}finally{AU.out=o;AU.pos=p0}}
  // ryk: z głowy bossa albo najbliższej bestii
  const roar=SFX.roar;SFX.roar=()=>{const F=window.F;let p=F?.boss?.pos;if(!p&&S.mode==='free'){let m=2e4;for(const b of F?.beasts||[]){const L=b.pos?.distanceTo(H.pos);if(L<m){m=L;p=b.pos}}}p?at(p,roar,2600):roar()};
  // głos (element <audio>) przez panoramę; głośność i wyciszenie elementu zostają po stronie wywołującego
@@ -39,13 +39,7 @@ export function spatial(G){
   if(hole){const k=want?place(b.ctr,b.Rs*3.2):null,v=k?Math.min(.55,k.gain*.9)*(window.__PAUSE?0:1):0;hole.g.gain.setTargetAtTime(v,t,.35);if(k){hole.p.pan.setTargetAtTime(k.pan,t,.12);hole.s.playbackRate.setTargetAtTime(.72+.3*(1-Math.min(1,F.dBH/(b.Rs*10))),t,.4)}
    if(!want&&(hole.off=(hole.off||0)+dt)>2){hole.s.stop();hole.s.disconnect();hole.g.disconnect();hole.p.disconnect();hole=null}else if(want)hole.off=0}
   // rozpalenie Ducha Słońca
-  if(F.slOn&&!wasSl&&ign&&AU.on){const s=c.createBufferSource(),g=c.createGain();s.buffer=ign;g.gain.setValueAtTime(.3,t);g.gain.setTargetAtTime(0,t+1.6,.4);s.connect(g).connect(AU.fx);s.start();s.stop(t+3.4);s.onended=()=>g.disconnect()}wasSl=!!F.slOn;
-  // kroki: kontakt stopy dwa razy na cykl chodu, barwa z podłoża
-  const v=window.__MS?.vT||0,ph=F.stridePhase||0;step=Math.max(0,step-dt);
-  if(F.landed&&!F.swim&&!(F.ja>.2)&&v>6&&AU.on&&!window.__PAUSE&&AU.nz){const h=x=>Math.floor((((x%1)+1)%1)*2);if(h(ph)!==h(lastPh)&&step<=0){step=.14;
-    const e=F.landed.eco||0,run=v>38,hz=e===2?1500:e===3?3200:F.landed.n==='LODOWA'?3600:F.landed.n==='PIASKOWA'?1500:900,o=AU.out;AU.out=AU.fx;
-    AU.nz(run?.09:.075,(run?.085:.045),hz,hz*.28,0,'lowpass');if(!e||e!==2)AU.tone(run?92:78,44,.06,'sine',run?.05:.028);AU.out=o;api.steps++}}
-  lastPh=ph}
- const api={at,voice,update,place,steps:0,get hole(){return hole?hole.g.gain.value:null},get ready(){return !!buf}};
+  if(F.slOn&&!wasSl&&ign&&AU.on){const s=c.createBufferSource(),g=c.createGain();s.buffer=ign;g.gain.setValueAtTime(.3,t);g.gain.setTargetAtTime(0,t+1.6,.4);s.connect(g).connect(AU.fx);s.start();s.stop(t+3.4);s.onended=()=>g.disconnect()}wasSl=!!F.slOn}
+ const api={at,voice,update,place,get steps(){return AU.body?.steps||0},get hole(){return hole?hole.g.gain.value:null},get ready(){return !!buf}};
  AU.at=at;return api
 }

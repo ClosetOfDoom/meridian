@@ -52,7 +52,7 @@ export function aureola(G,F){
    if(S.lmbDown){S.lmbDown=S.lmb=false;if(!st.blade)pulse()}
    S.aim=false;if(F.W)F.W.ch=false;
   }else{if(st.dome&&(!st.key||!free()))st.dome=false;if(!st.key&&st.aimWas){if(st.rmb&&free())S.aim=true;st.aimWas=false}}
-  if(want&&!st.want){st.count.raise++;SFX.sword?.(0);G.AU?.tone?.(120,340,.32,'sine',.10)}st.want=want;
+  if(want&&!st.want){st.count.raise++;G.AU?.body?.shield('raise')}st.want=want;
   st.up=want&&!st.blade&&!st.dome;
   // ochrona zaczyna się, gdy obręcz wyszła spod stóp; okno idealne liczy się od tej chwili i zachodzi na okno parady
   const was=st.active;st.active=st.up&&arc.x>.16&&st.side>0;if(st.active)st.since=was?st.since+dt:0;
@@ -93,7 +93,7 @@ export function aureola(G,F){
   rec.v+=Math.min(9,2.5+n*.16);st.stress=Math.min(1,st.stress+n/70);
   if(!F.landed&&!F.hover?.holding)H.gv.addScaledVector(w,-Math.min(46,10+n));
   const p=center(V()).addScaledVector(w,1.1*scaleW());burst(p,perfect?30:14,perfect?230:150,.4,3.2,perfect?0xfff2c0:0xffb545);
-  S.shake=Math.max(S.shake,perfect?.22:.12+n*.006);G.AU?.tone?.(perfect?660:190,perfect?990:70,perfect?.4:.28,'triangle',.18);SFX.sword?.(perfect?2:1);
+  S.shake=Math.max(S.shake,perfect?.22:.12+n*.006);G.AU?.body?.shield(perfect?'perfect':'block',p);
   addStore(n,perfect,info,src);
   if(perfect){st.count.perfect++;u.uFlash.value=1;if(F.style){F.style.st.counter=Math.max(F.style.st.counter,1.7);F.style.st.counterKind='shield';F.style.strike(1)}
    if(info?.reflectable&&info.reflect){info.reflect(aimBack(V(),p,w,src),p.clone());st.count.reflect++}}
