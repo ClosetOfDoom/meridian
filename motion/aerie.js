@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {V,tau,model} from './grove.js';
+import {walled} from './foe-mind.js';
 function wing(){
  const points=[],colors=[],ix=[];
  for(let i=0;i<=18;i++){
@@ -51,6 +52,9 @@ export function aerie(G,F,b,group,frame){
   if(!s)return '';
   const time=G.S.t;let status='';
   player.copy(G.H.pos).applyMatrix4(inverse.copy(frame).invert());
+  // nalot pojedynczo: gdy jedna płaszczka zapowiada lub nurkuje, pozostałe krążą dalej; widoczne ładowanie miecza lub łuku płoszy część z nich
+  let busy=false;for(const o of actors)if(o.hp>0&&o.hostile&&o.mode!=='circle')busy=true;
+  const W=F.W,charge=!!W&&(W.cK>.05||W.ch&&(W.bhK>.05||W.lzK>.05));
   for(const o of actors){
    if(o.hp<=0){F.deaths?.manta(o,dt,frame,b);continue}
    const {i,m}=o,a=o.phase+time*(.21+.017*i),r=91+i*19;
@@ -68,8 +72,12 @@ export function aerie(G,F,b,group,frame){
     local.copy(player).add(V(Math.cos(a)*23,16+i*4,Math.sin(a)*23));speed=47;
     if(d<44&&G.S.hp<100)G.S.hp=Math.min(100,G.S.hp+dt*1.3)
    }else if(o.hostile){
-    if(o.mode==='circle'&&d<125&&o.cool<=0&&!G.S.over&&player.y<120){
-     o.mode='warn';o.t=0;o.goal.copy(player);o.goal.y+=4
+    if(o.away>0){o.away-=dt;local.multiplyScalar(1.3);local.y+=26;speed=52} // ranna albo spłoszona: odlot wyżej i dalej
+    if(!charge)o.saw=0;else if(!o.saw){o.saw=1;o.rt=Math.random()<.5&&d<100?.35+Math.random()*.25:0}
+    if(o.rt>0&&(o.rt-=dt)<=0&&charge&&o.mode!=='dive'){o.mode='circle';o.away=1.6;o.cool=Math.max(o.cool,1.8)}
+    if(o.mode==='circle'&&d<125&&o.cool<=0&&!busy&&!G.S.over&&player.y<120&&!lane(o)){o.cool=.5;o.phase+=.35} // dach lub ściana na torze: przestawia się na okręgu
+    if(o.mode==='circle'&&d<125&&o.cool<=0&&!busy&&!G.S.over&&player.y<120){
+     busy=true;o.mode='warn';o.t=0;o.goal.copy(player);o.goal.y+=4
     }
     if(o.mode==='warn'){
      status='⚠ Nalot   ·   unik lub przytrzymaj światło Q';speed=8;
@@ -104,9 +112,11 @@ export function aerie(G,F,b,group,frame){
   }
   return status
  }
+ const sight=V(),su=V();
+ function lane(o){const C=F.landed?.col;if(!C)return true;su.set(0,1,0).transformDirection(frame);return !walled(C,o.world,sight.copy(G.H.pos).addScaledVector(su,4).sub(o.world),su)}
  function harm(o,dmg,dir=null){
   if(!o.hostile||o.hp<=0)return false;
-  const h0=o.hp;o.hp-=dmg;F.combat?.mobHit(o,dmg,h0);G.burst(o.world,5,45,.28,1.4,0xff9a4f);
+  const h0=o.hp;o.hp-=dmg;F.combat?.mobHit(o,dmg,h0);o.away=2.4;if(o.mode!=='dive')o.mode='circle';o.cool=Math.max(o.cool,2.6);G.burst(o.world,5,45,.28,1.4,0xff9a4f);
   if(o.hp<=0){if(!F.deaths?.fall(o,dir,frame))o.m.visible=false;region.skyDead.add(o.i);F.res+=10;G.burst(o.world,19,66,.65,1.8,0x68dbff)}
   return true
  }
