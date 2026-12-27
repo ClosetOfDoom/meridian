@@ -11,7 +11,8 @@ const base=process.argv[2]||'http://127.0.0.1:4173/',seeds=(process.argv[3]||'7,
 const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==undefined?'  '+JSON.stringify(x):''))};
 async function play(preset,seed){
  const u=new URL(base);u.searchParams.set('gfx',preset);const s=await open(u.href),p=s.p;
- await p.waitForFunction(()=>F.mkProp&&(!F.cast||F.cast.ready),null,{timeout:120000});
+ // zapas postaci sklonowany do końca: klonowanie zużywa losowania (identyfikatory siatek), a ile z niego wypadłoby na przebieg, zależy od obciążenia maszyny
+ await p.waitForFunction(()=>F.mkProp&&(!F.cast||F.cast.stocked),null,{timeout:120000});
  const r=await p.evaluate(seed=>{
   // zegar i losowość z kroku symulacji: przebieg nie zależy od szybkości maszyny
   const o0=G.gfx.preset;let clock=1e6,calls=0,a=seed;performance.now=()=>clock;Date.now=()=>1.8e12+clock;

@@ -219,5 +219,5 @@ export function cast(G){
  const LIE=1.75;
  // reakcja na trafienie {kind,fx,sx,amp,dur,hold}; false = ten model nie ma własnych reakcji
  const react=(inst,rx)=>!!(inst?.own&&beast.react(inst,rx));
- return {take,give,drive,react,key,alt,lib,trees,get beast(){return beast},get ready(){return pending===0},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
+ return {take,give,drive,react,key,alt,lib,trees,get beast(){return beast},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
 }
