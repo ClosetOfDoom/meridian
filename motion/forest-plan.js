@@ -74,17 +74,18 @@ export function forestPlan(b,ground){
   m.set(key,o);return o}
  function wins(l,f,x,y,o){const q=L[l],n=2;for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){if(!i&&!j)continue;const e=cand(l,f,x+i,y+j);if(e&&e.p>o.p&&e.d.distanceTo(o.d)*R<q.r)return false}
   if(o.site)for(const a of anchors(o.site))if(a.d.distanceTo(o.d)*R<(l===0?38:l===1?13:9))return false;return true}
- // najbliższy olbrzym bliżej niż r (dla niższych warstw)
- function near0(f,d,r){const N=Math.round(R/22),u=d.getComponent(f.i)/Math.abs(d.getComponent(f.ax))*N,v=d.getComponent(f.j)/Math.abs(d.getComponent(f.ax))*N,x=Math.floor(u),y=Math.floor(v);
-  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const e=cand(0,f,x+i,y+j);if(e&&e.d.distanceTo(d)*R<r&&(e.win??=wins(0,f,x+i,y+j,e)))return e}return null}
+ // olbrzym (l=0) albo drzewo środkowe (l=1) bliżej niż r (dla niższych warstw)
+ function near0(f,d,r,l=0){const N=Math.round(R/L[l].step),u=d.getComponent(f.i)/Math.abs(d.getComponent(f.ax))*N,v=d.getComponent(f.j)/Math.abs(d.getComponent(f.ax))*N,x=Math.floor(u),y=Math.floor(v);
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const e=cand(l,f,x+i,y+j);if(e&&e.d.distanceTo(d)*R<r&&(e.win??=wins(l,f,x+i,y+j,e)))return e}return null}
  const p=V(),d2=V();
  // Roślina za blisko nasady olbrzyma odsuwa się od niego na odległość need (między nasadą a pniem mieści się wtedy bohater, bez kieszeni, w której staje).
  // Nic nie znika: gdy nowe miejsce jest zajęte (droga, dom), zostaje stare.
  function aside(f,o,need,c){let e=near0(f,o.d,need)?.d;if(!e&&o.site)for(const a of anchors(o.site))if(a.d.distanceTo(o.d)*R<need*(a.sc>1.2?1.15:1)){e=a.d;if(a.sc>1.2)need*=1.15;break}
   if(!e)return o.d;const v=V().subVectors(o.d,e);if(v.lengthSq()*R*R<1)return o.d;const x=v.setLength(need/R).add(e).normalize();return !own(f,x)||near0(f,x,need*.97)||!freeAt(x,c)?o.d:x}
- // kłoda: pierwszy z sześciu obrotów, przy którym nie opiera się o nasadę olbrzyma
+ // kłoda: pierwszy z dwunastu obrotów, przy którym nie opiera się o nasadę olbrzyma ani o pień (inaczej: tylko olbrzymy, na końcu obrót wylosowany)
  const LOGS=[-1,-.6,-.2,.2,.6,1];
- function turn(f,o,len){for(let t=0;t<6;t++){const yaw=(o.y*tau+t*Math.PI/6)%tau,e=V().addScaledVector(eastOf(o.d),Math.cos(yaw)).addScaledVector(southOf(o.d),-Math.sin(yaw));if(LOGS.every(q=>!near0(f,V().copy(o.d).addScaledVector(e,len*q/R).normalize(),15.5)))return yaw}return o.y*tau}
+ function turn(f,o,len){let alt=null;for(let t=0;t<12;t++){const yaw=(o.y*tau+t*Math.PI/12)%tau,e=V().addScaledVector(eastOf(o.d),Math.cos(yaw)).addScaledVector(southOf(o.d),-Math.sin(yaw)),P=LOGS.map(q=>V().copy(o.d).addScaledVector(e,len*q/R).normalize());
+   if(P.some(q=>near0(f,q,15.5)))continue;if(!P.some(q=>near0(f,q,7.5,1)))return yaw;alt??=yaw}return alt??o.y*tau}
  function slope(f,d,r,step=5){const a=V().copy(d);a.setComponent(f.i,a.getComponent(f.i)+step/R).normalize();const c=V().copy(d);c.setComponent(f.j,c.getComponent(f.j)+step/R).normalize();return Math.hypot(ground(b,a)-r,ground(b,c)-r)/step}
  const pit=d=>b.pits?.some(q=>d.distanceTo(q.n)*R<q.r*1.05);
  // kafel drzew: lista liczb [rodzaj, x,y,z (od środka planety), skala, obrót, pochylenie, ...]
