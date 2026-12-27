@@ -28,7 +28,10 @@ export function deaths(G,F){
   c.t+=dt;const s=16*Math.exp(-5*c.t)*dt;o.x+=c.x*s;o.z+=c.z*s;
   // upadek: najpierw zachwianie, potem przyspieszające przewrócenie od ciosu i jedno małe odbicie
   const k=clamp((c.t-.09)/.5,0,1),a=1.5*k*k-(c.t>.59?.13*Math.exp(-7*(c.t-.59))*Math.abs(Math.sin((c.t-.59)*13)):0),y=height(o.x,o.z),sink=clamp((c.t-BODY)/SINK,0,1);
-  const r=o.rig,sc=o.sc;F.cast.drive(r,root,o.x,y,o.z,o.yaw,sc,0,dt,0,'down');const g=r.obj,stand=r.base*r.norm*sc*r.vs;
+  const r=o.rig,sc=o.sc;if(r.own){ // własny klip śmierci (motion/predator.js)
+   F.cast.drive(r,root,o.x,y-sink*3.4*sc*r.vs,o.z,o.yaw,sc,0,dt,0,'down');o.world?.set(o.x,y+2,o.z).applyMatrix4(root.matrixWorld);
+   if(c.t>1.02&&!c.on){c.on=true;if(o.world)G.burst(o.world,14,26,.6,1.5,0xb59a72)}return true}
+  F.cast.drive(r,root,o.x,y,o.z,o.yaw,sc,0,dt,0,'down');const g=r.obj,stand=r.base*r.norm*sc*r.vs;
   g.position.y=y+stand*Math.cos(Math.min(a,1.57))+1.1*sc*r.vs*Math.sin(a)-sink*3.4*sc*r.vs;
   ax.set(c.z,0,-c.x);q.setFromAxisAngle(ax,a);q2.setFromAxisAngle(UP,o.yaw);g.quaternion.copy(q).multiply(q2);
   o.world?.set(o.x,y+2,o.z).applyMatrix4(root.matrixWorld);

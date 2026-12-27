@@ -1,0 +1,167 @@
+"""DRAPIEŻNIK NEMEI: budowa modelu, wypalenie map, szkielet, klipy, eksport GLB (body0/body1/body2 = LOD 0/1/2 na wspólnym szkielecie).
+blender -b --factory-startup --python tools/blender/predator_build.py -- --work <katalog> [--blend plik.blend] [--glb plik.glb] [--res 1024] [--stage mesh|full] [--reuse]
+Całość z optymalizacją: tools/assets/predator-build.sh."""
+import os, sys, time
+sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bpy, bmesh, numpy as np
+from mathutils import Vector
+import predator_shape as S, predator_parts as P, predator_paint as K
+A = sys.argv[sys.argv.index('--') + 1:]
+def opt(k, d=None): return A[A.index(k) + 1] if k in A else d
+WORK = opt('--work'); RES = int(opt('--res', 1024)); T0 = time.time(); os.makedirs(WORK, exist_ok=True)
+def log(*a): print('[drapieznik %5.1f s]' % (time.time() - T0), *a, flush=True)
+bpy.ops.wm.read_factory_settings(use_empty=True); COL = bpy.context.scene.collection
+SH = np.array([0, S.SHIFT, 0])
+def to_bl(p): return (np.asarray(p) + SH) * [1, -1, 1]
+def from_bl(p): return np.asarray(p) * [1, -1, 1] - SH
+TAGS = ['torso', 'head', 'tail', 'legF', 'legH', 'jaw', 'sole', 'part']
+def select(o): bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+def apply(o, name, typ, **kw):
+    select(o); m = o.modifiers.new(name, typ)
+    for k, v in kw.items(): setattr(m, k, v)
+    bpy.ops.object.modifier_apply(modifier=name)
+def get(coll, attr, n, k=3, t=np.float32): a = np.empty(n * k, t); coll.foreach_get(attr, a); return a.reshape(-1, k) if k > 1 else a
+def coords(me): return get(me.vertices, 'co', len(me.vertices)).astype(float)
+def setco(me, c): me.vertices.foreach_set('co', np.asarray(c, np.float32).ravel()); me.update()
+def tris(o): return sum(p.loop_total - 2 for p in o.data.polygons)
+def smooth(o): o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons))
+def groups(o, W):
+    g = {n: o.vertex_groups.new(name=n) for n in S.BONES if n != 'Root'}
+    for i, w in enumerate(W):
+        t = sum(w.values())
+        for k, v in w.items():
+            if v / t > .004: g[k].add([i], v / t, 'REPLACE')
+# ————————————————— 1. połowa siatki klatkowej + UV —————————————————
+def half(name, M, f):
+    v = M.v.copy(); mid = np.where(np.abs(v[:, 0]) < 1e-6)[0]; v = S.relax(v, S.adjacency(len(v), M.f), f, 5, .4, mid)
+    me = bpy.data.meshes.new(name); me.from_pydata([tuple(p) for p in to_bl(v)], [], [tuple(reversed(x)) for x in M.f]); o = bpy.data.objects.new(name, me); COL.objects.link(o)
+    me.attributes.new('tag', 'INT', 'FACE').data.foreach_set('value', [TAGS.index(t) for t in M.tag]); groups(o, M.w)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); c = 0
+    for q in bm.faces: m = q.calc_center_median(); c += q.normal.dot(m - Vector((.25, m.y, 3.2 if name == 'body' else 3.9))) * q.calc_area()
+    if c < 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+    lay = bm.faces.layers.int['tag']; bm.verts.ensure_lookup_table(); sm = {frozenset(e) for e in M.seam}
+    for e in bm.edges: e.seam = len({q[lay] for q in e.link_faces}) > 1 or frozenset((e.verts[0].index, e.verts[1].index)) in sm
+    bm.to_mesh(me); bm.free(); return o
+B = half('body', S.build_half(), lambda p: S.body_sdf(p)); J = half('jaw', S.jaw_half(), S.jaw_sdf); nb = len(B.data.vertices)
+select(B); J.select_set(True); bpy.ops.object.join(); B.name = 'half'; me = B.data; log('klatka (połowa):', len(me.vertices), 'wierzch.,', len(me.polygons), 'ścian')
+me.uv_layers.new(name='UVMap'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.004); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+# głowa i żuchwa dostają większą gęstość tekstury, ogon mniejszą
+nl = len(me.loops); tag = get(me.attributes['tag'].data, 'value', len(me.polygons), 1, np.int32); pol = np.repeat(np.arange(len(me.polygons)), [p.loop_total for p in me.polygons]); uv = get(me.uv_layers['UVMap'].data, 'uv', nl, 2)
+for t, k in (('head', 1.5), ('jaw', 1.25), ('tail', .8)): m = tag[pol] == TAGS.index(t); uv[m] = uv[m].mean(0) + (uv[m] - uv[m].mean(0)) * k
+me.uv_layers['UVMap'].data.foreach_set('uv', uv.ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True, margin=.012, scale=True); bpy.ops.object.mode_set(mode='OBJECT')
+uv = get(me.uv_layers['UVMap'].data, 'uv', nl, 2); lo, hi = uv.min(0), uv.max(0); sx, sy = .985 / (hi[0] - lo[0]), (1 - P.STRIP - .015) / (hi[1] - lo[1]); uv = (uv - lo) * [sx, sy] + [.0075, P.STRIP + .0075]
+me.uv_layers['UVMap'].data.foreach_set('uv', uv.astype(np.float32).ravel()); log('UV: skala', round(float(sx), 3), round(float(sy), 3))
+JAW = np.zeros(len(me.vertices), np.float32); JAW[nb:] = 1; me.attributes.new('jaw', 'FLOAT', 'POINT').data.foreach_set('value', JAW)
+# ————————————————— 2. poziomy szczegółów —————————————————
+def level(name, lv, ks=1., detail=False):
+    """odbicie, podział, rzut na pole odległości (ks: ostrość łączeń mięśni), opcjonalnie drobny relief siatki wzorcowej"""
+    o = B.copy(); o.data = B.data.copy(); o.name = o.data.name = name; COL.objects.link(o)
+    apply(o, 'm', 'MIRROR', use_clip=True, merge_threshold=1e-4, use_mirror_vertex_groups=True)
+    if lv: apply(o, 's', 'SUBSURF', levels=lv, render_levels=lv, uv_smooth='PRESERVE_BOUNDARIES')
+    c = from_bl(coords(o.data)); j = get(o.data.attributes['jaw'].data, 'value', len(c), 1) > .5; h = c.copy(); neg = h[:, 0] < 0; h[:, 0] = np.abs(h[:, 0]); r = h.copy(); S.KS = ks
+    for q, f in ((~j, S.body_sdf), (j, S.jaw_sdf)):
+        ix = np.where(q)[0]
+        for i in range(0, len(ix), 60000):
+            k = ix[i:i + 60000]; r[k] = S.project(f, h[k], 4 if lv else 2)
+            if detail:
+                g = S.grad(f, r[k]); g /= np.linalg.norm(g, axis=1)[:, None] + 1e-9; p = r[k]
+                r[k] = p + g * (.012 * K.fbm(p * 4.5) + .006 * K.fbm(p * 11))[:, None]
+    S.KS = 1.; r[np.abs(c[:, 0]) < 1e-5, 0] = 0; r[neg, 0] *= -1; setco(o.data, to_bl(r)); smooth(o); return o
+def add_parts(o, lod):
+    H, C = P.accessories(lod); v, f, uv, w = [], [], [], []
+    ren = lambda a: a[:-1] + 'R' if a.endswith('_L') or a == 'EarL' else a
+    for X, mirs in ((H, (1, -1)), (C, (1,))):
+        for m in mirs:
+            n = len(v); v += [tuple(to_bl(p * [m, 1, 1])) for p in X.v]; w += [{ren(a): b for a, b in q.items()} if m < 0 else q for q in X.w]
+            for ids, t in zip(X.f, X.uv): ids = [i + n for i in ids]; f.append(tuple(ids if m > 0 else ids[::-1])); uv += t if m > 0 else t[::-1]
+    q = bpy.data.meshes.new('parts'); q.from_pydata(v, [], f); q.uv_layers.new(name='UVMap').data.foreach_set('uv', np.array(uv, np.float32).ravel()); q.attributes.new('tag', 'INT', 'FACE').data.foreach_set('value', [TAGS.index('part')] * len(f))
+    po = bpy.data.objects.new('parts', q); COL.objects.link(po); groups(po, w); bm = bmesh.new(); bm.from_mesh(q); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(q); bm.free(); smooth(po)
+    select(po); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.join()
+L0 = level('body0', 1, ks=.8); L1 = level('body1', 0); log('ciało: LOD0', tris(L0), 'LOD1', tris(L1))
+bare = L0.copy(); bare.data = L0.data.copy(); bare.name = 'bare'; COL.objects.link(bare)     # samo ciało, cel wypalania
+L2 = L1.copy(); L2.data = L1.data.copy(); L2.name = L2.data.name = 'body2'; COL.objects.link(L2); apply(L2, 'd', 'DECIMATE', ratio=float(opt('--lod2', .36)), use_symmetry=True, symmetry_axis='X')
+for i, o in enumerate((L0, L1, L2)):   # normalne ważone polem, najwyżej 4 wpływy na wierzchołek
+    add_parts(o, i); apply(o, 'wn', 'WEIGHTED_NORMAL', keep_sharp=True, weight=60)
+    bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4); bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
+log('trójkąty z dodatkami:', tris(L0), tris(L1), tris(L2))
+# ————————————————— 3. wypalanie —————————————————
+TEX = {}
+def cut(o, keep):
+    bm = bmesh.new(); bm.from_mesh(o.data); ly = bm.faces.layers.int['tag']; bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep(f, f[ly])], context='FACES'); bm.to_mesh(o.data); bm.free()
+def bake():
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 1; sc.render.threads_mode = 'FIXED'; sc.render.threads = 8
+    lo = bare; cut(lo, lambda f, t: f.calc_center_median().x > 0)       # UV są wspólne dla obu stron, wypala się jedną
+    hi = level('wzor', int(opt('--hi', 4)), ks=.4, detail=True); log('siatka wzorcowa', tris(hi)); pr = L0.copy(); pr.data = L0.data.copy(); COL.objects.link(pr); cut(pr, lambda f, t: t == TAGS.index('part'))
+    mt = bpy.data.materials.new('bake'); mt.use_nodes = True; nt = mt.node_tree; nt.nodes.clear(); out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); nt.links.new(em.outputs[0], out.inputs[0])
+    img = nt.nodes.new('ShaderNodeTexImage'); at = nt.nodes.new('ShaderNodeAttribute')
+    for o in (lo, hi, pr): o.data.materials.clear(); o.data.materials.append(mt)
+    sc.render.bake.margin = 12; sc.render.bake.margin_type = 'EXTEND'
+    for o in (L0, L1, L2, B): o.hide_render = True
+    def run(n, typ, sel=False, **kw):
+        i = bpy.data.images.new(n, RES, RES, float_buffer=True, alpha=True); i.colorspace_settings.name = 'Non-Color'; img.image = i; nt.nodes.active = img; select(lo)
+        if sel: hi.select_set(True)
+        bpy.ops.object.bake(type=typ, use_selected_to_active=sel, use_clear=True, **kw); a = np.empty(RES * RES * 4, np.float32); i.pixels.foreach_get(a); TEX[n] = a.reshape(RES, RES, 4); bpy.data.images.remove(i); log('wypalone', n)
+    def attr(name, typ, dom, key, vals, sock):
+        a = lo.data.attributes.new(name, typ, dom); a.data.foreach_set(key, np.asarray(vals, np.float32).ravel()); at.attribute_name = name; nt.links.new(at.outputs[sock], em.inputs[0])
+    hi.hide_render = pr.hide_render = True; n = len(lo.data.vertices)
+    attr('pos', 'FLOAT_VECTOR', 'POINT', 'vector', from_bl(coords(lo.data)), 'Vector'); run('pos', 'EMIT')
+    attr('nor', 'FLOAT_VECTOR', 'POINT', 'vector', get(lo.data.vertices, 'normal', n) * [1, -1, 1], 'Vector'); run('nor', 'EMIT')
+    t = get(lo.data.attributes['tag'].data, 'value', len(lo.data.polygons), 1, np.int32); f = np.repeat(np.arange(len(t)), [p.loop_total for p in lo.data.polygons])
+    attr('ctag', 'FLOAT_VECTOR', 'CORNER', 'vector', np.stack([t[f] / 10., t[f] * 0 + 1, t[f] * 0], 1), 'Vector'); run('tag', 'EMIT')
+    hi.hide_render = False; run('norm', 'NORMAL', True, cage_extrusion=.1, max_ray_distance=.3, normal_space='TANGENT')
+    pr.hide_render = False; sc.cycles.samples = 24; sc.world = bpy.data.worlds.new('w'); sc.world.light_settings.distance = 1.6; run('ao', 'AO', True, cage_extrusion=.1, max_ray_distance=.3)
+    for o in (hi, pr): bpy.data.objects.remove(o)
+    np.savez_compressed(NPZ, **TEX)
+def paint():
+    pos, nor, tg = TEX['pos'][..., :3].astype(float), TEX['nor'][..., :3].astype(float), np.round(TEX['tag'][..., 0] * 10).astype(int); ao = np.clip(TEX['ao'][..., 0].astype(float), 0, 1); mask = TEX['tag'][..., 1] > .5
+    nor /= np.linalg.norm(nor, axis=-1)[..., None] + 1e-6; pos[..., 0] = np.abs(pos[..., 0]); col = np.zeros((RES, RES, 3)) + K.C['grzbiet']; ro = np.full((RES, RES), .7); em = np.zeros((RES, RES, 3)); ht = np.zeros((RES, RES))
+    tn = TEX['norm'][..., :3].astype(float) * 2 - 1; tn[~mask] = [0, 0, 1]
+    for t, sel in enumerate((~np.isin(tg, (1, 5)), tg == 1, tg == 5)): m = mask & sel; col[m], ro[m], em[m], ht[m] = K.body(pos[m], nor[m], ao[m], t)
+    yy, xx = np.mgrid[0:RES, 0:RES]; U, W = (xx + .5) / RES, (yy + .5) / RES; ok = mask | (W < P.STRIP)
+    for k, (x, y, w, h) in P.RECT.items():
+        m = (U >= x - .004) & (U < x + w + .004) & (W < y + h + .004) & ~mask; tn[m] = [0, 0, 1]; col[m], ro[m], em[m], ht[m] = K.strip(k, np.clip((U[m] - x) / w, 0, 1), np.clip((W[m] - y) / h, 0, 1))
+    # drobny relief (włos, fałdy) z wysokości, dołożony do normalnych z siatki wzorcowej
+    gy, gx = np.gradient(ht); lim = ok & np.roll(ok, 1, 0) & np.roll(ok, -1, 0) & np.roll(ok, 1, 1) & np.roll(ok, -1, 1); k = RES / 1024 * .9
+    tn[..., 0] -= gx * k * lim; tn[..., 1] -= gy * k * lim; tn /= np.linalg.norm(tn, axis=-1)[..., None] + 1e-6
+    fill = ok.copy()     # rozlanie koloru poza wyspy
+    for _ in range(14):
+        for ax, s in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            r = np.roll(fill, s, ax) & ~fill
+            for a in (col, em, tn, ro): a[r] = np.roll(a, s, ax)[r]
+            fill |= r
+    ims = {}
+    for n, a in dict(kolor=K.enc(col), normalne=tn * .5 + .5, szorstkosc=np.stack([ao * 0 + 1, ro, ro * 0], -1), swiecenie=K.enc(em)).items():
+        i = bpy.data.images.new('pn_' + n, RES, RES, alpha=False); i.colorspace_settings.name = 'sRGB' if n in ('kolor', 'swiecenie') else 'Non-Color'
+        i.pixels.foreach_set(np.concatenate([np.clip(a, 0, 1), np.ones((RES, RES, 1))], -1).astype(np.float32).ravel()); i.filepath_raw = os.path.join(WORK, n + '.png'); i.file_format = 'PNG'; i.save(); i.pack(); ims[n] = i
+    log('tekstury zapisane'); return ims
+NPZ = os.path.join(WORK, 'wypalone.npz')
+if '--reuse' in A and os.path.exists(NPZ): TEX = dict(np.load(NPZ)); log('mapy z poprzedniego wypalania')
+else: bake()
+IM = paint(); bpy.data.objects.remove(bare); bpy.data.objects.remove(B)
+mat = bpy.data.materials.new('predator_nemea'); mat.use_backface_culling = True; mat.use_nodes = True; nt = mat.node_tree; bs = nt.nodes['Principled BSDF']
+def tex(n): t = nt.nodes.new('ShaderNodeTexImage'); t.image = IM[n]; return t.outputs[0]
+nt.links.new(tex('kolor'), bs.inputs['Base Color']); nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tex('normalne'), nm.inputs['Color']); nt.links.new(nm.outputs[0], bs.inputs['Normal'])
+sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(tex('szorstkosc'), sp.inputs[0]); nt.links.new(sp.outputs['Green'], bs.inputs['Roughness']); nt.links.new(sp.outputs['Blue'], bs.inputs['Metallic'])
+nt.links.new(tex('swiecenie'), bs.inputs['Emission Color']); bs.inputs['Emission Strength'].default_value = 1
+for o in (L0, L1, L2):
+    o.hide_render = False; o.data.materials.clear(); o.data.materials.append(mat)
+    for n in ('tag', 'jaw'):
+        if o.data.attributes.get(n): o.data.attributes.remove(o.data.attributes[n])
+# ————————————————— 4. szkielet, klipy, zapis —————————————————
+ad = bpy.data.armatures.new('PredatorRig'); arm = bpy.data.objects.new('PredatorRig', ad); COL.objects.link(arm); select(arm); bpy.ops.object.mode_set(mode='EDIT')
+r = ad.edit_bones.new('Root'); r.head = (0, 0, 0); r.tail = (0, 0, .5)
+for n, (h, t) in S.JT.items(): b = ad.edit_bones.new(n); b.head = Vector(to_bl(h)); b.tail = Vector(to_bl(t)); b.roll = 0
+for n, p in S.PARENT.items(): ad.edit_bones[n].parent = ad.edit_bones[p]
+bpy.ops.object.mode_set(mode='OBJECT')
+for o in (L0, L1, L2): o.parent = arm; o.modifiers.new('Armature', 'ARMATURE').object = arm
+log('kości', len(ad.bones)); FULL = opt('--stage', 'full') == 'full'
+if FULL:
+    import predator_moves; predator_moves.build(arm, log)
+if opt('--blend'): bpy.ops.wm.save_as_mainfile(filepath=opt('--blend')); log('blend')
+if opt('--glb'):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in (arm, L0, L1, L2): o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=opt('--glb'), export_format='GLB', use_selection=True, export_animations=FULL, export_animation_mode='ACTIONS', export_force_sampling=False, export_optimize_animation_size=False,
+                              export_rest_position_armature=True, export_image_format='AUTO', export_influence_nb=4, export_yup=True, export_extras=True)
+    log('glb', os.path.getsize(opt('--glb')) // 1024, 'KB')
