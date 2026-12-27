@@ -267,14 +267,14 @@ export function daylight(G,F){
   if(stale){mapAt.copy(H.pos);mapSun.copy(sun);ortho.position.copy(H.pos).addScaledVector(sun,465);
   ortho.up.copy(active.east);ortho.lookAt(H.pos);ortho.updateMatrixWorld()}
   u.toSun.value.copy(bias).multiply(ortho.projectionMatrix).multiply(ortho.matrixWorldInverse).multiply(M.makeTranslation(cam.x,cam.y,cam.z));
-  const root=active.zone.root,extra=active.extra?.();u.seaC.value.set(cam.x-active.ctr.x,cam.y-active.ctr.y,cam.z-active.ctr.z,active.sea);
+  const root=active.zone.root,extra=active.extra?.(),more=active.more?.();u.seaC.value.set(cam.x-active.ctr.x,cam.y-active.ctr.y,cam.z-active.ctr.z,active.sea);
   {const C=active.ctr,A=u.axis.value,k=Math.abs(A.x)>Math.abs(A.y)?(Math.abs(A.x)>Math.abs(A.z)?0:2):Math.abs(A.y)>Math.abs(A.z)?1:2; // osie rzutu cieni chmur: dwie niedominujące
    cam.toArray(rel);C.toArray(ctr);for(const [q,ax] of [[u.cloudU.value,(k+1)%3],[u.cloudV.value,(k+2)%3]]){q.set(0,0,0,rel[ax]-ctr[ax]);q.setComponent(ax,1)}}
   // mapa cieni obejmuje 191 j. wokół bohatera: partie stojące zawsze dalej (sylwetki, dalekie drzewa, piarg, kępy) nic do niej nie wnoszą
   // tak samo pojedyncze siatki (stada w locie, zwierzęta) dalej niż krawędź mapy
   const wild=active.wild,out=x=>{const e=x.matrixWorld.elements;return !x.isInstancedMesh&&(e[12]-H.pos.x)**2+(e[13]-H.pos.y)**2+(e[14]-H.pos.z)**2>(x.frustumCulled?320:460)**2||!x.isInstancedMesh&&x.frustumCulled&&(e[12]-H.pos.x)*u.axis.value.x+(e[13]-H.pos.y)*u.axis.value.y+(e[14]-H.pos.z)*u.axis.value.z>45};
   function tag(x){if(!active.far.test(x.name)&&!(wild&&out(x))&&x.isMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);flags.add(x)}}
-  const shade=gfx.shadows>0&&K.shadows>0;if(shade&&stale){root.traverseVisible(tag);extra?.traverseVisible(tag);G.heroRoot.traverseVisible(tag)}
+  const shade=gfx.shadows>0&&K.shadows>0;if(shade&&stale){root.traverseVisible(tag);extra?.traverseVisible(tag);more?.traverseVisible(tag);G.heroRoot.traverseVisible(tag)}
   const lamps=root.children.find(x=>x.userData.lanterns);
   u.lit.value=0;
   if(lamps&&active.zone.site&&lamps.count>=8){
@@ -293,7 +293,7 @@ export function daylight(G,F){
    if(lean)scene.matrixWorldAutoUpdate=false;
    // te same światła co w głównym renderze: inaczej ich liczba zmienia się dwa razy na klatkę i three liczy od nowa program każdego oświetlonego materiału
    if(shade&&stale){const lit=kids.filter(x=>x.isLight);for(const x of lit)x.layers.enable(27);
-    if(lean)scene.children=[root,extra,G.heroRoot,...lit].filter(x=>x?.parent===scene);renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,ortho)}
+    if(lean)scene.children=[root,extra,more,G.heroRoot,...lit].filter(x=>x?.parent===scene);renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,ortho)}
   }finally{scene.children=kids;for(const x of flags)x.layers.disable(27);flags.clear()}
   try{base.render(renderer,write,color,dt,mask)}finally{scene.matrixWorldAutoUpdate=auto}
   if(march1()){renderer.setRenderTarget(vol);march.render(renderer)}renderer.setRenderTarget(read);finish.render(renderer);
@@ -308,7 +308,7 @@ export function daylight(G,F){
    dust(null);active=null;return
   }
   const fade=1-T.MathUtils.smoothstep(alt,510,1120),e=n.dot(b.sun),day=T.MathUtils.smoothstep(e,-.17,.23),dusk=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);
-  dust(b.story&&!K.air?null:b,zone,day);active={name:b.n,zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,wild:!!b.wild,story:!!b.story,sea:b.seaR??(b.sea===undefined?0:b.R*(1+b.sea)-.15),far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.gain.value=b.gain??(b.wild?1.14:1);
+  dust(b.story&&!K.air?null:b,zone,day);active={name:b.n,zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,more:b.more,wild:!!b.wild,story:!!b.story,sea:b.seaR??(b.sea===undefined?0:b.R*(1+b.sea)-.15),far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.gain.value=b.gain??(b.wild?1.14:1);
   u.axis.value.copy(n);u.sun.value.copy(b.sun);u.time.value=S.t;
   u.day.value=day;u.dusk.value=dusk;u.density.value=b.dens??(b.wild?.66:[0,1.03,.82,.96][b.eco]);
   u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);

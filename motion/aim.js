@@ -44,7 +44,8 @@ export function aiming(G,F,X){
   for(const s of st){if(!s.mesh?.visible||!s.alive||o.distanceTo(s.b.ctr)>s.b.R*1.3)continue;rc.set(o,d);rc.near=0;rc.far=L;rh.length=0;rc.intersectObject(s.mesh,false,rh);if(rh.length&&rh[0].distance<L){L=rh[0].distance;hit.o=s}}
   return L}
  function solidWorld(o,d,L){ // teren + ściany + budowle; ustawia hit.kind
-  hit.o=null;let t=terrain(o,d,L),kind=t<L?'planet':'';let w=walls(o,d,t);if(w<t){t=w;kind='wall'}w=structures(o,d,t);if(w<t){t=w;kind='structure'}
+  hit.o=null;let t=terrain(o,d,L),kind=t<L?'planet':'';if(kind&&hit.o?.dolina&&F.vales.steep(hit.o,n.copy(o).addScaledVector(d,t).sub(hit.o.ctr).normalize()))kind='wall'; // ściana doliny: klinga odbija się jak od muru
+  let w=walls(o,d,t);if(w<t){t=w;kind='wall'}w=F.vales?.cast(o,d,t,thin)??t;if(w<t){t=w;kind='wall';hit.o=null}w=structures(o,d,t);if(w<t){t=w;kind='structure'}
   if(kind){hit.kind=kind;hit.t=t}return t}
  /* ——— cele ruchome: r = promień pocisku ——— */
  function cast(from,dir,L,r=0,ignore=null,targets=true){

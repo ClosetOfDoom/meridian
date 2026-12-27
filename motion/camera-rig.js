@@ -24,7 +24,10 @@ export function cameraRig(G,F){
      const p=packs++*6;sph[p]=(x0+x1)/2;sph[p+1]=(y0+y1)/2;sph[p+2]=(z0+z1)/2;sph[p+3]=Math.hypot(x1-x0,y1-y0,z1-z0)/2+.01;sph[p+4]=s;sph[p+5]=t}}}}
  function meshes(dt){const root=F.life?.zone?.root;sigT-=dt;if(root===root0&&sigT>0)return;root0=root;sigT=.5;let k='';if(root?.visible)root.traverse(m=>{if(m.isMesh&&BLD.test(m.name))k+=m.id+':'+(m.isInstancedMesh?m.count+'.'+m.instanceMatrix.version:1)+','});if(k!==sig)rebuild(k?root:null,k)}
  // paczki w zasięgu ramienia: raz na klatkę
- function gather(R){near.length=0;for(let i=0;i<packs;i++){const p=i*6,x=sph[p]-P.x,y=sph[p+1]-P.y,z=sph[p+2]-P.z,r=sph[p+3]+R;if(x*x+y*y+z*z<r*r)near.push(p)}}
+ // to samo z walcami: przy ścianie jest kilkadziesiąt pomiarów na klatkę, a b.col na planecie fabularnej liczy tysiące pni, więc zostają tylko ściany w zasięgu
+ const wall5=[];
+ function gather(R){near.length=0;wall5.length=0;const C=b.col||wall5;for(let k=0;k<C.length;k+=5){if(C[k+3]<6)continue;const q=2*R+C[k+3]+C[k+4]+8,x=C[k]-P.x,y=C[k+1]-P.y,z=C[k+2]-P.z;if(x*x+y*y+z*z<q*q)wall5.push(C[k],C[k+1],C[k+2],C[k+3],C[k+4])}
+  for(let i=0;i<packs;i++){const p=i*6,x=sph[p]-P.x,y=sph[p+1]-P.y,z=sph[p+2]-P.z,r=sph[p+3]+R;if(x*x+y*y+z*z<r*r)near.push(p)}}
  // pierwszy trójkąt na odcinku o+dir*[0,L], z obu stron
  function ray(ox,oy,oz,dx,dy,dz,L){st.rays++;let hit=L;
   for(let i=0;i<near.length;i++){const p=near[i],cx=sph[p]-ox,cy=sph[p+1]-oy,cz=sph[p+2]-oz,r=sph[p+3],t=cx*dx+cy*dy+cz*dz;if(t<-r||t>hit+r)continue;if(cx*cx+cy*cy+cz*cz-t*t>r*r)continue;
@@ -40,7 +43,7 @@ export function cameraRig(G,F){
   return hit}
  // długość wolnego ramienia z punktu o; full: także rogi obrazu
  function free(o,dir,L,full=true){
-  let hit=walls(b.col||[],o,dir,L,1.7);hit=F.sanct?.probe?.(o,dir,hit)??hit;
+  let hit=walls(wall5,o,dir,L,1.7);hit=F.sanct?.probe?.(o,dir,hit)??hit;if(b.dolina)hit=F.vales.probe(o,dir,hit);
   if(near.length){hit=Math.min(hit,ray(o.x,o.y,o.z,dir.x,dir.y,dir.z,hit+1.8)-1.8);
    if(full&&hit>2){u.crossVectors(dir,n);if(u.lengthSq()<1e-4)u.set(1,0,0).cross(dir);u.normalize();w.crossVectors(u,dir);
     for(let i=0;i<4;i++){const sx=i&1?1.6:-1.6,sy=i&2?1.15:-1.15,E=hit+.6;let x=dir.x*E+u.x*sx+w.x*sy,y=dir.y*E+u.y*sx+w.y*sy,z=dir.z*E+u.z*sx+w.z*sy;const l=Math.hypot(x,y,z),t=ray(o.x,o.y,o.z,x/l,y/l,z/l,l);if(t<l)hit=Math.min(hit,Math.max(.1,t/l*E-1))}}}
@@ -65,7 +68,7 @@ export function cameraRig(G,F){
   if(dt>0){hd.subVectors(H.pos,cam.position).projectOnPlane(n).normalize();if(ready&&hp.distanceToSquared(H.pos)<400){vel.subVectors(H.pos,hp).divideScalar(dt);if(vel.length()>140)vel.setLength(140);st.om=T.MathUtils.clamp(Math.atan2(u.crossVectors(pp,hd).dot(n),pp.dot(hd))/dt,-6,6)}else{vel.setScalar(0);st.om=0;left.setScalar(0);off.setScalar(0);if(ready)idle()}pp.copy(hd);hp.copy(H.pos);ready=true}
   meshes(dt);P.copy(H.pos).addScaledVector(n,3*gk);d0.subVectors(cam.position,P);const L=d0.length();if(L<1e-3)return;d0.divideScalar(L);
   gather(L+vel.length()*.3+4);
-  if(!near.length&&!b.col?.length&&!F.sanct?.probe?.(P,d0,0,true)&&!st.on){return trunks(cam,gk,dt)}
+  if(!near.length&&!b.col?.length&&!F.sanct?.probe?.(P,d0,0,true)&&!(b.dolina&&F.vales.probe(P,d0,0,true))&&!st.on){return trunks(cam,gk,dt)}
   const want=Math.min(L,12*gk);let f0=free(P,d0,L),worst=f0;
   // najgorszy pomiar z wyprzedzeniem dla kierunku bez odchylenia
   const ahead=(lift,yaw)=>{let m=Infinity;for(const t of LEAD){pv.copy(P).addScaledVector(vel,t);d.copy(d0).applyAxisAngle(n,T.MathUtils.clamp(st.om*t,-1,1));bend(d,lift,yaw,d);m=Math.min(m,free(pv,d,L,false))}return m};

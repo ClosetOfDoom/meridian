@@ -35,6 +35,7 @@ import {armada} from './motion/armada.js';
 import {shipSystem} from './motion/ships.js';
 import {ecology} from './motion/ecology.js';
 import {frontier,frontierLife,elevation,globe} from './motion/frontier.js';
+import {valleys} from './motion/valleys.js';
 import {casting,reveal,constellation} from './motion/corona.js';
 import {sunSpirit} from './motion/sun-spirit.js';
 import {startGrowth} from './motion/genesis.js';
@@ -95,7 +96,9 @@ function tH(b,d,raw){if(b.sanct)return b.heightAt(d)/b.R-1;if(b.eco){const h=ele
   const mm=sm(.02,.3,fbm(d.x*1.1+o*.3,d.y*1.1,d.z*1.1+o,2)),rg=1-Math.abs(fbm(d.x*3.4+o,d.y*3.4+o*.5,d.z*3.4,3)*2.4);
   let h=n*AMP+mm*Math.max(0,rg)*Math.max(0,rg)*AMP*2.4;h+=fbm(d.x*14+o,d.y*14,d.z*14+o,2)*AMP*.12;
   if(!raw&&b.sea!==undefined&&h<b.sea)h=b.sea;return h}
-const radial=(b,d)=>b.R*(1+tH(b,d)),heightAt=(b,d)=>ground(b,d,radial);
+const radial=(b,d)=>b.R*(1+tH(b,d)),rock=(b,d)=>ground(b,d,radial),heightAt=(b,d)=>F.vales?F.vales.over(b,d,rock(b,d)):rock(b,d),
+  // grunt pod stopami bohatera: jak heightAt, ale tylko on może stać na łuku skalnym (motion/valleys.js)
+  stand=(b,d)=>b.dolina?F.vales.over(b,d,rock(b,d),F.vales.feetOf(b)):heightAt(b,d);
 function cutify(mat,U,bo){const base=bo!==undefined?bo:mat.onBeforeCompile;mat.__base=base;mat.onBeforeCompile=sh=>{if(base&&base!==Object.getPrototypeOf(mat).onBeforeCompile)base(sh);sh.uniforms.uCut=U;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvCW=(modelMatrix*wq).xyz;}');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;uniform vec4 uCut;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(dot(vCW,uCut.xyz)+uCut.w<0.)discard;')};mat.needsUpdate=true;return mat}
@@ -160,8 +163,9 @@ a*=smoothstep(.26,.6,face)*(1.-uDk*(1.-smoothstep(1500.,2700.,distance(vW,camera
   mesh.position.set(...b.c);scene.add(mesh);b.mesh=mesh;b.ctr=V(...b.c);return b}
 defs.forEach(mkP);
 F.planets=defs;F.orbits=F.orbits||orbits(G,defs);F.cosmos=F.cosmos||cosmos(G,F);F.tH=tH;F.heightAt=heightAt;
+F.vales=valleys(G,F,{ground:rock,mark:(name,pos)=>{const m={o:{R:180,consumed:true},el:mk(0,'#ffe08a'),pos,name};targets.push(m);return m}}); // DOLINY: kanion słońca i dolina lodowca
 // dno pod stopami przy brzegu (siatka planety rysuje dno na 85% głębokości): bohater brodzi zamiast stać na tafli
-F.floorAt=(b,d)=>{if(b.sanct)return b.floor(d);const h=heightAt(b,d);if(b.sea===undefined)return h;const r=tH(b,d,true);return r<b.sea?Math.min(h,b.R*(1+b.sea-(b.sea-r)*.85)):h};
+F.floorAt=(b,d)=>{if(b.sanct)return b.floor(d);const h=stand(b,d);if(b.sea===undefined)return h;const r=tH(b,d,true);return r<b.sea?Math.min(h,b.R*(1+b.sea-(b.sea-r)*.85)):h};
 
 /* --- czarne dziury --- */
 const diskMat=(inner,outer,bright)=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{uT:{value:0},uI:{value:inner/outer},uB:{value:bright}},
@@ -383,6 +387,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
       const tx=dx-n.x*dn,ty=dy-n.y*dn,tz=dz-n.z*dn,l=Math.hypot(tx,ty,tz);
       if(l<rr){const k=(rr-l)/Math.max(l,1e-4);H.pos.x+=tx*k;H.pos.y+=ty*k;H.pos.z+=tz*k}}}
   if(F.sanct?.walk(start))return; // SANKTUARIUM: ściany, stopnie, zejście z krawędzi (motion/sanctuary.js)
+  if(b.dolina&&!charging)F.vales.walk(start); // DOLINY: ściany, półki, iglice
   // skok / mega skok (przytrzymaj SPACJĘ)
   const spc=!!keys.Space;
   if(spc&&!F.spHeld){F.spHeld=true;if(F.ja<.05){F.jcOn=true;F.jc=0}}
@@ -391,7 +396,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   if(F.jcOn){if(spc)F.jc=Math.min(F.jc+dt,1.6);else{F.jcOn=false;const jc=F.jc;releaseJump();if(jc>=.2)return}}
   F.jv-=b.g*dt;F.ja+=F.jv*dt;if(F.ja<0){F.ja=0;F.jv=0}
   const d=_d.copy(H.pos).sub(b.ctr).normalize();
-  let hh=heightAt(b,d);const h0=hh;{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=b.sanct?4:0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=heightAt(b,T1);if(h2>hh)hh=h2}}
+  let hh=stand(b,d);const h0=hh,wallK=b.dolina&&F.vales.corridor()?h0+2.2:Infinity; /* przy ścianie kanionu próbka 3,4 j. obok leży na półce wysoko nad głową */{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=b.sanct?4:0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=stand(b,T1);if(h2>hh&&h2<wallK)hh=h2}}
   if(F.gy===undefined||F.gb!==b||F.ja>.5)F.gy=hh;else F.gy=hh>F.gy?Math.max(h0,lerp(F.gy,hh,1-Math.exp(-dt*24))):lerp(F.gy,hh,clamp(dt*14,0,1)); /* krawędź terenu obok: wejście w kilku klatkach zamiast podskoku, nigdy pod grunt */F.gb=b;hh=F.gy;
   H.pos.copy(b.ctr).addScaledVector(d,hh+1.1+F.ja);
   F.hd.addScaledVector(d,-F.hd.dot(d)).normalize();const X=_p1.copy(d).cross(F.hd);
@@ -1062,7 +1067,7 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   // Dopalacz nisko nad ziemią: pierścień niesie bohatera, więc nos w poziomie to lot w poziomie (bez tego spadał ok. 200 j./s i musiał lecieć z nosem 22° w górę).
   // Nurkowanie oddaje ciężar, powyżej 800 j. nic się nie zmienia: orbity i asysta grawitacyjna liczą się jak dotąd. F.noSoar: testy porównujące tor z zapisem sprzed niskiego lotu.
   {const up=near?T1.subVectors(H.pos,near.ctr).normalize():null,go=near&&!F.noSoar&&!F.dock&&!S.hover&&F.megaT<=0&&(H.boost>.2||_soar>0)&&nd<near.R*.12+800,
-    clr=go?H.pos.distanceTo(near.ctr)-Math.max(heightAt(near,up),near.sea!==undefined?near.R*(1+near.sea):0):1e9,low=1-sm(300,800,clr); // nad terenem, nie nad promieniem planety: wzgórza LODOWEJ mają kilkaset jednostek
+    clr=go?H.pos.distanceTo(near.ctr)-Math.max(stand(near,up),near.sea!==undefined?near.R*(1+near.sea):0):1e9,low=1-sm(300,800,clr); // nad terenem, nie nad promieniem planety: wzgórza LODOWEJ mają kilkaset jednostek
    const want=low>0?.96*sm(.2,.8,H.boost)*low*sm(-.62,-.3,fwd.dot(up)):0;
    if(_soarB!==near){_soarB=near;_soar=0}
    _soar+=(want-_soar)*(1-Math.exp(-dt*3.2));if(_soar<.001)_soar=0;F.soar=_soar;
@@ -1070,7 +1075,7 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
    if(_soar>.02&&up){const v=H.gv.dot(up);if(v<0)H.gv.addScaledVector(up,-v*(1-Math.exp(-dt*2.4*_soar)));
     // Poduszka: pierścień odpycha się od zbocza przed bohaterem (do 0,6 s lotu), więc niski lot idzie po terenie zamiast w niego wbijać. Lądowanie: nos w dół, zawis albo puszczony dopalacz.
     if(clr<420){const r=H.pos.distanceTo(near.ctr),vr=fwd.dot(up)*H.spd+H.gv.dot(up);let need=-1e9;
-     for(const s of CUSH){T3.copy(H.pos).addScaledVector(fwd,H.spd*s).addScaledVector(H.gv,s).sub(near.ctr).normalize();const g=Math.max(heightAt(near,T3),near.sea!==undefined?near.R*(1+near.sea):0);need=Math.max(need,(g+11-r)/s)}
+     for(const s of CUSH){T3.copy(H.pos).addScaledVector(fwd,H.spd*s).addScaledVector(H.gv,s).sub(near.ctr).normalize();const g=Math.max(near.dolina?F.vales.bed(near,T3,heightAt(near,T3)):heightAt(near,T3),near.sea!==undefined?near.R*(1+near.sea):0);need=Math.max(need,(g+11-r)/s)}
      const k=sm(.3,.7,_soar),was=F.cushion||0;need=Math.min(need,430);
      if(need>vr&&need>-60)H.gv.addScaledVector(up,(need-vr)*(1-Math.exp(-dt*11))*k);else if(v>0&&was>0)H.gv.addScaledVector(up,-v*(1-Math.exp(-dt*(need<0?5:2.2)))); // za grzbietem (teren opada) rozpęd w górę gaśnie szybciej, inaczej wydma wyrzucała na 700 j.
      F.cushion=need>vr?1:Math.max(0,was-dt*.5)}}}
@@ -1091,6 +1096,7 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   F.sweepOk=true;
   F.lift=Math.max(0,(F.lift||0)-dt);
   if(F.sanct?.flight(dt,_last,swept))return;
+  if(F.vales.flight(dt,_last,swept))_seg.subVectors(H.pos,_last);
   for(const b of defs){
    if(b.cutT>0||b.absT>0)continue;
    // szybki lot: jeśli odcinek ruchu przeciął planetę, wracamy do punktu wejścia i tam następuje kontakt
@@ -1109,7 +1115,7 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
     if(d<shell){H.pos.copy(b.ctr).addScaledVector(n,shell);H.gv.addScaledVector(n,Math.max(0,-H.gv.dot(n)))}
     continue
    }
-   const surface=heightAt(b,n),alt=d-surface;
+   const surface=stand(b,n),alt=d-surface;
    if(b===near)F.alt=alt;
    const vin=-H.gv.dot(n)-fwd.dot(n)*H.spd;
    if(b===F.depart&&F.lift>0&&vin<0)continue;
@@ -1766,11 +1772,12 @@ F.clipCamera=(cam,dt)=>{
  F.stage.view(cam,dt);bossCam(cam,dt);
  const b=F.landed||F.near;if(!b||unfinished(b)||b.cutT>0)return;
  const n=V().subVectors(cam.position,b.ctr),d=n.length();if(d>b.R*1.16)return;
- n.normalize();const low=heightAt(b,n)+3;
+ n.normalize();const low=(b.dolina?F.vales.bed(b,n,heightAt(b,n)):heightAt(b,n))+3;
  if(d<low)cam.position.addScaledVector(n,low-d);
  F.sanct?.wet(cam);
- if(F.landed||d<b.R+400){F.camRig.solve(cam,b,dt,{talk:!!F.talk||F.stage.k>0,aim:S.aimK||0});
-  n.subVectors(cam.position,b.ctr);const e=n.length();n.divideScalar(e);const lo=heightAt(b,n)+3;if(e<lo)cam.position.addScaledVector(n,lo-e)}else F.camRig.idle();
+ if(F.landed||d<b.R+400||F.vales.corridor()){F.camRig.solve(cam,b,dt,{talk:!!F.talk||F.stage.k>0,aim:S.aimK||0});
+  n.subVectors(cam.position,b.ctr);const e=n.length();n.divideScalar(e);const lo=(b.dolina?F.vales.bed(b,n,heightAt(b,n)):heightAt(b,n))+3;if(e<lo)cam.position.addScaledVector(n,lo-e)}else F.camRig.idle();
+ if(!F.landed)F.vales.eye(cam);
  F.sanct?.wet(cam);if(F.landed&&!F.talk)keepHeroInFrame(cam)
 };
 // kamera podniesiona nad wzniesienie (przycięcie terenu/budynków) bez zmiany orientacji gubiła bohatera pod dolną krawędzią: pochyl w dół o brakujący kąt
@@ -1884,7 +1891,7 @@ F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unfinished,heightAt,ret:
 F.contact=bladeContact(G,F,{FS,ships:tgtsShips,beasts,beastOK,smash:smashAhead}); // KONTAKT: klinga, krawędź i fala ciosu
 if(/[?&]bladedebug=1/.test(location.search))F.contact.debug(true);
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
-{const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt)}}
+{const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt);F.vales.update(dt)}}
 F.vitals=vitals(G,F,{ships:tgtsShips,beasts,beastOK,FS,panel:mute});{const hud0=F.hud;F.hud=dt=>{hud0(dt);F.aim.update(dt);F.vitals.update(dt)};const post=F.post;F.post=dt=>{post(dt);F.deaths.update(dt)}}
 F.grav=gravityGrip(G,F); // GRAWITACJA: chwyt asteroid, Gwiezdny Lariat, Kradzież Pędu (motion/gravity-grip.js), opakowuje F.post i F.aureola
 F.wheel=abilityWheel(G,F); // koło zdolności pod klawiszem 5 (motion/ability-wheel.js)
