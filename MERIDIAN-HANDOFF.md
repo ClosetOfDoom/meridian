@@ -16,6 +16,7 @@ Zasady stałe: [MERIDIAN-ZASADY.md](MERIDIAN-ZASADY.md). Stan sprintu: [docs/PRO
 | `sprint2-levi2, -forge3, -present2, -motion2, -combat2, -saga2, -zielona2` | gałęzie agentów sprintu II w klonach `ws-meridian-*`; w całości scalone do `sprint-aaa`. |
 | `godlike-combat, -ring, -orion, -reach, -grawitacja, -polaris, -scalanie` | gałęzie sprintu GODLIKE w klonach `ws-meridian-*` (nova, pantheon, models, bench, forge); w całości scalone, także `godlike-sanktuaria` (models). |
 | `studio-miecz, studio-npc, studio-ruch`, `godlike-scalanie` | gałęzie studia postaci w klonach `ws-meridian-*`; w całości scalone. |
+| `gf-las` | las NEMEI (klon `C:\dev\ws-meridian-las`, baza 713bcc7 z `godlike-scalanie`), nie scalona; światło i materiały dnia idą osobno w `gf-gfx`. |
 | `naprawa-charged` | przejrzana: a304fa1, ec095fe, 03371fa mają odpowiedniki w `sprint-aaa`, 0264ebb i 37857ed są nieaktualne. Nic do przeniesienia. Nie scalona i nie usunięta; usunięcie to decyzja Filipa. |
 | pozostałe `integracja-*`, `sprint-*`, `glade-naprawy`, `narzedzia-compat`, `poprawki-gry` | zawarte w `sprint-aaa`; tylko historia. |
 
@@ -87,6 +88,14 @@ Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx
 ### 5.0000 Drapieżnik Nemei (27.12.2026, gałąź `gf-kreatura`)
 
 Nowe ciało dzikich wrogów na planecie z dżunglą: `motion/predator.js`, model z `tools/blender/predator_*.py`. Decyzje, obrażenia i czasy bez zmian. Opis, audyt stworzeń i koszt: `docs/CREATURE-AUDIT.md`; test `walka/drapieznik`.
+
+### 5.0000 Las NEMEI (gałąź `gf-las`, 27.12.2026)
+Własne siatki z Blendera (3 olbrzymy, 3 drzewa środkowe, 4 młode, 2 kłody, paprocie, taro, runo, grzyby, głazy), LOD 0–2, impostory i gaje do 4500 j., rozmieszczenie z ziarna, nowe dno ze ścieżką do Matki. Opis i zasady: [docs/TECHNICAL-ART.md](docs/TECHNICAL-ART.md) §9. Porównanie ze starym lasem: `?las=0`.
+
+**Dla programistów:**
+- kafel w zasięgu wzroku powstaje w tej samej klatce, bez zegara; ZIELONA rozstawia rośliny wg drogi bohatera (koniec wyskakiwania na wolnym komputerze);
+- nie dawaj osobnych kół kolizji na przypory: tworzą kieszenie, w których bohater staje; olbrzym ma okrągły cokół (niski, r ≥ 6), wysokie koło r < 6 to nadal pień;
+- pusta grupa InstancedMesh w `habitat.js` jest ukrywana na końcu `update()`, bo three.js płaci za nią także przy 0 egzemplarzy.
 
 ### 5.000 Płynność i dopracowanie (26.12.2026)
 Przyczyny zacięć, pomiary, przejścia, miecz, promień, kamera i ograniczenia: [docs/SMOOTHNESS-REPORT.md](docs/SMOOTHNESS-REPORT.md).
@@ -160,6 +169,7 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 **Studio postaci i GODLIKE:**
 | Kod | Zestaw | Wynik |
 |---|---|---|
+| **a4fcaf4** (`gf-las`) | `wild/las-nemea`, `glade/las` (CPU ×2) i 8 dalszych na kodzie końcowym, 19 innych na 19b6b9d; pełna regresja jeszcze nie szła | zielone poza `audit/leaks` i `gfx/rownosc`, które tak samo padają na bazie 713bcc7 |
 | **b3ee435** (płynność, końcowy kod gry) | pełna regresja, 204 testy, 4 naraz | **204/204** |
 | **b3ee435** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
 | **f4e1d86** (studio postaci, końcowy kod gry) | pełna regresja, 202 testy, 4 naraz | 197/202; `struct/collapse`, `muzyka/muzyka`, `godlike/combat/trafienia` pojedynczo 3/3; `nemea/atmo` i `nova/combat-feel` ruszały przed końcem wczytywania modeli, poprawione (asercje bez zmian): 3/3 i 4/4 |
@@ -184,6 +194,15 @@ Kampanii floty nie powtórzono po scaleniu muzyki: muzyka tylko czyta stan gry, 
 Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na wersji sprzed sprintu), `sunblade/target` (plik `motion/test-only.glb` nigdy nie był w repo), `terra-orbity.mjs` i `dominion/sim.cjs` (osobne wywołanie, test/README.md).
 
 ### 6b. Wydajność
+**Las NEMEI (27.12.2026), 713bcc7 → a4fcaf4,** 1080p, „Wysoka”, na przemian. Komputer był zajęty innymi sesjami, więc obok median z 5 rund podany jest najspokojniejszy przebieg:
+
+| Scena | CPU ms, mediana | CPU ms, najspokojniej | GPU ms, mediana | wywołania | trójkąty |
+|---|---|---|---|---|---|
+| Marsz | 5,4 → 7,2 | 4,6 → 5,1 | 10,1 → 8,1 | 247 → 260 | 6,2 → 4,1 mln |
+| Przelot | 6,2 → 8,4 | 4,8 → 5,7 | 10,0 → 7,8 | 246 → 274 | 5,8 → 4,5 mln |
+
+Mediany CPU przekraczają cel +0,5 ms; trzeba powtórzyć pomiar na wolnym komputerze. Klatki > 50 ms (marsz / przelot): 28 / 12 → 4 / 4; w osobnym przebiegu z podziałem czasu ani jednej takiej klatki nie dał kod lasu, poza przeniesieniem bohatera w teście (80–100 ms, raz).
+
 **Płynność (26.12.2026), ead6ed9 → b3ee435:** najdłuższa klatka: osada 83 → 42 ms, obrona 139 → poniżej 33 ms, Lewiatan 77 → 35 ms; po zmianach zero klatek powyżej 50 ms. Średnia: osada bez różnicy, obrona 93 → 85, Lewiatan 110 → 105 kl./s, przyczyna nieustalona.
 
 **Studio postaci (26.12.2026):** bez spowolnienia wobec ece5aeb; tabela w [docs/CHARACTER-REPORT.md](docs/CHARACTER-REPORT.md).
@@ -291,7 +310,7 @@ Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dzienni
 **Następny krok:** odbiór postaci przez Filipa (film `meridian-minuta-bez-efektow`, potem gra). Długie klatki w osadzie, obronie i u Lewiatana usunięte (docs/SMOOTHNESS-REPORT.md). Dalej: spadek średniej liczby klatek w obronie i u Lewiatana, kamera przy ścianach domów, wady obrazu z listy niżej. Księżyce i nowe moce są wstrzymane decyzją Filipa.
 **Decyzja Filipa:** żadna z próbek A, B, C na razie nie wchodzi do gry; nie usuwać, nie generować nowych (`qa-out/godlike/muzyka-proby/`).
 **GODLIKE, NOT IMPLEMENTED:** Corona Prison; księżyce dla poziomu III (w grze nie ma księżyców); rozrywanie wroga między dwoma polami grawitacji; skutki fabularne zderzeń planet; głosy postaci sagi; nowa ścieżka dźwiękowa; chwyt planet dotykiem.
-**Do poprawy po odbiorze:** wydajność dżungli, przycięcie w osadzie, kuter z bliska (prosta bryła), skała i piana wodospadu, liście i drapieżniki zasłaniające kamerę, NEMEA z wysokości (jednolita zieleń, mgła).
+**Do poprawy po odbiorze:** wydajność dżungli, przycięcie w osadzie, kuter z bliska (prosta bryła), skała i piana wodospadu, liście i drapieżniki zasłaniające kamerę, NEMEA z wysokości (jednolita zieleń, mgła; las poprawiony na `gf-las`, światło w `gf-gfx`).
 **GODLIKE, ograniczenia:** rany planet i odnowienie mocy (180 s) nie są w zapisie; planety w chwycie się nie obracają; osada na planecie, która przetrwała zderzenie, zachowuje budynki; odłamki zderzenia są tylko obrazem; brak skutków fabularnych zderzeń; sople Polaris bez osobnych kolizji; tarcza zasłania tylko stronę, w którą patrzy bohater (cios ogonem z boku przechodzi, unik Y); impuls F+LPM nie sięga Lewiatana po zablokowanej szarży; przy Krzyżu Południa południowy filar stoi na linii podejścia od południa; pamięć JS rośnie ok. 0,1–0,2 MB na wizytę w sanktuarium (przyczyna nieustalona).
 
 **Ze sprintu II:**
