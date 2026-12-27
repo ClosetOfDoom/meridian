@@ -1,7 +1,7 @@
 // PAD (układ „standard” z Gamepad API). Wczytywany dopiero po zdarzeniu gamepadconnected, pętla działa tylko, gdy jakiś pad jest podłączony.
 // Drążki i przyciski zamienia na te same logiczne klawisze co klawiatura (motion/controls.js); kamera dostaje S.dx / S.dy jak z myszy.
 //  lewy drążek ruch (lekko wychylony: wolny chód), prawy kamera albo kierunek na kole, RT atak, LT celowanie, RB parada / tarcza,
-//  LB koło zdolności, A skok / zawis, B unik, X interakcja (w zawisie: w dół), Y chwyt (łup zostaje w dłoni do ponownego Y),
+//  LB koło zdolności, A skok / zawis, B unik, X interakcja (w zawisie: w dół, na planecie przytrzymany: start), Y chwyt (łup zostaje w dłoni do ponownego Y),
 //  L3 bieg / dopalacz do puszczenia drążka, R3 namierzenie, krzyżak: Duch Słońca, wariant, broń; View mapa, Menu pauza.
 const CURVE=1.7,RATE=2.7/.0021,UPRATE=1.9/.0021,ON=.5,OFF=.38; // RATE: obrót kamery w rad/s przeliczony na „piksele” myszy
 const S=()=>window.G?.S,F=()=>window.F;
@@ -10,7 +10,7 @@ export function shape(x,y,dead,curve=CURVE){const l=Math.hypot(x,y);if(l<=dead)r
 let live=null;
 export function gamepad(C){
  if(live)return live.start();
- const down=new Set(),btn=[],was=[];let raf=0,last=0,idx=-1,sprint=false,grip=false,dodge='',use='',opt=0,rep=0;
+ const down=new Set(),btn=[],was=[];let raf=0,last=0,idx=-1,sprint=false,grip=false,dodge='',use='',useT=0,opt=0,rep=0;
  const set=(a,on)=>{if(on===down.has(a))return;on?down.add(a):down.delete(a);C.press(a,on)};
  const tap=a=>{C.press(a,true);setTimeout(()=>C.press(a,false),70)};
  function release(){for(const a of [...down])set(a,false);if(grip){grip=false;C.emit('KeyV',false)}sprint=false;dodge=use=''}
@@ -18,9 +18,9 @@ export function gamepad(C){
  const find=()=>{const l=navigator.getGamepads?.()||[];return l[idx]?.connected?l[idx]:[...l].find(p=>p?.connected&&(p.mapping==='standard'||p.axes.length>=4))||null};
  const hit=i=>btn[i]&&!was[i];
  // ————— menu: ruch zaznaczenia krzyżakiem albo lewym drążkiem —————
- function nav(root,sel,back,first){ // first: co ma być zaznaczone od razu po wejściu
+ function nav(root,sel,back,first,side=true){ // first: co ma być zaznaczone od razu po wejściu; side: czy krzyżak w bok też chodzi po liście
   const f=[...root.querySelectorAll(sel)].filter(e=>e.offsetParent!==null);if(!f.length)return;
-  const dy=(btn[13]?1:0)-(btn[12]?1:0),dx=(btn[15]?1:0)-(btn[14]?1:0),t=performance.now(),go=(dx||dy)&&(!nav.on||t>rep);if(go)rep=t+(nav.on?110:380);nav.on=!!(dx||dy);
+  const dy=(btn[13]?1:0)-(btn[12]?1:0),dx=side?(btn[15]?1:0)-(btn[14]?1:0):0,t=performance.now(),go=(dx||dy)&&(!nav.on||t>rep);if(go)rep=t+(nav.on?110:380);nav.on=!!(dx||dy);
   let cur=document.activeElement;if(!f.includes(cur)&&first){const n=root.querySelector(first);if(n){n.tabIndex=n.tabIndex<0?-1:n.tabIndex;n.focus({focusVisible:true,preventScroll:true});cur=n}}
   const i=f.indexOf(cur);
   if(go){if(dx&&cur?.type==='range'&&i>=0){dx>0?cur.stepUp():cur.stepDown();cur.dispatchEvent(new Event('input',{bubbles:true}));cur.dispatchEvent(new Event('change',{bubbles:true}))}
@@ -34,7 +34,8 @@ export function gamepad(C){
   if(C.isOpen){nav(document.getElementById('ctlBox'),'button,input',C.close);return true}
   const s=S();if(!s?.running){const g=document.getElementById('gfxBox');
    if(g&&g.style.display!=='none')nav(g,'button,input,summary',()=>g.click());else{const m=document.getElementById('start');if(m&&m.style.display!=='none')nav(m,'#bF,#bC,#bI,#bG',null,'#bF')}return true}
-  if(window.__atlasOpen){if(hit(14))tap('ArrowLeft');if(hit(15))tap('ArrowRight');if(hit(12))tap('Equal');if(hit(13))tap('Minus');if(hit(1)||hit(8))tap('KeyM');return true}
+  if(window.__atlasOpen){if(hit(14))tap('ArrowLeft');if(hit(15))tap('ArrowRight');if(hit(3))tap((frame.zoom=!frame.zoom)?'Equal':'Minus');if(hit(1)||hit(8))tap('KeyM');
+   else{const r=document.getElementById('atlas');if(r)nav(r,'[data-trip]',null,null,false)}return true} // mapa: w bok konstelacje, w pionie cele podróży, Y zbliżenie
   if(window.__PAUSE){if(hit(9)||hit(1))tap('KeyP');else{const r=document.getElementById('sr')?.parentElement.parentElement;if(r)nav(r,'button,input,summary,#sr,#sn',null,'#sr')}return true}
   if(F()?.talk){talk();return true}
   return false}
@@ -48,7 +49,7 @@ export function gamepad(C){
   if((changed||lm||rx||ry)&&C.mode!=='pad')C.setMode('pad',kind(p.id));
   if(C.mode!=='pad'){if(down.size||grip)release();return}
   // zmiana ekranu (pauza, rozmowa, mapa): puść wszystko, a przycisk trzymany przy wejściu nie działa w nowym miejscu, dopóki nie wróci
-  if(menus()){if(down.size||grip)release();frame.menu=true;return}
+  if(menus()){if(down.size||grip)release();frame.menu=true;useT=0;return}
   if(frame.menu){if(btn.some(Boolean))return;frame.menu=false;opt=0}
   const s=S(),f=F(),w=f?.wheel;
   // ruch: ośmiu kierunków wystarcza grze; histereza, żeby palec na granicy nie migał klawiszem
@@ -64,7 +65,8 @@ export function gamepad(C){
   if(rx||ry){const k=C.opts.pad.sens*dt;s.dx+=rx*RATE*k;s.dy+=ry*UPRATE*k;if(f?.aim?.lock?.o)f.aim.lock.user=.4}
   set('Mouse0',btn[7]);set('Mouse2',btn[6]);set('KeyF',btn[5]);set('Space',btn[0]);
   if(hit(1)){dodge=f?.boss?.encounter?.open?'KeyY':'KeyX';set(dodge,true)}else if(!btn[1]&&dodge){set(dodge,false);dodge=''}
-  if(hit(2)){use=f?.hint?.interact()?'KeyT':f?.hover?.on?'KeyC':'KeyT';set(use,true)}else if(!btn[2]&&use){set(use,false);use=''}
+  if(hit(2)){useT=t;use=f?.hint?.interact()?'KeyT':!f?.landed&&f?.hover?.on?'KeyC':'';if(use)set(use,true)}else if(!btn[2]){useT=0;if(use){set(use,false);use=''}}
+  else if(!use&&useT&&t-useT>450&&f?.landed){useT=0;tap('KeyE')} // start dopiero po przytrzymaniu: krótkie X obok rozmówcy nie może odlecieć
   // chwyt: jedno naciśnięcie bierze, drugie odkłada; kciuk wraca na drążek i celuje
   if(hit(3)){if(grip){grip=false;C.emit('KeyV',false)}else if(!C.unlatch('KeyV')){grip=true;C.emit('KeyV',true)}}
   else if(grip&&!btn[3]&&!f?.grav?.busy&&!f?.grav?.st.ctl){grip=false;C.emit('KeyV',false)}

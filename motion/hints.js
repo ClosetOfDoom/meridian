@@ -22,7 +22,7 @@ export function hints(G,F,{nearChief,nearRefugee}){
   if(t)row.push(cap('T',t[0],'#8fe6ff'));
   if(b){
    // start: trzy pierwsze lądowania, przy pomocy (H) i gdy gracz długo stoi
-   if(!F.dock&&(start()||shown<=3&&landT<7))row.push(cap('E',b.sanct?'odlot z sanktuarium':'start z planety'));
+   if(!F.dock&&(start()||shown<=3&&landT<7))row.push(cap('E',(controls.mode==='pad'?'przytrzymaj: ':'')+(b.sanct?'odlot z sanktuarium':'start z planety')));
   }else if(!F.dock&&F.near&&F.alt<250&&F.alt>0&&H.spd<420&&!F.depart)row.push(cap('SPACJA','zawis · opadnij, aby wylądować'));
   // nauka zdolności ustępuje interakcji (T), a zastępuje podpowiedzi startu i lądowania
   const keep=controls.latched('KeyF'),l=lesson(dt,!!t||keep||!!F.dock||!!b?.sanct);

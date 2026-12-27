@@ -17,8 +17,8 @@ const {start,report}=require('../godlike/grawitacja/lib.cjs');
 
  await setup();
  // ————— otwarcie i stan —————
- await p.evaluate(()=>{addEventListener('keydown',e=>{if(e.code!=='Digit5'||window.tD)return;tD=e.timeStamp;const f=()=>F.wheel.isOpen?window.tO=performance.now():requestAnimationFrame(f);f()},true)});
- await p.keyboard.down('Digit5');await p.waitForFunction(()=>window.tO);const late=await p.evaluate(()=>Math.round(tO-tD));
+ await p.evaluate(()=>{const f=()=>F.wheel.isOpen?window.tO=performance.now()-F.wheel.st.t:requestAnimationFrame(f);f()}); // st.t: czas zdarzenia keydown
+ await p.keyboard.down('Digit5');await p.waitForFunction(()=>window.tO);const late=await p.evaluate(()=>Math.round(tO));
  const o=await p.evaluate(()=>{const e=document.getElementById('wheel'),r=e.getBoundingClientRect();return {n:e.querySelectorAll('.c').length,vis:getComputedStyle(e).display!=='none',r:[Math.round(r.left+r.width/2),Math.round(r.top+r.height/2),Math.round(r.height)],pe:getComputedStyle(e).pointerEvents,keys:[...e.querySelectorAll('.c')].map(c=>c.dataset.id+':'+c.querySelector('kbd').textContent),z:e.querySelector('[data-id=zejscie] i').textContent}});
  ok(late>=170&&o.n===8&&o.vis&&o.r[0]===CX&&o.r[1]===CY&&o.r[2]<=720*.66&&o.pe==='none','przytrzymane 5 otwiera koło po chwili, na środku, do 66% wysokości',[late,o.r]);
  ok(['duch:Q','wznies:G','krok:X','zejscie:Z','mrug:TAB','chwyt:V','kopula:F + Q','rzut:F + PPM'].every((k,i)=>o.keys[i]===k),'każda pozycja pokazuje swój skrót',o.keys);

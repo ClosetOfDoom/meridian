@@ -16,13 +16,13 @@ export const GROUPS=[
 export const TOGGLES=[['ShiftLeft','Bieg / dopalacz'],['ControlLeft','Wolny chód'],['Mouse2','Celowanie'],['KeyF','Tarcza'],['KeyV','Chwyt'],['Digit5','Koło zdolności']];
 const NAME=new Map(GROUPS.flatMap(g=>g[1])),
  // dawne skróty bez miejsca na liście: wolno je zająć, ale ekran o tym mówi
- OLD={Digit6:'zadanie strażnika',Digit7:'obrona osady',Digit8:'skok do czarnej dziury',KeyL:'skok do konwoju',KeyU:'przelot do osady',ArrowUp:'ruch strzałkami',ArrowDown:'ruch strzałkami',ArrowLeft:'ruch strzałkami',ArrowRight:'ruch strzałkami',ShiftRight:'drugi Shift'},
+ OLD={Digit6:'zadanie strażnika',Digit7:'obrona osady',Digit8:'skok do czarnej dziury',KeyL:'skok do konwoju',KeyU:'lot nad rzekę w dżungli',ArrowUp:'ruch strzałkami',ArrowDown:'ruch strzałkami',ArrowLeft:'ruch strzałkami',ArrowRight:'ruch strzałkami',ShiftRight:'drugi Shift'},
  BLOCK=/^(Escape|Meta\w*|OS\w*|ContextMenu|PrintScreen|F1|F5|F6|F11|F12|Alt\w*|Power|Browser\w*|Launch\w*|Unidentified|)$/,
  MENU=new Set(['KeyP','KeyO','KeyM','F8']),FREE=new Set(['KeyP','KeyO','KeyM','KeyT']),
  LABEL={Space:'SPACJA',ShiftLeft:'SHIFT',ShiftRight:'PRAWY SHIFT',ControlLeft:'CTRL',ControlRight:'PRAWY CTRL',Tab:'TAB',Enter:'ENTER',Backspace:'BACKSPACE',CapsLock:'CAPS LOCK',Escape:'ESC',Mouse0:'LPM',Mouse1:'ŚPM',Mouse2:'PPM',Mouse3:'MYSZ 4',Mouse4:'MYSZ 5',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'},
  PADS={xbox:['A','B','X','Y','LB','RB','LT','RT','VIEW','MENU','L3','R3','↑','↓','←','→'],ps:['✕','○','□','△','L1','R1','L2','R2','CREATE','OPTIONS','L3','R3','↑','↓','←','→'],nin:['B','A','Y','X','L','R','ZL','ZR','−','+','L3','R3','↑','↓','←','→']},
  // przyciski pada (układ „standard”) dla akcji; sama obsługa w motion/gamepad.js
- PADOF={Space:0,KeyX:1,KeyY:1,KeyT:2,KeyC:2,KeyV:3,Digit5:4,KeyF:5,Mouse2:6,Mouse0:7,KeyM:8,KeyP:9,ShiftLeft:10,Mouse1:11,KeyQ:12,KeyB:13,KeyR:15};
+ PADOF={Space:0,KeyX:1,KeyY:1,KeyT:2,KeyC:2,KeyE:2,KeyV:3,Digit5:4,KeyF:5,Mouse2:6,Mouse0:7,KeyM:8,KeyP:9,ShiftLeft:10,Mouse1:11,KeyQ:12,KeyB:13,KeyR:15};
 const now=()=>performance.now(),game=()=>window.G,S=()=>window.G?.S,F=()=>window.F,canvas=()=>document.getElementById('c');
 let st={v:1,bind:{},tog:{},pad:{sens:1,dead:.16}},map=new Map(),layout=null,learned={},mode='kb',padKind='xbox',ver=0,grab=null,box=null,panelSync=null;
 const held=new Map(),latch=new Map(),subs=[];let eat=-1e9;
@@ -186,7 +186,7 @@ function openBox(){styles();back=document.activeElement;releaseAll();
   panelSync=()=>{for(const [a,l,b] of tb){b.textContent=st.tog[a]?'przełącz':'przytrzymaj';b.setAttribute('aria-pressed',String(!!st.tog[a]));b.setAttribute('aria-label',l+': '+b.textContent)}
    for(const [k,i] of rs)i.value=st.pad[k];const on=[...navigator.getGamepads?.()||[]].find(Boolean),n=i=>padLabel(i);
    ps.textContent=on?'Podłączony: '+on.id.slice(0,44):'Niepodłączony. Podłącz go i naciśnij dowolny przycisk.';
-   pl.textContent='Lewy drążek ruch, prawy kamera · '+n(7)+' atak · '+n(6)+' celowanie · '+n(5)+' parada i tarcza · '+n(1)+' unik · '+n(0)+' skok i zawis · '+n(10)+' bieg i dopalacz · '+n(4)+' koło zdolności · '+n(3)+' chwyt · '+n(2)+' interakcja, w zawisie w dół · '+n(11)+' namierzenie · '+[12,13,14,15].map(n).join(' ')+' Duch Słońca, wariant, broń · '+n(8)+' mapa · '+n(9)+' pauza'}}
+   pl.textContent='Lewy drążek ruch, prawy kamera · '+n(7)+' atak · '+n(6)+' celowanie · '+n(5)+' parada i tarcza · '+n(1)+' unik · '+n(0)+' skok i zawis · '+n(10)+' bieg i dopalacz · '+n(4)+' koło zdolności · '+n(3)+' chwyt · '+n(2)+' interakcja, w zawisie w dół, na planecie przytrzymany start · '+n(11)+' namierzenie · '+[12,13,14,15].map(n).join(' ')+' Duch Słońca, wariant, broń · '+n(8)+' mapa · '+n(9)+' pauza'}}
  box.hidden=false;sync();say();btns.KeyW.focus()}
 function closeBox(){if(grab)grab=null;box.hidden=true;back?.focus?.()}
 subs.push(()=>{if(box&&!box.hidden)sync()});
