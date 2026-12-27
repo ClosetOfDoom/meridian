@@ -33,21 +33,23 @@ const ok=(c,m,x)=>{console.log((c?'PASS ':'FAIL ')+m+(x!==undefined?'  '+JSON.st
   ok(!P.weak&&P.strong&&P.ran>12,'potężny atak płoszy drapieżnika, słaby nie (ucieczka '+P.ran+' j.)');
   // 3.
   const K=await p.evaluate(()=>{const z=F.life.zone,st=z.herd.stats,k0={...st};hero(200,0);for(const o of Q())if(o.hostile){o.mode='patrol';o.mt=1+o.id;}
-   const seen={},home=new Set();let far=0,kill=null,hitDead=null,frames=0,back=false,count=herdOf().length;const alive0=count;
+   const seen={},home=new Set();let far=0,kill=null,hitDead=null,frames=0,back=false,count=herdOf().length;const alive0=count,prey=new Set();
    for(let i=0;i<30*420&&!(kill&&back);i++){fr(1);frames=i;for(const o of Q())if(o.hostile&&o.hp>0){seen[o.mode]=1;const D=Math.hypot(o.x-o.home.x,o.z-o.home.z);// pogoń za bohaterem (< 83 j.) nie jest polowaniem: liczone od powrotu na legowisko
      if(o.world&&o.world.distanceTo(G.H.pos)<90)home.delete(o);else if(D<50)home.add(o);if(home.has(o))far=Math.max(far,D)}
+    for(const o of Q())if(o.down>0)prey.add(o); // którekolwiek upolowane; leżące blisko bohatera nie znika mu sprzed oczu
     if(!kill){kill=Q().find(o=>o.down>0)||null;if(kill){fr(2);const hs=new Set();z.hit(kill.world,2,1,null,hs);hitDead={hp:kill.hp,hit:hs.has(kill),hp2:kill.hp,def:[...(B.wildlife.defeated)].includes(kill.id),pose:kill.rig?.n||null}}}
-    else if(!(kill.down>0)&&kill.hp===3)back=true}
-   return {seen:Object.keys(seen),far:Math.round(far),hunts:st.hunts-k0.hunts,kills:st.kills-k0.kills,panics:st.panics-k0.panics,hitDead,back,s:Math.round(frames/30),alive0,alive:herdOf().length}});
+    else for(const o of prey)if(!(o.down>0)&&o.hp===3)back=true}
+   return {seen:Object.keys(seen),far:Math.round(far),hunts:st.hunts-k0.hunts,kills:st.kills-k0.kills,panics:st.panics-k0.panics,hitDead,back,s:Math.round(frames/30),alive0,alive:herdOf().length,lie:Q().filter(o=>!o.hostile&&o.down>0).length}});
   ok(['patrol','stalk','chase'].every(m=>K.seen.includes(m))&&K.hunts>=1&&K.panics>=1,'polowanie: obchód, podchodzenie, pościg, stado w popłochu',{hunts:K.hunts,panics:K.panics,stany:K.seen});
   ok(K.far<92+60,'drapieżnik nie opuszcza terytorium (najdalej '+K.far+' j. od legowiska)');
   ok(K.kills>=1&&K.hitDead&&K.hitDead.hp===0&&!K.hitDead.hit&&!K.hitDead.def,'upolowane zwierzę leży: nie jest celem ani zdobyczą bohatera',K.hitDead);
-  ok(K.back&&K.alive>=K.alive0-1,'stado uzupełnia się po upolowaniu (po '+K.s+' s, sztuk '+K.alive0+' → '+K.alive+')');
+  ok(K.back&&K.alive+K.lie===K.alive0,'stado uzupełnia się po upolowaniu (po '+K.s+' s, sztuk '+K.alive0+' → '+K.alive+' i '+K.lie+' leżących)');
   // 4.
   const H4=await p.evaluate(()=>{const z=F.life.zone;for(const o of Q())if(o.hostile){o.mode='rest';o.mt=1e9}const o=herdOf().find(o=>!(o.fear>0));hero(o.x+22,o.z);const d0=Math.hypot(o.x-(o.x+22),0),x0=o.x,z0=o.z;fr(45);const flee=+Math.hypot(o.x-x0,o.z-z0).toFixed(1);
-   const near=l=>l.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0],h=near(Q().filter(q=>q.hostile&&q.hp>0)),hr=Math.max(1,Math.hypot(h.x,h.z));hero(h.x*(1-30/hr),h.z*(1-30/hr));let warn=0,min=1e9;for(let i=0;i<150;i++){fr(1);warn=Math.max(warn,h.warn||0);const L=G.H.pos.distanceTo(h.world);min=Math.min(min,L)}
+   const near=l=>l.sort((a,b)=>Math.hypot(a.x,a.z)-Math.hypot(b.x,b.z))[0],h=near(Q().filter(q=>q.hostile&&q.hp>0)),hr=Math.max(1,Math.hypot(h.x,h.z));{const c=B.col||[],up=G.H.pos.clone().sub(B.ctr).normalize();let a0=Math.atan2(-h.x,-h.z);const free=a=>{for(let r=4;r<=30;r+=2){const q=V(h.x+r*Math.sin(a),0,h.z+r*Math.cos(a)).applyMatrix4(F.life.zone.frame);for(let k=0;k<c.length;k+=5){const e=q.clone().sub(V(c[k],c[k+1],c[k+2])).projectOnPlane(up);if(e.length()<c[k+3]+1)return false}}return true};/* 30 j. od drapieżnika, po stronie osady, bez ściany po drodze (przez ścianę nie widzi) */let a=a0;for(let k=1;k<32&&!free(a);k++)a=a0+(k&1?1:-1)*Math.ceil(k/2)*.2;hero(h.x+30*Math.sin(a),h.z+30*Math.cos(a))}let warn=0,min=1e9;for(let i=0;i<150;i++){fr(1);warn=Math.max(warn,h.warn||0);const L=G.H.pos.distanceTo(h.world);min=Math.min(min,L)}
    // dalekie: krok wykonywany co trzecią klatkę
-   hero(0,0);fr(60);const f=Q().filter(q=>q.hp>0&&q.rig&&!(q.down>0));let steps=0,poss=0;for(let i=0;i<90;i++){const a=f.map(q=>q.acc);fr(1);f.forEach((q,j)=>{const L=Math.hypot(q.x,q.z);if(L>115){poss++;if(q.acc===0)steps++}})}
+   let X=0,Z=0;{const e=Q().filter(q=>q.hp>0&&!(q.down>0)).sort((a,b)=>Math.hypot(b.x,b.z)-Math.hypot(a.x,a.z))[0],r=Math.hypot(e.x,e.z)||1;X=-e.x/r*70;Z=-e.z/r*70}
+   hero(X,Z);fr(60);const f=Q().filter(q=>q.hp>0&&q.rig&&!(q.down>0));let steps=0,poss=0;for(let i=0;i<90;i++){const a=f.map(q=>q.acc);fr(1);f.forEach((q,j)=>{const L=Math.hypot(q.x-X,q.z-Z);if(L>115){poss++;if(q.acc===0)steps++}})}
    return {same:F.life.zone.people.includes(h),flee,warn:+warn.toFixed(2),min:+min.toFixed(1),steps,poss}});
   ok(H4.flee>12,'roślinożerca ucieka przed bohaterem ('+H4.flee+' j. w 1,5 s)');
   ok(H4.warn>.5&&H4.min<20,'drapieżnik atakuje bohatera z zapowiedzią jak dotąd',{zapowiedz:H4.warn,dystans:H4.min,strefa:H4.same});

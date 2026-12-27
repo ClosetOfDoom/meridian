@@ -12,7 +12,8 @@ const {chromium}=require('playwright');
  const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');
  if(!['127.0.0.1','localhost'].includes(url.hostname))throw Error('Local server only');
  if(process.env.MERIDIAN_THREE)await p.route('**/three/build/three.module.js',r=>r.fulfill({path:require('path').join(process.env.MERIDIAN_THREE,'build/three.module.js'),headers:{'content-type':'application/javascript'}}));
- await p.route('**/preview.html',r=>r.fulfill({contentType:'text/html',body:'<script type="importmap">'+JSON.stringify({imports:{three:'/three/build/three.module.js'}})+'</script>'}));
+ if(process.env.MERIDIAN_THREE)await p.route('**/three/examples/jsm/**',r=>r.fulfill({path:require('path').join(process.env.MERIDIAN_THREE,'examples/jsm',new URL(r.request().url()).pathname.split('/three/examples/jsm/')[1]),headers:{'content-type':'application/javascript'}}));
+ await p.route('**/preview.html',r=>r.fulfill({contentType:'text/html',body:'<script type="importmap">'+JSON.stringify({imports:{three:'/three/build/three.module.js','three/addons/':'/three/examples/jsm/'}})+'</script>'}));
  await p.goto(new URL('preview.html',url).href);
  console.log(await p.evaluate(async()=>{
   const T=await import('three'),{clearView}=await import('./motion/sight.js');

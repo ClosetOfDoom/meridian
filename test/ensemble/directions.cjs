@@ -34,8 +34,11 @@ const {pathToFileURL}=require('node:url'),assert=require('node:assert/strict');
   G.S.aim=false;G.S.clip={n:'Sun_Dawn'};assert.equal(frame(1,1).length(),0);
   G.S.clip=null;move(F,G,b,n,F.hd.clone(),32,dt,false,false,true);
   measured(F,v(),n,dt,32,true,false);assert.equal(F.stepInfo.v,0);
-  const delta=right.clone().multiplyScalar(.1);measured(F,delta,n,dt,32,true,false);
-  assert(Math.abs(F.myaw-Math.PI/2)<.0001)
+  // ześlizg w bok po przeszkodzie: ciało obraca się w stronę faktycznego ruchu najwyżej 15 rad/s i dochodzi dokładnie do niego
+  let was=F.myaw;for(let j=0;j<hz*.5;j++){
+   move(F,G,b,n,F.hd.clone(),32,dt,false,false,true);measured(F,right.clone().multiplyScalar(32*dt),n,dt,32,true,false);
+   assert(Math.abs(F.myaw-was)<=15*dt+1e-6,'skok kierunku '+(F.myaw-was));was=F.myaw}
+  assert(Math.abs(F.myaw-Math.PI/2)<.0001,'kierunek ześlizgu '+F.myaw)
  }
  console.log(checks,'direction cases PASS')
 })().catch(e=>{console.error(e);process.exitCode=1})

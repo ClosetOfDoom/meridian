@@ -109,7 +109,8 @@ try{
  check(zone.site.quest===2&&F.res===before+55,'one reward');
  const foe=zone.people.find(o=>o.hostile);
  H.inv=0;const hp=S.hp;
- move(foe.world);tick(54,60);check(S.hp<hp,'enemy attack');
+ // drapieżnik najpierw zauważa, potem zapowiada cios (0,95 s): atak ma nadejść w ciągu 4 s, nie wcześniej niż po pół sekundy
+ move(foe.world);let wait=0;while(S.hp>=hp&&wait<240){tick(1,60);wait++}check(S.hp<hp,'enemy attack');check(wait>=30,'enemy attack telegraphed');
  // GODLIKE §2: drapieżnik wytrzymuje 5 trafień Błyskiem (dawniej 3)
  let shots=0;while(foe.hp>0&&shots<20){check(F.shotHit(foe.world,1),'projectile hits');shots++}
  check(foe.hp<=0&&shots>=4&&shots<=8,'projectile hits '+shots);

@@ -13,7 +13,9 @@ try{
   window.mobs=()=>F.life.zone.people.filter(o=>!o.person&&!o.raid&&o.hp>0&&o.world);
   window.look=d=>{H.q.setFromRotationMatrix(new T.Matrix4().lookAt(new T.Vector3(),d.clone().negate(),new T.Vector3(0,1,0)))};
   // bohater r j. od moba, twarza do niego (kamera tez), mob zamrozony w miejscu na czas ustawienia
-  window.face=(a,r)=>{const n=a.world.clone().sub(F.landed.ctr).normalize();let dir=new T.Vector3(1,0,0).projectOnPlane(n).normalize();
+  // kierunek podejścia: pierwszy, w którym nic (pień, korzenie, dom) nie stoi między mobem a bohaterem, a grunt nie jest stromy
+  window.room=(a,r)=>{const n=a.world.clone().sub(F.landed.ctr).normalize();let dir=new T.Vector3(1,0,0).projectOnPlane(n).normalize();const col=F.landed.col||[],free=d=>{const g=s=>F.heightAt(F.landed,a.world.clone().addScaledVector(d,-s).sub(F.landed.ctr).normalize());if(Math.abs(g(r)-g(0))>r*.3)return false;for(let s=r;s>4;s-=2){const q=a.world.clone().addScaledVector(d,-s);for(let k=0;k<col.length;k+=5){const x=q.x-col[k],y=q.y-col[k+1],z=q.z-col[k+2],h=x*n.x+y*n.y+z*n.z;if(Math.hypot(x-n.x*h,y-n.y*h,z-n.z*h)<col[k+3]+1.6&&h<col[k+4]+4)return false}}return true};for(let k=0;k<32&&!free(dir);k++)dir.applyAxisAngle(n,Math.PI/16);return [n,dir,free(dir)]};
+  window.face=(a,r)=>{let [n,dir]=room(a,r);
    H.pos.copy(a.world).addScaledVector(dir,-r);look(dir);if(F.hd)F.hd.copy(dir);H.gv.set(0,0,0);H.spd=0;S.hp=100;H.inv=9;step(1,60);
    dir=a.world.clone().sub(H.pos);dir.projectOnPlane(n).normalize();look(dir);if(F.hd)F.hd.copy(dir);return H.pos.distanceTo(a.world)};
   window.sword=()=>{S.aim=false;F.W.cd=0;S.lmbDown=S.lmb=true;F.duel.down();S.lmb=false;F.duel.up();step(40,60)};
@@ -22,7 +24,7 @@ try{
   const R=await p.evaluate(i=>{const {S,H}=G;
    land(i);const out={world:F.landed.n};
    const all=mobs();out.n=all.length;out.hostile=all.filter(o=>o.hostile).length;out.passive=all.length-out.hostile;
-   const pick=h=>mobs().find(o=>!!o.hostile===h);
+   const pick=h=>{const l=mobs().filter(o=>!!o.hostile===h);return l.find(o=>room(o,10)[2])||l[0]};
    // 1. miecz w zwarciu: wrogi mob 10 j. przed bohaterem
    const a=pick(true);if(a){const hp=a.hp;out.dh=+face(a,10).toFixed(1);sword();out.meleeHostile=a.hp<hp}
    // 2. miecz: zwierze niewrogie reaguje (obrazenia i ucieczka)

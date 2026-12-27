@@ -73,7 +73,7 @@ export function measured(F,delta,n,dt,limit,moving,swim){
  if(length<.00001)return;
  delta.divideScalar(length);
  a.v=Math.min(limit,length/dt);a.z=delta.dot(F.hd);a.x=delta.dot(_right.crossVectors(n,F.hd));
- // zeœlizg po przeszkodzie: cia³o obraca siê w stronê faktycznego ruchu z tempem skrêtu, nie w jednej klatce
+ // zeÅ›lizg po przeszkodzie: ciaÅ‚o obraca siÄ™ w stronÄ™ faktycznego ruchu z tempem skrÄ™tu, nie w jednej klatce
  if(!a.armed&&F.ja<.2&&a.v>1){const off=wrap(Math.atan2(a.x,a.z)-F.myaw),w=F.slipYaw||0;F.slipYaw=wrap(w+sat(wrap(off-w),-dt*YAW_RATE,dt*YAW_RATE));F.myaw=wrap(F.myaw+F.slipYaw)}else F.slipYaw=0;
 }
 const _right=new T.Vector3();
