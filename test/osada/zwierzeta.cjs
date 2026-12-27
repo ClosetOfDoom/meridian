@@ -10,7 +10,7 @@ const ok=(c,m,x)=>{console.log((c?'PASS ':'FAIL ')+m+(x!==undefined?'  '+JSON.st
 (async()=>{
  const s=await open(process.argv[2]),p=s.p;
  try{
-  await p.evaluate(()=>{const T=G.THREE,H=G.H,V=(...a)=>new T.Vector3(...a);let now=performance.now();window.V=V;window.B=F.planets.find(b=>b.n==='ZIELONA');
+  await p.evaluate(()=>{window.H=G.H;const T=G.THREE,H=G.H,V=(...a)=>new T.Vector3(...a);let now=performance.now();window.V=V;window.B=F.planets.find(b=>b.n==='ZIELONA');
    window.fr=(n=1)=>{for(let i=0;i<n;i++){G.S.hp=100;H.inv=1e9;now+=1000/30;__M.frame(now)}};
    window.land=(b,d)=>{F.landed=b;F.gy=undefined;F.lb=1;H.pos.copy(b.ctr).addScaledVector(d,F.heightAt(b,d)+1);H.gv.setScalar(0);H.spd=0;F.ja=F.jv=0;F.jcOn=false;F.swim=0;F.hd=(Math.abs(d.y)<.9?V(0,1,0):V(1,0,0)).projectOnPlane(d).normalize()};
    window.Q=()=>F.life.zone.people.filter(o=>!o.person&&!o.raid);window.herdOf=()=>Q().filter(o=>!o.hostile&&o.hp>0);
@@ -28,9 +28,9 @@ const ok=(c,m,x)=>{console.log((c?'PASS ':'FAIL ')+m+(x!==undefined?'  '+JSON.st
   ok(Math.max(...A.moved)>10,'stado przechodzi na następne pastwisko',A.moved);
   // 2.
   const P=await p.evaluate(()=>{const z=F.life.zone,k=z.herd.packs.reduce((a,b)=>b.m.filter(o=>o.hp>0).length>a.m.filter(o=>o.hp>0).length?b:a),m=k.m.filter(o=>o.hp>0),o=m[0],before=m.map(q=>Math.hypot(q.x-(o.x+20),q.z-o.z));const fx=o.x+20,fz=o.z;o.fear=2;o.fx=fx;o.fz=fz;const at=m.map(q=>[q.x,q.z]);fr(75);const run=m.map((q,i)=>+(Math.hypot(q.x-fx,q.z-fz)-before[i]).toFixed(1));
-   fr(30*8);const h=Q().find(q=>q.hostile&&q.hp>0),c=h.world.clone();const d0=0;F.smash(c,40,60);fr(1);const weak=h.fear>0;F.smash(c,130,240);fr(1);const strong=h.fear>0,x=h.x,zz=h.z;fr(60);return {n:m.length,run,weak,strong,ran:+Math.hypot(h.x-x,h.z-zz).toFixed(1)}});
+   fr(30*8);const h=Q().find(q=>q.hostile&&q.hp>0),c=h.world.clone();const d0=0;F.smash(c,40,60);fr(1);const weak=h.fear>0;F.smash(c,130,240);fr(1);const strong=h.fear>0,x=h.x,zz=h.z;fr(60);return {n:m.length,run,weak,strong,stan:[h.hp,+(h.fear||0).toFixed(2),h.mode,h.mind?.st,h.mind?.act,+(h.mind?.shun||0).toFixed(1),h.stun,Math.round(h.world.distanceTo(H.pos))],ran:+Math.hypot(h.x-x,h.z-zz).toFixed(1)}});
   ok(P.run.filter(x=>x>12).length>=Math.ceil(P.n*.75),'strach jednego płoszy całe stado (przyrost odległości w 2,5 s)',P.run);
-  ok(!P.weak&&P.strong&&P.ran>12,'potężny atak płoszy drapieżnika, słaby nie (ucieczka '+P.ran+' j.)');
+  ok(!P.weak&&P.strong&&P.ran>12,'potężny atak płoszy drapieżnika, słaby nie (ucieczka '+P.ran+' j.)',P.stan);
   // 3.
   const K=await p.evaluate(()=>{const z=F.life.zone,st=z.herd.stats,k0={...st};hero(200,0);for(const o of Q())if(o.hostile){o.mode='patrol';o.mt=1+o.id;}
    const seen={},home=new Set();let far=0,kill=null,hitDead=null,frames=0,back=false,count=herdOf().length;const alive0=count,prey=new Set();
@@ -50,9 +50,9 @@ const ok=(c,m,x)=>{console.log((c?'PASS ':'FAIL ')+m+(x!==undefined?'  '+JSON.st
    // dalekie: krok wykonywany co trzecią klatkę
    let X=0,Z=0;{const e=Q().filter(q=>q.hp>0&&!(q.down>0)).sort((a,b)=>Math.hypot(b.x,b.z)-Math.hypot(a.x,a.z))[0],r=Math.hypot(e.x,e.z)||1;X=-e.x/r*70;Z=-e.z/r*70}
    hero(X,Z);fr(60);const f=Q().filter(q=>q.hp>0&&q.rig&&!(q.down>0));let steps=0,poss=0;for(let i=0;i<90;i++){const a=f.map(q=>q.acc);fr(1);f.forEach((q,j)=>{const L=Math.hypot(q.x-X,q.z-Z);if(L>115){poss++;if(q.acc===0)steps++}})}
-   return {same:F.life.zone.people.includes(h),flee,warn:+warn.toFixed(2),min:+min.toFixed(1),steps,poss}});
+   return {stan:[h.hp,+(h.fear||0).toFixed(2),h.mode,h.mind?.st,h.mind?.see,h.mind?.act,+(h.mind?.shun||0).toFixed(1),h.stun,Math.round(h.x-h.home.x),Math.round(h.z-h.home.z)],same:F.life.zone.people.includes(h),flee,warn:+warn.toFixed(2),min:+min.toFixed(1),steps,poss}});
   ok(H4.flee>12,'roślinożerca ucieka przed bohaterem ('+H4.flee+' j. w 1,5 s)');
-  ok(H4.warn>.5&&H4.min<20,'drapieżnik atakuje bohatera z zapowiedzią jak dotąd',{zapowiedz:H4.warn,dystans:H4.min,strefa:H4.same});
+  ok(H4.warn>.5&&H4.min<20,'drapieżnik atakuje bohatera z zapowiedzią jak dotąd',{zapowiedz:H4.warn,dystans:H4.min,strefa:H4.same,stan:H4.stan});
   ok(H4.poss>60&&H4.steps/H4.poss<.45,'dalekie zwierzęta liczone co trzecią klatkę ('+H4.steps+'/'+H4.poss+')');
   // 1b. noc: osobna strefa
   const N=await p.evaluate(()=>{land(B,find(false));fr(10);hero(150,0);for(const o of Q())if(o.hostile)o.mt=1e9;fr(30*50);let rest=0,n=0;for(let i=0;i<150;i++){fr(1);for(const o of herdOf()){n++;rest+=o.pose==='rest'}}return {rest:+(rest/n).toFixed(2),n}});

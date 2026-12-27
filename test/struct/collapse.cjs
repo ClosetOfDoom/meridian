@@ -16,7 +16,10 @@ const {open}=require('../flota/lib.cjs');
  try{
   const r=await p.evaluate(()=>{
    const {H,S,THREE:T,scene,renderer}=G,V=(...a)=>new T.Vector3(...a),out={};
-   const count=()=>{window.__NOREN=false;for(let i=0;i<3;i++)__M.frame(performance.now()+i*16);window.__NOREN=true;let objs=0;scene.traverse(o=>{if(/^struct-/.test(o.name))objs++});const m=renderer.info.memory;return {objs,kids:scene.children.filter(c=>!c.userData.vfxPool).length,geo:m.geometries,tex:m.textures}};
+   // Siatki i tekstury, które były już w scenie przy pierwszym liczeniu, ale karta dostaje je dopiero, gdy wejdą w kadr (odmiany drzew lasu,
+   // skrzynia mieszkańca), nie są wyciekiem: liczymy tylko zasoby powstałe po pierwszym liczeniu.
+   const zas=()=>{const g=new Set(),t=new Set(),s=new Set();scene.traverse(o=>{if(o.skeleton)s.add(o.skeleton);if(o.geometry)g.add(o.geometry);for(const m of [].concat(o.material||[]))for(const k in m)if(m[k]?.isTexture)t.add(m[k])});return {g,t,s}};let znane=null;
+   const count=()=>{window.__NOREN=false;for(let i=0;i<3;i++)__M.frame(performance.now()+i*16);window.__NOREN=true;let objs=0;scene.traverse(o=>{if(/^struct-/.test(o.name))objs++});const i=renderer.info.memory;znane??=zas();const m={geometries:i.geometries-[...znane.g].filter(g=>g._listeners?.dispose?.length).length,textures:i.textures-[...znane.t,...[...znane.s].map(s=>s.boneTexture).filter(Boolean)].filter(t=>renderer.properties.get(t).__webglTexture).length};return {objs,kids:scene.children.filter(c=>!c.userData.vfxPool).length,geo:m.geometries,tex:m.textures}};
    const w=F.life.worlds.find(w=>w.n==='NEMEA'),i=F.life.worlds.indexOf(w);w.sites[0].occupied=true;
    // stan osady przypięty na SPOKÓJ: zajęta osada sama przechodzi w ZNISZCZONA (motion/settlement.js), a tu sprawdzamy szkody od posterunku
    F.osady.update=()=>{};

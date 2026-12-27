@@ -40,7 +40,7 @@ export function herds(){
  const out=[0,0,0],to=(x,z,v)=>{out[0]=x;out[1]=z;out[2]=v;return out};
  function think(o,t,dt,night){
   o.pose=null;
-  if(o.fear>0){o.fear-=dt;if(o.pack)alarm(o,o.fx,o.fz,1.2);const dx=o.x-o.fx,dz=o.z-o.fz,d=Math.max(1,Math.hypot(dx,dz));return to(o.x+dx/d*40,o.z+dz/d*40,o.hostile?22:29)}
+  if(o.fear>0){o.fear-=dt;if(o.pack)alarm(o,o.fx,o.fz,1.2);let dx=o.x-o.fx,dz=o.z-o.fz,d=Math.hypot(dx,dz);if(d<1){dx=Math.sin(o.yaw||0);dz=Math.cos(o.yaw||0);d=1}/* wybuch dokładnie pod nim: ucieka przed siebie */return to(o.x+dx/d*40,o.z+dz/d*40,o.hostile?22:29)}
   if(o.hostile)return predator(o,t,dt,night);
   const p=o.pack;if(!p)return to(o.home.x,o.home.z,5);
   if(p.flee>0&&!o.fear&&(p.ft||0)<(o.id*.618%1)*.38){o.pose='look';return to(o.x,o.z,0)} // spłoszone podrywają się jedno po drugim
