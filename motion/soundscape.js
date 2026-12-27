@@ -19,7 +19,7 @@ export function soundscape(G,b){
   osc.frequency.setValueAtTime(hz,t);osc.frequency.exponentialRampToValueAtTime(end,t+duration);
   gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(vol,t+.023);
   gain.gain.exponentialRampToValueAtTime(.0001,t+duration);
-  osc.connect(gain).connect(bus);osc.start(t);osc.stop(t+duration+.01)
+  osc.connect(gain).connect(bus);osc.onended=()=>{osc.disconnect();gain.disconnect()};osc.start(t);osc.stop(t+duration+.01)
  }
  return {
  update(t,day,p,fall,raid,alt,frame){

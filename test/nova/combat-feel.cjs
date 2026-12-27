@@ -111,7 +111,7 @@ const ok=(m,c,d)=>{n++;if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m+(c&&!proce
   // 10b. odrzut nie zrywa combo: cztery prawdziwe cięcia pod rząd niszczą myśliwiec (GODLIKE §2; dawniej dwa), mimo że jego AI po trafieniu rzuca się do ucieczki
   const combo=await ev(()=>{F.combat.reset();const e=C.ship('fighter');F.fleet.ensure(e);C.space();const hold=()=>{G.H.spd=0;G.H.gv.setScalar(0);G.S.hp=100};
      C.put(e,G.H.pos.clone().addScaledVector(G.fwd,62));e.hp=undefined;const m=F.fleet.maxHp(e),n0=e.nom.clone();const s0=F.combat.stats.hits,w0=F.W.hits||0;let off=0;
-     const keep=()=>{hold();if(!e.free)off=Math.max(off,e.off.length())};
+     const keep=()=>{hold();/* myśliwiec w pościgu odlatuje sam, zanim padnie pierwszy cios; do pierwszego trafienia stoi, potem AI ma pełną swobodę */if(F.combat.stats.hits===s0&&e.off){e.off.set(0,0,0);e.ov?.set(0,0,0)}if(!e.free)off=Math.max(off,e.off.length())};
      // punkt trasy zamrożony przed bohaterem: off = odrzut + ucieczka
      const u=[];for(const k of ['cosmos','armada','eco','life']){const M=F[k];if(M?.update){const f=M.update;u.push([M,f]);M.update=function(...x){const r=f.apply(this,x);if(!(e.dead>0)){e.m.position.copy(n0)}return r}}}
      for(let i=0;i<5&&!(e.dying>0||e.dead>0);i++){/* po trzecim cięciu silnik gaśnie i wrak dryfuje swobodnie: gracz dolatuje do niego */if(e.free)G.H.pos.copy(e.m.position).addScaledVector(G.fwd,-62);C.tap();for(let j=0;j<C.hz*.55;j++){keep();C.tick(1)}}

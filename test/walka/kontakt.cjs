@@ -14,7 +14,7 @@ const ok=(m,c,d)=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m+(c&&!process.e
    const z=()=>F.life.zone,loc=v=>v.clone().applyMatrix4(z().frame.clone().invert());
    K.foes=z().people.filter(o=>!o.person&&o.hp>0).sort((a,b)=>(b.hostile?1:0)-(a.hostile?1:0)).slice(0,3);K.start=H.pos.clone();
    K.dir=()=>{const up=H.pos.clone().sub(F.landed.ctr).normalize();return G.camera.getWorldDirection(V()).projectOnPlane(up).normalize()};
-   K.pin=(o,w)=>{const l=loc(w);o.x=l.x;o.z=l.z};
+   K.pin=(o,w)=>{const l=loc(w);o.x=l.x;o.z=l.z;/* cel pomiarowy: bez skoków i uników (motion/foe-mind.js) */o.stun=Math.max(o.stun||0,.3);o.hop=0};
    K.rest=()=>{F.duel.cancel();F.contact.reset();W.cd=0;for(let i=0;i<K.hz*.6;i++){S.hp=100;H.inv=9;for(const o of K.foes)o.hp=99;K.pin(K.foes[0],H.pos.clone().addScaledVector(K.dir(),-400));__M.update(1/K.hz)}for(const o of K.foes){o.hp=99;F.damage.reset(o)}F.contact.log.length=0;W.cd=0};
    // cios id; place(t) ustawia cele przed każdą klatką; wynik: dziennik kontaktów celu i straty HP
    K.cut=(id,place,sec=.85)=>{K.rest();const p0=H.pos.clone();F.duel.start(id);const h=K.foes.map(o=>o.hp),n=Math.round(K.hz*sec);for(let i=0;i<n;i++){place?.(i/K.hz,p0);S.hp=100;H.inv=9;__M.update(1/K.hz)}

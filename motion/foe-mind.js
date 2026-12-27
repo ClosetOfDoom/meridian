@@ -12,6 +12,7 @@ const ROLE={
  raider:{wind:.74,cool:2.1,rec:.32,run:23,walk:7.5,ring:18,solo:13.5,evade:.34,block:.26,charge:.55},
  heavy:{wind:1,cool:2.35,rec:1.1,run:16,walk:5.6,ring:17,solo:12.5,evade:0,block:.34,charge:.35},
  predator:{wind:.95,cool:1.95,rec:.12,run:15,walk:9,ring:23,solo:19,evade:.34,block:0,charge:.6}};
+const len=(x,z)=>Math.sqrt(x*x+z*z); // Math.hypot jest w V8 kilka razy wolniejszy
 const LEAP=.27,POUNCE=22; // skok drapieżnika: ostatnie 0,27 s zapowiedzi, start z najwyżej 22 j.
 // kto ma sylwetkę brutala: w najeździe pierwszy i czwarty, na dziko nieparzyste legowiska (jak dotąd)
 export const brute=o=>o.raid?(o.id-100)%3===0:o.id%2===1;
@@ -48,7 +49,7 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
   return clear(o)}
  // wspólny przebieg klatki: co widać po bohaterze i kto dostaje żeton ataku
  function begin(dt,people,local){
-  hero.copy(local);up.set(0,1,0).transformDirection(frame);if(F.hd){hd.copy(F.hd).transformDirection(inv);const l=Math.hypot(hd.x,hd.z);if(l>1e-4){g.hx=hd.x/l;g.hz=hd.z/l}}
+  hero.copy(local);up.set(0,1,0).transformDirection(frame);if(F.hd){hd.copy(F.hd).transformDirection(inv);const l=len(hd.x,hd.z);if(l>1e-4){g.hx=hd.x/l;g.hz=hd.z/l}}
   const v=F.stepInfo?.v||0;g.noise=W.swing>0||v>24?46:v>4?28:18;
   g.n=g.tok=0;let warn=0;for(let i=0;i<people.length;i++){const o=people[i],m=o.mind;if(!m)continue;if(!(o.hp>0)){if(m.st)calm(o,m);continue}if(m.st!==FIGHT)continue;list[g.n++]=o;if(m.tok>0)g.tok++;if(o.warn>0)warn++}
   if(warn>st.maxWarn)st.maxWarn=warn;g.gap-=dt;
@@ -59,14 +60,14 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
   if(ch>.05&&!(g.charge>.05))for(let i=0;i<g.n;i++)react(list[i],'charge');g.charge=ch;
   if(S.over||F.landed!==b||F.ja>9||g.gap>0||g.tok>=MAX_ATTACK||!g.n)return;
   let best=null,bs=-1e9;for(let i=0;i<g.n;i++){const o=list[i],m=o.mind;if(m.tok>0||m.act==='flee'||m.act==='evade'||o.cool>0||o.stun>0||!m.see||m.keep>0)continue;
-   const x=o.x-hero.x,z=o.z-hero.z,d=Math.hypot(x,z);if(d>48)continue;
+   const x=o.x-hero.x,z=o.z-hero.z,d=len(x,z);if(d>48)continue;
    // najpierw ten, kto najdłużej czeka, jest blisko, w polu widzenia bohatera; okno po chybieniu ma pierwszeństwo
    const s=m.wait*.9-d*.05+((x*g.hx+z*g.hz)/Math.max(d,1)>.2?.7:0)+(m.eager?4:0);if(s>bs){bs=s;best=o}}
   if(best){const m=best.mind;m.tok=m.k===ROLE.predator?3.2:2.6;m.wait=0;if(m.act==='feint'||m.act==='back'||m.act==='block')act(best,m,'',0);g.gap=g.n<2?0:rnd(m)<.3?1:3.3}
  }
  const facing=(o,d)=>((o.x-hero.x)*g.hx+(o.z-hero.z)*g.hz)/Math.max(d,1);
  function react(o,ev){
-  const m=o.mind,d=Math.hypot(o.x-hero.x,o.z-hero.z);if(!m.see||o.warn>0||o.stun>0||m.rT>0||m.act==='flee'||m.act==='evade')return;
+  const m=o.mind,d=len(o.x-hero.x,o.z-hero.z);if(!m.see||o.warn>0||o.stun>0||m.rT>0||m.act==='flee'||m.act==='evade')return;
   if(ev==='miss'){if(m.role!=='predator'&&d<24&&o.cool<1.3&&!m.tok&&rnd(m)<(o.heavy?.3:.6)){m.rK='punish';m.rT=.12+.16*rnd(m)}return}
   if(facing(o,d)<.5||m.evCd>0)return;
   if(ev==='swing'){if(d>21||m.act==='recover')return;const r=rnd(m);if(r<m.k.evade){m.rK='evade';m.rT=.16+.14*rnd(m)}else if(r<m.k.evade+m.k.block){m.rK='block';m.rT=.12+.14*rnd(m)}else m.evCd=.8;return}
@@ -77,11 +78,11 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
   m.tok=0;
   if(k==='evade'){act(o,m,'evade',.3);m.evCd=3+1.5*rnd(m);st.evades++;
    // krok w bok od ostrza, w stronę wolnego miejsca, z lekkim cofnięciem
-   const x=o.x-hero.x,z=o.z-hero.z,d=Math.max(1,Math.hypot(x,z)),s=m.orb;let ex=x/d*.45+z/d*s,ez=z/d*.45-x/d*s;const l=Math.hypot(ex,ez);m.ax=ex/l;m.az=ez/l}
+   const x=o.x-hero.x,z=o.z-hero.z,d=Math.max(1,len(x,z)),s=m.orb;let ex=x/d*.45+z/d*s,ez=z/d*.45-x/d*s;const l=len(ex,ez);m.ax=ex/l;m.az=ez/l}
   else if(k==='block'){act(o,m,'block',.8);m.evCd=2.6+1.4*rnd(m);st.blocks++}
   else if(k==='keep'){m.keep=1.2+.7*rnd(m);m.evCd=2.5;st.backoffs++}}
  function act(o,m,a,t){m.act=a;m.at=t;o.block=o.thr=o.hop=0;o.low=0}
- function alert(o){for(let i=0;i<peopleRef.length;i++){const q=peopleRef[i];if(q===o||!q.hostile||!(q.hp>0)||!!q.raid!==!!o.raid)continue;const m=q.mind||init(q);if(m.st!==CALM||Math.hypot(q.x-o.x,q.z-o.z)>70)continue;m.st=NOTICE;m.t=.3+.5*rnd(m);m.lx=hero.x;m.lz=hero.z;m.told=true;st.alerts++}}
+ function alert(o){for(let i=0;i<peopleRef.length;i++){const q=peopleRef[i];if(q===o||!q.hostile||!(q.hp>0)||!!q.raid!==!!o.raid)continue;const m=q.mind||init(q);if(m.st!==CALM||len(q.x-o.x,q.z-o.z)>70)continue;m.st=NOTICE;m.t=.3+.5*rnd(m);m.lx=hero.x;m.lz=hero.z;m.told=true;st.alerts++}}
  let peopleRef=[];
  // krok jednego wroga; null = nie zajmuje się bohaterem (stado, marsz najazdu)
  function step(o,sd,L,close){
@@ -99,12 +100,12 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
    if(m.see){m.st=FIGHT;m.wait=.6}
    else{m.hp=o.hp;o.warn=0;if((m.t-=sd)<=0){calm(o,m);return null}
     // ostatnie znane miejsce: dojście, potem rozglądanie się wokół
-    let x=m.lx-o.x,z=m.lz-o.z,d=Math.hypot(x,z);if(d<7)m.arr=true;o.low=m.role==='predator'?.5:0;
+    let x=m.lx-o.x,z=m.lz-o.z,d=len(x,z);if(d<7)m.arr=true;o.low=m.role==='predator'?.5:0;
     if(!m.arr){const v=Math.min(o.raid?14:12,d*3);return give(o,m,sd,x/d*v,z/d*v,6,m.lx,m.lz)}
-    const a=o.id*2.4+Math.floor(m.t/1.1)*2.1,wx=m.lx+9*Math.sin(a),wz=m.lz+9*Math.cos(a);x=wx-o.x;z=wz-o.z;d=Math.max(.01,Math.hypot(x,z));const v=Math.min(6,d*2);return give(o,m,sd,x/d*v,z/d*v,5,wx,wz)}}
+    const a=o.id*2.4+Math.floor(m.t/1.1)*2.1,wx=m.lx+9*Math.sin(a),wz=m.lz+9*Math.cos(a);x=wx-o.x;z=wz-o.z;d=Math.max(.01,len(x,z));const v=Math.min(6,d*2);return give(o,m,sd,x/d*v,z/d*v,5,wx,wz)}}
   return fight(o,m,sd,L,hurt)}
  function fight(o,m,sd,L,hurt){
-  const k=m.k,cl=Math.hypot(o.x-hero.x,o.z-hero.z),ux=cl>.01?(o.x-hero.x)/cl:Math.sin(o.id),uz=cl>.01?(o.z-hero.z)/cl:Math.cos(o.id),pred=m.role==='predator';
+  const k=m.k,cl=len(o.x-hero.x,o.z-hero.z),ux=cl>.01?(o.x-hero.x)/cl:Math.sin(o.id),uz=cl>.01?(o.z-hero.z)/cl:Math.cos(o.id),pred=m.role==='predator';
   m.wait+=sd;m.at-=sd;m.orbT-=sd;m.RT-=sd;m.fT-=sd;m.evCd-=sd;m.keep-=sd;if(m.tok>0&&!(o.warn>0)&&(m.tok-=sd)<=0){m.tok=0;m.eager=false}
   if(hurt){const was=m.hp;m.hp=o.hp;
    // ranny drapieżnik odskakuje: po pierwszej ranie krótko, bliski śmierci na dłużej (po razie na każdy próg)
@@ -122,7 +123,7 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
    if(pred){
     if(o.warn>LEAP){o.low=1;m.ax=NaN;const v=cl>POUNCE-2?-9:0;return give(o,m,sd,ux*v,uz*v,10,hero.x,hero.z)}
     if(m.ax!==m.ax){ // odbicie: miejsce lądowania ustalone teraz, więc krok w bok po odbiciu daje unik
-     m.lx0=o.x;m.ax=hero.x+ux*NEAR;m.az=hero.z+uz*NEAR;let x=m.ax-o.x,z=m.az-o.z;const d=Math.hypot(x,z),q=Math.min(d,52*LEAP)/Math.max(d,.01)/o.warn;m.vx=x*q;m.vz=z*q;m.lt=o.warn;st.leaps++}
+     m.lx0=o.x;m.ax=hero.x+ux*NEAR;m.az=hero.z+uz*NEAR;let x=m.ax-o.x,z=m.az-o.z;const d=len(x,z),q=Math.min(d,52*LEAP)/Math.max(d,.01)/o.warn;m.vx=x*q;m.vz=z*q;m.lt=o.warn;st.leaps++}
     const u=1-o.warn/m.lt;o.hop=(o.heavy?1.7:2.6)*4*u*(1-u);return give(o,m,sd,m.vx,m.vz,1e3,hero.x,hero.z)}
    const v=cl>NEAR+.3?(o.heavy?-4.5:-5):0;return give(o,m,sd,ux*v,uz*v,9,hero.x,hero.z) // dostawia krok w zamachu
   }
@@ -130,7 +131,7 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
   // ——— krótkie czynności ———
   if(m.act&&m.at<=0){const a=m.act;act(o,m,'',0);if(a==='recover'&&!(o.heavy&&!pred))act(o,m,'back',pred?.5:.3);else if(a==='feint')act(o,m,'back',.4);else if(a==='flee')o.cool=Math.max(o.cool,.5)}
   switch(m.act){
-   case 'flee':if(cl<50){const c=ux+uz*m.ax,s=uz-ux*m.ax,l=Math.hypot(c,s),v=27*m.slow;return give(o,m,sd,c/l*v,s/l*v,9,o.x+c*9,o.z+s*9)}m.at=0;break;
+   case 'flee':if(cl<50){const c=ux+uz*m.ax,s=uz-ux*m.ax,l=len(c,s),v=27*m.slow;return give(o,m,sd,c/l*v,s/l*v,9,o.x+c*9,o.z+s*9)}m.at=0;break;
    case 'evade':{const u=Math.max(0,m.at/.3);o.hop=.9*4*u*(1-u);return give(o,m,sd,m.ax*25,m.az*25,24,hero.x,hero.z)}
    case 'recover':o.low=o.heavy?.55:0;return give(o,m,sd,0,0,12,hero.x,hero.z); // odsłonięty po własnym ciosie
    case 'back':{const v=cl<(pred?26:k.ring+2)?(pred?22:13):0;if(!v)m.at=0;return give(o,m,sd,(ux+uz*m.orb*.35)*v,(uz-ux*m.orb*.35)*v,9,hero.x,hero.z)}
@@ -148,22 +149,22 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
   if(m.fT<=0){m.fT=2.4+2.4*rnd(m);if(!alone&&o.cool<1.4&&cl<30&&m.keep<=0&&!(o.stun>0)){act(o,m,'feint',.5);st.feints++}}
   let R=m.R,cx=hero.x,cz=hero.z;if(m.keep>0)R=Math.max(R,28);
   // najazd przy samym strażniku: kto nie atakuje bohatera, okrąża i naciska strażnika (ten jest celem najazdu)
-  if(o.raid&&g.n>1&&m.keep<=0&&Math.hypot(hero.x,hero.z-21)<20){cx=0;cz=21;R=10+(o.id&1)}
-  let x=o.x-cx,z=o.z-cz,r=Math.max(.01,Math.hypot(x,z));x/=r;z/=r;const e=R-r,w=k.walk*m.slow,far=e<-12,vm=far?k.run*m.slow:w*1.5,vr=Math.max(-vm,Math.min(vm,e*2.2)),vt=(far?.35:1)*w*m.orb;
+  if(o.raid&&g.n>1&&m.keep<=0&&len(hero.x,hero.z-21)<20){cx=0;cz=21;R=10+(o.id&1)}
+  let x=o.x-cx,z=o.z-cz,r=Math.max(.01,len(x,z));x/=r;z/=r;const e=R-r,w=k.walk*m.slow,far=e<-12,vm=far?k.run*m.slow:w*1.5,vr=Math.max(-vm,Math.min(vm,e*2.2)),vt=(far?.35:1)*w*m.orb;
   o.low=pred?.75:0;return give(o,m,sd,x*vr+z*vt,z*vr-x*vt,6,hero.x,hero.z)}
  // wolny tor skoku: budynek lub głaz na drodze -> drapieżnik szuka innego miejsca, zamiast skakać w ścianę
  function lane(o,ux,uz,cl){const d=cl-NEAR;if(d<3||!(obstacle(o.x-ux*d*.5,o.z-uz*d*.5)>0||obstacle(o.x-ux*d,o.z-uz*d)>0))return true;o.mind.tok=0;o.mind.wall=true;o.cool=.35;return false}
  // strona wolnego miejsca na obwodzie: -1, 0, 1 (kierunek odsunięcia od sąsiada)
  function spread(o,m,ux,uz){let s=0;const sep=Math.min(1.5,Math.max(.75,TAU/Math.max(2,g.n)*.62));
-  for(let i=0;i<g.n;i++){const q=list[i];if(q===o)continue;const x=q.x-hero.x,z=q.z-hero.z,d=Math.hypot(x,z);if(d<.01)continue;const c=(ux*x+uz*z)/d,a=Math.acos(Math.max(-1,Math.min(1,c)));if(a<sep){const side=ux*z-uz*x;s+=(sep-a)*((side||(o.id>q.id?1:-1))>0?1:-1)}}
+  for(let i=0;i<g.n;i++){const q=list[i];if(q===o)continue;const x=q.x-hero.x,z=q.z-hero.z,d=len(x,z);if(d<.01)continue;const c=(ux*x+uz*z)/d,a=Math.acos(Math.max(-1,Math.min(1,c)));if(a<sep){const side=ux*z-uz*x;s+=(sep-a)*((side||(o.id>q.id?1:-1))>0?1:-1)}}
   return Math.abs(s)<.12?0:s>0?1:-1}
  // prędkość docelowa -> łagodne przyspieszenie, odstęp między wrogami, kurs ciała
  function give(o,m,sd,vx,vz,rate,fx,fz){
   const q=1-Math.exp(-rate*sd);m.vx+=(vx-m.vx)*q;m.vz+=(vz-m.vz)*q;let x=m.vx,z=m.vz;
-  if(rate<100)for(let i=0;i<g.n;i++){const p=list[i];if(p===o)continue;const ex=o.x-p.x,ez=o.z-p.z,d=Math.hypot(ex,ez);if(d<8&&d>.01){const f=(8-d)*2.2/d;x+=ex*f;z+=ez*f}}
+  if(rate<100)for(let i=0;i<g.n;i++){const p=list[i];if(p===o)continue;const ex=o.x-p.x,ez=o.z-p.z,d=len(ex,ez);if(d<8&&d>.01){const f=(8-d)*2.2/d;x+=ex*f;z+=ez*f}}
   // nie wchodzi w bohatera: składowa do środka gaśnie na obwodzie zwarcia
-  const hx=hero.x-o.x,hz=hero.z-o.z,hl=Math.max(.01,Math.hypot(hx,hz)),inw=(x*hx+z*hz)/hl,room=Math.max(0,hl-NEAR)/Math.max(sd,1e-4);if(inw>room){x-=hx/hl*(inw-room);z-=hz/hl*(inw-room)}
-  const v=out.v=Math.hypot(x,z);out.x=o.x+x;out.z=o.z+z;const face=Math.atan2(fx-o.x,fz-o.z);
+  const hx=hero.x-o.x,hz=hero.z-o.z,hl=Math.max(.01,len(hx,hz)),inw=(x*hx+z*hz)/hl,room=Math.max(0,hl-NEAR)/Math.max(sd,1e-4);if(inw>room){x-=hx/hl*(inw-room);z-=hz/hl*(inw-room)}
+  const v=out.v=len(x,z);out.x=o.x+x;out.z=o.z+z;const face=Math.atan2(fx-o.x,fz-o.z);
   // powoli: ciało przodem do bohatera, skręcone częściowo w stronę kroku; biegiem: przodem w kierunku ruchu (poza unikiem i skokiem)
   let yaw=face;if(v>1){const mv=Math.atan2(x,z),df=Math.atan2(Math.sin(mv-face),Math.cos(mv-face)),run=v>14&&m.act!=='evade'&&m.act!=='back'&&m.act!=='wind';yaw=run?mv:face+Math.max(-1,Math.min(1,Math.abs(df)>1.9?0:df))*.5;o.back=!run&&Math.abs(df)>1.9}else o.back=false;
   out.yaw=yaw;out.steer=rate<20;return out}
