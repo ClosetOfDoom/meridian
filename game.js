@@ -30,6 +30,7 @@ import {cameraFeel} from './motion/camera.js';
 import {view as camView} from './motion/camera-view.js';
 import {uiWarm,HURT} from './motion/ui-warm.js';
 import {gfx,bindGfx,keep as keepFx,PX} from './motion/gfx.js';
+import {look,uniforms as lookUniforms,HEAD as LOOK_HEAD,TAPS as LOOK_TAPS,COLOR as LOOK_COLOR} from './motion/grade.js';
 
 const $=id=>document.getElementById(id);
 const rnd=(a=0,b=1)=>a+Math.random()*(b-a);
@@ -442,10 +443,10 @@ function objective(){const o=$('oa'),b=$('ob');if(S.phase==='fly'){o.textContent
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.65,.6,.82);composer.addPass(bloom);
 composer.addPass(new OutputPass());
-const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uSpeed:{value:0},uStr:{value:0},uPx:{value:1},uInk:{value:1},uVig:{value:1},uBH:{value:new THREE.Vector4(0,0,0,0)},uHero:{value:new THREE.Vector3(0,0,0)}},
+const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uSpeed:{value:0},uStr:{value:0},uPx:{value:1},uInk:{value:1},uVig:{value:1},uBH:{value:new THREE.Vector4(0,0,0,0)},uHero:{value:new THREE.Vector3(0,0,0)},...lookUniforms()},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uTime,uSpeed,uStr,uPx,uInk,uVig;uniform vec4 uBH;uniform vec3 uHero;varying vec2 vUv;
-  void main(){vec2 uv=vUv;vec2 c=uv-.5;uv-=c*uSpeed*.03*dot(c,c)*4.;
+  ${LOOK_HEAD}  void main(){vec2 uv=vUv;vec2 c=uv-.5;uv-=c*uSpeed*.03*dot(c,c)*4.;
    float d0=0.,rsB=uBH.z;vec2 aspB=vec2(uRes.x/uRes.y,1.);
    if(uBH.w>0.){vec2 p=(uv-uBH.xy)*aspB;d0=length(p);float f=rsB/max(d0,1e-4);float tw=uBH.w;
      float ang=tw*.9*f*f*exp(-d0/(rsB*5.));float cs=cos(ang),sn=sin(ang);p=mat2(cs,-sn,sn,cs)*p;
@@ -456,8 +457,9 @@ const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes
      col/=6.;
      float an=atan(c.y,c.x)*70.;float h=fract(sin(floor(an)*43.758)*4375.5);float ln=smoothstep(.86,1.,h);float sl=smoothstep(.0,.7,fract(rr*2.6-uTime*2.4*(.6+h)+h*7.))*smoothstep(1.,.5,fract(rr*2.6-uTime*2.4*(.6+h)+h*7.));
      col+=vec3(.75,.88,1.)*ln*sl*e*uStr*.32;}
-   else col=texture2D(tDiffuse,uv).rgb;
+   else ${LOOK_TAPS}
    if(uBH.w>0.){float wH2=1.;if(uHero.z>0.)wH2=smoothstep(uHero.z*.7,uHero.z*2.6,length((vUv-uHero.xy)*aspB));float ring=wH2*smoothstep(rsB*1.5,rsB*1.04,d0)*smoothstep(rsB*.985,rsB*1.03,d0);col+=vec3(1.,.62,.22)*ring*2.6*uBH.w;col=mix(col,vec3(0.),wH2*smoothstep(rsB*1.0,rsB*.97,d0));}
+   ${LOOK_COLOR} // barwa świata (motion/grade.js), przed rastrem i winietą
    float l=dot(col,vec3(.299,.587,.114));
    // raster (halftone) w cieniach
    vec2 g=gl_FragCoord.xy/(5.5*uPx);mat2 R=mat2(.7071,-.7071,.7071,.7071);g=R*g;vec2 f=fract(g)-.5;float d=length(f);
@@ -532,7 +534,7 @@ function applyPose(dt){if(!(window.F&&S.mode==='free'&&F.pose&&heroLoaded))retur
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=false});
 let mouseDown=false;S.dx=S.dy=0;S.fdx=S.fdy=0;S.aim=false;S.lmb=false;S.aimK=0;
 let TOUCH=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(hover:hover) and (pointer:fine)').matches);window.__TOUCH=TOUCH;let touchLoaded=false;const loadTouch=()=>{if(touchLoaded)return;touchLoaded=true;TOUCH=true;window.__TOUCH=true;import('./touch.js').catch(e=>{touchLoaded=false;console.error('touch.js',e)})};if(TOUCH)loadTouch();else addEventListener('touchstart',loadTouch,{once:true,passive:true});
-const locked=()=>(!!document.pointerLockElement||TOUCH)&&!TEST;
+const locked=()=>S.lockAs??((!!document.pointerLockElement||TOUCH)&&!TEST); // S.lockAs: stan przejęcia myszy z taśmy powtórki (motion/gfx-lab.js) albo z testu
 const grab=()=>{if(!TEST&&canvas.requestPointerLock&&!document.pointerLockElement){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}};
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{if(S.running)grab();if(e.button===0){mouseDown=true;S.lmb=true;S.lmbDown=true}if(e.button===2)S.aim=true});
@@ -809,7 +811,8 @@ function frameBody(now){let dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-las
     camera.position.set(Math.cos(now*.0001)*900,200,1900+Math.sin(now*.0001)*200);camera.lookAt(0,0,0);heroRoot.position.set(0,-9999,0)}
   window.G.routeUpdate?.();window.__DIR?.post(dt,now);if(window.__NOREN)return;comic.uniforms.uTime.value=now*.001;skyU.uT.value=now*.001;composer.render()}
 let body=frameBody; // laboratorium grafiki (?gfxlab=1) podmienia ciało klatki; bez niego to zwykłe wywołanie frameBody
-window.G={gfx,comic,bloom,skyU,inkMat,wrapFrame(f){body=f(body)||body},grab,get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
+window.G={locked,gfx,comic,bloom,skyU,inkMat,wrapFrame(f){body=f(body)||body},grab,get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
+window.G.look=look(window.G); // gradacja barw i rozmycie ruchu w ostatnim przebiegu (motion/grade.js)
 atlas(window.G,()=>{mouseDown=false});
 // tryb reżyserski tylko dla deweloperów (?dev=1): pauza, krok, tempo, wolna kamera, szkielet, wydajność, scenariusze QA
 if(new URLSearchParams(location.search).get('dev')==='1')import('./motion/director.js').then(m=>m.director(window.G));

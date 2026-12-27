@@ -21,8 +21,8 @@ const url=q=>{const u=new URL(base);for(const [k,v] of Object.entries(q))u.searc
   const gl=G.renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;window.W=[w,h];
   window.px=()=>{L.shot('image/jpeg',.1);const a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);return a};
   window.dif=(a,b,x0=0,x1=w)=>{let s=0,m=0,n=0;for(let y=0;y<h;y++)for(let x=x0;x<x1;x++){const i=(y*w+x)*4;for(let k=0;k<3;k++){const d=Math.abs(a[i+k]-b[i+k]);s+=d;n++;if(d>m)m=d}}return [+(s/n).toFixed(4),m]}});
- const ids=await p.evaluate(()=>{fr(3);return [F.lab===L,L.items().map(i=>i.id),L.items().filter(i=>i.val!==i.base).map(i=>i.id)]});
- ok('rejestr istniejących efektów, F.lab, wartości startowe = Wysoka',ids[0]&&['bloom','exposure','ink','vignette','lens','outline','ao','shadows','rays','fog','env','water','particles','scale','veg','far','msaa','speedlines'].every(i=>ids[1].includes(i))&&!ids[2].length,ids);
+ const ids=await p.evaluate(()=>{fr(3);return [F.lab===L,L.items().map(i=>i.id),L.items().filter(i=>i.val!==i.base).map(i=>[i.id,i.group,i.base,i.val].join())]});
+ ok('rejestr istniejących efektów, F.lab, wartości startowe = Wysoka; w „przed” gasną tylko nowe techniki',ids[0]&&['bloom','exposure','ink','vignette','lens','outline','ao','shadows','rays','fog','env','water','particles','scale','veg','far','msaa','speedlines'].every(i=>ids[1].includes(i))&&ids[2].join('|')==='grade,Nowe techniki,0,1|mblur,Nowe techniki,0,1',ids);
  const q=await p.evaluate(()=>{let v=0;const n=L.items().length;window.__LABQ.push({id:'probny',l:'Próbny',get:()=>v,set:x=>{v=x},max:2});L.set('probny',1.5);const a=[v,L.on('probny')];L.toggle('probny');a.push(v);L.toggle('probny');a.push(v,L.set('probny',9),L.set('brak',1),L.items().length-n);L.set('probny',0);return a});
  ok('kolejka __LABQ rejestruje moduł, suwak ma zakres, przełącznik pamięta siłę',JSON.stringify(q)==='[1.5,true,0,1.5,2,false,1]',q);
  // zamrożenie świata, krok, zamrożona kamera
@@ -59,13 +59,13 @@ const url=q=>{const u=new URL(base);for(const [k,v] of Object.entries(q))u.searc
   let run=true;const pr=L.ab('shadows',4);pr.then(()=>{run=false});for(let i=0;i<400&&run;i++){fr();await w()}return {gpu:L.gpu,a:a.gpu,przebiegi:b.passes,ab:await pr}});
  ok(t.gpu?'GPU: czas klatki, przebiegów i pomiar parami':'GPU: brak rozszerzenia, laboratorium podaje null',t.gpu?t.a>0&&t.przebiegi.scena>0&&t.przebiegi['mapa cieni']>0&&t.ab.gpu.n[0]>5&&t.ab.gpu.n[1]>5:t.a===null&&t.ab.gpu===null,t);
  // powtórka: bieg, skręty myszą, skok, cięcia
- const r=await p.evaluate(async()=>{const {S,keys}=G;K.land('NEMEA',[.3,.5,.8]);F.W.wpn=2;F.W.mode=0;fr(40);const p0=G.H.pos.clone();L.record(true,11);
+ const r=await p.evaluate(async()=>{const {S,keys}=G;K.land('NEMEA',[.3,.5,.8]);F.W.wpn=2;F.W.mode=0;fr(40);const h0=F.hd.clone();let turn=0;S.lockAs=true;L.record(true,11);
   for(let i=0;i<240;i++){keys.KeyW=i<200;keys.ShiftLeft=i>60&&i<120;S.dx=i%50<20?9:-4;S.dy=i%30<10?2:-1;if(i===130)dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}));if(i===140)dispatchEvent(new KeyboardEvent('keyup',{code:'Space'}));
-   if(i%60===20){S.lmb=S.lmbDown=true}if(i%60===24){S.lmb=false;S.lmbUp=true}fr(1,i%7===3?33:16)}
-  L.record(false);const path=L.replay.tape.path;let dl=0;for(let i=1;i<path.length;i++)dl+=Math.hypot(...path[i].h.map((v,k)=>v-path[i-1].h[k]));
+   if(i%60===20){S.lmb=S.lmbDown=true}if(i%60===24){S.lmb=false;S.lmbUp=true}fr(1,i%7===3?33:16);turn+=F.hd.angleTo(h0);h0.copy(F.hd)}
+  L.record(false);S.lockAs=undefined;const path=L.replay.tape.path;let dl=0;for(let i=1;i<path.length;i++)dl+=Math.hypot(...path[i].h.map((v,k)=>v-path[i-1].h[k]));
   const go=async o=>{const x=L.play(o);let n=0;while(L.replay.play&&n++<400)fr();return x};const a=await go({}),shots={};const b=await go({mode:'przed',focus:'shadows',onFrame:i=>{if(i===150)shots.cam=G.camera.position.toArray()}});
-  return {droga:Math.round(dl),klatek:path.length,los:path.at(-1).r,a,b,kadr:Math.hypot(...shots.cam.map((v,i)=>v-path[150].p[i])),po:L.cmp}});
- ok('powtórka: nagranie coś zawiera (droga, losowania)',r.droga>60&&r.klatek===240&&r.los>0,[r.droga,r.klatek,r.los]);
+  return {skret:+turn.toFixed(2),droga:Math.round(dl),klatek:path.length,los:path.at(-1).r,a,b,kadr:Math.hypot(...shots.cam.map((v,i)=>v-path[150].p[i])),po:L.cmp}});
+ ok('powtórka: nagranie coś zawiera (droga, skręty przejętą myszą, losowania)',r.droga>60&&r.skret>1&&r.klatek===240&&r.los>0,[r.droga,r.skret,r.klatek,r.los]);
  ok('powtórka zgodna z nagraniem: bohater < 0,05 j., kamera < 0,25 j.',r.a.hero.max<.05&&r.a.camera.max<.25&&r.a.firstOff<0,r.a);
  ok('powtórka „przed” (bez cieni): ten sam przebieg, kadr z nagrania, potem powrót do „po”',r.b.hero.max<.05&&r.kadr<1e-6&&r.po.mode==='po'&&r.po.focus===null,[r.b,r.kadr,r.po]);
  const er=await p.evaluate(()=>L.errors);ok('0 błędów strony i laboratorium',!s.errors.length&&!er.length,[...s.errors,...er].slice(0,4));

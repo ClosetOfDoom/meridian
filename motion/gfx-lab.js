@@ -100,18 +100,18 @@ export function gfxLab(G){
  const pose=()=>({h:H.pos.toArray(),p:camera.position.toArray(),q:camera.quaternion.toArray(),fov:camera.fov,hp:S.hp,r:st.calls});
  // opt: mode 'po'|'przed'|'podzial', focus = id efektu, pin:false = własna kamera zamiast nagranej (rozjazd zawsze liczony z własnej), onFrame(i) po klatce
  function play(opt={}){
-  if(!rep.tape?.f.length||rep.rec||rep.play)return Promise.resolve(null);freezeWorld(false);const back={mode:cmp.mode,focus:cmp.focus,pin,seed:st.seed};pin=null;
+  if(!rep.tape?.f.length||rep.rec||rep.play)return Promise.resolve(null);freezeWorld(false);const back={lock:S.lockAs,mode:cmp.mode,focus:cmp.focus,pin,seed:st.seed};pin=null;
   if(opt.mode||opt.focus!==undefined)compare(opt.mode||cmp.mode,opt.focus);
   level(rep.tape.snap,rep.tape.seed);rep.i=0;ui.dirty=true;
   return new Promise(ok=>{rep.play={...opt,back,ok,d:[],cam:[],rng:-1}})}
  function endPlay(){
-  const p=rep.play;rep.play=null;clear();seed(p.back.seed);pin=p.back.pin;if(p.mode||p.focus!==undefined)compare(p.back.mode,p.back.focus);
+  const p=rep.play;rep.play=null;clear();S.lockAs=p.back.lock;seed(p.back.seed);pin=p.back.pin;if(p.mode||p.focus!==undefined)compare(p.back.mode,p.back.focus);
   const stat=a=>{const s=a.slice().sort((x,y)=>x-y);return {med:+s[s.length>>1].toFixed(5),max:+s.at(-1).toFixed(5)}};
   rep.last={frames:p.d.length,hero:stat(p.d),camera:stat(p.cam),firstOff:p.d.findIndex(x=>x>.5),rngOff:p.rng,hp:[rep.tape.path[p.d.length-1].hp,p.hp]};ui.dirty=true;p.ok(rep.last)}
  function feed(f){
   for(const e of f.ev){const o={bubbles:true,cancelable:true,...e.o},t=e.canvas?R.domElement:document.body;
    t.dispatchEvent(e.t==='wheel'?new WheelEvent(e.t,o):e.t[0]==='k'?new KeyboardEvent(e.t,o):new MouseEvent(e.t,o))}
-  for(const k in keys)keys[k]=false;for(const k of f.k)keys[k]=true;IN.forEach((k,i)=>S[k]=f.s[i])}
+  for(const k in keys)keys[k]=false;for(const k of f.k)keys[k]=true;IN.forEach((k,i)=>S[k]=f.s[i]);S.lockAs=f.l}
 
  /* — pomiary — */
  const N=600,ring=()=>({a:new Float32Array(N),n:0,push(v){this.a[this.n++%N]=v},clear(){this.n=0},sorted(){return Array.from(this.a.subarray(0,Math.min(N,this.n))).sort((x,y)=>x-y)}});
@@ -189,7 +189,7 @@ export function gfxLab(G){
    P.d.push(Math.hypot(...me.h.map((v,i)=>v-k.h[i])));P.cam.push(Math.hypot(...me.p.map((v,i)=>v-k.p[i])));P.hp=me.hp;if(P.rng<0&&me.r!==k.r)P.rng=rep.i;
    P.onFrame?.(rep.i);if(++rep.i>=rep.tape.f.length)endPlay()
   }else if(rep.rec){
-   const r=rep.rec,f={d:Math.min(50,Math.max(1,Math.round(raw*8)/8)),k:Object.keys(keys).filter(k=>keys[k]),s:IN.map(k=>S[k]),ev:rep.ev.splice(0)};r.f.push(f);pinned=null;tick(f.d,true);r.path.push(pinned||pose());if(r.f.length>=7200)record(false)
+   const r=rep.rec,f={d:Math.min(50,Math.max(1,Math.round(raw*8)/8)),k:Object.keys(keys).filter(k=>keys[k]),s:IN.map(k=>S[k]),l:G.locked(),ev:rep.ev.splice(0)};r.f.push(f);pinned=null;tick(f.d,true);r.path.push(pinned||pose());if(r.f.length>=7200)record(false)
   }else{
    if(st.steps)st.steps--;tick(st.world?1000/64:Math.min(50,Math.max(0,Math.round(raw*8)/8)));
    if(pend&&--pend.n<=0){F()?.life?.hour?.(pend.hour);pend=null}

@@ -162,7 +162,9 @@ export function daylight(G,F){
  }
  let active=null,tick=0,due=false;const mapAt=V().setScalar(1e9),mapSun=V(),rel=[0,0,0],ctr=[0,0,0];
  const pass={enabled:true,needsSwap:false,setSize(){},render(renderer,write,read,dt,mask){
-  if(!active||S.mode!=='free')return base.render(renderer,write,read,dt,mask);
+  // głębia sceny dla rozmycia ruchu; `own` = z własnego bufora, którego nie nadpisują dalsze przebiegi
+  K.own=!!active&&S.mode==='free';K.depth=K.own?color.depthTexture:read.depthTexture;
+  if(!K.own)return base.render(renderer,write,read,dt,mask);
   const w=read.width,h=read.height;
   color.setSize(w,h);vol.setSize(Math.ceil(w/2),Math.ceil(h/2));u.pixel.value.set(1/w,1/h);
   camera.updateMatrixWorld();cam.copy(camera.position);
@@ -204,6 +206,7 @@ export function daylight(G,F){
   try{base.render(renderer,write,color,dt,mask)}finally{scene.matrixWorldAutoUpdate=auto}
   if(march1()){renderer.setRenderTarget(vol);march.render(renderer)}renderer.setRenderTarget(read);finish.render(renderer);
  }};
+ for(const t of [composer.renderTarget1,composer.renderTarget2]){t.depthTexture=new T.DepthTexture(t.width,t.height,T.UnsignedIntType);t.dispose()} // ta sama głębia co dotąd, ale czytelna w ostatnim przebiegu
  composer.passes[index]=pass;
  return (b,zone,n,alt)=>{
   if(!b?.eco||alt>1120||!zone){

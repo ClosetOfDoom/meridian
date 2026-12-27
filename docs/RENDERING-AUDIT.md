@@ -72,8 +72,8 @@ Koszty „plan” to szacunki, nie pomiary.
 | 08 | Przeświecanie (SSS) | MISSING | brak liści pod słońce, śniegu, lodu, skóry |
 | 09 | Cząstki biomów | PARTIAL | pyłki, kurz, śnieg, mgiełka NEMEI; `motes.js` działa tylko tam, gdzie daylight |
 | 10 | Światło wolumetryczne | PRODUCTION READY | na eko i ZIELONEJ; brak na LODOWEJ i PIASKOWEJ |
-| 11 | Rozmycie ruchu | PLACEHOLDER | tylko promieniste smugi pędu w locie |
-| 12 | Gradacja barw | MISSING | jeden obraz dla wszystkich światów, tylko raster i winieta |
+| 11 | Rozmycie ruchu | PLACEHOLDER → wdrożone (`motion/grade.js`) | przed: tylko promieniste smugi pędu w locie; po: rozdz. 4a |
+| 12 | Gradacja barw | MISSING → wdrożone (`motion/grade.js`) | przed: jeden obraz dla wszystkich światów, tylko raster i winieta; po: rozdz. 4a |
 
 ### Plan
 
@@ -89,10 +89,19 @@ Koszty „plan” to szacunki, nie pomiary.
 | 08 | Człon światła od tyłu w materiałach liści (`sight.js`), śniegu i lodu; skóra najprościej, cieplejszą rampą | poniżej 0,2 ms GPU | niskie |
 | 09 | Rozszerzyć `motes.js` na LODOWĄ i PIASKOWĄ, dobrać wiatr | ok. 0,1 ms GPU | niskie |
 | 10 | Jak 04; gęstość małą dla LODOWEJ, bo kadr już jest mleczny | poniżej 0,1 ms GPU | „mleczny ekran” |
-| 11 | Wektory kamery z głębi w ostatnim przebiegu, maska bohatera (`motion/grade.js`) | ok. 0,1–0,3 ms GPU | czytelność w walce |
-| 12 | Krzywa i barwy na świat w ostatnim przebiegu (`motion/grade.js`) | poniżej 0,1 ms GPU | przebarwienie UI nie grozi, HUD jest w HTML |
+| 11 | Wektory kamery z głębi w ostatnim przebiegu, maska bohatera (`motion/grade.js`) | zmierzone +0,03 ms GPU | czytelność w walce |
+| 12 | Krzywa i barwy na świat w ostatnim przebiegu (`motion/grade.js`) | zmierzone +0,03 ms GPU | przebarwienie UI nie grozi, HUD jest w HTML |
 
 **Kolejność o najlepszym stosunku efektu do kosztu:** daylight na LODOWEJ i PIASKOWEJ (04, 06, 10) (daylight ściemni też białe drzewa) → MSAA → normalne w materiałach toon (02) → IBL z nieba (05) → przeświecanie liści (08). Odbicia płaskie na końcu.
+
+## 4a. Wdrożone: gradacja (12) i rozmycie ruchu (11)
+
+Oba siedzą w istniejącym ostatnim przebiegu, bez nowej kopii ekranu. Czas samego przebiegu (NEMEA, bieg z obrotem, 1920×1080, mediana, 6 powtórzeń): 0,245 ms bez obu, 0,273 z gradacją, 0,272 z rozmyciem, 0,299 z oboma. Pomiar całej klatki ginie w szumie (±0,5 ms, karta dzielona).
+
+- **Gradacja:** krzywa S na jasności, nasycanie barw przygaszonych, osobna barwa cieni i świateł dla każdego świata (`LOOKS`). Jasności powyżej 0,8 wracają do oryginału, cień nie schodzi poniżej 62% wartości wejściowej, bohater dostaje efekt o 45% słabszy. Planeta ↔ kosmos: płynnie między wysokością 0,05 a 0,45 promienia.
+- **Rozmycie:** droga piksela z głębi i kamery poprzedniej klatki, 9 próbek, smuga do 5% wysokości ekranu, stała w czasie (30, 60 i 120 kl./s). Bohater poza rozmyciem (elipsa + głębia). Zero po przeniesieniu, przy zmianie kąta widzenia i nagłym zwrocie (wygasa między 4 a 9 rad/s) oraz przy smugach dopalacza. Obiekty nie mają własnych wektorów: biegnący wróg rozmywa się tylko od ruchu kamery.
+- **Ustawienia:** suwak „Rozmycie ruchu”: Niska 0, Średnia 0,35, Wysoka 0,5, Ultra 0,6, mnożony przez „Efekty ruchu”. Gradacja działa na każdym presecie. Obraz sprzed zmian: tryb „przed” (F4) w laboratorium albo wyłączone `grade` i `mblur`.
+- **Czego gradacja nie naprawia:** ciemnoczerwonego gruntu PIASKOWEJ (barwa bazowa i brak daylight) ani prześwietlonych białych drzew LODOWEJ i piasku SARGI (bloom, mgła).
 
 ## 5. Modele a wypał map
 
