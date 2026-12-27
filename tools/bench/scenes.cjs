@@ -13,6 +13,17 @@ const planetFace=()=>{ // bohater przed ZIELONA, twarza do planety (jak test/wat
  H.q.setFromAxisAngle(new T.Vector3(0,1,0),Math.PI);S.hover=true;S.aim=false;F.W.wpn=2;F.W.mode=0;F.W.cd=0;
  return {planeta:b.n,R:Math.round(b.R)}};
 
+// postawienie bohatera na gruncie: miejsce(b) zwraca [kierunek od srodka planety, kierunek marszu albo null]
+const SCENY={
+ dolina:"b=>{const P=F.vales.plan(b);const at=z=>P.n.clone().multiplyScalar(b.R).addScaledVector(P.X,P.c(z)).addScaledVector(P.Z,z).normalize();return [at(-120),at(0).sub(at(-120))]}",
+ async ladem(p,h,n,miejsce,osada){
+  if(osada){if(!await h.ev(n=>F.life.travel(F.life.worlds.findIndex(w=>w.n===n)),n))throw Error('travel odrzucone');await p.waitForFunction(()=>F.landed&&!F.life.trip&&F.life.zone?.people?.length,null,{timeout:60000})}
+  else await p.waitForFunction(()=>F.props&&F.cast?.ready,null,{timeout:120000});
+  await h.ev(([n,f])=>{const {THREE:T,H,S}=G,b=F.planets.find(b=>b.n===n),[d,m]=(0,eval)('('+f+')')(b);if(!F.life.zone||!b.eco)F.restorePos({layout:F.LAYOUT,pl:n,rel:d.clone().multiplyScalar(F.heightAt(b,d)/b.R).toArray(),landed:true,h:1});
+   F.landed=b;F.gy=undefined;F.lb=1;H.pos.copy(b.ctr).addScaledVector(d,(F.floorAt||F.heightAt)(b,d)+1.1);H.gv.setScalar(0);H.spd=0;F.ja=F.jv=0;F.jcOn=false;S.hover=false;S.aim=false;if(m)F.hd=m.clone().projectOnPlane(d).normalize();F.life.hour?.(11)},[n,String(miejsce)]);
+  await h.wait(2500)},
+ gdzie:p=>p.evaluate(()=>({landed:F.landed?.n||null,strefa:!!F.life.zone,dolina:F.vales?.state?.(F.landed||F.near)?.D??null,wywolania:G.renderer.info.render.calls}))};
+
 const scenes=[
  {id:1,key:'lot',name:'Spokojny lot w kosmosie',
   async setup(p,h){await h.ev(()=>{F.respawn();G.S.hover=false;F.W.wpn=2});await p.keyboard.down('KeyW')},
@@ -129,5 +140,25 @@ const scenes=[
    await h.ev(()=>{const s=__s11,x=0,z=262;F.restorePos({layout:F.LAYOUT,abs:[0,0,0],s:{id:'orion',p:[x,s.P.floor(x,z)+1.1,z]}})});await h.wait(1500);await h.ev(()=>{const V=G.THREE.Vector3;F.hd.copy(__s11.world(new V(0,0,0),new V())).sub(__s11.world(new V(0,0,100),new V())).normalize()})},
   async act(p,h,ms){const t0=Date.now();let k=0;while(Date.now()-t0<ms){const c=k++%2?'KeyS':'KeyW';await p.keyboard.down(c);await h.wait(3000);await p.keyboard.up(c)}},
   async check(p){return p.evaluate(()=>({landed:F.landed?.n||null,ready:__s11.view.ready,miejsce:__s11.local(G.H.pos,new G.THREE.Vector3()).toArray().map(Math.round)}))}},
+
+ {id:12,key:'las',name:'Las NEMEI (bohater idzie przez puszcze, 190 j. od osady)',
+  async setup(p,h){await p.waitForFunction(()=>F.cast?.ready,null,{timeout:120000});await SCENY.ladem(p,h,'NEMEA',b=>{const z=F.life.zone,q=new G.THREE.Vector3(-190,0,-60).applyMatrix4(z.frame).sub(b.ctr).normalize();return [q,null]},true);await p.keyboard.down('KeyW')},
+  async act(p,h,ms){const c=await h.center(),t0=Date.now();let k=0;await p.mouse.move(c.x,c.y);while(Date.now()-t0<ms){await p.mouse.move(c.x+(k++%2?90:-90),c.y,{steps:12});await h.wait(1200)}},
+  async check(p){return SCENY.gdzie(p)}},
+
+ {id:13,key:'kanion',name:'Kanion slonca na PIASKOWEJ (sprint dnem)',
+  async setup(p,h){await SCENY.ladem(p,h,'PIASKOWA',SCENY.dolina);await p.keyboard.down('KeyW')},
+  async act(p,h,ms){const t0=Date.now();let k=0;while(Date.now()-t0<ms){const c=k++%2?'KeyS':'KeyW';await p.keyboard.up(k%2?'KeyS':'KeyW');await p.keyboard.down(c);await h.wait(5000)}},
+  async check(p){return SCENY.gdzie(p)}},
+
+ {id:14,key:'lodowiec',name:'Dolina lodowca na LODOWEJ (marsz dnem)',
+  async setup(p,h){await SCENY.ladem(p,h,'LODOWA',SCENY.dolina);await p.keyboard.down('KeyW')},
+  async act(p,h,ms){const t0=Date.now();let k=0;while(Date.now()-t0<ms){const c=k++%2?'KeyS':'KeyW';await p.keyboard.up(k%2?'KeyS':'KeyW');await p.keyboard.down(c);await h.wait(5000)}},
+  async check(p){return SCENY.gdzie(p)}},
+
+ {id:15,key:'nisko',name:'Niski lot nad ZIELONA (chmury, brzeg, las)',
+  async setup(p,h){await h.ev(()=>{const T=G.THREE,b=F.planets.find(b=>b.n==='ZIELONA'),d=G.sunDir.clone().applyAxisAngle(new T.Vector3(0,1,0),.5).normalize(),e=new T.Vector3(0,1,0).cross(d).normalize();F.landed=null;F.depart=null;G.S.hover=false;G.H.gv.setScalar(0);G.H.pos.copy(b.ctr).addScaledVector(d,F.heightAt(b,d)+140);
+    G.H.q.setFromRotationMatrix(new T.Matrix4().makeBasis(d.clone().cross(e),d,e));G.H.spd=300});await p.keyboard.down('KeyW');await h.wait(1500)},
+  async check(p){return p.evaluate(()=>({near:F.near?.n,alt:Math.round(G.H.pos.distanceTo(F.near.ctr)-F.heightAt(F.near,G.H.pos.clone().sub(F.near.ctr).normalize())),spd:Math.round(G.H.spd),stan:F.flightState?.state}))}},
 ];
 module.exports={scenes};
