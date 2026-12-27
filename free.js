@@ -57,7 +57,7 @@ import {makeAstralArcher} from './motion/astral-action.js';
 import {DLG} from './dialogues.js';
 import {worldMemory,diffDominion,diffEchoes} from './motion/memory.js';
 import {storyAct1} from './motion/story-act1.js';
-import {hints} from './motion/hints.js';
+import {hints} from './motion/hints.js';import {abilityWheel} from './motion/ability-wheel.js';
 import {saga} from './motion/saga.js';
 import {eclipsed} from './motion/foe-mind.js';
 import {refugees,refugeeArrived,gratitude,legacy,legacyStep,legacyRestore,legacyDestroyedKind} from './motion/consequences.js';
@@ -1159,7 +1159,7 @@ F.hud=function(dt){
   // podpowiedzi: tylko to, co można teraz zrobić (motion/hints.js)
   let txt=hint.text(dt||0);
   const tb=beasts.find(b=>b.trust>0&&b.state!=='tamed'&&!b.angry);if(tb&&!F.landed)txt+=(txt?'<br>':'')+'<span style="color:#e8d0ff">Zaufanie bestii: '+Math.round(tb.trust*100)+'%</span>';
-  if(hint.stellar()&&!F.talk)txt+=(txt?'<br>':'')+'<span style="color:#fff;opacity:.8">Q · Duch Słońca</span> <span style="display:inline-block;width:90px;height:7px;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #ffe08a;vertical-align:middle"><i style="display:block;height:100%;width:'+Math.round(F.sl)+'%;background:#ffe9a0"></i></span>';
+  if(hint.stellar()&&!F.talk)txt+=(txt?'<br>':'')+'<span style="color:#fff;opacity:.8">'+hint.key('KeyQ')+' · Duch Słońca</span> <span style="display:inline-block;width:90px;height:7px;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #ffe08a;vertical-align:middle"><i style="display:block;height:100%;width:'+Math.round(F.sl)+'%;background:#ffe9a0"></i></span>';
   if(pr._html!==txt){pr._html=txt;pr.innerHTML=txt;pr._h=txt?pr.offsetHeight:0}
   let w=0;if(F.nearBH){const r=F.dBH/F.nearBH.Rs;if(r<9)w=r<3.2?1:.6;setText(warn,r<3.2?'POLE GRAWITACYJNE · ZAWRÓĆ ALBO ODPAL SHIFT':'CZARNA DZIURA W ZASIĘGU');warn.style.opacity=w}
   if(!F.nearBH||F.dBH>F.nearBH.Rs*9)warn.style.opacity=0;
@@ -1839,7 +1839,7 @@ let wpEl=null;
   if(W.wpn!==F._wpH){F._wpH=W.wpn;F._wpT=S.t}const side=hint.start()||S.t-F._wpT<3; // sąsiednie bronie tylko przy zmianie i na początku
   const names=(side?'<span style="opacity:.5;font-size:11px">◂ '+pv+'</span>&nbsp;&nbsp;':'')+'<b style="color:#fff;font-size:17px;padding:2px 8px;border:2px solid #ffc928;background:#0008;letter-spacing:.06em">'+WN[W.wpn]+'</b>'+(side?'&nbsp;&nbsp;<span style="opacity:.5;font-size:11px">'+nx+' ▸</span>':'');
   F.tipT=Math.max(0,F.tipT-dt);const kd=KND[F.kind];
-  {const wh=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+(hint.start()?'<div style="opacity:.55;font-size:10px;margin-top:2px">kółko myszy · R</div>':'<br>')+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">[B] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [Shift+B] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');if(wp._html!==wh){wp._html=wh;wp.innerHTML=wh}};
+  {const wh=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+(hint.start()?'<div style="opacity:.55;font-size:10px;margin-top:2px">'+(window.__PAD?'':'kółko myszy · ')+hint.key('KeyR')+'</div>':'<br>')+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">['+hint.key('KeyB')+'] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [Shift+'+hint.key('KeyB')+'] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');if(wp._html!==wh){wp._html=wh;wp.innerHTML=wh}};
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none';F.shot.hud(W)}}
@@ -1867,6 +1867,7 @@ F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const 
 {const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt)}}
 F.vitals=vitals(G,F,{ships:tgtsShips,beasts,beastOK,FS,panel:mute});{const hud0=F.hud;F.hud=dt=>{hud0(dt);F.aim.update(dt);F.vitals.update(dt)};const post=F.post;F.post=dt=>{post(dt);F.deaths.update(dt)}}
 F.grav=gravityGrip(G,F); // GRAWITACJA: chwyt asteroid, Gwiezdny Lariat, Kradzież Pędu (motion/gravity-grip.js), opakowuje F.post i F.aureola
+F.wheel=abilityWheel(G,F); // koło zdolności pod klawiszem 5 (motion/ability-wheel.js)
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{

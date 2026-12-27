@@ -27,6 +27,12 @@ node <repo>\test\qa.cjs http://127.0.0.1:4173/
 
 Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe (SwiftShader) nie zastępuje gry na GPU.
 
+## Sterowanie (test/sterowanie)
+- `sterowanie/kontekst.cjs`: T jako jedna interakcja, B, podpowiedzi, mapa.
+- `sterowanie/kolo.cjs`: koło zdolności prawdziwą klawiaturą i myszą; każda pozycja ze skutkiem w grze, powody niedostępności, brak przypadkowego ataku i obrotu kamery, stałe tempo symulacji.
+- `sterowanie/klawisze.cjs`: ekran przypisań, konflikty, zapis, AZERTY (podstawiony układ), przełączanie zamiast trzymania, utrata okna, Ctrl, podpowiedź parady przy zamachu wroga.
+- `sterowanie/pad.cjs`: pad z podstawionym `navigator.getGamepads` (prawdziwego nie ma): ruch, kamera, walka, koło, menu, mapa, odłączenie w trakcie gry.
+
 ## Flota (test/flota)
 Uruchamianie: `node test/flota/<test>.cjs http://127.0.0.1:4173/` (zmienne MERIDIAN_CHROME, MERIDIAN_THREE, NODE_PATH jak wyżej). `lib.cjs` to wspólny launcher (opcje `storage`, `seed`). `zniszczenie` (typy, etapy, rozpad, nagroda raz, respawn, czarna dziura), `reakcje` (AI, 8 rodzajów obrażeń, kolizje), `ekosystem` (autonomia, ratunek, wraki, szyk), `zapis` (zapis v2 i migracja), `uklad` (układ planet ×3,5, brak obiektów we wnętrzach).
 

@@ -1,3 +1,4 @@
+import {controls} from './motion/controls.js'; // pierwszy import: jego nasłuch klawiszy musi wyprzedzać pozostałe
 import {atlas} from './atlas.js';
 import {turnArc} from './motion/coronal.js';
 import {perform} from './motion/actors.js';
@@ -302,8 +303,8 @@ function auUpdate(){if(!AU.ctx)return;const t=AU.ctx.currentTime,on=AU.on;const 
   AU.wind.gain.setTargetAtTime(on?clamp((H.spd-120)/2400,0,.035)+H.boost*.008:0,t,.3);AU.windF.frequency.setTargetAtTime(380+Math.min(H.spd,1650)*3.2,t,.3);
   const bs=H.boost>.6;if(bs&&!AU._bs&&on){tone(160,1500,1.3,'sine',.03);tone(240,2200,1.1,'triangle',.012,.05);nz(1.3,.035,500,3500)}AU._bs=bs}
 try{S.invY=localStorage.invY==='1'}catch(_){}
-addEventListener('keydown',e=>{if(e.code==='Digit0'&&!e.repeat&&!window.F?.talk&&!/INPUT|TEXTAREA/.test(e.target?.tagName||''))msg('Kamera · '+camView.next(),'0 · następne ustawienie')});
-addEventListener('keydown',e=>{if(e.code==='KeyI'){S.invY=!S.invY;try{localStorage.invY=S.invY?1:0}catch(_){}}});
+addEventListener('keydown',e=>{if(e.code==='Digit0'&&!e.repeat&&!window.F?.talk&&!/INPUT|TEXTAREA/.test(e.target?.tagName||''))msg('Kamera · '+camView.next(),controls.label('Digit0')+' · następne ustawienie')});
+addEventListener('keydown',e=>{if(e.code==='KeyI'){S.invY=!S.invY;try{localStorage.invY=S.invY?1:0}catch(_){}if(!e.repeat)msg('Oś Y '+(S.invY?'odwrócona':'zwykła'),controls.label('KeyI')+' · zmień z powrotem')}});
 try{AU.on=localStorage.merMuted!=='1'}catch{}
 const badge=document.createElement('div');
 badge.style.cssText='position:fixed;right:18px;bottom:55px;z-index:3000;color:#ffe29d;background:#080e21cc;padding:7px 14px;letter-spacing:2px;pointer-events:none;font:bold 12px system-ui';
@@ -532,7 +533,7 @@ function applyPose(dt){if(!(window.F&&S.mode==='free'&&F.pose&&heroLoaded))retur
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=false});
 let mouseDown=false;S.dx=S.dy=0;S.fdx=S.fdy=0;S.aim=false;S.lmb=false;S.aimK=0;
 let TOUCH=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(hover:hover) and (pointer:fine)').matches);window.__TOUCH=TOUCH;let touchLoaded=false;const loadTouch=()=>{if(touchLoaded)return;touchLoaded=true;TOUCH=true;window.__TOUCH=true;import('./touch.js').catch(e=>{touchLoaded=false;console.error('touch.js',e)})};if(TOUCH)loadTouch();else addEventListener('touchstart',loadTouch,{once:true,passive:true});
-const locked=()=>(!!document.pointerLockElement||TOUCH)&&!TEST;
+const locked=()=>(!!document.pointerLockElement||TOUCH||window.__PAD)&&!TEST;
 const grab=()=>{if(!TEST&&canvas.requestPointerLock&&!document.pointerLockElement){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}};
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{if(S.running)grab();if(e.button===0){mouseDown=true;S.lmb=true;S.lmbDown=true}if(e.button===2)S.aim=true});
