@@ -13,7 +13,7 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
   // miejsce o danym położeniu słońca; test: dowolny warunek na kierunek
   window.spot=(n,sun,ok)=>{const b=K.planet(n),q=new G.THREE.Vector3();for(let i=1;i<20000;i++){const z=1-2*((i*.754877)%1),a=i*2.399963,r=Math.sqrt(1-z*z);q.set(r*Math.cos(a),z,r*Math.sin(a));if(Math.abs(q.dot(G.sunDir)-sun)>.04||b.sea!==undefined&&F.tH(b,q,true)<b.sea+.0025||ok&&!ok(q,b))continue;return q.toArray()}throw Error('brak miejsca '+n)};
   // obrazy: wszystko, potem bez każdej z technik, na końcu znów wszystko
-  window.pary=ids=>{L.freezeWorld(true);L.toggle('mblur',false);const o={},a=px();for(const id of ids){L.toggle(id,false);const x=px();o[id]={d:dif(a,x),ton:ton(x)};L.toggle(id,true)}o.po=ton(a);o.wraca=dif(a,px());o.own=G.gfx.light.own;L.freezeWorld(false);return o}});
+  window.pary=ids=>{L.freezeWorld(true);L.toggle('mblur',false);const o={},a=px();for(const id of ids){L.toggle(id,false);const x=px();o[id]={d:dif(a,x),ton:ton(x)};L.toggle(id,true)}o.po=ton(a);o.wraca=dif(a,px());o.own=G.gfx.light.day;L.freezeWorld(false);return o}});
  const A=await p.evaluate(()=>{const r={};for(const n of ['LODOWA','PIASKOWA']){K.land(n,spot(n,.6));fr(120);r[n]=pary(['story','skins','aoSky','shadows','ao','rays','fog']);r[n].b=F.landed.n}return r});
  for(const n in A){const a=A[n];ok(n+': światło dnia działa, cienie, AO, smugi, mgła, barwy gruntu mają osobny wpływ',a.own&&a.b===n&&a.story.d>2&&a.skins.d>2&&a.shadows.d>.2&&a.ao.d>.2&&a.rays.d>.02&&a.fog.d>.2&&a.aoSky.d>.02,Object.fromEntries(Object.entries(a).filter(([,v])=>v.d!==undefined).map(([k,v])=>[k,v.d])));
   ok(n+': przełączniki wracają do obrazu co do piksela',a.wraca===0,a.wraca)}
@@ -28,7 +28,7 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
  ok('LODOWA: mniej prześwietleń na śniegu niż w obrazie „przed”',C.lp.hi<Math.max(.05,C.Lp.hi*.6),[C.Lp,C.lp]);
  ok('SARGA: piasek bez wybielenia (jaśniejszy bez poprawki, prześwietlenia nie rosną)',C.S.skins.ton.r>C.S.po.r+4&&C.S.po.hi<=C.S.skins.ton.hi,[C.S.skins.ton,C.S.po]);
  ok('LODOWA nocą: ciemno, bez świecących drzew',C.noc.po.biel<.4&&C.noc.po.b>C.noc.po.g,C.noc.po);
- const D=await p.evaluate(()=>{const r={};K.land('LODOWA',spot('LODOWA',.6));fr(30);G.gfx.setPreset('low',false);fr(30);px();r.niska=G.gfx.light.own;G.gfx.setPreset('high',false);fr(30);px();r.wysoka=G.gfx.light.own;
+ const D=await p.evaluate(()=>{const r={};K.land('LODOWA',spot('LODOWA',.6));fr(30);G.gfx.setPreset('low',false);fr(30);px();r.niska=G.gfx.light.day;G.gfx.setPreset('high',false);fr(30);px();r.wysoka=G.gfx.light.day;
   r.suwak=!!G.gfx.panel().querySelector('input[data-gfx=grade]')&&!!G.gfx.panel().querySelector('input[data-gfx=blur]');px();const g=()=>{px();return G.comic.uniforms.uGK.value};G.gfx.peek('grade',0);r.g0=g();G.gfx.peek('grade',.5);r.g5=g();G.gfx.setPreset('high',false);r.g1=g();return r});
  ok('presety: Niska bez światła dnia, Wysoka ze światłem dnia',D.niska===false&&D.wysoka===true,D);
  ok('menu gracza: suwak gradacji (0 = wyłączona) i rozmycia',D.suwak&&D.g0===0&&D.g5===.5&&D.g1===1,D);

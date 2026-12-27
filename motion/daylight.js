@@ -1,7 +1,7 @@
 import {motes} from './motes.js';
 import {mineral} from './mineral.js';
 import * as T from 'three';
-import {gfx,SHADOW,RAYS,AO} from './gfx.js';
+import {gfx,SHADOW,RAYS,AO,MSAA} from './gfx.js';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 const vertexShader='varying vec2 uv0; void main(){uv0=uv; gl_Position=vec4(position.xy,0.,1.);}';
 const common=`
@@ -24,6 +24,13 @@ float shadow(vec3 q){
  return mix(step(q.z,texture2D(shadowTex,q.xy).x),1.,smoothstep(.41,.5,max(a.x,a.y)));
 #endif
 }
+// MSAA: próbki na krawędzi trójkąta mają wartości spoza jego zakresu (ujemna podstawa potęgi = NaN); bez łaty jeden taki piksel gasi pół ekranu w bloomie
+bool bad(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)));}
+vec3 clean(sampler2D t,vec2 uv,vec2 px){
+ vec3 c=texture2D(t,uv).rgb;
+ for(int i=0;i<4&&bad(c);i++)c=texture2D(t,uv+px*vec2(i<2?float(i*2-1):0.,i<2?0.:float(i*2-5))).rgb;
+ return bad(c)?vec3(0.):c;
+}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 `;
 // Half-resolution integration of the illuminated part of the view ray.
@@ -43,14 +50,21 @@ void main(){
 }`;
 const resolve=common+`
 uniform sampler2D sceneTex,volume;
-uniform vec3 lamps[8],sky,dark;uniform float lit,haze,gain;uniform sampler2D grit;uniform vec4 cloudU,cloudV;
+uniform vec3 lamps[8],sky,dark;uniform float lit,haze,gain;uniform sampler2D grit;uniform vec4 cloudU,cloudV;uniform float ms;
+// MSAA: liść ustawiony kantem trafia w jedną próbkę i zostawia własną głębię pod barwą nieba (ciemne kropki). Samotny bliski piksel dostaje głębię tła
+vec3 surfaceAt(){
+ vec3 v=positionAt(uv0);if(ms<.5)return v;
+ float same=0.;vec3 far=v;
+ for(int i=0;i<8;i++){int k=i<4?i:i+1;vec3 q=positionAt(uv0+pixel*vec2(float(k%3-1),float(k/3-1)));same+=step(-q.z,-v.z*1.06+.3);if(q.z<far.z)far=q;}
+ return same<1.5?far:v;
+}
 vec3 slope(vec3 v,vec2 off){
  vec3 a=positionAt(uv0+off)-v,b=v-positionAt(uv0-off);
  return abs(a.z)<abs(b.z)?a:b;
 }
 void main(){
- vec3 c=texture2D(sceneTex,uv0).rgb;
- vec3 v=positionAt(uv0);float len=length(v);
+ vec3 c=clean(sceneTex,uv0,pixel);
+ vec3 v=surfaceAt();float len=length(v);
  vec3 ray=mat3(toWorld)*normalize(v);
  vec3 result=c;
  if(len<850.){
@@ -129,15 +143,17 @@ export function daylight(G,F){
  ortho.layers.set(27);
  const V=()=>new T.Vector3(),cam=V(),M=new T.Matrix4(),bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5);
  const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,sceneTex:color.texture,volume:vol.texture,
- invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,kL:new T.Vector4(1,1,1,1),grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
+ invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,kL:new T.Vector4(1,1,1,1),ms:0,grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
  // jakość z ustawień grafiki: stałe kompilowane w shaderze; wyłączone przebiegi nie są rysowane
  // gfx.light: siła składników dla laboratorium (0 = składnik nie jest liczony), `twin` = druga połowa podziału ekranu w tej samej klatce gry
  const K=gfx.light={ao:1,shadows:1,rays:1,fog:1,aoSky:1,story:1,twin:false,u,color,relight(){u.kAo.value=K.aoSky;u.kL.value.set(K.ao,K.shadows,K.rays,K.fog);if(tune())march.material.needsUpdate=finish.material.needsUpdate=true}};
  const defines={},march1=()=>gfx.atmo>0&&gfx.shadows>0&&K.rays>0&&K.shadows>0;
  const tune=()=>{const d={SMAP:K.shadows>0?SHADOW[gfx.shadows]:0,RAYS:RAYS[gfx.atmo]||1,AON:K.ao>0?AO[gfx.ao]:0,MARCH:march1()?1:0};const diff=Object.keys(d).some(k=>d[k]!==defines[k]);Object.assign(defines,d);return diff};tune();gfx.day=()=>({...defines,map:map.width});
  function quad(fragmentShader){return new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader,defines,uniforms:u,depthWrite:false,depthTest:false}))}
- const march=quad(shafts),finish=quad(resolve);
- gfx.on(()=>{if(!tune())return;march.material.needsUpdate=finish.material.needsUpdate=true;const s=SHADOW[gfx.shadows]||4;if(map.width!==s)map.setSize(s,s);mapAt.setScalar(1e9)});
+ const march=quad(shafts),finish=quad(resolve),copy=quad(common+'uniform sampler2D sceneTex;void main(){gl_FragColor=vec4(clean(sceneTex,uv0,pixel),1.);}');
+ // wygładzanie krawędzi (MSAA) tylko na buforze sceny: przebiegi ekranowe composera zostają bez próbek, więc nie płacą za nie
+ K.msaa=n=>{if(color.samples!==n){color.samples=n;color.dispose()}u.ms.value=+(n>0)};K.msaa(MSAA[gfx.msaa]);
+ gfx.on(()=>{K.msaa(MSAA[gfx.msaa]);if(!tune())return;march.material.needsUpdate=finish.material.needsUpdate=true;const s=SHADOW[gfx.shadows]||4;if(map.width!==s)map.setSize(s,s);mapAt.setScalar(1e9)});
  // PERF2: programy obu przebiegów pełnoekranowych (promienie, resolve) i bufor mapy cieni przygotowane po starcie, a nie w klatce,
  // w której bohater pierwszy raz schodzi poniżej 1120 j. nad planetą eko (było: 2 programy + bufory w jednej klatce, 150–210 ms).
  // Klucz programu jak przy rysowaniu: siatka quada bez świateł, cel = render target (liniowo, bez tone mappingu).
@@ -148,8 +164,8 @@ export function daylight(G,F){
   const rb=G.composer.readBuffer,probe=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType});
   try{
    color.setSize(rb.width,rb.height);vol.setSize(Math.ceil(rb.width/2),Math.ceil(rb.height/2));
-   for(const q of [march,finish])r.compile(q._mesh||new T.Mesh(new T.PlaneGeometry(2,2),q.material),ortho);
-   r.setRenderTarget(map);r.setRenderTarget(color);r.setRenderTarget(vol);march.render(r);r.setRenderTarget(probe);finish.render(r)
+   for(const q of [march,finish,copy])r.compile(q._mesh||new T.Mesh(new T.PlaneGeometry(2,2),q.material),ortho);
+   r.setRenderTarget(map);r.setRenderTarget(color);r.setRenderTarget(vol);march.render(r);r.setRenderTarget(probe);finish.render(r);copy.render(r)
   }catch(e){console.warn('[daylight] prekompilacja',e)}finally{r.setRenderTarget(rt);probe.dispose()}
  },0);
  const lights=scene.children.filter(x=>x.isDirectionalLight||x.isHemisphereLight).filter(x=>x.intensity>0);
@@ -166,12 +182,15 @@ export function daylight(G,F){
  const pass={enabled:true,needsSwap:false,setSize(){},render(renderer,write,read,dt,mask){
   // głębia sceny dla rozmycia ruchu; `own` = z własnego bufora, którego nie nadpisują dalsze przebiegi
   const off=active?.story&&!K.story; // laboratorium: LODOWA i PIASKOWA bez światła dnia, jak przed zmianą
-  u.fade.value=active&&!off?active.fade:0;K.own=!!active&&S.mode==='free'&&!off;K.depth=K.own?color.depthTexture:read.depthTexture;
+  u.fade.value=active&&!off?active.fade:0;K.day=!!active&&S.mode==='free'&&!off;K.own=K.day||color.samples>0;K.depth=K.own?color.depthTexture:read.depthTexture;
+  const plain=()=>{ // bez światła dnia: wprost do bufora composera albo, z MSAA, przez własny bufor sceny
+   if(!color.samples)return base.render(renderer,write,read,dt,mask);
+   color.setSize(read.width,read.height);u.pixel.value.set(1/read.width,1/read.height);base.render(renderer,write,color,dt,mask);renderer.setRenderTarget(read);copy.render(renderer)};
   if(off&&S.mode==='free'){
    const now=lights.map(x=>[x.position.clone(),x.color.clone(),x.intensity]);light(save);
-   try{return base.render(renderer,write,read,dt,mask)}finally{light(now)}
+   try{return plain()}finally{light(now)}
   }
-  if(!K.own)return base.render(renderer,write,read,dt,mask);
+  if(!K.day)return plain();
   const w=read.width,h=read.height;
   color.setSize(w,h);vol.setSize(Math.ceil(w/2),Math.ceil(h/2));u.pixel.value.set(1/w,1/h);
   camera.updateMatrixWorld();cam.copy(camera.position);

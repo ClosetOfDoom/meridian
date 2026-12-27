@@ -7,6 +7,7 @@
    Moduł wczytany wcześniej niż laboratorium: (window.__LABQ??=[]).push({...}) – kolejka jest wchłaniana, później push rejestruje od razu.
    API dla testów i nagrań: F.lab (= window.__LAB), zwracane na końcu pliku. */
 import {SK,setSkins} from './skins.js';
+import {MSAA} from './gfx.js';
 const STORE='mer_gfxlab_v1';
 export function gfxLab(G){
  const {THREE:T,renderer:R,composer,camera,scene,S,H,keys,gfx,comic,bloom,skyU}=G,F=()=>window.F;
@@ -280,8 +281,8 @@ export function gfxLab(G){
   {id:'water',l:'Woda (jakość)',group:'Świat',max:2,step:1,base:1,get:()=>sea()?.defines.WATER??gfx.water,set:v=>{const m=sea();if(m&&m.defines.WATER!==v){m.defines.WATER=v;m.needsUpdate=true}}},
   {id:'particles',l:'Cząstki, iskry, pył',group:'Świat',step:1,base:1,get:()=>+!dust.off,set:v=>{dust.off=v<=0;if(!dust.off)dustBack();else if(!dust.l.length||c-dust.t>500)dustOff();else for(const [o] of dust.l)o.layers.mask=0}},
   ...[['scale','Rozdzielczość renderu',.5,1.5],['veg','Gęstość roślin',.2,1],['far','Zasięg rysowania',.5,1.5]].map(([k,l,min,max])=>({id:k,l,group:'Świat',min,max,base:1,heavy:true,get:()=>gfx[k],set:v=>gfx.peek(k,v)})),
-  // sprzętowe wygładzanie krawędzi: gra nie ma żadnego; próba, zmiana odtwarza bufory
-  {id:'msaa',l:'Wygładzanie krawędzi (MSAA)',group:'Obraz',max:8,step:2,base:0,heavy:true,get:()=>composer.renderTarget1.samples||0,set:v=>{for(const t of [composer.renderTarget1,composer.renderTarget2,gfx.light?.color])if(t&&t.samples!==v){t.samples=v;t.dispose()}}}
+  // zmiana liczby próbek odtwarza bufor sceny
+  {id:'msaa',l:'Wygładzanie krawędzi (MSAA)',group:'Nowe techniki',max:8,step:2,base:0,heavy:true,get:()=>gfx.light?.color.samples??MSAA[gfx.msaa],set:v=>gfx.light?.msaa(v)}
  ]);
  // zmiana w zwykłym panelu grafiki ma być widoczna w suwakach laboratorium
  gfx.on(()=>{if(cmp.shown==='po')for(const it of items.values())try{const v=it.get?+it.get():it.now;if(v!==it.now){it.now=it.val=v;ui.dirty=true}}catch(_){}});
