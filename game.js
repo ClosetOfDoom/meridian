@@ -694,7 +694,7 @@ function update(dt){transitLine.start.copy(H.pos);
   CAPE.uTm.value=S.t;CAPE.uD.value=lerp(CAPE.uD.value,Math.min(.24,H.spd/520*.14+H.boost*.1)*(window.F&&(F.landed||F.dock||F.swim)?.15:1),clamp(dt*4,0,1));CAPE.uA.value=lerp(CAPE.uA.value,.012+Math.min(.03,H.spd/900*.03)+H.boost*.012,clamp(dt*3,0,1));
   applyPose(dt);if(!MS.ok)surfPose(dt);if(!MS.ok&&!window.F?.archer)bowPose(dt);if(!window.F?.archer)bowContact();
   // RING: pozy tarczy i rozmowy na gotowym szkielecie, potem obręcz (motion/aureola.js)
-  if(window.F?.rig&&S.mode==='free'){F.aureola.pose(dt,F.rig);F.stage.pose(dt,F.rig)}
+  if(window.F?.rig&&S.mode==='free'){F.aureola.pose(dt,F.rig);F.stage.pose(dt,F.rig);F.flow.pose(dt)}
 
   if(MS.ok){if(!MS.wake)MS.wake=makeSolarWake(scene,renderer,{limit:720});MS.wake.update(dt,heroRoot,{speed:H.spd,boost:H.boost,ringScale:ring.scale.x,aim:S.aimK||0,flying:flyNow&&ring.visible})}if(window.F?.aureola&&S.mode==='free')F.aureola.draw(dt);else{ring.rotation.z+=dt*(2+H.boost*8);ring.scale.setScalar(1+H.boost*.3)}
   MS.turnArc??=turnArc(scene);MS.turnArc(dt,heroRoot,H,!!(flyNow&&ring.visible&&S.mode==='free'),ring.scale.x);
