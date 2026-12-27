@@ -17,6 +17,7 @@ import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
 import {atmosphere} from './nemea-atmo.js';
+import {snowy} from './skins.js';
 import {stage,village,SCAP,CALM,RUINED,ABANDONED} from './settlement.js';
 import {herds} from './herd.js';
 import {undergrowth,clearing,patch,landmarks,glen,EXTRA,VCAP,VSWAY,hashKey} from './verdure.js';
@@ -465,7 +466,7 @@ export function habitat(b,G,F,ground){
   if(!groups.treeMeshy&&(PERF2||root.visible)){
    // drzewa z Meshy wedlug klimatu (dzungla: dwa gatunki na przemian); bez nich stare drzewo vista na dzungli
    const tr=F.cast?.trees,names=treeNames(visual),got=names.map(n=>tr?.[n]);
-   if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm,{walker,lodR:LODR});root.add(groups[nm])});job=null;again=true;LODR.value.set(...(J?[226,256,226,256]:b.eco?[130,154,186,216]:[130,154,186,216]))}
+   if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm,{walker,lodR:LODR});if(visual.eco===3)snowy(groups[nm].material);root.add(groups[nm])});job=null;again=true;LODR.value.set(...(J?[226,256,226,256]:b.eco?[130,154,186,216]:[130,154,186,216]))}
    else if(J&&F.vistaTree?.map&&(!F.cast||F.cast.ready)){groups.treeMeshy=detailedTree(F.vistaTree,H,180,'treeMeshy',{walker,lodR:LODR});LODR.value.set(130,154,186,216);root.add(groups.treeMeshy);job=null;again=true}
   }
   // Skok na planetę (J, K): osada celu jest znana, więc powstaje raz, jeszcze wysoko i niewidoczna, a nie dwa razy w klatkach nad ziemią

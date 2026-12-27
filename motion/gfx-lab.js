@@ -6,6 +6,7 @@
      base .. wartość w obrazie „przed” (dzisiejsza „Wysoka”); domyślnie = off, czyli nowa technika jest „przed” wyłączona. off .. wartość wyłączenia (domyślnie min)
    Moduł wczytany wcześniej niż laboratorium: (window.__LABQ??=[]).push({...}) – kolejka jest wchłaniana, później push rejestruje od razu.
    API dla testów i nagrań: F.lab (= window.__LAB), zwracane na końcu pliku. */
+import {SK,setSkins} from './skins.js';
 const STORE='mer_gfxlab_v1';
 export function gfxLab(G){
  const {THREE:T,renderer:R,composer,camera,scene,S,H,keys,gfx,comic,bloom,skyU}=G,F=()=>window.F;
@@ -273,6 +274,8 @@ export function gfxLab(G){
   {id:'lens',l:'Soczewka czarnych dziur',group:'Obraz',step:1,base:1,get:()=>+!lens()?.off,set:v=>{const p=lens();if(p){p.off=v<=0;p.enabled=!p.off&&p.uniforms.uR.value.some(r=>r>0)}}},
   {id:'outline',l:'Obrys komiksowy',group:'Obraz',step:1,base:1,get:()=>+G.inkMat.visible,set:v=>{G.inkMat.visible=v>0}},
   light('ao','Zagłębienia (AO)'),light('shadows','Cienie'),light('rays','Smugi światła'),light('fog','Mgła i dal'),
+  {...light('story','Światło dnia: LODOWA i PIASKOWA'),group:'Nowe techniki',max:1,step:1,base:0},{...light('aoSky','AO tylko na świetle nieba'),group:'Nowe techniki',max:1,base:0},
+  {id:'skins',l:'Barwy gruntu i śniegu',group:'Nowe techniki',max:1,base:0,get:()=>SK.k.value,set:setSkins},
   {id:'env',l:'Światło otoczenia (IBL)',group:'Światło planet',step:1,base:1,get:()=>+!!scene.environment,set:v=>{scene.environment=v>0?env:null}},
   {id:'water',l:'Woda (jakość)',group:'Świat',max:2,step:1,base:1,get:()=>sea()?.defines.WATER??gfx.water,set:v=>{const m=sea();if(m&&m.defines.WATER!==v){m.defines.WATER=v;m.needsUpdate=true}}},
   {id:'particles',l:'Cząstki, iskry, pył',group:'Świat',step:1,base:1,get:()=>+!dust.off,set:v=>{dust.off=v<=0;if(!dust.off)dustBack();else if(!dust.l.length||c-dust.t>500)dustOff();else for(const [o] of dust.l)o.layers.mask=0}},

@@ -27,13 +27,14 @@ export const FIELDS={
  debris:{l:'Limit odłamków',min:.2,max:1,step:.05,f:v=>Math.round(v*100)+'%'},
  bloom:{l:'Poświata (bloom)',min:0,max:1.5,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'},
  motion:{l:'Efekty ruchu',min:0,max:1,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'},
- blur:{l:'Rozmycie ruchu',min:0,max:1,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'}
+ blur:{l:'Rozmycie ruchu',min:0,max:1,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'},
+ grade:{l:'Barwy światów (gradacja)',min:0,max:1.5,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'}
 };
 export const PRESETS={
- low:{scale:.7,shadows:1,veg:.45,far:.6,atmo:0,ao:0,water:0,particles:.4,debris:.4,bloom:1,motion:1,blur:0},
- medium:{scale:.85,shadows:1,veg:.75,far:.8,atmo:1,ao:1,water:1,particles:.7,debris:.7,bloom:1,motion:1,blur:.35},
- high:{scale:1,shadows:2,veg:1,far:1,atmo:2,ao:2,water:1,particles:1,debris:1,bloom:1,motion:1,blur:.5},
- ultra:{scale:1.25,shadows:3,veg:1,far:1.25,atmo:3,ao:3,water:2,particles:1,debris:1,bloom:1,motion:1,blur:.6}
+ low:{scale:.7,shadows:1,veg:.45,far:.6,atmo:0,ao:0,water:0,particles:.4,debris:.4,bloom:1,motion:1,blur:0,grade:1},
+ medium:{scale:.85,shadows:1,veg:.75,far:.8,atmo:1,ao:1,water:1,particles:.7,debris:.7,bloom:1,motion:1,blur:.35,grade:1},
+ high:{scale:1,shadows:2,veg:1,far:1,atmo:2,ao:2,water:1,particles:1,debris:1,bloom:1,motion:1,blur:.5,grade:1},
+ ultra:{scale:1.25,shadows:3,veg:1,far:1.25,atmo:3,ao:3,water:2,particles:1,debris:1,bloom:1,motion:1,blur:.6,grade:1}
 };
 export const NAMES={low:'Niska',medium:'Średnia',high:'Wysoka',ultra:'Ultra',custom:'Własna'};
 export const SHADOW=[0,1024,1536,2560],RAYS=[0,8,16,28],AO=[0,6,12,20],OCT=[3,4,5,5];
