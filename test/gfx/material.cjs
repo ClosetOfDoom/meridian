@@ -4,7 +4,7 @@
 const {open}=require('../kinetic/lib.cjs'),base=process.argv[2]||'http://127.0.0.1:4173/';
 const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==undefined?'  '+JSON.stringify(x):''))};
 (async()=>{const u=new URL(base);u.searchParams.set('gfxlab','1');const s=await open(u.href,{render:true}),p=s.p;await p.waitForFunction(()=>window.__LAB&&F.cast?.ready);
- await p.evaluate(()=>{let now=performance.now()+100;window.L=__LAB;window.STUDIO=G.scene.environment;window.fr=(n=1,ms=16)=>{for(let i=0;i<n;i++){now+=ms;__M.frame(now)}};
+ await p.evaluate(()=>{let now=performance.now()+100;window.L=__LAB;L.toggle('weather',false);/* pogoda (test gfx/pogoda) zakrywa grunt śniegiem i chmurami: tu mierzone są same materiały i światło */window.STUDIO=G.scene.environment;window.fr=(n=1,ms=16)=>{for(let i=0;i<n;i++){now+=ms;__M.frame(now)}};
   const gl=G.renderer.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
   window.px=()=>{L.shot('image/jpeg',.1);const a=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);return a};
   window.dif=(a,b)=>{let s=0;for(let i=0;i<a.length;i+=4)for(let k=0;k<3;k++)s+=Math.abs(a[i+k]-b[i+k]);return +(s/a.length*4/3).toFixed(4)};

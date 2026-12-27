@@ -91,12 +91,12 @@ export function biomeAir(G,F,LAB){
   if(!on){on=true;was.copy(camera.position);if(want>0)Q.setFromUnitVectors(y.set(0,1,0),up);off.set(rnd()*500,rnd()*500,rnd()*500)}
   if(want>0){y.set(0,1,0).applyQuaternion(Q);Q.premultiply(dq.setFromUnitVectors(y,up)).normalize()}
   qi.copy(Q).invert();del.subVectors(camera.position,was);was.copy(camera.position);if(del.lengthSq()>4e6)del.setScalar(0);del.applyQuaternion(qi);
-  const gust=.62+.38*Math.sin(now*.37)*Math.sin(now*.91+1.3);wind+=(gust-wind)*Math.min(1,dt*2);
+  const gust=.62+.38*Math.sin(now*.37)*Math.sin(now*.91+1.3);const wx=F.weather?.on(b)?.wind??1;wind+=(gust*(.55+.45*wx)-wind)*Math.min(1,dt*2);
   if(mode>0){const w=mode===1?2.4:mode===2?7.5:5.2;u.uDrift.value.x+=w*wind*dt;u.uDrift.value.z+=w*.32*wind*dt}
   off.add(del);if(!mode){off.x%=520;off.y%=520;off.z%=520}u.uOff.value.copy(off);if(dt>0)u.uVel.value.copy(H.spd||H.gv?a.copy(del).divideScalar(dt):a.setScalar(0)).multiplyScalar(gfx.motion);
   const sun=b?.sun||G.sunDir;u.uDay.value=mode>0?sm(up.dot(sun),-.16,.22):1;
   u.uAmt.value.set(LAB.airForest,LAB.airSand,LAB.airSnow,LAB.airSpace);u.uGust.value=wind;u.uT.value=now;
-  u.uFade.value=fade*(mode>0?1-sm(h,70,220):1);u.uGround.value=-h;
+  u.uFade.value=fade*(mode>0?1-sm(h,70,220):1)*(mode===1?1-.9*Math.min(1,(F.weather?.on(b)?.precip||0)*1.4):1);u.uGround.value=-h;
   if(mode===2)vortex(dt,b);else u.uVort.value.w=0;
   G.renderer.getDrawingBufferSize(u.uRes.value);u.uMode.value=mode;geo.instanceCount=Math.max(1,Math.round(AIR*gfx.particles*(mode?1:.7)));
   mesh.position.copy(camera.position);mesh.quaternion.copy(Q);mesh.visible=u.uFade.value>.003}

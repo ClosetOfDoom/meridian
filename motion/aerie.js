@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {V,tau,model} from './grove.js';
 import {walled} from './foe-mind.js';
+import {alive} from './relief.js';
 function wing(){
  const points=[],colors=[],ix=[];
  for(let i=0;i<=18;i++){
@@ -35,10 +36,10 @@ export function aerie(G,F,b,group,frame){
   s.skyDead??=new Set();s.friends??=new Set();
   for(let i=0;i<5;i++){
    if(s.skyDead.has(i))continue;
-   const m=new T.Group(),mat=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,alphaHash:true});
+   const m=new T.Group(),mat=alive(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,alphaHash:true}));
    const wings=[],tail=[];group.add(m);m.add(new T.Mesh(bodyG,mat));
    for(const sign of [-1,1]){const w=new T.Mesh(wingG,mat);w.scale.x=sign;m.add(w);wings.push(w)}
-   const line=new T.MeshBasicMaterial({color:0xffae54,alphaHash:true});
+   const line=alive(new T.MeshBasicMaterial({color:0xffae54,alphaHash:true}));
    for(let j=0;j<8;j++){const seg=new T.Mesh(tailG,line);seg.scale.y=1.35;m.add(seg);tail.push(seg)}
    const tame=s.friends.has(i);
    const o={i,m,mat,line,tail,wings,world:V(),hostile:!tame&&i<(b.eco===2?3:2),hp:4,tame,phase:i*1.24,mode:'circle',t:0,cool:2+i,goal:V()};

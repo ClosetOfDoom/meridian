@@ -6,9 +6,9 @@ export function motes(G){
  const geo=new T.BufferGeometry(),p=[];
  for(let i=0;i<2600;i++)p.push(rand(),rand(),rand());
  geo.setAttribute('position',new T.Float32BufferAttribute(p,3));
- const u={t:{value:0},world:{value:1},night:{value:0},rich:{value:0},eye:{value:new T.Vector3()},uG:PX};
+ const u={t:{value:0},world:{value:1},night:{value:0},rich:{value:0},eye:{value:new T.Vector3()},uG:PX,calm:{value:1}};
  const material=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
- vertexShader:`uniform float t,world,night,uG,rich;uniform vec3 eye;varying float alpha,flatK;varying vec3 tint;
+ vertexShader:`uniform float t,world,night,uG,rich,calm;uniform vec3 eye;varying float alpha,flatK;varying vec3 tint;
  void main(){
   float a=position.x*131.,s=position.z;
   bool snow=world>2.5,dust=world>1.5&&!snow;
@@ -26,7 +26,7 @@ export function motes(G){
   float r=mix(36.,114.,s)*(1.+glow);
   r*=snow?1.+2.*rich:wisp?46.:1.+1.3*rich;gl_PointSize=uG*clamp(r/max(1.,-v.z),1.,wisp?230.:12.+6.*rich);
   alpha=fade*smoothstep(wisp?14.:2.,wisp?34.:11.,-v.z)*(.25+.55*s)*(.48+.52*pow(.5+.5*sin(a+t*1.6),2.));
-  alpha*=wisp?.22:1.+.9*rich;if(alpha>.95)alpha=.95;
+  alpha*=wisp?.22:1.+.9*rich;if(alpha>.95)alpha=.95;alpha*=calm;
   tint=snow?mix(vec3(.77,.91,1.),vec3(1.15,1.2,1.28),rich):wisp?vec3(1.,.66,.38):dust?vec3(1.,.55,.18):mix(vec3(1.,.93,.44),vec3(1.7,2.1,.22),glow);
   tint*=1.-night*(snow?.58:dust?.84:0.);
  }`,
@@ -40,6 +40,7 @@ export function motes(G){
   geo.setDrawRange(0,Math.round((b.story?2600:1150)*gfx.particles));
   swarm.position.copy(zone.root.position);swarm.quaternion.copy(zone.root.quaternion);
   swarm.updateMatrixWorld();swarm.worldToLocal(u.eye.value.copy(G.H.pos));
+  const w=G.F?.weather??globalThis.F?.weather;u.calm.value=b.eco===1?1-.95*Math.min(1,(w?.on(b)?.precip||0)*1.4):1; // deszcz strąca pyłki
   u.world.value=b.eco;u.rich.value=+!!b.story;u.night.value=1-day;u.t.value=G.S.t
  },{swarm})
 }

@@ -88,7 +88,8 @@ export function habitat(b,G,F,ground){
  const baseCols=b.eco?[]:(b.col||[]),wild=b.wildlife??={id:-1,seed:b.seed,defeated:new Set()};
  const pre=zonePrep.take(b)||(()=>{const out={};for(const _ of bankSteps(b,out));return out})();
  const {scene,S,H}=G,root=new T.Group(),bank=pre.bank,mats=[],clock={value:0},grow={value:1},light={value:new T.Color()},groups={},offset=new T.Object3D();
- const ambience=soundscape(G,visual);scene.add(root);const parts=pre.parts;const walker={value:V()};
+ const ambience=soundscape(G,visual);scene.add(root);const parts=pre.parts;const walker={value:V()},gale={value:1}; // gale: siła wiatru w roślinach (pogoda)
+
  const J=visual.eco===1,D=visual.eco===2;
  // ZIELONA2: dzika dżungla (bez osad) – polany/gęstwina, poszycie, punkty orientacyjne (motion/verdure.js)
  const Zw=J&&!b.eco,lm=Zw?landmarks(b,ground):null,LODR={value:new T.Vector4(-2,-1,186,216)},FAR=J?[398,441]:D?[706,749]:[508,551]; // FAR: drzewa z siatki gasną przed krawędzią zasięgu rozstawiania (dalej skyline)
@@ -122,7 +123,7 @@ export function habitat(b,G,F,ground){
    // daleki las tonie w tej samej mgle przyziemnej co grunt (frontier.js), inaczej z góry był jaskrawą kropką na szarym stoku
    if(mist)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`{float hd=1./gl_FragCoord.w;outgoingLight=mix(outgoingLight,vec3(.27,.42,.44)*diffuse,.68*smoothstep(340.,1700.,hd)*(1.-smoothstep(4800.,15600.,hd)));}
    #include <opaque_fragment>`);
-   sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.uniforms.grow=grow;sh.vertexShader='uniform float clock,grow;uniform vec3 walker;\n'+sh.vertexShader;const react=plant?plantBend(sh,plant):'';sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`
+   sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.uniforms.grow=grow;sh.uniforms.gale=gale;sh.vertexShader='uniform float clock,grow,gale;uniform vec3 walker;\n'+sh.vertexShader;const react=plant?plantBend(sh,plant):'';sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 base=instanceMatrix[3].xyz;
    float gust=.65+.35*sin(clock*.81+base.z*.027+base.x*.038);
@@ -135,8 +136,8 @@ export function habitat(b,G,F,ground){
    transformed+=transpose(mat3(instanceMatrix))*pushed*weight*max(0.,position.y)*.65;
    transformed.y*=1.-weight*.49;`:""}
    ${react}
-   transformed.x+=${anim.toFixed(3)}*max(0.,position.y)*gust*(sin(flow)+.44*sin(flow*1.77));
-   transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
+   transformed.x+=${anim.toFixed(3)}*gale*max(0.,position.y)*gust*(sin(flow)+.44*sin(flow*1.77));
+   transformed.z+=${anim.toFixed(3)}*gale*max(0.,position.y)*gust*.56*cos(flow*.74);
    ${rise?'transformed*=smoothstep(0.,1.,grow*1.6-.6*fract(base.x*.137+base.z*.071));':''}
    ${fd?`transformed*=${fd[0]<0?`smoothstep(${-fd[1]}.,${-fd[0]}.,distance(base,walker))`:`1.-smoothstep(${fd[0]}.,${fd[1]}.,distance(base,walker))`};`:''}
    ${lod?`{float ld=distance(base,walker);vLod=vec2(${lod===1?'smoothstep(lodR.x,lodR.y,ld)':'smoothstep(lodR.z,lodR.w,ld)'},${lod===1?'smoothstep(lodR.z,lodR.w,ld)':`smoothstep(${FAR[0]}.,${FAR[1]}.,ld)`});if(vLod.x<=0.||vLod.y>=1.)transformed*=0.;}`:''}
@@ -499,7 +500,7 @@ export function habitat(b,G,F,ground){
   }
   vill?.scene(S.t,dt,day,b.hour??12);
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site&&!vill?.dark?8:0;
-  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
+  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);{const w=F.weather?.on(b);gale.value=w?1+.95*(w.wind-.7):1}if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
   const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;job=null;again=true}herd.tick(dt,t,night);foes.begin(dt,people,local);
   // drapieżnik na placu: alarm całej osady (kontrola co 0,5 s)
   if(site&&(watchT-=dt)<=0){watchT=.5;if(people.some(q=>q.hostile&&!q.raid&&q.hp>0&&Math.hypot(q.x,q.z)<62))F.osady?.threat(site,6)}

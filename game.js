@@ -32,6 +32,7 @@ import {cameraFeel} from './motion/camera.js';
 import {view as camView} from './motion/camera-view.js';
 import {uiWarm,HURT} from './motion/ui-warm.js';
 import {gfx,bindGfx,keep as keepFx,PX} from './motion/gfx.js';
+import {alive} from './motion/relief.js';
 import {look,uniforms as lookUniforms,HEAD as LOOK_HEAD,TAPS as LOOK_TAPS,COLOR as LOOK_COLOR} from './motion/grade.js';
 
 const $=id=>document.getElementById(id);
@@ -251,7 +252,7 @@ function mkUpper(mixer,cl){
 }
 const _pv=new THREE.Vector3();const cloth=[],MS={ok:false,clips:null,flight:null,ground:null,wake:null,fw:0,gw:0,pp:new THREE.Vector3(),vT:0,gl:0};window.__MS=MS;
 async function loadHero(){return new Promise((res,rej)=>gl.load('assets/meridian_hero.glb',g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.envMapIntensity=.8;o.material.side=THREE.FrontSide}if(o.isSkinnedMesh){let p=null;try{p=window.__NOMS?null:adjustSkin(o)}catch(e){console.warn('adjustSkin',e)}if(p){cloth.push(p);window.__CAPE=p.chain}else capeFix(o)}}});
-  bracers(m);heroModel.add(m);mixer=new THREE.AnimationMixer(m);if(!window.__NOMS)try{groundClips(m,g.animations)}catch(e){console.warn('groundClips',e)}for(const c of g.animations)acts[c.name]=mixer.clipAction(c);heroLoaded=true;
+  bracers(m);m.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material))alive(o.material)});heroModel.add(m);mixer=new THREE.AnimationMixer(m);if(!window.__NOMS)try{groundClips(m,g.animations)}catch(e){console.warn('groundClips',e)}for(const c of g.animations)acts[c.name]=mixer.clipAction(c);heroLoaded=true;
   if(!window.__NOMS)readMotion(m).then(async cl=>{MS.clips=cl;const fl=await loadFlight(m);MS.cal=await loadGait(m,cl);MS.flight=flightLayer(mixer,fl,window.G);MS.ground=groundLayer(mixer,cl,MS.cal);MS.up=mkUpper(mixer,cl);loadMoves().then(c=>{MS.mt=c}).catch(e=>console.error('hero-transitions',e));MS.ok=true;console.log('motion pack ok')}).catch(e=>console.warn('motion pack',e));
   const bb=new THREE.Box3().setFromObject(m);H.h=bb.max.y-bb.min.y;res(g)},undefined,rej))}
 const hscale=4.6; // metry modelu -> jednostki gry

@@ -86,6 +86,11 @@ export function thin(mat,T,mask=''){
  return chain(mat,'-rt'+T+mask,sh=>{sh.uniforms.rlTr=RL.tr;
   sh.fragmentShader=put(put(sh.fragmentShader,'#include <common>','uniform float rlTr;'),'#include <opaque_fragment>',`if(rlTr>0.){vec3 q=diffuseColor.rgb;float x=max(.01,max(q.r,max(q.g,q.b)));gl_FragColor.a=mix(gl_FragColor.a,-${T.toFixed(2)}*${e},rlTr);}`)})
 }
+/* żywe i ruchome (ptaki, zwierzęta, ludzie, bohater): alfa .5 w buforze sceny mówi pogodzie, że śnieg, pył i kałuże ich nie kryją (daylight.js) */
+export function alive(mat){
+ if(!mat||mat.userData.al)return mat;mat.userData.al=1;
+ return chain(mat,'-al',sh=>{sh.fragmentShader=put(sh.fragmentShader,'#include <opaque_fragment>','#ifdef OPAQUE\ngl_FragColor.a=.5;\n#endif')})
+}
 /* mikrorzeźba gruntu tylko w shaderze: drobna faktura z tekstury ziarna (gotowe nachylenia w kanałach RG, bez pochodnych ekranu, bo przy promieniu 46 tys. j.
    pochodne szumią), zmarszczki wiatru na piasku i skry na śniegu. Geometria, wysokość i kolizje bez zmian. kind: 0 runo, 1 piasek, 2 śnieg */
 export const TERRA=`uniform float tdK;uniform sampler2D tdG;

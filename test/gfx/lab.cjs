@@ -23,9 +23,9 @@ const url=q=>{const u=new URL(base);for(const [k,v] of Object.entries(q))u.searc
   window.dif=(a,b,x0=0,x1=w)=>{let s=0,m=0,n=0;for(let y=0;y<h;y++)for(let x=x0;x<x1;x++){const i=(y*w+x)*4;for(let k=0;k<3;k++){const d=Math.abs(a[i+k]-b[i+k]);s+=d;n++;if(d>m)m=d}}return [+(s/n).toFixed(4),m]}});
  // nowe techniki: [id, grupa, wartość w „przed”, wartość na Wysokiej]
  const NOWE=[['story',1],['aoSky',1],['skins',1],['leaf',1],['soft',1],['air',1],['grunt',1],['relief',1],['sky',1],['msaa',4],['grade',1],['mblur',1]].map(([i,v])=>i+',Nowe techniki,0,'+v);
- const REAKCJE=['bend','cut','dust','water','land','flight','heat','tracks','shock','airForest','airSand','airSnow','airSpace'].map(i=>'react.'+i+',Reakcje otoczenia,0,1');
+ const POGODA=['weather,Pogoda,0,1'],REAKCJE=['bend','cut','dust','water','land','flight','heat','tracks','shock','airForest','airSand','airSnow','airSpace'].map(i=>'react.'+i+',Reakcje otoczenia,0,1');
  const ids=await p.evaluate(()=>{fr(3);return [F.lab===L,L.items().map(i=>i.id),L.items().filter(i=>i.val!==i.base).map(i=>[i.id,i.group,i.base,i.val].join())]});
- ok('rejestr istniejących efektów, F.lab, wartości startowe = Wysoka; w „przed” gasną tylko nowe techniki',ids[0]&&['bloom','exposure','ink','vignette','lens','outline','ao','shadows','rays','fog','env','water','particles','scale','veg','far','msaa','speedlines'].every(i=>ids[1].includes(i))&&JSON.stringify(ids[2])===JSON.stringify([...NOWE,...REAKCJE]),ids);
+ ok('rejestr istniejących efektów, F.lab, wartości startowe = Wysoka; w „przed” gasną tylko nowe techniki',ids[0]&&['bloom','exposure','ink','vignette','lens','outline','ao','shadows','rays','fog','env','water','particles','scale','veg','far','msaa','speedlines'].every(i=>ids[1].includes(i))&&JSON.stringify(ids[2])===JSON.stringify([...NOWE,...POGODA,...REAKCJE]),ids);
  const q=await p.evaluate(()=>{let v=0;const n=L.items().length;window.__LABQ.push({id:'probny',l:'Próbny',get:()=>v,set:x=>{v=x},max:2});L.set('probny',1.5);const a=[v,L.on('probny')];L.toggle('probny');a.push(v);L.toggle('probny');a.push(v,L.set('probny',9),L.set('brak',1),L.items().length-n);L.set('probny',0);return a});
  ok('kolejka __LABQ rejestruje moduł, suwak ma zakres, przełącznik pamięta siłę',JSON.stringify(q)==='[1.5,true,0,1.5,2,false,1]',q);
  // zamrożenie świata, krok, zamrożona kamera
