@@ -280,6 +280,7 @@ export function gfxLab(G){
   {...light('story','Światło dnia: LODOWA i PIASKOWA'),group:'Nowe techniki',max:1,step:1,base:0},{...light('aoSky','AO tylko na świetle nieba'),group:'Nowe techniki',max:1,base:0},
   {id:'skins',l:'Barwy gruntu i śniegu',group:'Nowe techniki',max:1,base:0,get:()=>SK.k.value,set:setSkins},
   {...light('leaf','Przeświecanie liści, śniegu i lodu'),group:'Nowe techniki',base:0},
+  {...light('soft','Półcień zależny od odległości'),group:'Nowe techniki',base:0},
   {...light('air','Śnieg i pył w powietrzu: LODOWA, PIASKOWA'),group:'Nowe techniki',max:1,step:1,base:0},
   {id:'grunt',l:'Mikrorzeźba gruntu',group:'Nowe techniki',max:1.5,base:0,get:()=>TD.value,set:v=>{TD.value=v}},
   {id:'relief',l:'Relief i połysk materiałów',group:'Nowe techniki',max:1.5,base:0,get:()=>RL.k.value,set:v=>{RL.k.value=v}},
