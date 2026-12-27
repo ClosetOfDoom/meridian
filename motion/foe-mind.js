@@ -84,12 +84,22 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
  function act(o,m,a,t){m.act=a;m.at=t;o.block=o.thr=o.hop=0;o.low=0}
  function alert(o){for(let i=0;i<peopleRef.length;i++){const q=peopleRef[i];if(q===o||!q.hostile||!(q.hp>0)||!!q.raid!==!!o.raid)continue;const m=q.mind||init(q);if(m.st!==CALM||len(q.x-o.x,q.z-o.z)>70)continue;m.st=NOTICE;m.t=.3+.5*rnd(m);m.lx=hero.x;m.lz=hero.z;m.told=true;st.alerts++}}
  let peopleRef=[];
+ // drapieżnik ma swój teren: z daleka tylko obserwuje, a gdy pogoń wyprowadzi go od legowiska i nikt go nie rani, odpuszcza i wraca
+ const LEASH=125,BORED=12,WATCH=46,SHUN=20;
+ function wants(o,m,sd,L,hurt){
+  if(hurt||L<16){m.shun=0;m.away=0;return true}
+  if(m.shun>0){m.shun-=sd;return false}
+  if(m.st===CALM)return !(o.spy>0&&L>WATCH&&!(o.scare>0));
+  if(!o.home||m.act==='wind'||o.warn>0||len(o.x-o.home.x,o.z-o.home.z)<LEASH){m.away=0;return true}
+  if((m.away=(m.away||0)+sd)<BORED)return true;
+  m.away=0;m.shun=SHUN;o.mode='rest';o.mt=10;st.gaveUp=(st.gaveUp||0)+1;return false}
  // krok jednego wroga; null = nie zajmuje się bohaterem (stado, marsz najazdu)
  function step(o,sd,L,close){
   const m=o.mind||init(o);o.cool=Math.max(0,o.cool-sd);
   const hurt=o.hp<m.hp;if(hurt)g.hit=true;
   const range=o.raid?L<(m.st===FIGHT?42:33)&&F.landed===b:close||m.st>NOTICE&&L<96&&F.landed===b;
   if(!range&&!(o.scare>0&&(!o.raid||L<33))||o.fear>0&&!o.raid){m.hp=o.hp;if(m.st||o.warn)calm(o,m);return null}
+  if(m.role==='predator'&&!wants(o,m,sd,L,hurt)){m.hp=o.hp;if(m.st||o.warn)calm(o,m);return null}
   if((m.seeT-=sd)<=0){m.seeT=.2;m.see=perceive(o,m,L)}
   if(hurt&&!m.see){m.lost=0;m.lx=hero.x;m.lz=hero.z;if(m.st===CALM||m.st===NOTICE){m.st=SEARCH;m.t=5}} // trafiony z ukrycia: wie, skąd przyszło
   if(m.see){m.lost=0;m.lx=hero.x;m.lz=hero.z}else m.lost+=sd;
