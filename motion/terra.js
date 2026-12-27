@@ -100,7 +100,7 @@ function offset(c,n,R){
 export function excavate(b,normal,power,G,water){
  if(!b||b.sanct||unfinished(b)||b.cutT>0)return;
  const r=33+power*78,base=G.H.pos.clone(),n=normal.clone();window.F?.react?.shock(base,r*1.7,.4+.6*power,null,.6); // rośliny i pył wokół startu (motion/ground-react.js)
- if(!water){
+ if(!water&&!b.dolina?.over?.(n)){ // skała i lód doliny (motion/valleys.js) zostają całe: sam pył
   b.reference??=b.mesh.geometry;b.pits??=[];
   if(!b.pits.some(c=>n.distanceTo(c.n)*b.R<c.r*.55)){
    if(b.pits.length===8)b.pits.shift();

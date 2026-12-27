@@ -15,7 +15,7 @@ export function horizon(bank,b){
 }
 // kroki co 32 oczka: rozstawianie rozkładane na klatki (habitat.js scatter); distanceBand = to samo naraz
 export const distanceBand=q=>{for(const _ of bandSteps(q));};
-export function* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a,s,x,y,d)=>ground(b,d),only,las}){
+export function* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a,s,x,y,d)=>ground(b,d),only,las,taken}){
  const dir=V(),pos=V();
  for(const grass of only?[only==='tuft']:[false,true]){
   const spacing=grass?11:D?83:J?71:78,R=(grass?600:4500)*gfx.far,N=b.R/spacing;
@@ -26,7 +26,7 @@ export function* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a
    if(r()<(grass?(D?.78:.47):D?.46:.31))continue;
    dir.setComponent(ax,sign).setComponent(i,(x+r())/N).setComponent(j,(y+r())/N).normalize();
    const dist=dir.distanceTo(n)*b.R,min=las&&!grass?-1:grass?46:D?505:J?305:386;
-   if(dist>R||dist<min||!owns(f,dir)||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&dir.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
+   if(dist>R||dist<min||!owns(f,dir)||taken&&taken(b,dir,grass)||b.pits?.some(p=>dir.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&dir.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
    // dalekie gaje przerzedzane z odlegloscia (sylwetki, Wilderness II), zasieg 4500 j. zostaje
    if(!grass&&dist>1950&&r()<Math.min(.8,(dist-1950)*.00031))continue;
    if(las&&!grass&&las.plan.glade(dir)>.62)continue;

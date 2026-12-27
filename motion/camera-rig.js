@@ -40,7 +40,7 @@ export function cameraRig(G,F){
   return hit}
  // długość wolnego ramienia z punktu o; full: także rogi obrazu
  function free(o,dir,L,full=true){
-  let hit=walls(b.col||[],o,dir,L,1.7);hit=F.sanct?.probe?.(o,dir,hit)??hit;
+  let hit=walls(b.col||[],o,dir,L,1.7);hit=F.sanct?.probe?.(o,dir,hit)??hit;if(b.dolina)hit=F.vales.probe(o,dir,hit);
   if(near.length){hit=Math.min(hit,ray(o.x,o.y,o.z,dir.x,dir.y,dir.z,hit+1.8)-1.8);
    if(full&&hit>2){u.crossVectors(dir,n);if(u.lengthSq()<1e-4)u.set(1,0,0).cross(dir);u.normalize();w.crossVectors(u,dir);
     for(let i=0;i<4;i++){const sx=i&1?1.6:-1.6,sy=i&2?1.15:-1.15,E=hit+.6;let x=dir.x*E+u.x*sx+w.x*sy,y=dir.y*E+u.y*sx+w.y*sy,z=dir.z*E+u.z*sx+w.z*sy;const l=Math.hypot(x,y,z),t=ray(o.x,o.y,o.z,x/l,y/l,z/l,l);if(t<l)hit=Math.min(hit,Math.max(.1,t/l*E-1))}}}
@@ -65,7 +65,7 @@ export function cameraRig(G,F){
   if(dt>0){hd.subVectors(H.pos,cam.position).projectOnPlane(n).normalize();if(ready&&hp.distanceToSquared(H.pos)<400){vel.subVectors(H.pos,hp).divideScalar(dt);if(vel.length()>140)vel.setLength(140);st.om=T.MathUtils.clamp(Math.atan2(u.crossVectors(pp,hd).dot(n),pp.dot(hd))/dt,-6,6)}else{vel.setScalar(0);st.om=0;if(ready)idle()}pp.copy(hd);hp.copy(H.pos);ready=true}
   meshes(dt);P.copy(H.pos).addScaledVector(n,3*gk);d0.subVectors(cam.position,P);const L=d0.length();if(L<1e-3)return;d0.divideScalar(L);
   gather(L+vel.length()*.3+4);
-  if(!near.length&&!b.col?.length&&!F.sanct?.probe?.(P,d0,0,true)&&!st.on){return trunks(cam,gk,dt)}
+  if(!near.length&&!b.col?.length&&!F.sanct?.probe?.(P,d0,0,true)&&!(b.dolina&&F.vales.probe(P,d0,0,true))&&!st.on){return trunks(cam,gk,dt)}
   const want=Math.min(L,12*gk);let f0=free(P,d0,L),worst=f0;
   // najgorszy pomiar z wyprzedzeniem dla kierunku bez odchylenia
   const ahead=(lift,yaw)=>{let m=Infinity;for(const t of LEAD){pv.copy(P).addScaledVector(vel,t);d.copy(d0).applyAxisAngle(n,T.MathUtils.clamp(st.om*t,-1,1));bend(d,lift,yaw,d);m=Math.min(m,free(pv,d,L,false))}return m};

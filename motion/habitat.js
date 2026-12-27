@@ -1,3 +1,4 @@
+import {localFlora} from './local-flora.js';
 import {weather,silhouette} from './wilderness.js';
 import {standards} from './dominion.js';
 import {horizon,bandSteps} from './horizon.js';
@@ -34,7 +35,7 @@ const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(l
 const visualOf=b=>b.eco?b:{...b,eco:({ZIELONA:1,PIASKOWA:2,LODOWA:3})[b.n]||1};
 function* bankSteps(b,out){
  const visual=visualOf(b),bank=out.bank=catalog(visual);yield;
- court(bank,visual);fauna(bank,visual);horizon(bank,visual);grow(bank,visual);undergrowth(bank,visual);out.parts=b.eco?dress(bank,visual):null;yield;
+ court(bank,visual);fauna(bank,visual);horizon(bank,visual);grow(bank,visual);undergrowth(bank,visual);localFlora(bank,b);out.parts=b.eco?dress(bank,visual):null;yield;
  if(b.eco){stage(bank,visual);yield}
  if(visual.eco===1)canopy(bank,b.seed);yield;
  woodland(bank,visual);yield;
@@ -306,9 +307,9 @@ export function habitat(b,G,F,ground){
   const cols=colliders.slice().concat(b.meadow?.col||[]),origin=H.pos.clone().applyMatrix4(inv);
   // Stałe kierunki na siatce sześcianu (motion/grid.js): okrągły zasięg, wszystkie ściany w zasięgu.
   // pas daleki (sylwetki do 4500 j., od 305 j.) co 130 j., kępki trawy przy każdym rozstawianiu
-  yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'tuft'});
+  yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'tuft',taken:b.dolina&&F.vales.taken});
   const farRev=rev+':'+gfx.ver,far=farAt.distanceTo(n)*b.R>130||root.userData.farRev!==farRev;
-  if(far){wipe.add('skyline');wipe.add('scree');yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'far',las})}
+  if(far){wipe.add('skyline');wipe.add('scree');yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'far',las,taken:b.dolina&&F.vales.taken})}
   const spots=lm?lm.near(n,1050):[],q0=gfx.veg,open=[];
   if(vale){vale.select(spots,n,lm);vale.cols(cols)}
   const d=V(),pos=V();let tact=0;
@@ -323,7 +324,7 @@ export function habitat(b,G,F,ground){
     if(grass&&q0<1&&(Math.imul(x*7+y*131,2654435761)>>>0)/4294967296>q0)continue; // gfx.veg: tylko gęstość trawy (obraz)
     d.setComponent(ax,sign).setComponent(i,(x+rand())/N).setComponent(j,(y+rand())/N).normalize();
     if(d.distanceTo(n)*b.R>step*lim+2||!owns(f,d))continue;
-    const r=cellGround(grass,sign,ax,x,y,d);if(r<tide+.6||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&d.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
+    const r=cellGround(grass,sign,ax,x,y,d);if(r<tide+.6||b.dolina&&F.vales.taken(b,d,grass)||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&d.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
     pos.copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv);
     const X0=pos.x,Z0=pos.z,dist=Math.hypot(X0-origin.x,Z0-origin.z);
     if(dist>step*lim)continue;
@@ -649,6 +650,7 @@ export function habitat(b,G,F,ground){
  // głębokość w przeszkodzie lub wodzie (0 = wolne)
  function obstacle(x,z){const p=V(x,0,z).applyMatrix4(frame);let deep=0;
   for(let k=0;k<colliders.length;k+=5){const r=colliders[k+3]+2,q=(p.x-colliders[k])**2+(p.y-colliders[k+1])**2+(p.z-colliders[k+2])**2;if(q<r*r)deep=Math.max(deep,r-Math.sqrt(q))}
+  if(b.dolina)deep=Math.max(deep,F.vales.deep(p));
   return deep||(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6?1:0)}
  // silny atak w pobliżu (fala, lądowanie, wybuch): panika ludzi i stad
  function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
