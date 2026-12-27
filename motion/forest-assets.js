@@ -27,18 +27,18 @@ const TONE=`uniform vec3 lasSun,lasUp;uniform float lasNight;
 vec3 lasTone(vec3 n,vec3 s,vec3 u){float l=smoothstep(-.42,.62,dot(n,s)),h=dot(n,u)*.5+.5;return mix(vec3(.60,.74,.92),vec3(1.24,1.16,.88),l)*(.70+.36*h);}
 `;
 // uniformy wspólne dla strefy: lasCam .. kamera w układzie strefy, lasHero .. bohater (świat)
-export const forestUniforms=()=>({lasCam:{value:new T.Vector3()},lasHero:{value:null},lasSun:{value:new T.Vector3(0,1,0)},lasSunL:{value:new T.Vector3(0,1,0)},lasUp:{value:new T.Vector3(0,1,0)},lasT:{value:0},lasNight:{value:0},lasGrow:{value:1},lasNm:{value:store.nm},lasDal:{value:store.dal},lasDalN:{value:store.dalN},lasFar:{value:new T.Vector4(640,700,4500,4900)}});
+export const forestUniforms=()=>({lasCam:{value:new T.Vector3()},lasHero:{value:null},lasSun:{value:new T.Vector3(0,1,0)},lasSunL:{value:new T.Vector3(0,1,0)},lasUp:{value:new T.Vector3(0,1,0)},lasT:{value:0},lasW:{value:1},lasNight:{value:0},lasGrow:{value:1},lasNm:{value:store.nm},lasDal:{value:store.dal},lasDalN:{value:store.dalN},lasFar:{value:new T.Vector4(640,700,4500,4900)}});
 // typ: 'drzewo' | 'ziele' (ugina się pod krokiem) | 'runo' (także do ścięcia). fade [a,b,c,d]: zapala się a..b, gaśnie c..d (j. od kamery). H: wysokość modelu
 export function plantMaterial(U,{typ,fade,H}){
  const m=new T.MeshBasicMaterial({map:store.map,alphaTest:.5,side:T.DoubleSide}),own={lasR:{value:fade},lasH:{value:H}};m.userData.fade=fade;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,own);sh.uniforms.rlTr=RL.tr;
   const react=typ==='drzewo'?treeBend(sh):plantBend(sh,typ==='runo'?{k:.85,cut:true}:{k:.5});
-  sh.vertexShader=`attribute vec2 laW,laL;attribute vec4 laC;uniform vec3 lasCam,lasHero;uniform vec4 lasR;uniform float lasH,lasT,lasGrow;varying vec2 vLod;varying vec3 vLn,vLe,vLa;varying vec4 vLc;varying float vLg;
+  sh.vertexShader=`attribute vec2 laW,laL;attribute vec4 laC;uniform vec3 lasCam,lasHero;uniform vec4 lasR;uniform float lasH,lasT,lasGrow,lasW;varying vec2 vLod;varying vec3 vLn,vLe,vLa;varying vec4 vLc;varying float vLg;
 `+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   vec3 base=instanceMatrix[3].xyz;float ims=length(instanceMatrix[1].xyz);
   {vec3 q=base;q.y+=clamp(lasCam.y-base.y,0.,lasH*ims*.8);float ld=distance(q,lasCam);
    vLod=vec2(smoothstep(lasR.x,lasR.y,ld),smoothstep(lasR.z,lasR.w,ld));}
-  float ph=base.x*.071+base.z*.053,gust=.55+.45*sin(lasT*.63+ph*1.7),wb=laW.x,wl=laL.x;
+  float ph=base.x*.071+base.z*.053,gust=(.55+.45*sin(lasT*.63+ph*1.7))*lasW,wb=laW.x,wl=laL.x;
   {float up=clamp(position.y/max(lasH,1.),0.,1.2),a=laW.y*6.2832;
    // pień: powolne kołysanie rosnące z wysokością; gałąź: własna faza i ruch w pionie; liść: drobne drżenie
    vec2 trunk=vec2(sin(lasT*.52+ph),.7*cos(lasT*.41+ph*1.3))*up*up*lasH*.0062*(.5+gust);
@@ -56,7 +56,7 @@ export function plantMaterial(U,{typ,fade,H}){
    // dziura widoku: rośliny przy odcinku kamera -> bohater rozpływają się wokół tej linii, reszta drzewa zostaje pełna
    float e=length(vLe),near=1.-smoothstep(1.4,vLc.a>.5?6.5:3.2,e),hole=0.;
    if(vLa.z<-.5){float s=dot(vLe,vLa)/dot(vLa,vLa),d=length(vLe-vLa*clamp(s,0.,1.)),R=mix(4.6,3.4,clamp(s,0.,1.));hole=(1.-smoothstep(R*.62,R,d))*(1.-smoothstep(.84,.96,s));}
-   if(max(near,hole*.94)>g)discard;}`).replace('#include <alphatest_fragment>',`{vec2 q=vMapUv*2048.;float lv=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));diffuseColor.a*=1.+.20*min(lv,4.);} // mipmapy zjadają pokrycie liści
+   if(max(near,hole*1.03)>g)discard;}`).replace('#include <alphatest_fragment>',`{vec2 q=vMapUv*2048.;float lv=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));diffuseColor.a*=1.+.20*min(lv,4.);} // mipmapy zjadają pokrycie liści
   #include <alphatest_fragment>`).replace('#include <opaque_fragment>',`{vec3 n=normalize(vLn);outgoingLight=diffuseColor.rgb*vLc.rgb*lasTone(n,lasSun,lasUp)+vLg*vec3(.03,.62,.50)*(.30+1.5*lasNight);}
   #include <opaque_fragment>
   if(rlTr>0.&&vLc.a>.5)gl_FragColor.a=mix(gl_FragColor.a,-.92*texture2D(lasNm,vMapUv).b,rlTr);`)};
