@@ -29,12 +29,13 @@ const only=opt('--only')?.split(','),WORLD=+opt('--swiat',0),HOUR=+opt('--godz',
    window.camAt=(o,d,az,el,h=1,fov)=>{const z=Z(),R=new T.Matrix4().extractRotation(z.frame),up=V(0,1,0).applyMatrix4(R),a=o.yaw+az,f=V(Math.sin(a)*Math.cos(el),Math.sin(el),Math.cos(a)*Math.cos(el)).applyMatrix4(R),hb=h>2&&o.rig?.own&&(o.rig.obj.updateMatrixWorld(true),o.rig.obj.getObjectByName('Head').getWorldPosition(V())),c=hb||o.world.clone().addScaledVector(up,h);return {p:c.clone().addScaledVector(f,d),t:c,up,fov,solo:true}};
    window.keep=()=>put(BX,BZ);
   },[WORLD,HOUR]);
-  const calm=(n,d,az,el,h,fov)=>p.evaluate(([d,az,el,h,fov])=>{const o=set(1,()=>[BX+40,BZ+60,.6])[0];for(let i=0;i<90;i++){keep();o.fear=0;stepG(1);o.x=BX+40;o.z=BZ+60;o.yaw=.6}stepG(1);return snap(camAt(o,d,az,el,h,fov))},[d,az,el,h,fov]);
+  const calm=(n,d,az,el,h,fov)=>p.evaluate(([n,d,az,el,h,fov])=>{const o=set(1,()=>[BX+40,BZ+60,.6])[0];if(n)Object.defineProperty(o,'pose',{get:()=>null,set(){},configurable:true}); // n=1: stoi, n=0: leży
+    for(let i=0;i<90;i++){keep();o.fear=0;stepG(1);o.x=BX+40;o.z=BZ+60;o.yaw=.6}stepG(1);const img=snap(camAt(o,d,az,el,h,fov));if(n){delete o.pose;o.pose=null}return img},[n,d,az,el,h,fov]);
   const fight=(want,n=1,az=1.2,el=.16,d=+opt('--d',20))=>p.evaluate(([want,n,az,el,d])=>{const q=set(n,i=>[BX+(i-(n-1)/2)*14,BZ+30]);let o=q[0];for(let i=0;i<60*25;i++){keep();stepG(1);const a=o.mind?.act,u=o.warn>0?1-o.warn/(o.wind||.95):-1;
      if(want==='zapowiedz'?u>.55&&u<.62:want==='skok'?u>.86:want==='cios'?a==='recover':want==='odskok'?a==='back'&&o.mind.at<.3:want==='krazy'?i>200&&!o.warn&&o.low>.5:false)break}
     return snap(camAt(o,d,az,el))},[want,n,az,el,d]);
   const shots={
-   bok:()=>calm(1,15,Math.PI/2,.06,0),przod:()=>calm(1,13,.32,.05,0),tyl34:()=>calm(1,16,2.5,.3,0),gora:()=>calm(1,20,.9,.9,0),glowa:()=>calm(1,7.5,.7,.1,2.4),d30:()=>calm(1,30,1.1,.12,0),d60:()=>calm(1,60,1.1,.12,0),
+   bok:()=>calm(1,15,Math.PI/2,.06,0),przod:()=>calm(1,13,.32,.05,0),tyl34:()=>calm(1,16,2.5,.3,0),gora:()=>calm(1,20,.9,.9,0),glowa:()=>calm(1,7.5,.7,.1,2.4),d30:()=>calm(1,30,1.1,.12,0),d60:()=>calm(1,60,1.1,.12,0),lezy:()=>calm(0,15,1.2,.14,0),
    krazy:()=>fight('krazy'),zapowiedz:()=>fight('zapowiedz'),skok:()=>fight('skok'),cios:()=>fight('cios'),odskok:()=>fight('odskok'),
    stado4:()=>p.evaluate(()=>{const q=set(3,i=>[BX+(i-1)*16,BZ-34]);for(let i=0;i<150;i++){keep();stepG(1)}return snap(null)}),
    bieg:()=>p.evaluate(()=>{const o=set(1,()=>[BX+20,BZ+30])[0];let g=null;for(let i=0;i<50;i++){keep();o.fear=2;o.fx=BX;o.fz=BZ;stepG(1)}return snap(camAt(o,20,1.4,.14,0))}),
@@ -46,7 +47,12 @@ const only=opt('--only')?.split(','),WORLD=+opt('--swiat',0),HOUR=+opt('--godz',
   // serie klatek ruchu w prawdziwej walce (--only seria): co 1/10 s, kamera z boku pary bohater–drapieżnik
   const serie=async()=>{const imgs=await p.evaluate(()=>{const o=set(1,()=>[BX-4,BZ+34])[0],r=[],Zr=()=>F.life.zone;let go=0;for(let i=0;i<60*30&&r.length<32;i++){keep();stepG(1);if(!go&&o.warn>0)go=i;if(go&&(i-go)%5===0){const z=Zr(),R=new G.THREE.Matrix4().extractRotation(z.frame),up=V3(0,1,0).applyMatrix4(R),m=V3(BX,0,BZ+11).setY(o.gy+4).applyMatrix4(z.frame);r.push(snap({p:V3(BX-34,o.gy+9,BZ+11).applyMatrix4(z.frame),t:m,up,fov:44}))}}return r});
    imgs.forEach((s,i)=>fs.writeFileSync(path.join(out,pre+'-seria'+String(i).padStart(2,'0')+'.jpg'),Buffer.from(s.split(',')[1],'base64')));console.log('seria',imgs.length)};
-  fs.mkdirSync(out,{recursive:true});if(only?.includes('seria'))await serie();
+  // reakcje na trafienie (--only reakcje): lekkie z lewej, zgięcie od przodu, utrata równowagi, powalenie; sześć chwil każdej
+  const reakcje=async()=>{const imgs=await p.evaluate(()=>{const o=set(1,()=>[BX+4,BZ+22])[0],r=[];for(let i=0;i<60;i++){keep();o.cool=9;stepG(1)}
+    for(const [kind,fx,sx,dur,stun,v] of [[1,-.3,-1,.34,.13,7],[2,-1,.1,.46,.13,9],[3,-.7,.7,.62,.42,17],[4,-.8,-.6,1.25,1.25,26]]){for(let i=0;i<60;i++){keep();o.cool=9;stepG(1)}const s=Math.sin(o.yaw),c=Math.cos(o.yaw);Object.assign(o,{warn:0,stun,kx:(fx*s+sx*c)*v,kz:(fx*c-sx*s)*v,rx:{t:0,kind,fx,sx,amp:kind>1?1:.72,dur,hold:kind>2?.072:.03,up:0,twist:.6,side:1}});
+     let n=0;for(const t of kind>2?[4,10,20,36,54,72]:[3,6,10,16,22,30]){while(n<t){keep();o.cool=9;stepG(1);n++}r.push(snap(camAt(o,15,1.25,.14,0)))}}return r});
+   imgs.forEach((s,i)=>fs.writeFileSync(path.join(out,pre+'-reakcja'+String(i).padStart(2,'0')+'.jpg'),Buffer.from(s.split(',')[1],'base64')));console.log('reakcje',imgs.length)};
+  fs.mkdirSync(out,{recursive:true});if(only?.includes('seria'))await serie();if(only?.includes('reakcje'))await reakcje();
   for(const [n,f] of Object.entries(shots)){if(only&&!only.includes(n))continue;try{fs.writeFileSync(path.join(out,pre+'-'+n+'.jpg'),Buffer.from((await f()).split(',')[1],'base64'));console.log(n)}catch(e){bad++;console.error('BLAD',n,e.message.slice(0,500))}}
  }finally{await b.close()}
  process.exit(bad?1:0)
