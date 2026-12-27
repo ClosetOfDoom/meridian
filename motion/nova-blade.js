@@ -161,6 +161,7 @@ export function novaBlade(G,F,{quality='high'}={}){
   if(r-hh>40+26*w.m.scale.x||r<hh-30)return;
   const mat=surfaceMaterial(b,t1,F),pt=m.copy(b.ctr).addScaledVector(t1,Math.max(hh,b.R*(1+(b.sea??-1)))+.4),g=Math.min(4,.8+w.m.scale.x*.7);stats.furrow=(stats.furrow||0)+1;
   if(mat!=='water')F.combat?.heat.onPlanet(b,pt,4.2*g,{along:w.dir,len:27,life:9,power:1.15});
+  vfx.pulse(pt.clone().addScaledVector(t1,5),{intensity:8,distance:90*g,color:0xffa850,life:.34});F.react?.shock(pt,26*g,.5,w.dir,.4); // światło na gruncie, fala w trawie
   const c=GROUND[mat]||GROUND.rock;
   for(let i=0,n=vfx.count(9,pt,3);i<n;i++){const s=Math.random()*2-1,k=.75+Math.random()*.5;
    vfx.dust.emit(pt.x+w.axis.x*s*9*g,pt.y+w.axis.y*s*9*g,pt.z+w.axis.z*s*9*g,t1.x*(10+Math.random()*26)*g+w.dir.x*30+w.axis.x*s*16,t1.y*(10+Math.random()*26)*g+w.dir.y*30+w.axis.y*s*16,t1.z*(10+Math.random()*26)*g+w.dir.z*30+w.axis.z*s*16,.9+Math.random()*.9,(1.1+Math.random()*1.3)*g,2.8,c[0]*k,c[1]*k,c[2]*k,.42,0,1,0,0,0,1.8)}

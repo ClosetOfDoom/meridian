@@ -5,9 +5,14 @@
 //  ścięcie     mapa CUT×CUT (1 teksel = 1 j., zawijana wokół bohatera) czytana w pniu kępy: przeżywa przestawianie roślin i odrasta
 //  woda        kręgi RIPS w shaderze morza (sea.js); rzeka ma własne kręgi (green.js)
 //  cząstki     istniejące pule F.vfx (jedno wywołanie rysowania na warstwę)
+//  odciski     ground-tracks.js: jedna partia śladów stóp i rozrzuconego materiału
+//  powietrze   biome-air.js: jedna pula cząstek GPU wokół kamery (las, piasek, śnieg, kosmos)
+// Siła każdej grupy: labControls (laboratorium grafiki), 0 = wyłączona.
 // Wszystko tylko obraz: własne losowanie (rnd), więc przebieg gry nie zależy od ustawień grafiki (test/gfx/rownosc.cjs).
 import * as T from 'three';
 import {gfx} from './gfx.js';
+import {groundTracks} from './ground-tracks.js';
+import {biomeAir} from './biome-air.js';
 export const SLOTS=12,RIPS=8,CUT=128;
 const HOLD=38,GROW=9,clamp=T.MathUtils.clamp,sm=T.MathUtils.smoothstep,V=()=>new T.Vector3(),vec4s=n=>Array.from({length:n},()=>new T.Vector4());
 const map=new T.DataTexture(new Uint8Array(CUT*CUT),CUT,CUT,T.RedFormat,T.UnsignedByteType);map.wrapS=map.wrapT=T.RepeatWrapping;map.unpackAlignment=1;map.needsUpdate=true;
@@ -39,7 +44,9 @@ vec3 ripples(vec2 p){vec3 o=vec3(0.);for(int i=0;i<${RIPS};i++){if(i>=uRipN)brea
  float k=r.w*exp(-q*q/(w*w*3.));o.xy+=e/max(l,.2)*k*sin(q*2.6/w);o.z+=r.w*(exp(-q*q/(w*w*.22))+.55*exp(-pow(q+w*2.4,2.)/(w*w*.18)));}return o;}
 `;
 // siła grup (laboratorium grafiki); 1 = gra
-export const LAB={bend:1,cut:1,dust:1,water:1,land:1,flight:1,heat:1};
+export const LAB={bend:1,cut:1,dust:1,water:1,land:1,flight:1,heat:1,tracks:1,shock:1,airForest:1,airSand:1,airSnow:1,airSpace:1};
+const NAME={bend:'Uginanie roślin',cut:'Ścinanie trawy',dust:'Pył i odłamki spod stóp',water:'Rozbryzgi i kręgi na wodzie',land:'Lądowanie: fala i odłamki',flight:'Podmuch niskiego lotu',heat:'Ślad promienia na gruncie',tracks:'Odciski stóp',shock:'Fala uderzeniowa w roślinach',airForest:'Powietrze: las (liście, owady, zarodniki)',airSand:'Powietrze: piasek i wiry',airSnow:'Powietrze: nawiewany śnieg i lód',airSpace:'Pył kosmiczny'};
+export const labControls=Object.keys(LAB).map(k=>({id:'react.'+k,l:NAME[k],min:0,max:k==='cut'||k==='heat'?1:2,get:()=>LAB[k],set(v){LAB[k]=Math.min(this.max,Math.max(0,+v||0))}}));
 /* ——— grunt ——— */
 const COL={foliage:[.40,.33,.20],sand:[.80,.60,.36],snow:[.90,.95,1],rock:[.46,.41,.37],water:[.84,.94,.98]},CHIP={foliage:[.23,.16,.09],sand:[.62,.42,.22],snow:[.82,.91,.98],rock:[.30,.26,.23],water:[.8,.93,1]};
 const LEAF=[[.10,.30,.06],[.20,.42,.09],[.05,.22,.07],[.36,.50,.13]],DRY=[[.50,.36,.12],[.62,.46,.17],[.36,.25,.09],[.68,.54,.24]],FROST=[[.20,.40,.34],[.32,.52,.46],[.12,.30,.27],[.55,.68,.70]];
@@ -52,7 +59,8 @@ export function groundKind(b,r){ // r: promień powierzchni w tym miejscu
 }
 export function groundReact(G,F){
  const {H,S}=G,W=F.W,slots=Array.from({length:SLOTS},()=>({on:false,p:V(),d:V(),r:1,s:0,t:0,life:1,front:0,speed:0,kind:''})),rips=Array.from({length:RIPS},()=>({on:false,p:V(),t:0,life:1,speed:0,amp:0}));
- const st={trail:0,land:0,slash:0,flow:0,cuts:0,plants:0,dust:0,puffs:0,splash:0,rips:0,steps:0,sizzle:0};
+ const st={trail:0,land:0,slash:0,flow:0,cuts:0,plants:0,dust:0,puffs:0,splash:0,rips:0,steps:0,sizzle:0,shock:0,blasts:0};
+ const tracks=groundTracks(G.scene),wind=biomeAir(G,F,LAB),air=V(),nrm=V(),tp=V();let spl=0,swam=false;
  let seed=20261;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,rs=()=>rnd()*2-1;
  const up=V(),vel=V(),was=V(),foot=V(),a=V(),q=V(),e1=V(),e2=V(),c=V(),mv=V(),inv=new T.Matrix4(),seen=new T.Matrix4(),old=new T.Matrix4(),im=new T.Matrix4();
  let now=0,world=null,root=null,ready=false,trail=0,flowD=0,wasLanded=null,ja=0,jv=0,lit=1,kind='rock',gr=0,feet=[false,false],flow=null,heatT=0,acc=0,gust=0;
@@ -142,26 +150,47 @@ export function groundReact(G,F){
  // głębokość wody w kierunku n: poziom morza z falą, która jest teraz przy bohaterze (sea.js), minus teren; suchy piasek w dolinie fali nie pryska
  const depth=n=>{if(world.sea===undefined)return -1;const d=(world.sea-F.tH(world,n,true))*world.R;if(d<-4)return d;const h=F.sea?.heightAt?.();return h==null?d:d+a.copy(H.pos).sub(world.ctr).length()-world.R*(1+world.sea)-h};
  // postawienie stopy (motion/foot-ik.js: blokada stopy na gruncie)
- function step(p,v){
+ function step(p,v,i,s){
   st.steps++;const run=v>38,g=Math.max(1,S.grow||1);c.copy(p).sub(world.ctr);const r=c.length();c.divideScalar(r);
   const d=depth(c),wet=d>.12?1:F.life?.zone?.stream?.(H.pos)?2:0;
   if(wet){a.copy(p).addScaledVector(up,wet===1?Math.min(d,3.4):.7);splash(a,run?1.5:v>14?1:.45,mv,v);return}
-  if(v<12)return;const k=groundKind(world,r);if(k==='water')return;
+  const k=groundKind(world,r);if(k==='water')return;print(k,p,c,s?.nt||up,i?1:-1,.95*g,r);if(v<12)return;
   const loose=k==='sand'||k==='snow';q.copy(mv).negate();
   if(run){puffs(p,k,cnt(loose?6:4,p,2),{dir:q,push:14,spread:9,rise:loose?13:9,size:(loose?1.6:1.35)*g,life:.95,alpha:loose?.62:.5,end:3.2});
    chips(p,k,cnt(loose?6:5,p,2),{dir:q,push:18,spread:10,rise:30,size:.2*g,life:.5,grav:120});if(k==='foliage')leaves(p,q,2,17)}
   else if(loose||k==='rock')puffs(p,k,cnt(loose?2:1,p,1),{dir:q,push:7,spread:5,rise:6,size:.75*g,life:.55,alpha:.3})}
+ // odcisk: but albo (shape 2) rozrzucony materiał; na trawie tylko błotnisty brzeg wody
+ function print(k,p,n,no,shape,size,r,o){
+  if(LAB.tracks<=0)return;const t=k==='sand'?(biome(world)===2?'sand':'beach'):k==='snow'?'snow':k==='foliage'&&world.sea!==undefined&&r-world.R*(1+world.sea)<10?'mud':'';if(!t)return;
+  tp.copy(world.ctr).addScaledVector(n,F.floorAt(world,n));tracks.put(tp,no,F.hd,size,size,t,shape,lit,{seed:rnd(),...o})}
+ // normalna rzeźby pod większym śladem
+ function slope(n,e){const o=F.floorAt(world,n);nrm.copy(up);q.copy(n).addScaledVector(e1,e/world.R).normalize();nrm.addScaledVector(e1,-(F.floorAt(world,q)-o)/e);q.copy(n).addScaledVector(e2,e/world.R).normalize();return nrm.addScaledVector(e2,-(F.floorAt(world,q)-o)/e).normalize()}
  // przyziemienie; vin: prędkość w grunt (j./s)
  function land(vin){
   const k=Math.pow(sm(vin,12,200),.8)*LAB.land;if(k<.02)return;base(foot);const m=groundKind(world,gr),g=Math.max(1,S.grow||1);st.landK=+k.toFixed(2);st.landKind=m;
   if(m==='water'){for(let i=0;i<2;i++)drop(foot,.8+.5*k,2.2+.5*i,12+14*k+7*i);st.land++;return}
   const o=push('land',foot,null,(4+5*k)*g,.55+.75*k,.7+.6*k,(34+40*k)*g);o.radial=1;
-  const loose=m==='sand'||m==='snow';
+  const loose=m==='sand'||m==='snow';if(loose||m==='foliage')print(m,foot,up,slope(up,2.5),2,(3.4+6.5*k)*g,gr,{life:34,alpha:.55+.45*k});
+  // prędkość pozioma tuż przed przyziemieniem: odłamki lecą dalej w tę stronę
+  mvB.copy(air).addScaledVector(up,-air.dot(up));const sl=Math.min(46,mvB.length()*.6);if(sl>4)mvB.normalize();else mvB.setScalar(0);
   // kurz rozchodzi się przy ziemi pierścieniem, odłamki w górę i na boki
   for(let i=0,n=cnt((loose?26:15)*(.25+k),foot,4);i<n;i++){const t=(i+rnd())/n*6.2832;q.copy(e1).multiplyScalar(Math.cos(t)).addScaledVector(e2,Math.sin(t));a.copy(foot).addScaledVector(q,2.2*g);
    puffs(a,m,1,{dir:q,push:(20+46*k)*g,spread:3,rise:loose?9+8*k:5+5*k,size:(1.1+1.5*k)*g,life:.9+.8*k,alpha:loose?.62:.56,end:3.2})}
-  if(k>.12)chips(foot,m,cnt((m==='snow'||m==='sand'?16:20)*k,foot,3),{spread:(20+44*k)*g,rise:(26+50*k)*g,size:(loose?.24:.42)*(.7+.7*k)*g,life:.7+.5*k});
+  if(k>.12)chips(foot,m,cnt((m==='snow'||m==='sand'?16:20)*k,foot,3),{dir:sl>4?mvB:null,push:sl,spread:(20+44*k)*g,rise:(26+50*k)*g,size:(loose?.24:.42)*(.7+.7*k)*g,life:.7+.5*k});
   if(m==='foliage')leaves(foot,null,10+16*k,26+26*k)}
+ /* ——— fala uderzeniowa: start z gruntu, impuls tarczy, naładowana fala miecza, wybuch przy ziemi ——— */
+ // reach: zasięg fali (j.), k: siła 0..1, dir: kierunek uderzenia (odłamki), n: mnożnik cząstek
+ function shock(p,reach,k=.6,dir=null,n=1){
+  const b=F.landed||F.near;if(!b?.ctr||b.sanct||LAB.shock<=0||S.mode!=='free')return false;
+  c.copy(p).sub(b.ctr);const r=c.length();c.divideScalar(r);const g=F.heightAt(b,c),h=Math.max(0,r-g);if(h>reach*.8||r<g-40)return false;
+  const pw=world;world=b;frameAt(b,c);sp.copy(b.ctr).addScaledVector(up,g);k*=LAB.shock*(1-.6*h/reach);const m=groundKind(b,g),far=sp.distanceTo(H.pos);st.blasts++;st.shockKind=m;
+  if(m==='water'){if(far<190)for(let i=0;i<3;i++)drop(sp,.55+.6*k,1.6+.4*i,reach*(.45+.25*i));chips(sp,m,cnt(14*k*n,sp),{dir,push:34*k,spread:20+26*k,rise:36+40*k,size:.34,life:.8,grav:110,shape:1})}
+  else{if(far<190){const o=push('shock',sp,null,3+reach*.09,.45+.75*Math.min(1.4,k),.75+reach/220,reach/.62);o.radial=1}
+   for(let i=0,N=cnt(16*k*n,sp);i<N;i++){const t=(i+rnd())/N*6.2832;q.copy(e1).multiplyScalar(Math.cos(t)).addScaledVector(e2,Math.sin(t));a.copy(sp).addScaledVector(q,3);if(dir)q.addScaledVector(dir,.7);puffs(a,m,1,{dir:q,push:24+reach*.3,spread:4,rise:7,size:1.2+1.1*k,life:1,alpha:.46,end:3.2})}
+   chips(sp,m,cnt(12*k*n,sp),{dir,push:dir?52*k:0,spread:16+30*k,rise:30+40*k,size:.4,life:.9});if(m==='foliage'&&n>=1)leaves(sp,dir,8*k,34)}
+  world=pw;if(pw)frameAt(pw,c.copy(H.pos).sub(pw.ctr).normalize());return true}
+ const sp=V();
+ {const f=F.combat?.explode;if(f)F.combat.explode=e=>{f(e);const r=e.hr||e.m.scale.x;shock(e.m.position,Math.min(170,r*3.2),.9)}} // wybuch statku nisko nad ziemią
  /* ——— miecz ——— */
  const own={active:false,a:V(),b:V(),pa:V(),pb:V()};let had=false,swingT=0;
  function sweep(){ // F.bladeSweep (integrator) albo klinga z F.blade()
@@ -218,7 +247,7 @@ export function groundReact(G,F){
  function update(dt){
   if(!(dt>0))return;now+=dt;frame++;
   const b=S.mode==='free'?F.landed||F.near:null,z=F.life?.zone;vel.subVectors(H.pos,was).divideScalar(dt);if(vel.lengthSq()>9e6)vel.setScalar(0);was.copy(H.pos);
-  if(b!==world){world=b;clearCuts();if(flow){flow.on=false;flow=null}wasLanded=F.landed;ja=0}
+  if(b!==world){world=b;clearCuts();tracks.clear();if(flow){flow.on=false;flow=null}wasLanded=F.landed;ja=0}
   const zr=b&&z?.root.visible?z.root:null;zr?.updateWorldMatrix(true,false); // strefa mogła się przestawić w tej klatce, przed rysowaniem
   if(!zr){ready=false;if(!z)clearCuts();root=null}
   else if(!ready||root!==zr||!seen.equals(zr.matrixWorld)){const moved=ready&&root===zr;if(root!==zr&&cells)clearCuts();old.copy(seen);root=zr;seen.copy(zr.matrixWorld);inv.copy(seen).invert();ready=true;if(moved&&cells)moveCuts(old,inv)}
@@ -229,22 +258,26 @@ export function groundReact(G,F){
     mv.copy(vel).addScaledVector(up,-vel.dot(up));const v=mv.length();if(v>.5)mv.divideScalar(v);else mv.setScalar(0);
     if(on){
      if(wasLanded!==b&&F.lb<.5){gr=F.heightAt(b,up);land(F.impact||0)}else if(ja>.3&&!(F.ja>0))land(-jv);
+     else if(!(ja>0)&&F.ja>0&&!F.swim){base(foot);const m=groundKind(b,gr);if(m!=='water'){const o=push('land',foot,null,3.4,.3*LAB.land,.5,26);o.radial=1;puffs(foot,m,cnt(4,foot,1),{spread:16,rise:6,size:.9,life:.6,alpha:.4})}}
+     // wejście do głębszej wody piechotą (wpadnięcie z lotu rozbryzguje sea.js)
+     if(F.swim&&!swam&&(F.splashes||0)===spl&&v>3){foot.copy(b.ctr).addScaledVector(up,b.R*(1+b.sea)+.6);splash(foot,1.7,mv,v);drop(foot,.9,2.2,18)}swam=!!F.swim;spl=F.splashes||0;
      ja=F.ja||0;if(ja>0)jv=F.jv;
      if(ja<.4&&!F.swim){
       // ślad za bohaterem: rośliny podnoszą się dopiero po chwili, w sprincie kładą się mocniej i szerzej
       const run=sm(v,34,48);trail+=v*dt;const gap=Math.max(3,v*(low()?.3:.17));
       if(v>5&&trail>gap){trail%=gap;base(foot);const o=push('trail',foot,mv,(4.4+2.2*run)*Math.max(1,S.grow||1),.42+.55*run,.8+.35*run);o.d.multiplyScalar(.25+.65*run);o.radial=.8}
-      const ft=window.__MS?.ik?.feet;if(ft)for(let i=0;i<2;i++){const s=ft[i],o=!!(s.on&&s.disp);if(o&&!feet[i]&&v>4)step(foot.copy(s.disp).add(b.ctr),v);feet[i]=o}
+      const ft=window.__MS?.ik?.feet;if(ft)for(let i=0;i<2;i++){const s=ft[i],o=!!(s.on&&s.disp);if(o&&!feet[i]&&v>4)step(foot.copy(s.disp).add(b.ctr),v,i,s);feet[i]=o}
      }else feet[0]=feet[1]=true;
      if(F.swim&&(trail+=v*dt)>7){trail=0;foot.copy(b.ctr).addScaledVector(up,b.R*(1+b.sea));drop(foot,.6,1.8,10)}
      if(flow||gust>0)lowFlight(dt,null,0)
-    }else{lowFlight(dt,b,vel.length());ja=0}
+    }else{lowFlight(dt,b,vel.length());ja=0;air.copy(vel);swam=false}
     sword(dt)
    }else if(flow||gust>0)lowFlight(dt,null,0)
   }else if(flow||gust>0)lowFlight(dt,null,0);
   wasLanded=F.landed;
   if(cells&&ready&&(cutT-=dt)<=0){cutT=.2;cutTick()}
-  upload(dt);ripTick(dt)}
- function reset(){for(const o of slots)o.on=false;for(const o of rips)o.on=false;flow=null;gust=0;clearCuts();PLANT.grN.value=0;WATER.uRipN.value=0}
- const post=F.post,api={update,reset,scorch,st,slots,rips,get cells(){return cells},get active(){return slots.filter(o=>o.on).length},get ripples(){return rips.filter(o=>o.on).length},get gust(){return gust},HOLD,GROW};F.post=dt=>{post(dt);api.update(dt)};return api
+  upload(dt);ripTick(dt);tracks.update(dt,Math.min(1,LAB.tracks));wind.update(dt)}
+ function reset(){for(const o of slots)o.on=false;for(const o of rips)o.on=false;flow=null;gust=0;clearCuts();tracks.clear();PLANT.grN.value=0;WATER.uRipN.value=0}
+ F.lab?.add?.(labControls);
+ const post=F.post,api={update,reset,scorch,shock,tracks,air:wind,controls:labControls,st,slots,rips,get cells(){return cells},get active(){return slots.filter(o=>o.on).length},get ripples(){return rips.filter(o=>o.on).length},get gust(){return gust},HOLD,GROW};F.post=dt=>{post(dt);api.update(dt)};return api
 }
