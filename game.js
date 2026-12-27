@@ -298,11 +298,11 @@ const SFX={shot(){tone(900,260,.13,'square',.07);tone(1500,500,.08,'triangle',.0
  bolt(){nz(1.4,.3,400,5000,0,'bandpass');tone(220,880,1.2,'sawtooth',.09);tone(1760,1760,1.2,'sine',.04,.1);SFX.boom(1.1)},
  create(){[392,523,659,784,1047].forEach((f,i)=>tone(f,f*1.01,.5,'sine',.09,i*.07));nz(.5,.1,3000,800,.1,'bandpass')}};
 AU.init=auInit;AU.nz=nz;AU.tone=tone;guard(AU,SFX);
-function auUpdate(){if(!AU.ctx)return;const t=AU.ctx.currentTime,on=AU.on;const sp=clamp(H.spd/420,0,1.2),pit=1+sp*.55+H.boost*.25;
+function auUpdate(){if(!AU.ctx)return;const t=AU.ctx.currentTime,on=AU.on,wk=S.mode==='free'&&window.F?.air?Math.sqrt(F.air.here):1/* wiatr tylko w powietrzu: motion/flight-state.js */;const sp=clamp(H.spd/420,0,1.2),pit=1+sp*.55+H.boost*.25;
   for(const [o,fr] of AU.eng)o.frequency.setTargetAtTime(fr*pit,t,.25);
   AU.engF.frequency.setTargetAtTime(420+Math.min(H.spd,1650)*2.2+H.boost*700,t,.2);AU.engG.gain.setTargetAtTime(on?.02+sp*.022+H.boost*.02:0,t,.3);
   AU.shG.gain.setTargetAtTime(on?.004+sp*.007+H.boost*.014:0,t,.35);
-  AU.wind.gain.setTargetAtTime(on?clamp((H.spd-120)/2400,0,.035)+H.boost*.008:0,t,.3);AU.windF.frequency.setTargetAtTime(380+Math.min(H.spd,1650)*3.2,t,.3);}
+  AU.wind.gain.setTargetAtTime(on?(clamp((H.spd-120)/2400,0,.035)+H.boost*.008)*wk:0,t,.3);AU.windF.frequency.setTargetAtTime(380+Math.min(H.spd,1650)*3.2,t,.3);}
 try{S.invY=localStorage.invY==='1'}catch(_){}
 addEventListener('keydown',e=>{if(e.code==='Digit0'&&!e.repeat&&!window.F?.talk&&!/INPUT|TEXTAREA/.test(e.target?.tagName||''))msg('Kamera · '+camView.next(),controls.label('Digit0')+' · następne ustawienie')});
 addEventListener('keydown',e=>{if(e.code==='KeyI'){S.invY=!S.invY;try{localStorage.invY=S.invY?1:0}catch(_){}if(!e.repeat)msg('Oś Y '+(S.invY?'odwrócona':'zwykła'),controls.label('KeyI')+' · zmień z powrotem')}});
@@ -324,7 +324,7 @@ const shots=[];const shotGeo=new THREE.SphereGeometry(1.6,10,8),shotCore=new THR
 function fire(dir0){SFX.pew();const offs=S.multi>0?[0,-.11,.11]:[0];const base=dir0||fwd;
   for(const o of offs){const m=new THREE.Group();{const core=new THREE.Mesh(shotGeo,shotCore);core.scale.set(.55,.55,5.2);const mid=new THREE.Mesh(shotGeo,shotMid);mid.scale.set(1.5,1.5,6.5);const gs=new THREE.Sprite(shotGlow);gs.scale.setScalar(dir0?5:26);m.add(mid,core,gs)}const dir=new THREE.Vector3().copy(base).applyAxisAngle(up,o);
     m.position.copy(S.muzzle||H.pos).addScaledVector(dir,dir0?5:14).addScaledVector(up,dir0?0:-3);m.lookAt(m.position.clone().add(dir));scene.add(m);
-    shots.push({m,v:dir.clone().multiplyScalar((dir0?1400:560)+H.spd*.8),life:3.2,r:7,tgt:o||S.mode==='free'?null:lock.p})}
+    shots.push({m,v:dir.clone().multiplyScalar(dir0&&window.F?.aim?F.aim.boltSpeed():(dir0?1400:560)+H.spd*.8),life:3.2,r:7,tgt:o||S.mode==='free'?null:lock.p})}
   if(dir0){burst(T2.copy(S.muzzle||H.pos).addScaledVector(dir0,4),4,23,.09,.38,0xffd686);return}
   const mp=T2.copy(H.pos).addScaledVector(fwd,15).addScaledVector(up,-3);
   burst(mp,8,70,.28,3.2,0xffe9a0,2.2);for(let i=0;i<6;i++)emit(mp.x,mp.y,mp.z,fwd.x*220+rnd(-40,40),fwd.y*220+rnd(-40,40),fwd.z*220+rnd(-40,40),.18,2.4,0xfff4c8,4);
@@ -696,7 +696,7 @@ function update(dt){transitLine.start.copy(H.pos);
   CAPE.uTm.value=S.t;CAPE.uD.value=lerp(CAPE.uD.value,Math.min(.24,H.spd/520*.14+H.boost*.1)*(window.F&&(F.landed||F.dock||F.swim)?.15:1),clamp(dt*4,0,1));CAPE.uA.value=lerp(CAPE.uA.value,.012+Math.min(.03,H.spd/900*.03)+H.boost*.012,clamp(dt*3,0,1));
   applyPose(dt);if(!MS.ok)surfPose(dt);if(!MS.ok&&!window.F?.archer)bowPose(dt);if(!window.F?.archer)bowContact();
   // RING: pozy tarczy i rozmowy na gotowym szkielecie, potem obręcz (motion/aureola.js)
-  if(window.F?.rig&&S.mode==='free'){F.aureola.pose(dt,F.rig);F.stage.pose(dt,F.rig)}
+  if(window.F?.rig&&S.mode==='free'){F.aureola.pose(dt,F.rig);F.stage.pose(dt,F.rig);F.flow.pose(dt);F.flowAir.update(dt)}
 
   if(MS.ok){if(!MS.wake)MS.wake=makeSolarWake(scene,renderer,{limit:720});MS.wake.update(dt,heroRoot,{speed:H.spd,boost:H.boost,ringScale:ring.scale.x,aim:S.aimK||0,flying:flyNow&&ring.visible})}if(window.F?.aureola&&S.mode==='free')F.aureola.draw(dt);else{ring.rotation.z+=dt*(2+H.boost*8);ring.scale.setScalar(1+H.boost*.3)}
   MS.turnArc??=turnArc(scene);MS.turnArc(dt,heroRoot,H,!!(flyNow&&ring.visible&&S.mode==='free'),ring.scale.x);

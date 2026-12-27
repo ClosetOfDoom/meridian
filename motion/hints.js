@@ -28,7 +28,7 @@ export function hints(G,F,{nearChief,nearRefugee}){
   const keep=controls.latched('KeyF'),l=lesson(dt,!!t||keep||!!F.dock||!!b?.sanct);
   if(keep)row.push(cap('F','opuść tarczę','#8fe6ff'));else if(l){row.length=0;row.push(l)}
   let out=row.join('&emsp;');
-  if(!b&&!F.dock&&F.near&&F.alt<F.near.R*.8&&!F.near.eco)out='<span style="opacity:.85">'+F.near.n+' · wysokość '+Math.round(F.alt)+(F.air?' · '+F.air.layer:'')+'</span>'+(out?'<br>'+out:'');
+  if(!b&&!F.dock&&F.near&&F.alt<F.near.R*.8&&!F.near.eco)out='<span style="opacity:.85">'+F.near.n+' · wysokość '+Math.round(F.alt)+(F.air?.layer?' · '+F.air.layer:'')+'</span>'+(out?'<br>'+out:'');
   return out}
  // pasek Ducha Słońca: gdy coś się z nim dzieje albo jest potrzebny
  const stellar=()=>F.sl<99.5||F.slOn||F.spWant||S.hp<55||start();

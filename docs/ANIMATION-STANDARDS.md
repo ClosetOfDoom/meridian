@@ -15,10 +15,16 @@ Krótki zbiór zasad dla każdego, kto dotyka animacji Meridiana. Liczby pochodz
   - postój: `Stand`, `Ready` (broń, celowanie), warianty `Shift`, `Look`, `Hand` po kilku sekundach spokoju;
   - jednorazowe: `BrakeL/R` (bieg), `SkidL/R` (sprint, > 40 j./s), `LandSoft`, `LandHard`;
   - sterowane parametrem: `Coil` (naładowanie skoku), `Air`, `LeapL/R` (czas z prędkości pionowej), `Drop` (długie spadanie).
-- Lot na obręczy: `motion/hero-flight.glb` (19 klipów `FL_*`) z `tools/blender/forge_flight.py`, warstwa `motion/flight.js`:
+- Lot na obręczy: `motion/hero-flight.glb` (21 klipów `FL_*`) z `tools/blender/forge_flight.py`, warstwa `motion/flight.js`:
   - zawis `Orbit` i swobodna `Stance`, przelot `Cruise` i `Glide` (zmieniają się co kilka sekund), `Low` nisko nad ziemią, `Ignition`, `Zenith` (dopalacz), `Brake`, `BankLeft/Right`, `TurnLeft/Right` (szybki zwrot), `Climb`, `Dive`;
   - obręcz i tarcza: `Tuck`, `Reach`, `Settle` (wejście i powrót stóp), `Levitate` (za tarczą), `Alight` (zejście tuż nad ziemią);
   - wagi liczy z przemieszczenia korzenia (prędkość i przyspieszenie w osiach ciała, prędkość kątowa, kąt toru), nie z klawiszy; model nie obraca się w całości, obraca się tylko korzeń z obręczą;
+  - `Depart` (ruszenie z zawisu: ciężar spada przed obręcz) i `Launch` (start z gruntu: prawa pięść prowadzi tor). Ramię w klipie lotu najwyżej ok. 110° w przód: dalej mieszany kwaternion przeskakuje na drugą stronę względem póz z rękami z tyłu;
+  - `Ignition` liczy się względem ostatnich chwil (logarytm przyspieszenia), więc długi dopalacz osiada w `Zenith`, a nowy impuls prądu znowu rzuca ciało w przód;
+  - nazwany stan, przeciążenie i gęstość powietrza daje `F.flightState = {state,k,g,bank,air,low,speed,t,was}` (`motion/flight-state.js`, 14 stanów w `STATES`, plus `ziemia`): tylko do odczytu. Na pozę z klipów nakłada się tam bezwładność rąk, głowy i kręgosłupa (sprężyny z podkrokiem 1/240 s przez `F.rig`), a biodra (`flight.m.sx/sz`) uginają kolana nad kotwicami;
+  - obręcz: `flight.ring.pitch/roll` to sprężyny z przestrzeleniem, `flare` rozbłysk przy zrywie, `grip` zwarcie przy hamowaniu;
+  - powietrze: `F.air(planeta, wysokość)` → 0..1 z tej samej krzywej co opór w fizyce. Smugi pary, stożek i poświata wejścia (`motion/flight-air.js`), wiatr i drgania kamery są iloczynem tej wartości, więc w próżni ich nie ma. Nowy efekt powietrza ma też przez nią przechodzić;
+  - przepisy na każdy stan z samych klawiszy i myszy: `test/wild/lot-wspolne.cjs`; arkusz póz: `node tools/qa/arkusz-lotu.cjs URL katalog`; bramka: `test/wild/stany-lotu.cjs`.
   - `y=0` klipu to płaszczyzna obręczy. Stopy stoją w kotwicach (`extras.feet`), `flight.feet()` dociska je po zmieszaniu, przed bezwładnością pozy; obręcz pochyla się przy zrywie i hamowaniu (`flight.ring`), stopy idą za nią.
 - `meridian-motion.glb` (`motion/motion.js`, `readMotion`) zawiera:
   - dawny lot (nieużywany od `hero-flight.glb`): `Orbit`, `Cruise`, `BankLeft`, `BankRight`, `Ignition`, `Zenith`, `Brake`;

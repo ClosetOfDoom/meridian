@@ -40,6 +40,11 @@ FLY = {
  'TurnRight': cyk(1.6, dict(x=-8, y=-31, z=-8, hp=20, hy=-44, hr=-12, cp=28, cy=-58, cr=-22, np=-12, ny=-72, nr=-6, Rf=16, Ra=58, Rr=-10, Re=30, Rc=.16, Rh=4, Lf=48, La=36, Lr=18, Le=60, Lc=.5, Rk=14, Lk=-6), {0: {}, .4: dict(y=-32.4, Ra=61), .8: dict(y=-29.8, La=39), 1.2: dict(y=-31.6, Ra=55)}),
  # wznoszenie: ciało wyciąga się za wzrokiem, mostek w górę, ręce spływają w dół i w tył
  'Climb': cyk(4.4, dict(y=-5.5, z=11, hp=19, hy=-12, cp=21, cy=-6, np=-36, ny=3, Lf=-26, La=17, Lr=0, Le=12, Lc=.26, Lh=8, Rf=-34, Ra=19, Re=14, Rc=.3, Rp=-26), {0: {}, 1.1: dict(y=-4.4, cp=19, La=21, Ra=22), 2.2: dict(y=-6.4, cp=22, x=.9, hr=1.4), 3.3: dict(y=-4.8, cp=19.6, La=15, Ra=25, x=-.8, hr=-1.4)}),
+ # ruszenie z zawisu: ciężar spada przed obręcz, przednie kolano bierze napęd, lewy bark i ręka otwierają drogę, prawa odpycha się za plecami
+ 'Depart': cyk(1.6, dict(y=-17, z=9, x=1, hp=20, hy=-26, cp=25, cy=-32, cr=4, np=-18, ny=26, Lf=58, La=24, Lr=6, Le=34, Lc=.2, Lh=4, Rf=-52, Ra=28, Rr=2, Re=22, Rc=.5, Rh=20, Lk=8, Rk=3, Rp=-32), {0: {}, .4: dict(y=-18.2, cp=27, Lf=62), .8: dict(y=-16.4, Ra=31, cp=24), 1.2: dict(y=-17.6, La=27)}),
+ # start: wystrzał w górę; przód ciała patrzy w niebo, więc prawa pięść prowadzi tor, lewa ręka spływa wzdłuż biodra, ciało wyciąga się od śródstopia
+ # (ramię najwyżej ok. 110° w przód: dalej kwaternion mieszany z rękami z tyłu skacze na drugą stronę)
+ 'Launch': cyk(2., dict(y=-5, z=7, x=-1, hp=13, hy=-4, cp=9, cy=20, cr=-5, np=-10, ny=4, nr=3, Rf=100, Ra=12, Rr=-6, Re=9, Rc=.72, Rh=20, Lf=-34, La=20, Lr=0, Le=14, Lc=.34, Lh=10, Rp=-32), {0: {}, .5: dict(cp=7.6, Rf=103, La=23), 1.: dict(y=-6, Re=12, cp=10), 1.5: dict(cp=8, Rf=98, La=18)}),
  # nurkowanie: kolana pod klatkę, biodra cofnięte, ręce rozpostarte za barkami jak lotki
  'Dive': cyk(3.6, dict(y=-34, z=-12, hp=28, hy=-14, cp=34, cy=-6, np=-10, ny=3, Lf=-30, La=46, Lr=-8, Le=20, Lc=.16, Lh=5, Rf=-36, Ra=48, Rr=-8, Re=22, Rc=.18, Rh=6, Lk=10, Rk=10), {0: {}, .9: dict(y=-32, La=51, Ra=43, hr=2, cr=-2.4), 1.8: dict(y=-35, cp=36, La=44), 2.7: dict(y=-33, La=41, Ra=54, hr=-2, cr=2.4)}),
  # stopy wracają na obręcz: ugięcie od kostek po barki, ręce kończą ruch ostatnie; kończy się pozą zawisu
