@@ -6,11 +6,11 @@
 const osada=async()=>{F.life.travel(F.life.worlds.findIndex(w=>w.n==='NEMEA'));await R.until(()=>F.landed&&!F.life.trip&&F.life.zone?.people?.length,60);await R.sec(4);F.life.hour(10);B.key('Digit1');await R.sec(1)};
 module.exports={
  demo:{opis:'chód, sprint, zmiany kierunku, przejście między domami, las, prawdziwy najazd, serie, pudła, blok, parada, unik, strzał, start, szybki lot, lądowanie',ulatwienia:['początek w osadzie NEMEI o godzinie 10 (ustawione przed nagraniem)'],przygotuj:osada,graj:async()=>{
-  const {H,S}=G,up=()=>H.pos.clone().sub(F.landed.ctr).normalize(),Z=()=>F.life.zone,hp0=S.hp,st=F.style.st.count,sh=F.aureola.st.count,W=F.W,log={};
+  const {H,S}=G,up=()=>H.pos.clone().sub(F.landed.ctr).normalize(),Z=()=>F.life.zone,hp0=S.hp,st=F.style.st.count,sh=F.aureola.st.count,W=F.W;
   const turn=(sec,v)=>R.sec(sec,k=>B.mouse(v*k,0));
   const near=()=>(Z()?.people||[]).filter(o=>o.hostile&&!o.person&&o.hp>0&&o.world&&!F.deaths.lying(o)).sort((a,b)=>R.dist(a.world)-R.dist(b.world));
   // ——— ruch ———
-  R.say('chód');R.hold('KeyW','ControlLeft');await turn(4,1.2);R.say('bieg i zmiany kierunku');R.hold('KeyW');await turn(2.5,-2);R.hold('KeyW','KeyD');await turn(1.4,0);R.hold('KeyW','KeyA');await turn(1.4,0);R.hold('KeyS');await turn(1.2,0);
+  R.say('chód');R.hold('KeyW','ControlLeft');await turn(9,1);R.say('bieg i zmiany kierunku');R.hold('KeyW');await turn(2.5,-2);R.hold('KeyW','KeyD');await turn(1.4,0);R.hold('KeyW','KeyA');await turn(1.4,0);R.hold('KeyS');await turn(1.2,0);
   R.say('sprint');R.hold('KeyW','ShiftLeft');await turn(4,1.5);R.hold();await R.sec(1);
   // ——— ciasne przejście i ściana: pełny obrót kamery ———
   const c=F.landed.col,o=[];for(let k=0;k<c.length;k+=5)if(c[k+3]>=6)o.push({p:R.V(c[k],c[k+1],c[k+2]),r:c[k+3]});o.sort((a,b)=>R.dist(a.p)-R.dist(b.p));
@@ -21,28 +21,33 @@ module.exports={
   if(far){await R.go(()=>far,9,14);R.hold();await turn(4,6)}
   // ——— najazd: zwykłe wezwanie klawiszem 7 u wodza ———
   R.say('powrót do wodza');await R.go(()=>Z().people[0].world,14,30,30);R.hold();await R.sec(.6);B.key('Digit7');await R.sec(1.2);R.say('najazd',{wrogow:near().filter(o=>o.raid).length,zycie:Math.round(S.hp)});
-  const n0={...st},b0={...sh};let mode=0,hits0=F.contact.stats.hits,miss0=F.contact.stats.misses,last=0;
+  const n0={...st},b0={...sh};let hits0=F.contact.stats.hits,miss0=F.contact.stats.misses;
   // ciosy w powietrze: pudło brzmi i wygląda inaczej
   await R.click();await R.sec(.5);await R.click();await R.sec(.9);
-  const end=performance.now()+95000;
-  while(performance.now()<end&&!S.over){const l=near();if(!l.length)break;const t=l[0],d=R.dist(t.world),w=l.find(o=>o.warn>0&&R.dist(o.world)<24),aim=k=>B.turn(t.world,.16*k);
-   if(w&&w.warn<.24&&performance.now()-last>900){last=performance.now();const m=mode++%4;
-    if(m===0){R.say('parada');await R.tap('KeyF',50);await R.sec(.35);if(F.style.st.counter>0){R.say('kontra');await R.click();await R.sec(.7)}}
-    else if(m===1){R.say('unik');B.down('KeyA');B.key('KeyX');await R.sec(.12);B.up('KeyA');await R.sec(.2);if(F.style.st.counter>0){await R.click();await R.sec(.7)}}
-    else if(m===2){R.say('blok tarczą');B.down('KeyF');await R.sec(.75,k=>B.turn(w.world,.2*k));B.up('KeyF');await R.sec(.1)}
-    else{R.say('skok w tył');B.down('KeyS');B.key('Space');await R.sec(.5);B.up('KeyS')}
-    continue}
-   if(d>60&&W.wpn===0&&mode%3===1){R.say('strzały z daleka');B.btn(2,true);await R.sec(.5,()=>R.aim(()=>t.world));B.btn(0,true);await R.sec(1.4,()=>R.aim(()=>t.world));B.btn(0,false);B.btn(2,false);mode++;continue}
-   if(d>15){R.hold('KeyW',...(d>45?['ShiftLeft']:[]));await R.sec(.12,aim)}
-   else{R.hold();await R.click(0,50);await R.sec(.3,aim)}}
-  R.hold();R.say('koniec walki',{trafienia:F.contact.stats.hits-hits0,pudla:F.contact.stats.misses-miss0,parady:st.parry-n0.parry,uniki:st.dodge-n0.dodge,bloki:sh.block-b0.block+(sh.perfect-b0.perfect),zycie:Math.round(S.hp),zostalo:near().length});await R.sec(2);
+  // obrona: bohater stoi przodem do najbliższego i odpowiada na zapowiedzi ciosów (paradą, blokiem, unikiem), potem kontra
+  const warned=r=>near().find(o=>o.warn>0&&o.warn<r&&R.dist(o.world)<26),face=k=>{const l=near();if(l[0]){const t=l.find(o=>o.warn>0)||l[0];B.turn(t.world,.2*k)}};
+  const obrona=async(co,n)=>{for(let i=0;i<n&&near().length&&!S.over&&S.hp>30;i++){R.say(co);const r=co==='blok tarczą'?.55:.22;if(!await R.until(()=>warned(r),9,face))return;
+   if(co==='parada'){await R.tap('KeyF',50);await R.sec(.4,face);if(F.style.st.counter>0){R.say('kontra');await R.click();await R.sec(.8,face)}}
+   else if(co==='blok tarczą'){B.down('KeyF');await R.sec(.9,face);B.up('KeyF');await R.sec(.2,face)}
+   else{B.down(i%2?'KeyA':'KeyD');B.key('KeyX');await R.sec(.15);B.up(i%2?'KeyA':'KeyD');await R.sec(.3,face);if(F.style.st.counter>0){R.say('kontra po uniku');await R.click();await R.sec(.8,face)}}}};
+  const atak=async(sek,zostaw=0)=>{const end=performance.now()+sek*1000;let k=0;while(performance.now()<end&&!S.over){const l=near();if(l.length<=zostaw)break;const t=l[0],d=R.dist(t.world);
+   if(warned(.22)){await R.tap('KeyF',50);await R.sec(.25,face);continue}
+   if(d>15){R.hold('KeyW',...(d>45?['ShiftLeft']:[]));await R.sec(.1,q=>B.turn(t.world,.16*q))}
+   else{R.hold();await R.click(0,50);await R.sec(++k%3?.34:.7,q=>B.turn(t.world,.16*q))}}R.hold()};
+  await R.until(()=>near().some(o=>R.dist(o.world)<34),20,face);
+  await obrona('parada',2);await obrona('blok tarczą',2);await obrona('unik',2);await obrona('parada',1);R.say('serie');await atak(30,1);await obrona('unik',1);await atak(40);
+  R.hold();R.say('koniec najazdu',{trafienia:F.contact.stats.hits-hits0,pudla:F.contact.stats.misses-miss0,parady:st.parry-n0.parry,uniki:st.dodge-n0.dodge,bloki:sh.block-b0.block+(sh.perfect-b0.perfect),zycie:Math.round(S.hp),zostalo:near().length});await R.sec(2);
   if(S.over)return {przegrana:true};
   // ——— Korona i Supernowa w pustce ———
   R.say('pełna seria: Świt, Zenit, Korona');await R.click();await R.sec(.45);await R.click();await R.sec(.6);await R.click();await R.sec(1.3);
+  // ——— strzelanie i druga walka: drapieżniki w puszczy ———
+  const zw=()=>near().filter(o=>!o.raid)[0];if(zw()){R.say('w puszczy');await R.go(()=>zw()?.world||H.pos,75,40,30);R.hold();if(zw()){R.say('strzały z daleka');B.btn(2,true);await R.sec(.8,()=>zw()&&R.aim(()=>zw()?.world));B.btn(0,true);await R.sec(1.6,()=>zw()&&R.aim(()=>zw()?.world));B.btn(0,false);B.btn(2,false);await R.sec(.6);
+   await R.until(()=>near().some(o=>R.dist(o.world)<34),8,face);await obrona('unik',1);await obrona('parada',1);R.say('serie');await atak(35);await R.sec(1.5)}}
+  if(S.over)return {przegrana:true};
   // ——— start, lot, lądowanie ———
-  R.say('start');const home=F.landed;B.key('KeyE');await R.until(()=>!F.landed,12);await R.sec(1.2);if(S.hover)B.key('Space');R.hold('KeyW');await R.sec(2.5,k=>B.mouse(0,-3*k));R.say('szybki lot');R.hold('KeyW','ShiftLeft');await R.sec(9,k=>B.mouse(2.2*k,0));R.hold('KeyW','ShiftLeft','KeyA');await R.sec(1.5);R.hold('KeyW','ShiftLeft','KeyD');await R.sec(1.5);
+  R.say('start');const home=F.landed;B.key('KeyE');await R.until(()=>!F.landed,12);await R.sec(1.2);if(S.hover)B.key('Space');R.hold('KeyW');await R.sec(2.5,k=>B.mouse(0,-3*k));R.say('szybki lot');R.hold('KeyW','ShiftLeft');await R.sec(16,k=>B.mouse(1.6*k,-.5*k));R.hold('KeyW','ShiftLeft','KeyA');await R.sec(1.5);R.hold('KeyW','ShiftLeft','KeyD');await R.sec(1.5);
   R.say('powrót i lądowanie');R.hold('KeyW');const back=await R.until(()=>F.landed,60,k=>{const d=R.dist(home.ctr)-home.R;R.hold('KeyW',...(d>6000?['ShiftLeft']:[]));B.turn(home.ctr,.07*k)});R.hold();await R.sec(4);
-  return {wyladowal:back,zycie:[Math.round(hp0),Math.round(S.hp)]}}},
+  return {wyladowal:back,parady:st.parry-n0.parry,uniki:st.dodge-n0.dodge,kontry:st.counter,bloki:sh.block-b0.block,zostaloWrogow:near().length,zycie:[Math.round(hp0),Math.round(S.hp)]}}},
  kamera:{opis:'kolizje kamery: pełny obrót przy dwóch ścianach, w najwęższym przejściu, przy najgrubszym pniu, bieg wzdłuż domów',ulatwienia:['bohater ustawiany w miejscach pomiaru'],przygotuj:osada,graj:async()=>{
   const {H,THREE:T}=G,put=(p,a)=>{const b=F.landed,n=p.clone().sub(b.ctr).normalize();H.pos.copy(b.ctr).addScaledVector(n,(F.floorAt||F.heightAt)(b,n)+1.1);F.ja=F.jv=0;F.gy=undefined;H.gv.setScalar(0);F.hd.copy(a).projectOnPlane(n).normalize()};
   const spin=async(m,s=7)=>{R.say(m);await R.sec(.8);const t0=F.hd.clone();let sum=0;await R.until(()=>sum>=6.4,20,k=>{B.mouse(7.5*k,0);sum+=7.5*k*.0021});await R.sec(.6)};
