@@ -50,7 +50,7 @@ let fail=0;const ok=(c,m,x)=>{console.log((c?'PASS ':'FAIL ')+m+(x!==undefined&&
      if(wind()){hitBy(o,2);tick(hz,[0,70]);R.light=o.warn>0;o.hp=4;o.mind.hp=4}for(let i=0;i<4*hz&&o.warn>0;i++)tick(hz,[0,70]);for(let i=0;i<2*hz;i++)tick(hz,[0,70]);
      if(wind()){o.stagT=-9;hitBy(o,3);hitBy(o,3);tick(hz,[0,70]);R.heavy=!(o.warn>0)}return R},
     grupa(sd,hz){const f=raid(4,0,70,i=>[(i-1.5)*9,100]);seed(sd);const R={warnMax:0,idle:0,near:99,over:0,att:[0,0,0,0],hp:0,gap:0,wmin:9};const idle=[0,0,0,0],w=[0,0,0,0],ref=f.map(o=>[o.x,o.z]);let ang=0,n=0;const T0=3,T1=33;
-     for(let i=0;i<T1*hz;i++){const h=tick(hz,[0,70]);if(i<T0*hz)continue;if(h>.5)R.hp+=h;let c=0;f.forEach((o,k)=>{const L=d(o);R.near=Math.min(R.near,L);if(L<8.6)R.over+=1/hz;if(o.warn>0){c++;w[k]+=1/hz}else{if(w[k]){R.att[k]++;R.wmin=Math.min(R.wmin,w[k])}w[k]=0}
+     for(let i=0;i<T1*hz;i++){const h=tick(hz,[0,70]);if(i<T0*hz){f.forEach((o,k)=>{w[k]=o.warn>0?w[k]+1/hz:0});continue} /* zapowiedź w toku na początku pomiaru liczy się od swojego startu */if(h>.5)R.hp+=h;let c=0;f.forEach((o,k)=>{const L=d(o);R.near=Math.min(R.near,L);if(L<8.6)R.over+=1/hz;if(o.warn>0){c++;w[k]+=1/hz}else{if(w[k]){R.att[k]++;R.wmin=Math.min(R.wmin,w[k])}w[k]=0}
        const busy=o.warn>0||V0(o).act==='recover'||o.stun>0;if(busy||Math.hypot(o.x-ref[k][0],o.z-ref[k][1])>.8){idle[k]=0;ref[k]=[o.x,o.z]}else{idle[k]+=1/hz;R.idle=Math.max(R.idle,idle[k])}});R.warnMax=Math.max(R.warnMax,c);
       const A=f.map(o=>Math.atan2(o.x,o.z-70)).sort((a,b)=>a-b);let g=0;for(let k=0;k<4;k++)g=Math.max(g,k<3?A[k+1]-A[k]:A[0]+2*Math.PI-A[3]);ang+=g;n++}
      R.gap=+(ang/n*57.3).toFixed(0);R.hp=Math.round(R.hp*60/(T1-T0));return R},

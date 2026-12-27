@@ -109,7 +109,8 @@ try{
  check(zone.site.quest===2&&F.res===before+55,'one reward');
  const foe=zone.people.find(o=>o.hostile);
  H.inv=0;const hp=S.hp;
- move(foe.world);tick(54,60);check(S.hp<hp,'enemy attack');
+ move(foe.world);let zap=0;for(let i=0;i<270&&S.hp>=hp;i++){if(foe.warn>0)zap+=1/60;tick(1,60)} // drapieżnik najpierw zauważa i podchodzi, potem zapowiada skok (motion/foe-mind.js)
+ check(S.hp<hp,'enemy attack');check(zap>=.7,'enemy attack telegraphed');
  // GODLIKE §2: drapieżnik wytrzymuje 5 trafień Błyskiem (dawniej 3)
  let shots=0;while(foe.hp>0&&shots<20){check(F.shotHit(foe.world,1),'projectile hits');shots++}
  check(foe.hp<=0&&shots>=4&&shots<=8,'projectile hits '+shots);
