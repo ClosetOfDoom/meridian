@@ -9,7 +9,7 @@ attribute vec4 vel;     // xyz prędkość, w = czas życia
 attribute vec4 acc;     // xyz przyspieszenie, w = opór
 attribute vec4 col;     // rgb, a = jasność
 attribute vec4 shp;     // x = rozmiar, y = rozmiar końcowy (mnożnik), z = rozciąganie wzdłuż ruchu, w = kształt (0 kropla,1 iskra,2 płatek,3 odłamek)
-uniform float uTime;uniform vec2 uRes;
+uniform float uTime,uAlpha;uniform vec2 uRes;
 varying vec4 vCol;varying vec2 vUv;varying float vShape,vAge,vSeed,vTurn;
 void main(){
  vSeed=fract(dot(vel.xyz,vec3(.1311,.7173,.3797))+p0.w*3.7);
@@ -36,6 +36,8 @@ void main(){
  vec2 q=position.xy;
  vec2 off=ax*q.x*pix*stretch+vec2(-ax.y,ax.x)*q.y*pix*thin;
  clip.xy+=off/(uRes*.5)*clip.w;
+ // kłąb pyłu dotykający gruntu: głębia przesunięta ku kamerze o promień, więc teren nie przycina go prostą krawędzią
+ if(uAlpha>.5&&shp.w==0.){vec4 nr=projectionMatrix*vec4(mv.xy,min(mv.z+size*1.1,-.6),1.);clip.z=nr.z/nr.w*clip.w;}
  gl_Position=clip;
  vUv=q;vShape=shp.w;vAge=u;
  float fade=shp.w==0.?(1.-u)*(1.-u):1.-smoothstep(.55,1.,u);

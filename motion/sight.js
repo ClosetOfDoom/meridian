@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {gfx} from './gfx.js';
+import {treeBend} from './ground-react.js';
 // Zanikanie roslin zaslaniajacych bohatera: PER INSTANCJA, nie dziura we wspolnym materiale calego lasu.
 // Kazda instancja (drzewo, kepka, krzak) to dwie kapsuly w ukladzie widoku: pien (0..0.5 wysokosci, waska) i korona
 // (0.45..1 wysokosci, promien 0.47 wysokosci). Jesli odcinek kamera -> bohater (na wysokosci torsu) przechodzi przez kapsule
@@ -76,7 +77,7 @@ function windy(mat){
  mat.onBeforeCompile=function(sh,r){
   if(prev)prev.call(this,sh,r);
   sh.uniforms.floraTime=floraTime;
-  sh.vertexShader='attribute float floraWind;\nuniform float floraTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  const react=treeBend(sh);sh.vertexShader='attribute float floraWind;\nuniform float floraTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   {
    vec3 ip=instanceMatrix[3].xyz;float ph=ip.x*.071+ip.z*.053;
    float gust=.55+.45*sin(floraTime*.63+ph*1.7);
@@ -84,6 +85,7 @@ function windy(mat){
    transformed.x+=w*gust*(1.1*sin(floraTime*1.45+ph)+.3*sin(floraTime*3.9+position.y*.21+ph));
    transformed.z+=w*gust*(.8*cos(floraTime*1.17+ph*1.3)+.25*sin(floraTime*4.7+position.x*.3));
    transformed.y+=floraWind*.18*sin(floraTime*6.1+position.x*.9+position.z*.7);
+   ${react}
   }`)
  };
  return mat

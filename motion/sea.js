@@ -4,6 +4,7 @@
 // do wody z lotu, kilwater przy niskim przelocie i krople z grawitacja.
 import * as T from 'three';
 import {gfx} from './gfx.js';
+import {WATER,RIPPLE} from './ground-react.js';
 const SIZE=1600,SEG=200,DEP=64,RECENTER=140,REANCHOR=9000;
 const PERF=new URLSearchParams(location.search).get('perf')!=='0',seaPt=new T.Vector3();
 const PALETTE={NEMEA:[0x0b5f6e,0x37c9c0],SARGA:[0x0d5a80,0x4fd8d0],VELIN:[0x123d5c,0x7fb8d6]};
@@ -17,7 +18,7 @@ export function sea(G,F,{emit,burst,SFX}){
  const plane=k=>{const g=new T.PlaneGeometry(SIZE,SIZE,k,k);g.rotateX(-Math.PI/2);return g};let coarse=null;
  const depth=new T.DataTexture(new Float32Array(DEP*DEP),DEP,DEP,T.RedFormat,T.FloatType);depth.magFilter=depth.minFilter=T.LinearFilter;depth.needsUpdate=true;
  const U={uT:{value:0},uAnchor:{value:new T.Vector2()},uR:{value:1e5},uDepth:{value:depth},uSun:{value:new T.Vector3(0,1,0)},uCam:{value:new T.Vector3()},
-  uDeep:{value:new T.Color()},uShallow:{value:new T.Color()},uSky:{value:new T.Color(0x9fd6ea)},uDay:{value:1},uAmp:{value:1},uFade:{value:1}};
+  uDeep:{value:new T.Color()},uShallow:{value:new T.Color()},uSky:{value:new T.Color(0x9fd6ea)},uDay:{value:1},uAmp:{value:1},uFade:{value:1},...WATER};
  const wv=WAVES.map(([d,L,A,Q,c])=>`{vec2 d=normalize(vec2(${d[0].toFixed(2)},${d[1].toFixed(2)}));float k=${(2*Math.PI/L).toFixed(5)};float f=k*(dot(d,w)-${c.toFixed(2)}*uT);float a=${A.toFixed(2)}*uAmp*rim;
    disp.xz+=${Q.toFixed(2)}*a*d*cos(f);disp.y+=a*sin(f);tx+=vec3(-d.x*d.x*${Q.toFixed(2)}*a*k*sin(f),d.x*a*k*cos(f),-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f));
    bz+=vec3(-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f),d.y*a*k*cos(f),-d.y*d.y*${Q.toFixed(2)}*a*k*sin(f));crest+=a*sin(f);}`).join('\n');
@@ -29,11 +30,14 @@ export function sea(G,F,{emit,burst,SFX}){
     vec3 q=vec3(p.x,0.,p.y)+disp;q.y-=dot(p,p)/(2.*uR);
     vN=normalize(cross(bz,tx));vP=q;vUV=p/${SIZE.toFixed(1)}+.5;vCrest=crest;vRim=r;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
-  fragmentShader:`uniform sampler2D uDepth;uniform vec2 uAnchor;uniform vec3 uSun,uCam,uDeep,uShallow,uSky;uniform float uDay,uT,uFade;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
+  fragmentShader:`${RIPPLE}uniform sampler2D uDepth;uniform vec2 uAnchor;uniform vec3 uSun,uCam,uDeep,uShallow,uSky;uniform float uDay,uT,uFade;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
    void main(){float d=texture2D(uDepth,vUV).r;if(d< -.5)discard;
-    vec3 N=normalize(vN);vec3 V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;
+    vec3 N=normalize(vN);vec3 V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;vec3 rp=uRipN>0?ripples(vP.xz):vec3(0.);
+#if WATER>0
+    N=normalize(N-vec3(rp.x,0.,rp.y)*.95);
+#endif
 #if WATER==2
     // zmarszczki: gradient szumu w układzie kotwicy (nie płyną z graczem), słabną z odległością
     vec2 rw=vP.xz+uAnchor;float far2=1./(1.+dot(uCam-vP,uCam-vP)*.000018),e=.35;
@@ -60,7 +64,7 @@ export function sea(G,F,{emit,burst,SFX}){
     crestF*=smoothstep(.5,.72,n2((vP.xz+uAnchor)*.0061)*.65+n2((vP.xz+uAnchor)*.019+7.)*.35)*(1.-smoothstep(260.,720.,distance(uCam,vP)));
 #endif
     float shore=1.-smoothstep(.4,3.2+1.4*sin(uT*1.3+vP.x*.05),d+nz*1.2);
-    float foam=clamp(max(crestF,shore*(.55+.45*nz)),0.,1.);
+    float foam=clamp(max(max(crestF,shore*(.55+.45*nz)),rp.z*(.25+1.15*smoothstep(.34,.7,n2(vP.xz*.85-uT*.9)))),0.,1.);
     col=mix(col,vec3(.93,.98,1.),step(.45,foam)*.85);
     col=col*(.13+.97*uDay)+spec*uDay;
     float a=mix(.62,.93,smoothstep(.0,9.,d))*(1.-smoothstep(.78,.99,vRim));a=max(a,step(.45,foam)*(1.-smoothstep(.78,.99,vRim)))*uFade;

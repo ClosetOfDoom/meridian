@@ -123,7 +123,7 @@ export function aureola(G,F){
  function pulse(){
   if(st.pulse>0||arc.x<.7||st.dome)return false;st.pulse=RULE.pulseCd;st.count.pulse++;const s=st.store/100;st.store=0;st.energy=Math.max(1,st.energy-6);
   const n=normalW(V()),reach=70+190*s;rec.v-=9+5*s;fx.hit(0,0,1.3);u.uFlash.value=1;S.shake=Math.max(S.shake,.12+.3*s);G.AU?.tone?.(90,420+300*s,.3,'triangle',.2);
-  fx.shock(center(V()),n,1.6*scaleW(),reach,s);
+  fx.shock(center(V()),n,1.6*scaleW(),reach,s);F.react?.shock(H.pos,reach,.45+.55*s,n,.8);
   burst(center(V()).addScaledVector(n,scaleW()),18+Math.round(50*s),220+260*s,.45,3.5+2*s,0xffc552);let k=0;
   for(const t of F.style?.targets?.(reach+400)||[]){a.subVectors(t.p,H.pos);const l=a.length()||1;if(l>reach+t.r||a.dot(n)/l<.5)continue;a.divideScalar(l);const out=a.clone();F.style.damage(t,1+6*s);F.style.launch(t,60+160*s,220+520*s,out);k++}
   F.life?.hit?.(V().copy(H.pos).addScaledVector(n,Math.min(24,reach*.3)),Math.min(30,16+18*s),1+5*s,n);
