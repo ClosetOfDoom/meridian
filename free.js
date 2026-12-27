@@ -61,6 +61,7 @@ import {hints} from './motion/hints.js';
 import {saga} from './motion/saga.js';
 import {refugees,refugeeArrived,gratitude,legacy,legacyStep,legacyRestore,legacyDestroyedKind} from './motion/consequences.js';
 import {sanctuaries,LAYOUTS} from './motion/sanctuary.js';
+import {relief} from './motion/relief.js';
 
 export function init(G){
 const {THREE,scene,camera,composer,H,S,keys,fwd,up,right,T1,T2,T3,rnd,clamp,lerp,fbm,heroRoot,ring,emit,burst,flash,msg,hurt,SFX,planets2,seals,shots,lock,gl,$}=G;
@@ -1242,7 +1243,7 @@ for(const c of CON){
 function pathAt(c,u,out,tan){let d=u;const L=c.L,k=d%(2*L);d=k<L?k:2*L-k;const fw=k<L?1:-1;let i=1;while(i<c.len.length-1&&c.len[i]<d)i++;const t=(d-c.len[i-1])/(c.len[i]-c.len[i-1]||1);out.copy(c.path[i-1]).lerp(c.path[i],t);tan.copy(c.path[i]).sub(c.path[i-1]).normalize().multiplyScalar(fw)}
 let shipSrc=null;
 function mkShip(sc){const c=shipSrc.clone(true);c.rotation.y=-Math.PI/2;c.traverse(o=>{if(o.isMesh)o.frustumCulled=false});const m=new THREE.Group();m.add(c);m.scale.setScalar(sc);m.userData.hull=c;scene.add(m);return m}
-gl.load('assets/skyjunk.glb',g=>{shipSrc=g.scene;
+gl.load('assets/skyjunk.glb',g=>{shipSrc=g.scene;shipSrc.traverse(o=>{if(o.isMesh)relief(o.material,{amp:.003})});
   for(const c of CON){const n=c.L>5000?3:2;for(let k=0;k<n;k++)ships.push({c,m:mkShip(rnd(170,230)),u:rnd(0,2*c.L),v:rnd(230,330)})}
   [[1900,250,-1500],[-2300,400,900],[900,-600,-2900],[3500,900,1300],[-4200,-300,3000],[3080,2100,-6300],[-1740,1020,-4715],[600,500,2600]].forEach(p=>{const m=mkShip(105);m.position.set(...p);derel.push({m,home:m.position.clone(),vel:V(rnd(-1,1),rnd(-.3,.3),rnd(-1,1)).normalize().multiplyScalar(rnd(7,13)),spin:rnd(.03,.07)*(Math.random()<.5?-1:1)})})},undefined,e=>console.error('skyjunk',e));
 const _tn=V(),_pp=V(),_so=new THREE.Object3D(),_sa=V(),_sb=V(),_sc=V(),_sv=V(),_sf=V(),_sf0=V(),_upw=V(0,1,0);
@@ -1323,7 +1324,7 @@ for(const c of CON){const d=BEINGS[c.en];if(!d)continue;
   const pv=new THREE.Group();g.add(pv);be.pv=pv;buildQuarters(be);
   // siedziba nie może leżeć w planecie (po powiększeniu planet punkt gwiazdy Oriona wypadł 4268 j. pod powierzchnią ZIELONEJ): wypchnij radialnie nad atmosferę
   for(const pl of defs){const dv=g.position.clone().sub(pl.ctr),dd=dv.length(),need=pl.R*1.1+be.R*2;if(dd<need){if(dd<1e-3)dv.set(0,1,0);g.position.copy(pl.ctr).addScaledVector(dv.normalize(),need);be.lifted={from:pl.n,by:Math.round(need-dd),up:dv.clone()}}}
-  gl.load('assets/forge/guardians/'+d.id+'.glb',gt=>{const m=gt.scene;be.actor=guardian(gt,d.id);m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.emissive=new THREE.Color(d.tint);o.material.emissiveMap=o.material.map||null;o.material.emissiveIntensity=.22}}});
+  gl.load('assets/forge/guardians/'+d.id+'.glb',gt=>{const m=gt.scene;be.actor=guardian(gt,d.id);m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.emissive=new THREE.Color(d.tint);o.material.emissiveMap=o.material.map||null;o.material.emissiveIntensity=.22;relief(o.material)}}});
     const w=new THREE.Group();w.add(m);be.actor.mount(w,m);pv.add(w);be.m=w;aura.scale.setScalar(d.h*1.5);aura.material.opacity=.25},undefined,e=>console.error(d.id,e));
   if(be.lifted)g.quaternion.setFromUnitVectors(V(0,1,0),be.lifted.up);else g.lookAt(0,g.position.y,0)}
 // SANKTUARIUM (motion/sanctuary.js): miejsce strażnika, po którym się chodzi
@@ -1802,14 +1803,14 @@ for(const b of defs){
    mesh.updateWorldMatrix(true,false);const geo=mesh.geometry.clone();geo.applyMatrix4(mesh.matrixWorld);geo.computeBoundingBox();const bb=geo.boundingBox,ct=bb.getCenter(V());
    geo.translate(-ct.x,-bb.min.y,-ct.z);geo.scale(1/(bb.max.y-bb.min.y),1/(bb.max.y-bb.min.y),1/(bb.max.y-bb.min.y));
    const sm=mesh.material,map=sm.map;if(map)map.colorSpace=THREE.SRGBColorSpace;
-   res({geo,map,wid:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/(bb.max.y-bb.min.y)})},undefined,()=>res(null)));
+   res({geo,map,no:sm.normalMap,ro:sm.roughnessMap,wid:Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/(bb.max.y-bb.min.y)})},undefined,()=>res(null)));
  const T={};T.tree=await loadProp('tree');
  F.vistaTree=T.tree;
  await Promise.all(['crystal','boulder','pillar','mushroom'].map(async n=>{T[n]=await loadProp(n)}));
  // ZIELONA2: lekka geometria rekwizytów poza 430 j. (motion/prop-lod.js); ?proplod=0 = pełna wszędzie (porównania)
  if(new URLSearchParams(location.search).get('proplod')!=='0')await Promise.all(Object.keys(T).map(async n=>{const l=await loadProp(n,'assets/forge/prop_lod/'+n+'.glb');if(l&&T[n])T[n].lod=l.geo}));
  const CF={tree:.2,mushroom:.42,boulder:.8,crystal:.55,pillar:.7};
- const mk=(n,tint,glow,b,part)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:(n==='tree'||n==='mushroom')?clearView(mat,H,1):mat}};
+ const mk=(n,tint,glow,b,part)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);relief(toon,{normal:t.no,rough:t.ro,gloss:.9});const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:(n==='tree'||n==='mushroom')?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]
  const kinds={
   ZIELONA:[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]],

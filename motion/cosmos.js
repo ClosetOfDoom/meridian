@@ -1,5 +1,6 @@
 import {shell} from './solid.js';
 import * as T from 'three';
+import {relief} from './relief.js';
 const V=(...a)=>new T.Vector3(...a),tau=Math.PI*2,sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
 let glowMap;
 function glow(){if(glowMap)return glowMap;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
@@ -24,7 +25,7 @@ export function cosmos(G,F,opt={}){
   const w=new T.Group();w.add(g);
   const b2=new T.Box3().setFromObject(w),s2=b2.getSize(V());const k=SPEC[name].len/Math.max(s2.x,s2.y,s2.z);w.scale.setScalar(k);
   const out=new T.Group();out.add(w);out.userData.size=s2.clone().multiplyScalar(k);
-  s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material){o.material.metalness=Math.min(o.material.metalness??0,.35);o.material.roughness=Math.max(o.material.roughness??.8,.55);if(o.material.map)o.material.map.anisotropy=4}}});
+  s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material){o.material.metalness=Math.min(o.material.metalness??0,.35);o.material.roughness=Math.max(o.material.roughness??.8,.55);if(o.material.map)o.material.map.anisotropy=4;relief(o.material,{amp:.003})}}});
   return out}
  const make=n=>{const m=protos[n].clone(true);m.userData.size=protos[n].userData.size;return m};
  /* — ruch — */

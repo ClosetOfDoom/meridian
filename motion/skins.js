@@ -3,6 +3,7 @@
 // Tylko shader: kształt terenu, kolizje i zapis bez zmian. SK.k = 0 daje obraz sprzed zmian (laboratorium: „Barwy gruntu i śniegu”).
 import * as T from 'three';
 import {mineral} from './mineral.js';
+import {thin} from './relief.js';
 export const SK={k:{value:1},snow:new T.Color()};
 const SNOW=[.70,.70,.71]; // biel śniegu na drzewach; pełne słońce mnoży ją dalej ok. 1,5 raza
 export const setSkins=v=>{SK.k.value=v;SK.snow.setRGB(1+(SNOW[0]-1)*v,1+(SNOW[1]-1)*v,1+(SNOW[2]-1)*v)};setSkins(1);
@@ -47,5 +48,5 @@ export function storySkin(mat,b){
    col*=mix(1.,.80+.40*g3.b,1.-smoothstep(700.,1900.,vd));
    diffuseColor.rgb=mix(c0,col,near*skK);}
   #include <alphatest_fragment>`)};
- mat.__key='skin-'+b.n;mat.customProgramCacheKey=()=>'skin-'+b.n
+ mat.__key='skin-'+b.n;mat.customProgramCacheKey=()=>mat.__key;if(b.n==='LODOWA')thin(mat,.8,'snow')
 }

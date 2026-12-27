@@ -18,6 +18,7 @@ export const PX={value:1};
 export const FIELDS={
  scale:{l:'Rozdzielczość renderu',min:.5,max:1.5,step:.05,f:v=>Math.round(v*100)+'%'},
  msaa:{l:'Wygładzanie krawędzi',min:0,max:2,step:1,f:v=>['wył.','2×','4×'][v]},
+ mat:{l:'Materiały',min:0,max:2,step:1,f:v=>['proste','relief','relief i niebo'][v]},
  shadows:{l:'Cienie na planetach',min:0,max:3,step:1,f:v=>['wył.','1024','1536','2560'][v]},
  veg:{l:'Gęstość roślinności',min:.2,max:1,step:.05,f:v=>Math.round(v*100)+'%'},
  far:{l:'Zasięg rysowania',min:.5,max:1.5,step:.05,f:v=>Math.round(v*100)+'%'},
@@ -32,14 +33,16 @@ export const FIELDS={
  grade:{l:'Barwy światów (gradacja)',min:0,max:1.5,step:.05,f:v=>v?Math.round(v*100)+'%':'wył.'}
 };
 export const PRESETS={
- low:{scale:.7,msaa:0,shadows:1,veg:.45,far:.6,atmo:0,ao:0,water:0,particles:.4,debris:.4,bloom:1,motion:1,blur:0,grade:1},
- medium:{scale:.85,msaa:1,shadows:1,veg:.75,far:.8,atmo:1,ao:1,water:1,particles:.7,debris:.7,bloom:1,motion:1,blur:.35,grade:1},
- high:{scale:1,msaa:2,shadows:2,veg:1,far:1,atmo:2,ao:2,water:1,particles:1,debris:1,bloom:1,motion:1,blur:.5,grade:1},
- ultra:{scale:1.25,msaa:2,shadows:3,veg:1,far:1.25,atmo:3,ao:3,water:2,particles:1,debris:1,bloom:1,motion:1,blur:.6,grade:1}
+ low:{scale:.7,msaa:0,mat:0,shadows:1,veg:.45,far:.6,atmo:0,ao:0,water:0,particles:.4,debris:.4,bloom:1,motion:1,blur:0,grade:1},
+ medium:{scale:.85,msaa:1,mat:1,shadows:1,veg:.75,far:.8,atmo:1,ao:1,water:1,particles:.7,debris:.7,bloom:1,motion:1,blur:.35,grade:1},
+ high:{scale:1,msaa:2,mat:2,shadows:2,veg:1,far:1,atmo:2,ao:2,water:1,particles:1,debris:1,bloom:1,motion:1,blur:.5,grade:1},
+ ultra:{scale:1.25,msaa:2,mat:2,shadows:3,veg:1,far:1.25,atmo:3,ao:3,water:2,particles:1,debris:1,bloom:1,motion:1,blur:.6,grade:1}
 };
 export const NAMES={low:'Niska',medium:'Średnia',high:'Wysoka',ultra:'Ultra',custom:'Własna'};
 export const SHADOW=[0,1024,1536,2560],RAYS=[0,8,16,28],AO=[0,6,12,20],MSAA=[0,2,4],OCT=[3,4,5,5];
 import {view,VIEWS} from './camera-view.js';
+import {RL} from './relief.js';
+import {SKY} from './skylight.js';
 const snap=(k,v)=>{const f=FIELDS[k];v=Math.min(f.max,Math.max(f.min,+v));return +(Math.round((v-f.min)/f.step)*f.step+f.min).toFixed(3)};
 const clean=o=>{const r={...PRESETS.high};for(const k in FIELDS)if(o&&Number.isFinite(o[k]))r[k]=snap(k,o[k]);return r};
 const subs=[];let store={v:1,preset:'high',custom:null,vol:null},forced=false,acc=0;
@@ -59,6 +62,7 @@ function set(k,v){if(!FIELDS[k])return false;const o=pickVals();o[k]=snap(k,v);a
  try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.v===1)store={v:1,preset:NAMES[o.preset]?o.preset:'high',custom:o.custom?clean(o.custom):null,vol:o.vol&&typeof o.vol==='object'?o.vol:null}}catch(_){}
  forced=!!PRESETS[q];setPreset(forced?q:store.preset,false)}
 
+{const f=()=>{RL.k.value=+(gfx.mat>0);SKY.on=gfx.mat>1;SKY.apply()};gfx.on(f);f()}
 // podpięcie do renderera i postprocessu (raz, z game.js)
 export function bindGfx({renderer,composer,bloom,comic,neb}){
  const base=()=>Math.min(devicePixelRatio,1.5),bloomSize=bloom.setSize.bind(bloom);let ratio=0,oct=0,br=0;

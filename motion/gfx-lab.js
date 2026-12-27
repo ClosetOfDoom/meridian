@@ -8,6 +8,8 @@
    API dla testów i nagrań: F.lab (= window.__LAB), zwracane na końcu pliku. */
 import {SK,setSkins} from './skins.js';
 import {MSAA} from './gfx.js';
+import {RL} from './relief.js';
+import {SKY} from './skylight.js';
 const STORE='mer_gfxlab_v1';
 export function gfxLab(G){
  const {THREE:T,renderer:R,composer,camera,scene,S,H,keys,gfx,comic,bloom,skyU}=G,F=()=>window.F;
@@ -265,7 +267,7 @@ export function gfxLab(G){
  const dust={off:false,l:[],t:0},isDust=o=>o.isPoints||o.isSprite||o.isMesh&&/^(Nova|Solar(Wave|Slash|Veil)|SwordWake|HeatMarks)/.test(o.name);
  const dustBack=()=>{for(const [o,m] of dust.l)o.layers.mask=m};
  function dustOff(){dustBack();const sky=new Set(window.__skyAll||[]);dust.l.length=0;scene.traverse(o=>{if(isDust(o)&&!sky.has(o)){dust.l.push([o,o.layers.mask]);o.layers.mask=0}});dust.t=c}
- const lens=()=>composer.passes.find(p=>p.uniforms?.uAsp),sea=()=>scene.getObjectByName('seaPatch')?.material,env=scene.environment;
+ const lens=()=>composer.passes.find(p=>p.uniforms?.uAsp),sea=()=>scene.getObjectByName('seaPatch')?.material;
  add([
   {id:'bloom',l:'Poświata (bloom)',group:'Obraz',max:2,base:1,get:()=>bloom.enabled?bloom.strength/.65:0,set:v=>{bloom.enabled=v>0;bloom.strength=.65*v}},
   {id:'exposure',l:'Ekspozycja',group:'Obraz',min:.4,max:2,off:1,base:1.05,step:.01,get:()=>R.toneMappingExposure,set:v=>{R.toneMappingExposure=v}},
@@ -277,7 +279,10 @@ export function gfxLab(G){
   light('ao','Zagłębienia (AO)'),light('shadows','Cienie'),light('rays','Smugi światła'),light('fog','Mgła i dal'),
   {...light('story','Światło dnia: LODOWA i PIASKOWA'),group:'Nowe techniki',max:1,step:1,base:0},{...light('aoSky','AO tylko na świetle nieba'),group:'Nowe techniki',max:1,base:0},
   {id:'skins',l:'Barwy gruntu i śniegu',group:'Nowe techniki',max:1,base:0,get:()=>SK.k.value,set:setSkins},
-  {id:'env',l:'Światło otoczenia (IBL)',group:'Światło planet',step:1,base:1,get:()=>+!!scene.environment,set:v=>{scene.environment=v>0?env:null}},
+  {...light('leaf','Przeświecanie liści, śniegu i lodu'),group:'Nowe techniki',base:0},
+  {id:'relief',l:'Relief i połysk materiałów',group:'Nowe techniki',max:1.5,base:0,get:()=>RL.k.value,set:v=>{RL.k.value=v}},
+  {id:'env',l:'Światło otoczenia (IBL)',group:'Światło planet',step:1,base:1,get:()=>+!!scene.environment,set:v=>{SKY.env=+(v>0);SKY.apply()}},
+  {id:'sky',l:'IBL z nieba planety',group:'Nowe techniki',step:1,base:0,get:()=>+(SKY.on&&SKY.k>0),set:v=>{SKY.k=v;SKY.apply()}},
   {id:'water',l:'Woda (jakość)',group:'Świat',max:2,step:1,base:1,get:()=>sea()?.defines.WATER??gfx.water,set:v=>{const m=sea();if(m&&m.defines.WATER!==v){m.defines.WATER=v;m.needsUpdate=true}}},
   {id:'particles',l:'Cząstki, iskry, pył',group:'Świat',step:1,base:1,get:()=>+!dust.off,set:v=>{dust.off=v<=0;if(!dust.off)dustBack();else if(!dust.l.length||c-dust.t>500)dustOff();else for(const [o] of dust.l)o.layers.mask=0}},
   ...[['scale','Rozdzielczość renderu',.5,1.5],['veg','Gęstość roślin',.2,1],['far','Zasięg rysowania',.5,1.5]].map(([k,l,min,max])=>({id:k,l,group:'Świat',min,max,base:1,heavy:true,get:()=>gfx[k],set:v=>gfx.peek(k,v)})),

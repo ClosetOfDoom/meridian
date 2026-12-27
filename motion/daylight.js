@@ -1,5 +1,7 @@
 import {motes} from './motes.js';
 import {mineral} from './mineral.js';
+import {RL} from './relief.js';
+import {skylight} from './skylight.js';
 import * as T from 'three';
 import {gfx,SHADOW,RAYS,AO,MSAA} from './gfx.js';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
@@ -50,7 +52,7 @@ void main(){
 }`;
 const resolve=common+`
 uniform sampler2D sceneTex,volume;
-uniform vec3 lamps[8],sky,dark;uniform float lit,haze,gain;uniform sampler2D grit;uniform vec4 cloudU,cloudV;uniform float ms;
+uniform vec3 lamps[8],sky,dark;uniform float lit,haze,gain;uniform sampler2D grit;uniform vec4 cloudU,cloudV;uniform float ms,leaf;
 // MSAA: liść ustawiony kantem trafia w jedną próbkę i zostawia własną głębię pod barwą nieba (ciemne kropki). Samotny bliski piksel dostaje głębię tła
 vec3 surfaceAt(){
  vec3 v=positionAt(uv0);if(ms<.5)return v;
@@ -101,6 +103,15 @@ void main(){
   // AO gasi światło nieba i odbite, nie promień słońca (kAo=0: dawne mnożenie całości)
   vec3 irradiance=sky*occlusion+tint*(.16*occlusion+.81*incidence*mix(occlusion,1.,kAo))*vis;
   result=c*mix(dark*(haze>0.?1.75:1.)*occlusion,irradiance*gain,day);
+  // przeświecanie (motion/relief.js thin): liść oddaje żółtozielone słońce padające od tyłu, śnieg i lód rozpraszają światło w głąb cienia
+  float tr=leaf*clamp(-texture2D(sceneTex,uv0).a,0.,1.);
+  if(tr>.02){
+   float hiC=max(c.r,max(c.g,c.b)),cold=1.-smoothstep(.16,.34,(hiC-min(c.r,min(c.g,c.b)))/max(hiC,.001)),nl=dot(N,sun);
+   float back=max(0.,-nl)*.8+.55*pow(max(0.,dot(ray,sun)),5.);
+   vec3 green=c*vec3(1.30,1.20,.55)*tint*back*vis;
+   vec3 ice=c*vec3(.62,.86,1.20)*((max(0.,(nl+.45)/1.45)-incidence)*.62*vis+.10*occlusion+.35*back*vis);
+   result+=tr*day*mix(green,ice,cold);
+  }
   if(lit>0.){
    for(int i=0;i<8;i++){
     vec3 d=lamps[i]-w;
@@ -138,15 +149,16 @@ export function daylight(G,F){
  const index=composer.passes.findIndex(x=>x.scene===scene&&x.camera===camera);
  if(index<0||!G.renderer.capabilities.isWebGL2)return ()=>{};
  const dust=motes(G);
+ const ibl=skylight(G);
  const base=composer.passes[index],color=target(1,true),map=target(SHADOW[gfx.shadows]||4,true),vol=target(1,false);
  const ortho=new T.OrthographicCamera(-191,191,191,-191,1,950);
  ortho.layers.set(27);
  const V=()=>new T.Vector3(),cam=V(),M=new T.Matrix4(),bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5);
  const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,sceneTex:color.texture,volume:vol.texture,
- invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,kL:new T.Vector4(1,1,1,1),ms:0,grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
+ invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,kL:new T.Vector4(1,1,1,1),ms:0,leaf:1,grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
  // jakość z ustawień grafiki: stałe kompilowane w shaderze; wyłączone przebiegi nie są rysowane
  // gfx.light: siła składników dla laboratorium (0 = składnik nie jest liczony), `twin` = druga połowa podziału ekranu w tej samej klatce gry
- const K=gfx.light={ao:1,shadows:1,rays:1,fog:1,aoSky:1,story:1,twin:false,u,color,relight(){u.kAo.value=K.aoSky;u.kL.value.set(K.ao,K.shadows,K.rays,K.fog);if(tune())march.material.needsUpdate=finish.material.needsUpdate=true}};
+ const K=gfx.light={ao:1,shadows:1,rays:1,fog:1,aoSky:1,story:1,leaf:1,twin:false,u,color,relight(){u.kAo.value=K.aoSky;u.kL.value.set(K.ao,K.shadows,K.rays,K.fog);if(tune())march.material.needsUpdate=finish.material.needsUpdate=true}};
  const defines={},march1=()=>gfx.atmo>0&&gfx.shadows>0&&K.rays>0&&K.shadows>0;
  const tune=()=>{const d={SMAP:K.shadows>0?SHADOW[gfx.shadows]:0,RAYS:RAYS[gfx.atmo]||1,AON:K.ao>0?AO[gfx.ao]:0,MARCH:march1()?1:0};const diff=Object.keys(d).some(k=>d[k]!==defines[k]);Object.assign(defines,d);return diff};tune();gfx.day=()=>({...defines,map:map.width});
  function quad(fragmentShader){return new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader,defines,uniforms:u,depthWrite:false,depthTest:false}))}
@@ -165,7 +177,7 @@ export function daylight(G,F){
   try{
    color.setSize(rb.width,rb.height);vol.setSize(Math.ceil(rb.width/2),Math.ceil(rb.height/2));
    for(const q of [march,finish,copy])r.compile(q._mesh||new T.Mesh(new T.PlaneGeometry(2,2),q.material),ortho);
-   r.setRenderTarget(map);r.setRenderTarget(color);r.setRenderTarget(vol);march.render(r);r.setRenderTarget(probe);finish.render(r);copy.render(r)
+   r.setRenderTarget(map);r.setRenderTarget(color);r.setRenderTarget(vol);march.render(r);r.setRenderTarget(probe);finish.render(r);copy.render(r);ibl.warm()
   }catch(e){console.warn('[daylight] prekompilacja',e)}finally{r.setRenderTarget(rt);probe.dispose()}
  },0);
  const lights=scene.children.filter(x=>x.isDirectionalLight||x.isHemisphereLight).filter(x=>x.intensity>0);
@@ -182,7 +194,7 @@ export function daylight(G,F){
  const pass={enabled:true,needsSwap:false,setSize(){},render(renderer,write,read,dt,mask){
   // głębia sceny dla rozmycia ruchu; `own` = z własnego bufora, którego nie nadpisują dalsze przebiegi
   const off=active?.story&&!K.story; // laboratorium: LODOWA i PIASKOWA bez światła dnia, jak przed zmianą
-  u.fade.value=active&&!off?active.fade:0;K.day=!!active&&S.mode==='free'&&!off;K.own=K.day||color.samples>0;K.depth=K.own?color.depthTexture:read.depthTexture;
+  u.fade.value=active&&!off?active.fade:0;K.day=!!active&&S.mode==='free'&&!off;K.own=K.day||color.samples>0;K.depth=K.own?color.depthTexture:read.depthTexture;u.leaf.value=gfx.mat>0?K.leaf:0;RL.tr.value=+(K.day&&u.leaf.value>0);ibl.tick(K.day?active:null,u,S.t);
   const plain=()=>{ // bez światła dnia: wprost do bufora composera albo, z MSAA, przez własny bufor sceny
    if(!color.samples)return base.render(renderer,write,read,dt,mask);
    color.setSize(read.width,read.height);u.pixel.value.set(1/read.width,1/read.height);base.render(renderer,write,color,dt,mask);renderer.setRenderTarget(read);copy.render(renderer)};
@@ -235,12 +247,13 @@ export function daylight(G,F){
  for(const t of [composer.renderTarget1,composer.renderTarget2]){t.depthTexture=new T.DepthTexture(t.width,t.height,T.UnsignedIntType);t.dispose()} // ta sama głębia co dotąd, ale czytelna w ostatnim przebiegu
  composer.passes[index]=pass;
  return (b,zone,n,alt)=>{
+  RL.sun.value.copy(b?.sun||G.sunDir);if(n&&b)RL.up.value.copy(n);
   if(!b?.eco||alt>1120||!zone){
    if(active)light(save);
    dust(null);active=null;return
   }
   const fade=1-T.MathUtils.smoothstep(alt,510,1120),e=n.dot(b.sun),day=T.MathUtils.smoothstep(e,-.17,.23),dusk=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);
-  dust(b,zone,day);active={zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,wild:!!b.wild,story:!!b.story,far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.gain.value=b.gain??(b.wild?1.14:1);
+  dust(b,zone,day);active={name:b.n,zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,wild:!!b.wild,story:!!b.story,far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.gain.value=b.gain??(b.wild?1.14:1);
   u.axis.value.copy(n);u.sun.value.copy(b.sun);u.time.value=S.t;
   u.day.value=day;u.dusk.value=dusk;u.density.value=b.dens??(b.wild?.66:[0,1.03,.82,.96][b.eco]);
   u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);
