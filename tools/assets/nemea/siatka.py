@@ -47,7 +47,9 @@ def skin(g, V, P, bark, w, col, moss, ao, m=None, mossy=None, v0=0):
     du = np.empty_like(V); du[:, 1:-1] = V[:, 2:] - V[:, :-2]; du[:, 0] = V[:, 1] - V[:, -2]; du[:, -1] = du[:, 0]
     N, I = orient(V, P[:, None], nrm(np.cross(np.gradient(V, axis=0), du)), grid(n, k))
     seg = np.linalg.norm(np.diff(V, axis=1), axis=2); tot = np.maximum(seg.sum(1), 1e-6); cum = np.concatenate([np.zeros((n, 1)), np.cumsum(seg, 1)], 1)
-    m = m or 2 * max(1, int(round(np.median(tot) / PX / 2))); U = (1 - np.abs((cum / tot[:, None] * m) % 2 - 1)) * np.minimum(1, tot / m / PX)[:, None]
+    m = m or 2 * max(1, int(round(np.median(tot) / PX / 2)))
+    while m > 2 and (k - 1) % m: m -= 2   # zagiecia kory tylko na wierzcholkach
+    U = (1 - np.abs((cum / tot[:, None] * m) % 2 - 1)) * np.minimum(1, tot / m / PX)[:, None]
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); a, _, b, _ = T[bark]
     uv = np.stack([a + .003 + (b - a - .006) * U, np.repeat((L / VX + v0)[:, None], k, 1)], -1)
     c = np.ones((n, k, 4)); c[..., 3] = 0; c[..., :3] = col
@@ -83,8 +85,8 @@ def card(g, c, n, s, roll, name, NF, col, w, ph, lod, rng, bend=.16):
 def core(g, c, rad, name, col, w, ph, lod, rng):
     nu, nv = ((9, 5), (7, 4), (6, 3))[lod]; th = np.linspace(0, 2 * np.pi, nu + 1); fi = np.linspace(-.42 * np.pi, .5 * np.pi, nv + 1); j = 1 + .14 * np.clip(rng.standard_normal((nv + 1, nu + 1)), -1.6, 1.6); j[:, -1] = j[:, 0]; j[-1] = j[-1, 0]
     D = np.stack([np.cos(fi)[:, None] * np.cos(th)[None], np.repeat(np.sin(fi)[:, None], nu + 1, 1), np.cos(fi)[:, None] * np.sin(th)[None]], -1); P = c + D * rad * j[..., None]
-    a = np.abs(((np.arange(nu + 1) / nu * 4) % 2) - 1); b = np.abs(((np.arange(nv + 1) / nv * 2) % 2) - 1); uv = tile(name, .24 + .52 * np.repeat(a[None], nv + 1, 0), .24 + .52 * np.repeat(b[:, None], nu + 1, 1))
-    C = np.ones((nv + 1, nu + 1, 4)); C[..., :3] = np.array(col) * (.34 + .30 * (D[..., 1:] * .5 + .5)); N, I = orient(P, np.broadcast_to(c, P.shape), nrm(D / rad), grid(nv + 1, nu + 1))
+    uv = tile(name, .5 + .27 * D[..., 0] + .06 * D[..., 1], .5 + .27 * D[..., 2] - .22 * D[..., 1])   # rzut z gory ze sciagnieciem bokow: bez luster i smug
+    C = np.ones((nv + 1, nu + 1, 4)); C[..., :3] = np.array(col) * (.34 + .30 * (D[..., 1:2] * .5 + .5)); N, I = orient(P, np.broadcast_to(c, P.shape), nrm(D / rad), grid(nv + 1, nu + 1))
     g.add(P, N.reshape(-1, 3), uv.reshape(-1, 2), (w, ph), (.12, 0), C.reshape(-1, 4), I)
 
 def clump(g, c, rad, kind, crown, col, w, ph, lod, rng, cards=22, size=5.2, down=-.35, corek=.74):
