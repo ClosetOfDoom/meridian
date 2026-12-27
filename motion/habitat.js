@@ -549,7 +549,7 @@ export function habitat(b,G,F,ground){
     if(!o.person&&inst.act.idle&&L<70){const c=1.7*sc,u=Math.sin(o.yaw)*c,v=Math.cos(o.yaw)*c;o.slope=T.MathUtils.clamp(Math.atan2(height(o.x+u,o.z+v)-height(o.x-u,o.z-v),2*c),-.5,.5)}else o.slope=0;
     inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(sd,1e-4),gait=Math.min(1,sp/6);
     // zwierze bez szkieletu: podskok i kolysanie w rytmie kroku
-    const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=o.stun>0?-(inst.act.walk?.2:.34)*Math.min(1,o.stun*5):inst.act.walk?0:.05*Math.sin(2*o.walk)*gait;
+    const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=o.stun>0&&!(o.rx&&inst.act.stand)?-(inst.act.walk?.2:.34)*Math.min(1,o.stun*5):inst.act.walk?0:.05*Math.sin(2*o.walk)*gait;
     F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,sd,tilt,o.warn||o.scare>0?null:o===chief&&L<20&&F.stage?.gesture||o.pose);if(o.person)vill?.props(o,y,day,t)
    }
    else if(o.person)pose(o,put,t,sd,travel>.001&&!blocked,o===chief&&L<34);

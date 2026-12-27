@@ -17,10 +17,11 @@ export const STRIKES={
  Crown:{cls:'finisher',reach:36,life:.24,stop:.072},Fall:{cls:'finisher',reach:34,life:.23,stop:.078}};
 // w locie fala ciosu niesie dalej (walka ze statkami); reach rośnie z siłą ciosu tak jak dawny zasięg
 export const AIR={light:92,heavy:112,finisher:118,life:.24,travel:.5};
+export const STOP={light:[.02,.035],heavy:[.04,.065],finisher:[.06,.09]};
 const TIP=7.6; // promień czubka od osi bohatera w chwili trafienia (pomiar klipów)
 export function bladeContact(G,F,X){
  const {S,H}=G,W=F.W,V=()=>new T.Vector3(),clamp=T.MathUtils.clamp;
- const a=V(),b=V(),pa=V(),pb=V(),ph=V(),t1=V(),t2=V(),t3=V(),e0=V(),e1=V(),cp=V(),tp=V(),chest=V(),up=V(),side=V(),wd=V();
+ const cp0=V(),a=V(),b=V(),pa=V(),pb=V(),ph=V(),t1=V(),t2=V(),t3=V(),e0=V(),e1=V(),cp=V(),tp=V(),chest=V(),up=V(),side=V(),wd=V();
  const sweep=F.bladeSweep={active:false,a,b,pa,pb};let has=false,rel=9,cur=null,stats={strikes:0,hits:0,blade:0,edge:0,wave:0,blocked:0,misses:0,multi:0,tests:0};
  const seen=new Map(),log=[];let frame=0;const dbg={on:false,g:null,hits:[]};
  const grow=()=>Math.max(1,S.grow||1);
@@ -73,20 +74,26 @@ export function bladeContact(G,F,X){
   const r={t:S.t,move:s.move,kind,how,d:+p.distanceTo(H.pos).toFixed(2),rel:+rel.toFixed(3),p:p.clone(),o};log.push(r);if(log.length>200)log.shift();if(dbg.on)dbg.hits.push({...r,until:S.t+1.2});
   // czucie: zatrzymanie klipu tylko przy pierwszym kontakcie ciosu; kolejne cele dostają sam efekt materiału
   const mat=kind==='rock'?'rock':kind==='solid'?'metal':kind==='ship'?(o.type==='mother'?'shield':'metal'):'flesh';
-  if(s.n<=3)F.nova.contact(mat,p,wd,{stop:!s.stopped,sec:s.def.stop*(F.combat?.weight?.(kind,o)??1)*(how==='wave'?.75:1),power:s.k*(how==='wave'?.8:1),now:true});
+  if(s.n<=3)F.nova.contact(mat,p,wd,{stop:!s.stopped,sec:stopOf(s,(F.combat?.weight?.(kind,o)??1)*(how==='wave'?.8:1)),power:s.k*(how==='wave'?.8:1),now:true});
   s.stopped=true;if(s.n===1)F.duel.extend?.(.25);
   for(const f of api.subs)f(r,s)}
+ // zatrzymanie klipu bohatera [s]: widełki klasy ciosu; świat, kamera i wejście gracza nigdy nie stają
+ const stopOf=(s,k)=>{const [lo,hi]=STOP[s.def.cls];return clamp(s.def.stop*k,lo,hi)};
+ // klinga w ścianie, budowli albo gruncie: iskry i krótki opór, raz na cios
+ function clang(s){if(s.clang||!F.landed||!F.aim?.cast)return;t1.subVectors(b,chest);const l=t1.length();if(l<1)return;t1.divideScalar(l);const h=F.aim.cast(chest,t1,l,0,null,false);if(!h||h.kind!=='wall'&&h.kind!=='structure')return;
+  s.clang=true;stats.clangs=(stats.clangs||0)+1;cp0.copy(h.point);F.nova.contact('rock',cp0,t1.clone(),{stop:!s.stopped,sec:STOP.light[0],power:.8,now:true});s.stopped=true}
  /* ——— 1–2: klinga i krawędź ——— */
+ // punkt klingi między klatkami względem bohatera: po łuku (długość promienia zachowana), więc przy 30 Hz zamach nie skraca się do cięciwy
+ function arc(p,q,k,out){t2.subVectors(p,ph);t3.subVectors(q,H.pos);const l=t2.length()*(1-k)+t3.length()*k;out.lerpVectors(t2,t3,k);const m=out.length();return m>1e-3&&m>l*.5?out.multiplyScalar(l/m):out}
  function blade(s,k0,k1){ // k0..k1: część klatki, w której okno było otwarte
   const move=Math.max(t1.subVectors(b,pb).sub(t2.subVectors(H.pos,ph)).length(),1e-3),N=clamp(Math.ceil(move*(k1-k0)/(STEP*grow())),1,40);
   const len=a.distanceTo(b),R=TIP*grow()+len*(1+EDGE)+30;
   // ślad drogi klingi względem bohatera: z niego powstaje fala
-  for(let i=1;i<=N;i++){const k=k0+(k1-k0)*i/N;e0.lerpVectors(pa,a,k);e1.lerpVectors(pb,b,k);t1.lerpVectors(ph,H.pos,k);s.path.push(e0.clone().sub(t1),e1.clone().sub(t1))}
+  for(let i=1;i<=N;i++){const k=k0+(k1-k0)*i/N;s.path.push(arc(pa,a,k,V()),arc(pb,b,k,V()))}
   targets(R,(kind,o,p,r,part)=>{if(s.hit.has(o))return;stats.tests++;const key=part??0;const q0=was(o,key,p,t2).clone(),P=p.clone();
-   for(let i=0;i<=N;i++){const k=k0+(k1-k0)*i/N;e0.lerpVectors(pa,a,k);e1.lerpVectors(pb,b,k);e1.addScaledVector(t1.subVectors(e1,e0),EDGE);const T0=t1.lerpVectors(q0,P,k).clone();
+   for(let i=0;i<=N;i++){const k=k0+(k1-k0)*i/N;t1.lerpVectors(ph,H.pos,k);arc(pa,a,k,e0).add(t1);arc(pb,b,k,e1).add(t1);e1.addScaledVector(t1.subVectors(e1,e0),EDGE);const T0=t1.lerpVectors(q0,P,k).clone();
     const d=segDist(T0,e0,e1,cp0);if(d<=r+.45*grow()){const how=segK>1/(1+EDGE)?'edge':'blade';hitPoint(cp0,T0,r,d);register(s,kind,o,cp0,how,part);return}}})}
- const cp0=V();
- // punkt kontaktu: najbliższy punkt klingi, a gdy jest w środku bryły – miejsce wejścia na powierzchni
+  // punkt kontaktu: najbliższy punkt klingi, a gdy jest w środku bryły – miejsce wejścia na powierzchni
  function hitPoint(p,c,r,d){if(d>=r)return p;t3.subVectors(H.pos,c);const l=t3.length();if(l<1e-3)return p;if(kindDeep(r,d))p.copy(c).addScaledVector(t3,r*.8/l);return p}
  const kindDeep=(r,d)=>r>9&&d<r*.7;
  /* ——— 3: fala ciosu ——— */
@@ -130,7 +137,7 @@ export function bladeContact(G,F,X){
   if(cur&&!cur.event&&!q){cur=null}                                    // cios przerwany przed trafieniem
   if((!cur||cur.event&&rel>0)&&q&&q.t<=-WINDOW[0]){if(cur)finish(cur);begin(q);rel=-q.t-dt}
   if(cur){const s=cur,slow=F.nova.hitstop>0?.06:1,r0=rel;rel=q&&!s.event?-q.t:rel+dt*slow;
-   if(vis&&W.swing>0&&rel>WINDOW[0]&&r0<WINDOW[1]){const w=Math.max(rel-r0,1e-6);sweep.active=true;blade(s,clamp((WINDOW[0]-r0)/w,0,1),clamp((WINDOW[1]-r0)/w,0,1))}
+   if(vis&&W.swing>0&&rel>WINDOW[0]&&r0<WINDOW[1]){const w=Math.max(rel-r0,1e-6);sweep.active=true;blade(s,clamp((WINDOW[0]-r0)/w,0,1),clamp((WINDOW[1]-r0)/w,0,1));clang(s)}
    if(s.wave&&!s.wave.done)wave(s,dt);
    if(s.event&&!s.fired&&rel>=WAVE_AT)launch(s);
    if(s.fired&&s.wave.done&&rel>=WINDOW[1]){finish(s);cur=null}}

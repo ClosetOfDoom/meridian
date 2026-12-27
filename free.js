@@ -559,9 +559,11 @@ function wavesUpdate(dt){
     }
     s.t+=dt;const k=s.t/s.life;s.m.material.uniforms.uA.value=Math.max(0,1-k*k);s.m.material.uniforms.uT.value=S.t;s.m.material.uniforms.age.value=s.t;s.m.scale.setScalar((.096+.119*(1-(1-k)**2))*(s.k||1));
     if(k>=1){disposeArc(s.m);swings.splice(i,1)}}
-  for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;F.smash(w.m.position,Math.min(450,40+w.g*9),120,undefined,dt);
+  for(let i=waves.length-1;i>=0;i--){const w=waves[i],wt0=w.t;w.t+=dt;w.p0=(w.p0||V()).copy(w.m.position);
     /* proceduralny wzrost: im dalej i szybciej leci, tym większe ostrze (do rozmiaru planet) */
     const spd=2300*(1+w.t*1.1);w.m.position.addScaledVector(w.dir,spd*dt);w.dist+=spd*dt;
+    // rekwizyty i budowle: stałe kroki co 1/60 s wzdłuż drogi fali, więc ta sama fala robi tyle samo szkód przy 30, 60 i 120 Hz
+    for(w.st??=wt0;w.st<w.t-1e-6;w.st+=1/60)F.smash(T3.lerpVectors(w.p0,w.m.position,Math.max(0,(w.st-wt0)/dt)),Math.min(450,40+Math.min(70,Math.exp(w.st*1.55))*9),120,undefined,1/60);
     w.g=Math.min(70,Math.exp(w.t*1.55));const k=w.t/3.2;w.m.material.uniforms.uA.value=Math.min(1,w.t*18)*(1-Math.pow(Math.max(0,k-.6)/.4,2));w.m.material.uniforms.uT.value=S.t;w.m.material.uniforms.age.value=w.t;
     const sc=(.5+Math.min(1,w.t*2.5)*.55)*w.g;w.m.scale.setScalar(sc);const half=150*sc,reach=170*sc;
     const p=w.m.position;

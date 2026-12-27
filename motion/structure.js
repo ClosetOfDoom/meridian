@@ -271,7 +271,7 @@ export function structures(G,F,opt={}){
   // cięcie miecza ('cut') pomijane: ten sam cios trafia budowlę wzdłuż drogi fali (motion/blade-contact.js)
   if(arguments.length>=3&&arguments[5]!=='cut'&&list.length){
    if(maxN>=200)hit(pos,rad,12,{core:rad*.8});            // wybuch (czarna dziura / kula)
-   else if(maxN>=120)hit(pos,rad,.35*(arguments[4]>0?arguments[4]*60:1),{core:rad}); // fala naładowanego cięcia: co klatkę wzdłuż drogi fali; COMBAT2: 5. argument = dt, wartość jak przy 60 Hz niezależnie od liczby klatek
+   else if(maxN>=120)hit(pos,rad,.8*(arguments[4]>0?arguments[4]*60:1),{core:rad}); // fala naładowanego cięcia: co klatkę wzdłuż drogi fali; COMBAT2: 5. argument = dt, wartość jak przy 60 Hz niezależnie od liczby klatek; .8, bo dawne .35 uzupełniały dwa zwykłe cięcia trafiające budowlę niewidocznym zasięgiem z 70 j.
    else if(maxN>=80)hit(pos,rad,2,{core:rad*.45});         // uderzenie przy lądowaniu
    else hit(pos,rad,1.2,{core:Math.min(rad,24)})}          // promień słoneczny (co 0,2 s wzdłuż wiązki)
   return n};

@@ -18,9 +18,21 @@ export function deaths(G,F){
   if(o.block>0)got*=.4; // zasłona: życie traci jak dotąd, ale trudniej go wytrącić
   const now=S.t;o.poise=now-(o.poiseT??-9)>1.6?got:(o.poise||0)+got;o.poiseT=now;const hard=o.poise>=(o.raid?1.6:1.2)*(o.heavy?1.4:1)&&now-(o.stagT??-9)>1.5;
   if(hard){o.poise=0;o.stagT=now;o.warn=0;o.cool=Math.max(o.cool||0,.9);st.staggers++}
-  o.stun=Math.max(o.stun||0,hard?.42:.13);const v=(hard?17:7)*(o.heavy||o.block>0?.55:1);o.kx=d.x*v;o.kz=d.z*v}
+  const c=F.contact?.cur,cls=c?.hit&&G.S.t-(o.poiseT??0)<.01&&W().swing>0?c.def.cls:'light',mass=o.heavy?.6:1;
+  const down=hard&&cls==='finisher'&&!o.heavy&&!(o.block>0);
+  o.stun=Math.max(o.stun||0,down?1.25:hard?.42:.13);const v=(down?26:hard?17:7)*(o.heavy||o.block>0?.55:1);o.kx=d.x*v;o.kz=d.z*v;
+  react(o,cls,hard,down,mass,c)}
+ const W=()=>F.W;
+ /* reakcja ciała na cios (poza w motion/cast.js, human/hurt): kierunek względem postaci, siła z klasy ciosu i masy, inna przy każdym trafieniu.
+    kind: 0 barki, 1 głowa, 2 zgięcie w pasie, 3 utrata równowagi (krok), 4 powalenie; hold: cel zastyga razem z ostrzem */
+ function react(o,cls,hard,down,mass,c){
+  const y=o.yaw||0,fx=d.x*Math.sin(y)+d.z*Math.cos(y),sx=d.x*Math.cos(y)-d.z*Math.sin(y),mv=c?.move||'';
+  let k=down?4:hard?3:mv==='Zenith'?1:mv==='Fall'?2:cls==='heavy'?(o.rxN|0)%2*2:(o.rxN|0)%3;const r=o.rx;if(r&&r.kind===k&&k<3)k=(k+1)%3;o.rxN=(o.rxN|0)+1;
+  o.rx={t:0,kind:k,fx,sx,amp:(cls==='light'?.72:cls==='heavy'?1:1.2)*mass*(o.block>0?.45:1),dur:down?1.25:hard?.62:cls==='light'?.34:.46,
+   hold:c?.hit?c.def.stop:0,up:mv==='Zenith'?1:mv==='Fall'||mv==='Crown'?-1:0,twist:mv==='East'?1:mv==='West'?-1:mv==='Zenith'?.6:-.6,side:(o.rxN&1)?1:-1};
+  st.reacts=(st.reacts||0)+1;if(down)st.downs=(st.downs||0)+1}
  // odrzut podczas wytrącenia (gaśnie w ok. 0,2 s)
- function reel(o,dt){o.stun=Math.max(0,o.stun-dt);const e=Math.exp(-9*dt),s=(1-e)/9;o.x+=(o.kx||0)*s;o.z+=(o.kz||0)*s;o.kx=(o.kx||0)*e;o.kz=(o.kz||0)*e}
+ function reel(o,dt){if(o.rx?.hold>0){dt=Math.max(0,dt-o.rx.hold);if(!dt)return}o.stun=Math.max(0,o.stun-dt);const e=Math.exp(-9*dt),s=(1-e)/9;o.x+=(o.kx||0)*s;o.z+=(o.kz||0)*s;o.kx=(o.kx||0)*e;o.kz=(o.kz||0)*e}
  const lying=o=>!!o.dth&&!o.dth.off;
  function drop(o){o.dth.off=true;const i=bodies.indexOf(o);if(i>=0)bodies.splice(i,1)}
  function corpse(o,dt,root,height){

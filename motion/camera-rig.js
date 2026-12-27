@@ -101,7 +101,7 @@ export function cameraRig(G,F){
  const TAN=Math.tan(33*Math.PI/180);
  function tight(cam){const h=Math.max(TAN,Math.tan(cam.fov*Math.PI/360))*1.08,p=cam.position;for(let i=0;i<4;i++){o.set((i&1?1:-1)*h*(cam.aspect||1.78),(i&2?1:-1)*h,-1).applyQuaternion(cam.quaternion);const l=o.length();o.divideScalar(l);if(ray(p.x,p.y,p.z,o.x,o.y,o.z,l)<l)return true}return false}
  // pień przy obiektywie: odsunięcie w bok od osi, ciągłe w miarę zbliżania; ustępuje, gdy brakłoby miejsca na bohatera
- function trunks(cam,gk){const col=b.col;if(!col)return;for(let k=0;k<col.length;k+=5){const r=col[k+3];if(r>=6)continue;const x=cam.position.x-col[k],y=cam.position.y-col[k+1],z=cam.position.z-col[k+2],R=r+1.75;if(x*x+y*y+z*z>(R+col[k+4])**2)continue;
-   const h=x*n.x+y*n.y+z*n.z;if(h<-2||h>col[k+4])continue;const ax=x-n.x*h,ay=y-n.y*h,az=z-n.z*h,l=Math.hypot(ax,ay,az);if(l>=R)continue;
-   if(l>1e-3)o.set(ax/l,ay/l,az/l);else o.crossVectors(cam.position.clone().sub(P),n).normalize();cam.position.addScaledVector(o,R-l)}}
+ function trunks(cam,gk){const col=b.col;st.push=0;if(!col)return;for(let k=0;k<col.length;k+=5){const r=col[k+3],wall=r>=6,x=cam.position.x-col[k],y=cam.position.y-col[k+1],z=cam.position.z-col[k+2],R=r+(wall?.15:1.75);if(x*x+y*y+z*z>(R+col[k+4])**2)continue;
+   const h=x*n.x+y*n.y+z*n.z;if(h<-2||h>col[k+4])continue;const ax=x-n.x*h,ay=y-n.y*h,az=z-n.z*h,l=Math.hypot(ax,ay,az);if(l>=R||wall&&R-l>1.2)continue; // ściana: tylko domknięcie resztkowego zagłębienia po objeździe
+   if(l>1e-3)o.set(ax/l,ay/l,az/l);else o.crossVectors(cam.position.clone().sub(P),n).normalize();cam.position.addScaledVector(o,R-l);st.push+=R-l}}
  return {solve,idle,st,free:(p,dir,L,body)=>{b=body;P.copy(p);n.subVectors(p,b.ctr).normalize();gather(L+4);return free(p,dir,L)}}}
