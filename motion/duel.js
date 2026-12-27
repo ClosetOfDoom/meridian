@@ -42,7 +42,7 @@ export function bake(acts){
 export const QUEUE=.72,FREE={Dawn:.17,Zenith:.17,East:.21,West:.21,Crown:.27,Fall:.27};
 export function duel(G,F,{strike,nova,salvo}){
  const {S,keys}=G,W=F.W;
- let step=0,remaining=0,buffer=null,focus=null,ready=false,owner=false,elapsed=0,since=-1,soft='';
+ let step=0,remaining=0,buffer=null,focus=null,ready=false,owner=false,elapsed=0,since=-1,soft='',pressed=-9;
  const label=document.createElement('div');
  label.style.cssText='position:absolute;bottom:16%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffe9ac;background:#100e1bbb;border-bottom:2px solid #ffbd51;padding:.42em .94em;font:600 clamp(10px,1vw,15px) system-ui;letter-spacing:.08em;pointer-events:none;display:none';
  document.getElementById('hud').append(label);
@@ -109,6 +109,7 @@ export function duel(G,F,{strike,nova,salvo}){
   const range=S.aim&&W.wpn===0&&step===2&&remaining>0;
   if(S.aim&&!range){cancel();return false}
   if(W.wpn===3||F.swim||F.jcOn||F.talk||F.life?.trip)return false;
+  if(S.t-pressed<.05&&S.t>=pressed)return true;pressed=S.t; // drganie styku myszy: dwa naciśnięcia w 50 ms to jedno
   const cmd={kind:range?'Arc':'Blade',dir:branch(),ttl:Math.max(.26,W.cd+.1),released:false};
   if(W.cd>QUEUE)return true;
   owner=true;
