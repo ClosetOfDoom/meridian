@@ -39,7 +39,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    snaps.push({c,planet:b.n,cut:b.cutT,...count()});
   }
   const inScene=new Set();scene.traverse(o=>{if(o.geometry)inScene.add(o.geometry)});
-  const leaked=[];for(const [g,info] of seen)if(!inScene.has(g)&&!disposed.has(g))leaked.push(info);
+  // jeden wspólny trójkąt pełnoekranowy (FullScreenQuad z three.js dzieli geometrię między wszystkie przebiegi composera) żyje przez całą grę; rozpoznawany po obiekcie, nie po nazwie
+  const wspolne=new Set(G.composer.passes.map(q=>q.fsQuad?._mesh?.geometry).filter(Boolean));if(wspolne.size!==1)throw Error('przebiegi composera mają '+wspolne.size+' geometrie pełnoekranowe zamiast jednej');
+  const leaked=[];for(const [g,info] of seen)if(!inScene.has(g)&&!disposed.has(g)&&!wspolne.has(g))leaked.push(info);
   const agg={};for(const l of leaked){const k=l.type+' | '+l.obj+' | '+l.mat+' | '+l.name+' | '+l.p+' | '+l.frag;agg[k]=(agg[k]||0)+1}
   return {snaps,leaked:agg}},N);
  console.log(JSON.stringify(r.leaked,null,1));const a=r.snaps[1],z=r.snaps.at(-1);

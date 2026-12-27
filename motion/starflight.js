@@ -27,13 +27,17 @@ export function starflight(G,F){
   active=true;hold+=dt;charge=Math.max(0,charge-dt);if(!charge)level=0;
   cool=Math.max(0,cool-dt);
   let gap=Infinity;
-  function avoid(p,r,safety){
+  function avoid(p,r,safety,low=false){
    v.subVectors(p,H.pos);
    const dot=v.dot(fwd),dist=v.length();
-   if(dot<=0&&dist>r)return;
+   if(dot<=0&&dist>r){
+    // lot tuż nad gruntem: prędkość gwiezdna dopiero przy rzeczywistym wznoszeniu; dawniej lekko uniesiony nos nad wodą przełączał pułap z 560 na 4300 j./s
+    if(low&&dist-r<safety){const climb=-(dot*H.spd+v.dot(H.gv))/dist;gap=Math.min(gap,Math.max(0,climb-90)*20)}
+    return
+   }
    gap=Math.min(gap,dist-r-safety)
   }
-  for(const b of F.planets)if(!b.absT&&!b.cutT)avoid(b.ctr,b.R*(b.size??1),Math.max(950,b.R*.085));
+  for(const b of F.planets)if(!b.absT&&!b.cutT)avoid(b.ctr,b.R*(b.size??1),Math.max(950,b.R*.085),true);
   for(const b of F.bhs)avoid(b.ctr,b.Rs*5,1200);
   F.solids?.each((o,p,r)=>avoid(p,r,800));
   if(F.echoes?.active){

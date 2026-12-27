@@ -176,7 +176,7 @@ void main(){
   float e=dot(ray,axis),L=min(len,2600.),k=e/24.,x=clamp(L*k,-9.,60.),od=exp(-max(0.,mist.y)/24.)*(abs(x)<.002?L:(1.-exp(-x))/k);
   vec3 w=ray*min(L,170.);vec2 g=vec2(dot(w,cloudU.xyz)+cloudU.w,dot(w,cloudV.xyz)+cloudV.w)/210.+time*vec2(.010,.004);
   float puff=.45+1.1*(texture2D(grit,g,1.).b*.65+texture2D(grit,g*2.3+.2,1.).b*.35);
-  result=mix(result,mistC+wx.w*.3,min(.92,1.-exp(-od*mist.x*.0085*puff)));
+  result=mix(result,mistC+wx.w*.3,min(.92,mist.x*1.1)*(1.-exp(-od*mist.x*.0085*puff/min(.92,mist.x*1.1))));
  }
  float sum=0.,wt=0.;
 #if MARCH==0

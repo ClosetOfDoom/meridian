@@ -23,7 +23,7 @@ export function capeChain(mesh,ends,pos,ch,pivot,len){
  ends.forEach((i,j)=>{const u=T.MathUtils.clamp((pivot-pos.getY(i))/len,0,1)*(N-1),k=Math.min(N-2,Math.floor(u));vk[j]=k;vf[j]=u-k;
   const x=T.MathUtils.clamp(pos.getX(i),XS[0],XS[2]),c=x<0?0:1;vc[j]=c;vx[j]=(x-XS[c])/(XS[c+1]-XS[c])});
  const M=new T.Matrix4(),Mi=new T.Matrix4(),V=()=>new T.Vector3();
- let P=null,Q=null,acc=0,wave=0,scale=1,started=false;
+ let P=null,Q=null,acc=0,low=.25,wave=0,scale=1,started=false;
  const off=XS.map(()=>Array.from({length:N},V)),tmp=V(),tmp2=V(),gdir=V(),air=V(),vel=V(),anc=V(),ranc=V(),rv=V(),dA=V(),hv=V(),ha=V(),wid=V(),nor=V();
  const legPts=[[V(),V(),V()],[V(),V(),V()]],legA=legPts.map(L=>L.map(V)),legB=legPts.map(L=>L.map(V));let legs=false;
  const rot=XS.map(()=>Array.from({length:N-1},()=>new T.Quaternion()));
@@ -37,7 +37,7 @@ export function capeChain(mesh,ends,pos,ch,pivot,len){
    if(tmp.y<lo-.05||tmp.y>hi+.05)continue;const f=T.MathUtils.clamp((tmp.y-a.y)/((b.y-a.y)||1e-6),0,1);
    const lx=a.x+(b.x-a.x)*f,lz=a.z+(b.z-a.z)*f;if(Math.abs(tmp.x-lx)<.16)zmax=Math.min(zmax,lz-.11)}
   // najwyżej do poziomu ~76° od pionu (dół peleryny nie wywija się nad barki)
-  const ymax=pivot-.25*len*k/(N-1);let hit=false;
+  const ymax=pivot-low*len*k/(N-1);let hit=false;
   if(tmp.y>ymax){tmp.y=ymax;hit=true}
   if(tmp.z>zmax){tmp.z=zmax;hit=true}
   if(hit)p.copy(tmp.applyMatrix4(M))
@@ -63,6 +63,8 @@ export function capeChain(mesh,ends,pos,ch,pivot,len){
    // opór kwadratowy (bieg 7 m/s ~35°, sprint 11 m/s ~60°, lot: poziomo) + słabe tłumienie liniowe
    const lim=water?6*scale:60*scale,cq=(.1+.1*wind)/scale;
    acc+=Math.min(dt,.1);
+   // w szybkim locie tułów jest pochylony, więc tkanina prostopadła do pleców zasłaniałaby głowę: przy prędkości lotu kładzie się bliżej pleców i ciągnie za bohaterem
+   low+=(.25+.42*T.MathUtils.smoothstep(hv.length()/scale,24,110)-low)*(1-Math.exp(-6*Math.min(dt,.1)));
    // nogi (kolizja) idą płynnie przez podkroki, inaczej przy 30 Hz wymach nogi popychał pelerynę skokowo i rzadziej niż przy 120 Hz
    const sub=Math.max(1,Math.floor(acc/SUB+1e-6));let si=0;
    while(acc>=SUB){acc-=SUB;const h=SUB;si++;const vm=hv.length()/scale,calm=vm>.1?T.MathUtils.clamp(1+ha.dot(hv)/(vm*scale*scale*6),0,1):0;wave+=h*Math.min(15,3+vm*1.05);for(let j=0;j<2;j++)for(let s=0;s<3;s++)legPts[j][s].lerpVectors(legA[j][s],legB[j][s],Math.min(1,si/sub));
