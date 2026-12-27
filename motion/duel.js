@@ -58,7 +58,7 @@ export function duel(G,F,{strike,nova,salvo}){
   const dir=id==='West'?1:id==='East'?-1:0;
   step=id==='Dawn'?1:id==='Zenith'?2:0;remaining=step?lock+.82:0;
   W.cmbI=step===1?0:step===2?1:2;W.cmbT=remaining;W.cd=lock;W.sc=id==='Nova'?1:0;
-  W.pq=[{t:hit,duel:1,fn:()=>{
+  W.pq=[{t:hit,duel:1,move:id,k,cut:id!=='Nova'&&id!=='Arc',fn:()=>{
    W.sc=0;
    if(id==='Nova'){nova();W.sunNova=(W.sunNova||0)+1}
    else if(id==='Arc'){salvo();W.sunSalvo=(W.sunSalvo||0)+1}

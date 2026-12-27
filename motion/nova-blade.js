@@ -194,9 +194,11 @@ export function novaBlade(G,F,{quality='high'}={}){
    G.camera.getWorldDirection(t2).negate();if(trail.echo(sc,{life:.2+.04*k,intensity:1.25,charge:k>1.2?.6:0,face:t2})){stats.echoes=(stats.echoes||0)+1;return}}
   if(tries>0)later(.03,()=>echoTry(k,tries-1))
  }
+ // fala ciosu: geometria (środek, skala, przesunięcie, czas) z motion/blade-contact.js, więc widać dokładnie to, co trafia
+ function crescent(o,tries=3){const c={rel:o.pivot,life:o.life,travel:o.travel,intensity:1.25+(o.k>1.2?.25:0),charge:o.k>1.2?.45:0};
+  if(trail.echo(o.scale,c)){stats.echoes=(stats.echoes||0)+1;return true}if(tries>0)later(.017,()=>crescent(o,tries-1));return false}
  function strikeNow(d,k=1){strikeBoost=Math.max(strikeBoost,.7);
-  // echo śladu na zasięg ciosu (zasięg trafienia 58*k od punktu przed bohaterem; echo sięga ok. 0,55 tego)
-  echoTry(k,4);
+  if(!F.contact)echoTry(k,4);
   const tip=trail.tip(t1);if(!tip)return;
   for(let i=0,n=vfx.count(16*k,tip,4);i<n;i++){
    t2.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.9).add(d).normalize();const s=60+Math.random()*120;
@@ -216,5 +218,5 @@ export function novaBlade(G,F,{quality='high'}={}){
  }
  function reset(){queue.length=0;for(const e of veils){e.on=false;e.w=null;e.m.visible=false}trail.reset();vfx.clear();hasPrev=false}
  function dispose(){for(const e of veils){e.m.removeFromParent();e.m.geometry.dispose();e.m.material.dispose()}trail.dispose();vfx.dispose()}
- return {sample,update,release,wave,contact,strike,ground,planetHit,dissolve,reset,dispose,vfx,trail,hits,stats,get hitstop(){return hitstop}}
+ return {sample,update,release,wave,contact,strike,crescent,ground,planetHit,dissolve,reset,dispose,vfx,trail,hits,stats,get hitstop(){return hitstop}}
 }

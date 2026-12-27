@@ -268,8 +268,8 @@ export function structures(G,F,opt={}){
  const api={build,remove,hit,update,stats,list,debris,dust,supported,BLUEPRINTS,save:saveState,load:loadState,get outpost(){return post?.s||null}};
  const smash=F.smash;
  if(smash)F.smash=function(pos,rad,maxN){const n=smash.apply(this,arguments);
-  // smashAhead (cięcie miecza, 2 argumenty) pomijane: to samo cięcie trafia przez F.solids.area z punktu ostrza
-  if(arguments.length>=3&&list.length){
+  // cięcie miecza ('cut') pomijane: ten sam cios trafia budowlę wzdłuż drogi fali (motion/blade-contact.js)
+  if(arguments.length>=3&&arguments[5]!=='cut'&&list.length){
    if(maxN>=200)hit(pos,rad,12,{core:rad*.8});            // wybuch (czarna dziura / kula)
    else if(maxN>=120)hit(pos,rad,.35*(arguments[4]>0?arguments[4]*60:1),{core:rad}); // fala naładowanego cięcia: co klatkę wzdłuż drogi fali; COMBAT2: 5. argument = dt, wartość jak przy 60 Hz niezależnie od liczby klatek
    else if(maxN>=80)hit(pos,rad,2,{core:rad*.45});         // uderzenie przy lądowaniu
