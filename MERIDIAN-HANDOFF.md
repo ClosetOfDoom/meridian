@@ -1,6 +1,6 @@
 # MERIDIAN — HANDOFF (jedno źródło prawdy dla agentów)
 
-Stan: 26.12.2026 (studio postaci zakończone, przed odbiorem). Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
+Stan: 27.12.2026 (żywe światy, grafika i walka, przed odbiorem; §5.1). Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
 Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realnym outputem testów.
 
 ## 1. Projekt
@@ -8,15 +8,15 @@ Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realny
 Pliki: `index.html`, `game.js` (bohater, animacje, kamera), `free.js` (wolny lot, planety, walka), `motion/*.js` (moduły), `assets/`.
 Zasady stałe: [MERIDIAN-ZASADY.md](MERIDIAN-ZASADY.md). Stan sprintu: [docs/PRODUCTION-STATE.md](docs/PRODUCTION-STATE.md), raport: [docs/AAA-PRODUCTION-REPORT.md](docs/AAA-PRODUCTION-REPORT.md).
 
-## 2. Gałęzie (stan 26.12.2026)
+## 2. Gałęzie (stan 27.12.2026)
 | Gałąź | Rola |
 |---|---|
 | `main` | = produkcja (96d48a7) + dokumentacja. Wdrożenie z innej gałęzi kończy się przesunięciem `main` na wdrożony commit. |
-| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I, II, GODLIKE i studio postaci). **Commity od sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
+| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I, II, GODLIKE, studio postaci, płynność, żywe światy). **Commity od sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
 | `sprint2-levi2, -forge3, -present2, -motion2, -combat2, -saga2, -zielona2` | gałęzie agentów sprintu II w klonach `ws-meridian-*`; w całości scalone do `sprint-aaa`. |
 | `godlike-combat, -ring, -orion, -reach, -grawitacja, -polaris, -scalanie` | gałęzie sprintu GODLIKE w klonach `ws-meridian-*` (nova, pantheon, models, bench, forge); w całości scalone, także `godlike-sanktuaria` (models). |
 | `studio-miecz, studio-npc, studio-ruch`, `godlike-scalanie` | gałęzie studia postaci w klonach `ws-meridian-*`; w całości scalone. |
-| `gf-las` | las NEMEI (klon `C:\dev\ws-meridian-las`, baza 713bcc7 z `godlike-scalanie`), nie scalona; światło i materiały dnia idą osobno w `gf-gfx`. |
+| `gf-gfx, gf-lot, gf-las, gf-kreatura, gf-doliny` | grafika, lot, las NEMEI, drapieżnik, kanion i dolina lodowca; klony `C:\dev\ws-meridian-{gfx,lot,las,kreatura}`; w całości scalone przez `godlike-scalanie`. |
 | `naprawa-charged` | przejrzana: a304fa1, ec095fe, 03371fa mają odpowiedniki w `sprint-aaa`, 0264ebb i 37857ed są nieaktualne. Nic do przeniesienia. Nie scalona i nie usunięta; usunięcie to decyzja Filipa. |
 | pozostałe `integracja-*`, `sprint-*`, `glade-naprawy`, `narzedzia-compat`, `poprawki-gry` | zawarte w `sprint-aaa`; tylko historia. |
 
@@ -102,6 +102,9 @@ Trzy zlecenia: czucie gry, grafika, żywe światy. Kod na `godlike-scalanie`, sc
 | Pogoda | `weather-cycle.js` i `habitat.js` | przebieg z ziarna: deszcz, burza, mgła, zamieć, burza piaskowa; mokre powierzchnie; w budynku nie pada |
 | Lot | `flight-state.js`, `flight-air.js`, `skim-wake.js`, `cloud-deck.js` | stany i pozy, para w powietrzu, ślad na wodzie, piasku i śniegu, chmury z tunelem za bohaterem |
 | Otoczenie | `ground-react.js`, `ground-tracks.js`, `herd.js` | rośliny i woda reagują na bohatera i bestie, ślady stóp, stado pije i ucieka |
+| Woda | `water-mirror.js` (morze), `daylight.js` (kałuże i mokry grunt) | odbicie tego, co jest w kadrze, liczone z gotowego obrazu i głębi; poza kadrem kolor nieba |
+| Doliny | `valley-plan.js`, `valleys.js`, `valley-props.js`, `valley-view.js`, `local-flora.js` | kanion słońca na PIASKOWEJ i dolina lodowca na LODOWEJ, z własną roślinnością i kolizjami |
+| Chmury z orbity | `frontier.js`, `free.js` | strzępione brzegi i cień od strony przeciwnej do słońca |
 
 **Zmiana w prowadzeniu bohatera:** lot na dopalaczu nisko nad gruntem trzyma poziom i odpycha się od zboczy, a prędkość gwiezdna włącza się dopiero przy wznoszeniu albo od 760 j. nad gruntem. Dawniej lekko uniesiony nos nad wodą od razu dawał 4300 j./s. Test: `wild/niski-lot`.
 
@@ -109,13 +112,17 @@ Trzy zlecenia: czucie gry, grafika, żywe światy. Kod na `godlike-scalanie`, sc
 - `F.noSoar=true` wyłącza niski lot; używają go testy porównujące tor ze starym wzorcem;
 - chmury z bliska (`cloud-deck.js`) zastępują powłokę planety w promieniu 2700 j.; powłoka gaśnie między 1500 a 2700 j.;
 - pojedynczy jasny piksel nie może wejść do poświaty bez ograniczenia (`game.js`), inaczej nad wodą powstają kwadratowe plamy;
-- dalekie drzewa NEMEI są jedną siatką, rodzaj w atrybucie `impK`.
+- dalekie drzewa NEMEI są jedną siatką, rodzaj w atrybucie `impK`;
+- drapieżnik pilnuje swojego terenu (`foe-mind.js`, `wants`): z daleka tylko patrzy, a po 12 s pościgu ponad 125 j. od legowiska rezygnuje, jeśli nikt go nie zranił;
+- `F.cast.stocked` mówi, że modele postaci są już wczytane. Test porównujący losowość czeka na tę flagę, bo wczytywanie zużywa liczby losowe;
+- start (E) i skok wciśnięte tuż przed dotknięciem ziemi czekają na nią (`F.eBuf` 0,4 s, `F.spBuf` 0,15 s); test `kinetic/bufor`;
+- położenie dolin do testów i zrzutów podaje `tools/qa/doliny-miejsce.cjs`.
 
-### 5.0000 Drapieżnik Nemei (27.12.2026, gałąź `gf-kreatura`)
+### 5.0000 Drapieżnik Nemei (27.12.2026)
 
 Nowe ciało dzikich wrogów na planecie z dżunglą: `motion/predator.js`, model z `tools/blender/predator_*.py`. Decyzje, obrażenia i czasy bez zmian. Opis, audyt stworzeń i koszt: `docs/CREATURE-AUDIT.md`; test `walka/drapieznik`.
 
-### 5.0000 Las NEMEI (gałąź `gf-las`, 27.12.2026)
+### 5.0000 Las NEMEI (27.12.2026)
 Własne siatki z Blendera (3 olbrzymy, 3 drzewa środkowe, 4 młode, 2 kłody, paprocie, taro, runo, grzyby, głazy), LOD 0–2, impostory i gaje do 4500 j., rozmieszczenie z ziarna, nowe dno ze ścieżką do Matki. Opis i zasady: [docs/TECHNICAL-ART.md](docs/TECHNICAL-ART.md) §9. Porównanie ze starym lasem: `?las=0`.
 
 **Dla programistów:**
@@ -220,6 +227,34 @@ Kampanii floty nie powtórzono po scaleniu muzyki: muzyka tylko czyta stan gry, 
 Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na wersji sprzed sprintu), `sunblade/target` (plik `motion/test-only.glb` nigdy nie był w repo), `terra-orbity.mjs` i `dominion/sim.cjs` (osobne wywołanie, test/README.md).
 
 ### 6b. Wydajność
+**Żywe światy (27.12.2026), wolny komputer, RTX 5060 Laptop, ekran 145 Hz.** Trzy wersje na przemian, po 3 przebiegi (`tools/bench/run.cjs`, 1920×1080, „Wysoka”), mediana; ead6ed9 / b3ee435 / 95cf45a:
+
+| Scena | kl./s | CPU ms | GPU ms | najdłuższa klatka ms |
+|---|---|---|---|---|
+| Dżungla ZIELONEJ | 143 / 142 / 142 | 5,6 / 5,7 / 5,8 | 4,5 / 4,7 / 6,1 | 21 / 21 / 21 |
+| Osada NEMEI | 141 / 142 / 143 | 5,6 / 5,7 / 5,1 | 5,5 / 5,5 / 6,6 | **62 / 14 / 14** |
+| Obrona osady | 140 / 142 / 140 | 5,7 / 5,7 / 5,5 | 5,8 / 5,9 / 6,7 | **111 / 14 / 14** |
+| Lewiatan | 142 / 144 / 143 | 5,0 / 4,9 / 5,2 | 3,4 / 3,6 / 4,4 | **62 / 14 / 14** |
+
+- Spadek z poprzedniego raportu (obrona 93 → 85, Lewiatan 110 → 105 kl./s) nie powtarza się na wolnym komputerze: CPU i GPU obu wersji są takie same. Przyczyną było obciążenie komputera innymi zadaniami.
+- Nowa grafika kosztuje 0,8–1,6 ms GPU; CPU bez istotnej zmiany.
+- Od wejścia na scenę (`przyciecia.cjs`, 4 przebiegi na wersję): najdłuższa klatka ead6ed9 / b3ee435 / 95cf45a: osada 56–61 / poniżej 33 / 42–49 ms, obrona 118 / poniżej 33 / 35 ms, Lewiatan 56 / poniżej 33 / poniżej 33 ms. Dwie klatki 42–49 ms w osadzie to przylot i przestawienie bohatera przez test: las w zasięgu wzroku powstaje w jednej klatce.
+
+Ustawienia grafiki, `tools/bench/gfx-ab.cjs`, 5 rund na przemian; klatka p95 / p99 i mediana GPU w ms:
+
+| Scena | Niska | Średnia | Wysoka | Ultra |
+|---|---|---|---|---|
+| Las NEMEI | 7,0 / 7,1 / 3,9 | 7,0 / 7,1 / 5,2 | 7,0 / 7,1 / 6,7 | 13,9 / 14,0 / 8,1 |
+| Osada | 7,1 / 7,1 / 3,8 | 7,1 / 7,1 / 5,0 | 7,1 / 7,1 / 6,5 | 13,9 / 14,0 / 7,5 |
+| Walka | 7,1 / 7,1 / 4,3 | 7,1 / 13,8 / 5,5 | 7,1 / 13,8 / 6,7 | 13,9 / 14,0 / 8,6 |
+| Kanion | 7,1 / 13,9 / 2,8 | 13,8 / 14,0 / 4,3 | 13,9 / 14,0 / 5,5 | 13,8 / 14,0 / 6,8 |
+| Dolina lodowca | 7,1 / 7,1 / 2,8 | 7,1 / 13,8 / 4,6 | 7,1 / 13,9 / 5,9 | 7,1 / 13,9 / 7,4 |
+| Niski lot | 7,1 / 7,1 / 3,9 | 7,1 / 7,1 / 5,0 | 7,1 / 7,1 / 6,5 | 13,9 / 13,9 / 7,3 |
+| Lewiatan | 7,1 / 7,1 / 3,3 | 7,1 / 7,1 / 4,1 | 7,1 / 7,1 / 4,5 | 7,1 / 7,1 / 5,6 |
+| Lot w kosmosie | 7,1 / 7,1 / 1,2 | 7,1 / 7,1 / 1,6 | 7,1 / 7,1 / 2,1 | 7,1 / 7,1 / 2,9 |
+
+Cel dla „Wysokiej” (średnio co najmniej 60 kl./s, p95 < 20 ms, p99 < 33 ms) spełniony w każdej scenie.
+
 **Las NEMEI (27.12.2026), 713bcc7 → a4fcaf4,** 1080p, „Wysoka”, na przemian. Komputer był zajęty innymi sesjami, więc obok median z 5 rund podany jest najspokojniejszy przebieg:
 
 | Scena | CPU ms, mediana | CPU ms, najspokojniej | GPU ms, mediana | wywołania | trójkąty |
@@ -229,7 +264,7 @@ Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na we
 
 Mediany CPU przekraczają cel +0,5 ms; trzeba powtórzyć pomiar na wolnym komputerze. Klatki > 50 ms (marsz / przelot): 28 / 12 → 4 / 4; w osobnym przebiegu z podziałem czasu ani jednej takiej klatki nie dał kod lasu, poza przeniesieniem bohatera w teście (80–100 ms, raz).
 
-**Płynność (26.12.2026), ead6ed9 → b3ee435:** najdłuższa klatka: osada 83 → 42 ms, obrona 139 → poniżej 33 ms, Lewiatan 77 → 35 ms; po zmianach zero klatek powyżej 50 ms. Średnia: osada bez różnicy, obrona 93 → 85, Lewiatan 110 → 105 kl./s, przyczyna nieustalona.
+**Płynność (26.12.2026), ead6ed9 → b3ee435:** najdłuższa klatka: osada 83 → 42 ms, obrona 139 → poniżej 33 ms, Lewiatan 77 → 35 ms; po zmianach zero klatek powyżej 50 ms. Średnia: osada bez różnicy, obrona 93 → 85, Lewiatan 110 → 105 kl./s; powtórzone na wolnym komputerze bez różnicy (tabela wyżej).
 
 **Studio postaci (26.12.2026):** bez spowolnienia wobec ece5aeb; tabela w [docs/CHARACTER-REPORT.md](docs/CHARACTER-REPORT.md).
 

@@ -68,7 +68,7 @@ Koszty „plan” to szacunki, nie pomiary.
 | 04 | AO | PARTIAL | dobre na eko i ZIELONEJ, brak gdzie indziej; przyciemnia słońce |
 | 05 | HDRI / IBL | PLACEHOLDER | pokój zamiast nieba, bez pory dnia i kierunku „góry” |
 | 06 | Miękkie cienie | PARTIAL | miękkość stała, jedna mapa, brak na LODOWEJ i PIASKOWEJ |
-| 07 | Odbicia płaskie | PLACEHOLDER | Fresnel z kolorem nieba (`sea.js:46-53`); otoczenie się nie odbija |
+| 07 | Odbicia płaskie | PLACEHOLDER → wdrożone jako odbicie z obrazu | przed: Fresnel z kolorem nieba (`sea.js`); po (`water-mirror.js`): brzegi, drzewa i niebo z kadru odbijają się w wodzie bez drugiego obiegu sceny. Tego, co jest poza kadrem, woda nie pokazuje |
 | 08 | Przeświecanie (SSS) | MISSING | brak liści pod słońce, śniegu, lodu, skóry |
 | 09 | Cząstki biomów | PARTIAL | pyłki, kurz, śnieg, mgiełka NEMEI; `motes.js` działa tylko tam, gdzie daylight |
 | 10 | Światło wolumetryczne | PRODUCTION READY | na eko i ZIELONEJ; brak na LODOWEJ i PIASKOWEJ |

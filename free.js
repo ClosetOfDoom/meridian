@@ -342,7 +342,7 @@ function takeoff(){const b=F.landed;if(!b)return;const n=V().copy(H.pos).sub(b.c
   T2.copy(F.hd).multiplyScalar(.55).addScaledVector(n,.85).normalize();H.gv.copy(n).multiplyScalar(Math.sqrt(2*b.g*190));H.spd=80;F.lift=.38;
   {const Z=T2.clone(),X=V().crossVectors(n,Z).normalize(),Y=V().crossVectors(Z,X);tmpM.makeBasis(X,Y,Z);H.q.setFromRotationMatrix(tmpM)}
   fwd.set(0,0,1).applyQuaternion(H.q);up.set(0,1,0).applyQuaternion(H.q);right.set(1,0,0).applyQuaternion(H.q);burst(H.pos,15,88,.38,1.6,0xffe0a0)}
-addEventListener('keydown',e=>{if(S.mode!=='free')return;if(e.code==='KeyE'&&!e.repeat&&!F.talk&&!window.__PAUSE&&!S.over){if(F.dock)undock();else if(F.landed){if(!F.windup&&!F.jcOn&&F.ja<.2)F.windup=.28}else tryDock()}});
+addEventListener('keydown',e=>{if(S.mode!=='free')return;if(e.code==='KeyE'&&!e.repeat&&!F.talk&&!window.__PAUSE&&!S.over){if(F.dock)undock();else if(F.landed){if(!F.windup&&!F.jcOn){if(F.ja<.2)F.windup=.28;else F.eBuf=.4 /* na nierównym gruncie bohater bywa chwilę w powietrzu: start czeka na dotknięcie ziemi, klawisz nie ginie */}}else tryDock()}});
 const dz=v=>{const a=Math.abs(v);return a<.03?0:Math.sign(v)*Math.pow((a-.03)/.97,1.15)};
 /* ================= RUCH NA PLANECIE / WODA / SKOK ================= */
 const _n=V(),_rt=V(),_mv=V(),_d=V(),_mz=V(),_ad=V(),_cd=V(),_ap=V(),_p1=V(),_p2=V();
@@ -390,8 +390,8 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   if(b.dolina&&!charging)F.vales.walk(start); // DOLINY: ściany, półki, iglice
   // skok / mega skok (przytrzymaj SPACJĘ)
   const spc=!!keys.Space;
-  if(spc&&!F.spHeld){F.spHeld=true;if(F.ja<.05){F.jcOn=true;F.jc=0}}
-  if(!spc)F.spHeld=false;
+  if(spc&&!F.spHeld){if(F.ja<.05){F.spHeld=true;F.spBuf=0;F.jcOn=true;F.jc=0}else if((F.spBuf=(F.spBuf||0)+dt)>.15)F.spHeld=true} // skok wciśnięty do 0,15 s przed dotknięciem ziemi się liczy
+  if(!spc){F.spHeld=false;F.spBuf=0}
   if(F.jcOn&&keys.KeyC){F.jcOn=false;F.jc=0;F.spHeld=spc}
   if(F.jcOn){if(spc)F.jc=Math.min(F.jc+dt,1.6);else{F.jcOn=false;const jc=F.jc;releaseJump();if(jc>=.2)return}}
   F.jv-=b.g*dt;F.ja+=F.jv*dt;if(F.ja<0){F.ja=0;F.jv=0}
@@ -1037,9 +1037,10 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
   if(F.dock){S.slow=1;dockUpdate(dt);return}
   if(F.landed){S.slow=1;
    F.settle=Math.max(0,(F.settle||0)-dt);
+   if(F.eBuf>0){F.eBuf-=dt;if(F.ja<.2&&!F.jcOn&&!F.windup){F.eBuf=0;F.windup=.28}}
    if(F.windup>0){F.windup=Math.max(0,F.windup-dt);if(F.windup<1e-6)F.windup=0;F.jcOn=false;F.jc=0;if(F.windup<=0){F.windup=0;takeoff()}return}
    walk(dt);return}
-  F.windup=0;
+  F.windup=F.eBuf=0;
   // odcinek przebyty od poprzedniej klatki (przelot + pęd); teleport (mapa, mrugnięcie, odrodzenie) nie jest ruchem
   let near=null,nd=1e9;
   for(const b of defs){

@@ -35,6 +35,7 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 
 ## Żywe światy, grafika i walka
 - `wild/niski-lot`, `wild/stany-lotu`, `wild/walka-w-locie`: niski lot nad wodą i zboczami, stany i pozy lotu względem wzorca `stany-lotu-wzor.json`, celowanie w locie; każdy przy 30, 60 i 120 Hz.
+- `wild/doliny`: kanion PIASKOWEJ i dolina lodowca LODOWEJ: powtarzalność, przejście przy 30, 60 i 120 Hz, biegi w ściany, wloty, łuki, kamera, miecz, zwalnianie zasobów (ok. 3,5 min). Miejsca: `tools/qa/doliny-miejsce.cjs`.
 - `wild/las-nemea`: rozmieszczenie, 24 biegi przez las, brak wyskakiwania roślin, przejścia szczegółu, koszt. `wild/reakcje`, `wild/odciski`: reakcje otoczenia i ślady.
 - `walka/kontakt`, `walka/wejscie`, `walka/wrogowie`, `walka/drapieznik`: zasięg klingi, kolejka ciosów, decyzje wrogów, ciało drapieżnika.
 - `kamera/kolizje`: kamera wokół przeszkód. `gfx/lab`, `gfx/grade`, `gfx/swiatlo`, `gfx/material`, `gfx/pogoda`: grafika i pogoda. `dzwiek/kroki`, `dzwiek/walka`, `dzwiek/probki`: dźwięk z rzeczywistego styku.
@@ -71,6 +72,7 @@ Uruchamianie jak wyżej, z jednym wyjątkiem: testy zapisują zrzuty do podfolde
 Uruchamianie: `node test/kinetic/<test>.cjs http://127.0.0.1:4173/` (zmienne jak wyżej). `scenes.cjs` to wspólne scenariusze (postój, ruszanie, hamowanie, zwroty, skok, start, lądowania, wyjście z wody, zmiana broni, cięcia, Solar Step), używane przez oba pliki poniżej.
 - `transitions.cjs`: ciągłość pozy w przejściach przy 30/60/120 Hz. `pop` = największy skok kości względem jej własnego ruchu (stopnie na klatkę), `mpop` = to samo dla obrotu modelu, `hip` = skok bioder (cm), `under` = najniższa kostka nad gruntem (cm), `foot` = udział klatek ze stopą w kontakcie po przejściu, `ctrl` = czas do zmiany prędkości (s). Limity: `transitions-limits.json`. `--report` tylko wypisuje, `--only a,b` zawęża.
 - `audit.cjs URL katalog [sceny]`: arkusze klatek (kamera gry / bok / przód, 1x i 0,25x) do oceny okiem; `KW`/`KH` = rozmiar klatki.
+- `bufor`: start i skok wciśnięte tuż przed dotknięciem ziemi nie giną, a wciśnięte dużo wcześniej nie działają same.
 - `slip`, `turns`, `strafe`, `bank`, `cape`: poślizg stóp, start/hamowanie/zawrót, chód bojowy, przechył w locie, peleryna.
 
 ## Środowisko i żywy świat (test/glade/las.cjs, test/osada)

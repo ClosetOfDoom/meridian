@@ -67,3 +67,4 @@ module.exports={
  'zywa-dzungla':{opis:'świt w lesie NEMEI: drapieżnik na czatach, zwierzę u wodopoju, deszcz, burza, start przez korony; jedno ujęcie',ulatwienia:['miejsce startu','godzina 6:15 i kolejność pogody wybrane','bez obrażeń wyłączonych: życie jak w grze'],przygotuj:startDzungli,graj:dzungla},
  'lot-sloneczny':{opis:'start w dolinie ZIELONEJ, nisko nad wodą, klify, chmury, orbita; jedno ujęcie',ulatwienia:['miejsce startu','wybrana pogoda: pochmurno'],przygotuj:startLotu,graj:lotSloneczny},
 };
+Object.defineProperty(module.exports,'pilot',{value:pilot}); // wspólny pilot, nie scena (sceny-doliny.cjs)
