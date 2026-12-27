@@ -19,6 +19,7 @@ import {dress,furnish,CAP,SWAY} from './nemea.js';
 import {atmosphere} from './nemea-atmo.js';
 import {stage,village,SCAP,CALM,RUINED,ABANDONED} from './settlement.js';
 import {herds} from './herd.js';
+import {foeMind,brute} from './foe-mind.js';
 import {undergrowth,clearing,patch,landmarks,glen,EXTRA,VCAP,VSWAY,hashKey} from './verdure.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(location.search)); // ?perf2=0 (albo ?perf=0): poprzednia ścieżka do porównań
@@ -70,7 +71,6 @@ export const zonePrep={get size(){return prepared.size},built:0,taken:0,partial:
  }
 };
 const ESCAPE=[.4,-.4,.8,-.8,1.2,-1.2,1.6,-1.6,2.1,-2.1],ESCAPE_AT=[.5,2,5,9]; // kąty i odległości sprawdzane przy ucieczce koło przeszkody
-const NEAR=9.5; // odległość środków ciał wroga i bohatera w zwarciu
 // błysk ostrzegawczy: jedna tekstura na całą grę, na karcie już przy budowie strefy, a nie w klatce pierwszego ataku
 let glintOne=null;
 function glintMap(r){
@@ -203,6 +203,7 @@ export function habitat(b,G,F,ground){
  let raid=null;
  // ZIELONA2: mieszkańcy i stan osady (motion/settlement.js), stada i drapieżniki (motion/herd.js)
  const vill=b.eco?village({G,F,b,add,groups,height,frame,toLocal:p=>p.clone().applyMatrix4(inv)}):null,herd=herds();let frameNo=0,watchT=0;
+ const foes=foeMind(G,F,{b,frame,inv,height,cols:()=>colliders,obstacle});
  function defend(){
   if(!b.eco||F.landed!==b||raid||!site||site.safe||F.life.trip||!chief?.world||chief.world.distanceTo(H.pos)>19)return;
   F.dominion.begin(site);raid={time:45,breach:0,total:site.occupied?4:3};
@@ -424,7 +425,7 @@ export function habitat(b,G,F,ground){
  // model z Meshy dla postaci: mieszkancy wedlug klimatu, straznik, moby (na przemian), zwierzeta
  function castKind(o){
   if(o.person)return o===chief||o.guard?'npc_guard':F.cast.key(['npc_nemea','npc_sarga','npc_velin'][(visual.eco||1)-1]||'npc_nemea',[0,1,2,0,1][o.id%5]); // sylwetki: zwykly, tragarz, starszyzna
-  if(o.hostile)return o.raid||o.id%2?'mob_brute':'mob_raider';
+  if(o.hostile)return brute(o)?'mob_brute':'mob_raider'; // najazd: brutale z przodu i na końcu, między nimi zbiry
   return F.cast.key('animal_grazer',o.id===0?2:o.id>5&&o.id%4===2?1:0) // stado: jeden przywodca, trzy mlode, reszta dorosla
  }
  let again=false,planted=gfx.ver; // planted: wersja ustawień grafiki, z którą stoją rośliny; po zmianie w panelu nowy układ od razu
@@ -493,7 +494,7 @@ export function habitat(b,G,F,ground){
   vill?.scene(S.t,dt,day,b.hour??12);
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site&&!vill?.dark?8:0;
   const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
-  const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;job=null;again=true}herd.tick(dt,t,night);
+  const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;job=null;again=true}herd.tick(dt,t,night);foes.begin(dt,people,local);
   // drapieżnik na placu: alarm całej osady (kontrola co 0,5 s)
   if(site&&(watchT-=dt)<=0){watchT=.5;if(people.some(q=>q.hostile&&!q.raid&&q.hp>0&&Math.hypot(q.x,q.z)<62))F.osady?.threat(site,6)}
   for(const o of people){
@@ -516,27 +517,18 @@ export function habitat(b,G,F,ground){
    if(o.raid){tx=0;tz=21;speed=8.5}
    if(o===chief){tx=0;tz=21;o.activity=raid?'alarm':'watch'}
    if(o.scare>0)o.scare-=sd;
-   if(!o.person&&(close||o.scare>0)&&(!o.raid||L<33)){
-    if(o.hostile){
-     speed=23;o.cool=Math.max(0,o.cool-sd);
-     // dystans zwarcia: wróg staje na obwodzie wokół bohatera (atak sięga 14–16 j.), nie w nim; dwóch wrogów rozchodzi się na boki
-     const cl=Math.hypot(o.x-local.x,o.z-local.z),ux=cl>.01?(o.x-local.x)/cl:Math.sin(o.id),uz=cl>.01?(o.z-local.z)/cl:Math.cos(o.id);let side=0;
-     for(const q of people)if(q!==o&&q.hostile&&q.hp>0){const ex=o.x-q.x,ez=o.z-q.z,e=Math.hypot(ex,ez);if(e<NEAR){const s=ex*uz-ez*ux;side+=(s||(o.id>q.id?1:-1))>0?1:-1}}
-     if(cl<NEAR-.5){const k=Math.min(NEAR-cl,46*sd);o.x+=ux*k;o.z+=uz*k}
-     if(side){const g=Math.atan2(ux,uz)+Math.sign(side)*.7;tx=local.x+Math.sin(g)*NEAR;tz=local.z+Math.cos(g)*NEAR}
-     else if(cl<NEAR+1){tx=o.x;tz=o.z;o.look=true}else{tx=local.x+ux*NEAR;tz=local.z+uz*NEAR}
-     if(L<14&&!o.cool&&!o.warn)o.warn=.74;
-     if(o.warn){speed=0;warn=true;o.warn=Math.max(0,o.warn-sd);if(!o.warn){o.cool=2.1;if(L<16&&F.ja<7&&!S.over)G.hurt(7,o.world,{kind:'body',id:o})}}
-    }else if(L<37||o.scare>0){tx=o.x-dx;tz=o.z-dz;speed=29}
-   }else o.warn=0;
+   const act=o.hostile&&!o.person?foes.step(o,sd,L,close):null; // drapieżnik i najeźdźca wobec bohatera: motion/foe-mind.js
+   if(act){tx=act.x;tz=act.z;speed=act.v;if(o.warn>0)warn=true}
+   else if(!o.person&&!o.hostile&&(close&&L<37||o.scare>0)){tx=o.x-dx;tz=o.z-dz;speed=29}
+   else o.warn=0;
    if(o.stun>0){F.deaths.reel(o,sd);speed=0}
    else if(speed<9&&!o.hostile&&o!==chief)speed*=.93+(o.id*.618%1)*.14; // każdy chodzi własnym tempem
-   const len=Math.hypot(tx-o.x,tz-o.z);let yaw=Math.atan2(tx-o.x,tz-o.z);if(o.det>0){o.det-=sd;yaw+=(o.arc||1.3)*o.side}const ds=Math.min(speed*sd,len);
-   const angle=o===chief&&L<48?Math.atan2(dx,dz):ds<.01&&o.look?Math.atan2(dx,dz):ds<.01&&o.face!=null?o.face:len>.25&&speed>0?yaw:o.yaw;o.look=false;
+   const len=Math.hypot(tx-o.x,tz-o.z);let yaw=Math.atan2(tx-o.x,tz-o.z);if(o.det>0){o.det-=sd;if(!act||act.steer)yaw+=(o.arc||1.3)*o.side}const ds=Math.min(speed*sd,len);
+   const angle=act?act.yaw:o===chief&&L<48?Math.atan2(dx,dz):ds<.01&&o.face!=null?o.face:len>.25&&speed>0?yaw:o.yaw;
    o.yaw+=Math.atan2(Math.sin(angle-o.yaw),Math.cos(angle-o.yaw))*(1-Math.exp(-7*sd));
-   const strideSpeed=Math.max(0,Math.cos(yaw-o.yaw));
+   const strideSpeed=act?1:Math.max(0,Math.cos(yaw-o.yaw)),way=act?yaw:o.yaw; // w walce krok w dowolną stronę, przodem do bohatera
    const travel=ds*strideSpeed;
-   const x=o.x+Math.sin(o.yaw)*travel,z=o.z+Math.cos(o.yaw)*travel;
+   const x=o.x+Math.sin(way)*travel,z=o.z+Math.cos(way)*travel;
    const look=Math.atan2(dx,dz)-o.yaw;
    o.gaze=T.MathUtils.damp(o.gaze||0,L<(o.person||o.hostile?32:60)?T.MathUtils.clamp(Math.atan2(Math.sin(look),Math.cos(look)),-.62,.62):0,8,sd);
    const flee=o.person&&o.fear>0,wall=obstacle(x,z),blocked=wall>0&&!(flee&&wall<obstacle(o.x,o.z)); // uciekający, który stoi już przy samej ścianie, może z niej wyjść
@@ -545,9 +537,9 @@ export function habitat(b,G,F,ground){
     if(!(o.det>0)||Math.cos(yaw-o.yaw)>.9){const base=Math.atan2(tx-o.x,tz-o.z),s0=o.id&1?1:-1;
      let best=Infinity,turn=0;for(const a of ESCAPE){const g=base+a*s0;let c=0;for(const r of ESCAPE_AT)c+=obstacle(o.x+Math.sin(g)*r,o.z+Math.cos(g)*r);if(c<best){best=c;turn=a*s0;if(!c)break}}
      o.arc=Math.abs(turn);o.side=Math.sign(turn);o.det=.6}
-   }else if(ds>0){if(o.det>0){if(o.hostile)o.arc=Math.min(2.5,(o.arc||1.3)+4*sd)}else{o.stuck=(o.stuck|0)+1;o.side=o.stuck&(o.hostile?2:1)?(o.hostile?-1:1):o.hostile?1:-1;o.det=.7+.5*(o.stuck%3);o.arc=1.3}} // obejście bokiem; gdy dalej napiera na przeszkodę (płot, ściana), drapieżnik odchodzi szerszym łukiem (mieszkańcy: trasy bez zmian)
+   }else if(ds>0){if(act)o.mind.wall=true;if(o.det>0){if(o.hostile)o.arc=Math.min(2.5,(o.arc||1.3)+4*sd)}else{o.stuck=(o.stuck|0)+1;o.side=o.stuck&(o.hostile?2:1)?(o.hostile?-1:1):o.hostile?1:-1;o.det=act?.4:.7+.5*(o.stuck%3);o.arc=1.3}} // obejście bokiem; gdy dalej napiera na przeszkodę (płot, ściana), drapieżnik odchodzi szerszym łukiem (mieszkańcy: trasy bez zmian)
    if(o.person&&(o.inside||o.away)){o.world=(o.world||V()).set(o.x,height(o.x,o.z)+4,o.z).applyMatrix4(frame);continue}
-   const y=o.gy=height(o.x,o.z),sc=o.sc;
+   const gy=o.gy=height(o.x,o.z),sc=o.sc,y=gy+(act&&o.hop||0);
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
    const put=(name,a,h,z,rx=0,rz=0,turn=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw+turn,rx,rz);
    const kind=F.cast&&castKind(o),inst=kind&&(o.rig?.key===kind?o.rig:(F.cast.give(o.rig),o.rig=F.cast.take(kind)));
@@ -566,8 +558,8 @@ export function habitat(b,G,F,ground){
     const floor=(x,z)=>(height(o.x+sc*(x*c+z*s),o.z+sc*(z*c-x*s))-y)/sc;
     stride(o,put,t,sd,blocked?0:travel,floor)
    }
-   add('shadow',o.x,y+.12,o.z,o.person?2.54:3.64*sc*(o.rig?.vs||1));
-   if(o.warn)glint(o.x,y+9.4*sc,o.z,1-o.warn/.74);
+   add('shadow',o.x,gy+.12,o.z,o.person?2.54:3.64*sc*(o.rig?.vs||1));
+   if(o.warn)glint(o.x,y+9.4*sc,o.z,Math.max(0,1-o.warn/(o.wind||.74)));
   }
   // egzemplarze, ktorych nikt nie uzyl w tej klatce (zabici, po przebudowie, po obronie), wracaja do puli
   for(const i of live)if(!used.has(i)){live.delete(i);if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}
@@ -638,7 +630,7 @@ export function habitat(b,G,F,ground){
   return deep||(!site&&ground(b,V(x,b.R,z).transformDirection(frame))<tide+.6?1:0)}
  // silny atak w pobliżu (fala, lądowanie, wybuch): panika ludzi i stad
  function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
- return {update,hit,strike,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,get rozstawianie(){return {...stats,trwa:!!job}},LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {update,hit,strike,foes,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,get rozstawianie(){return {...stats,trwa:!!job}},LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
   for(const s of glints)s.material.dispose();grove.tex.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały
