@@ -85,13 +85,13 @@ Kody klawiszy w grze są logiczne; na prawdziwe tłumaczy je `motion/controls.js
 Parametry adresu do porównań: `?gfxlab=1` (laboratorium grafiki), `?las=0` (dawny las), `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`), `?miecz=stary` (poprzedni miecz), `?kamera=kinowa` (też `zbalansowana`, `taktyczna`, `dawna`; bez zapisu). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **b3ee435** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- `sprint-aaa`, ostatni commit z kodem gry: **2f7d580** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
 - **Najnowsza paczka do grania:** `_archiwum/MERIDIAN-graj-<commit>.zip` z najnowszego commita `sprint-aaa` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js). Robią ją `node tools/build-local.mjs` i `node tools/paczka-graj.mjs`. Tag `baza-postac` = ead6ed9, wersja do porównań.
 - **Paczka studia postaci:** `_archiwum/MERIDIAN-graj-ead6ed9.zip` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js); do wdrożenia: `MERIDIAN-build-ead6ed9.zip`. Poprzednia grywalna wersja: `MERIDIAN-graj-e886094.zip`.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
 
 ### 5.1 Żywe światy, grafika i walka (27.12.2026)
-Trzy zlecenia: czucie gry, grafika, żywe światy. Kod na `godlike-scalanie`, scalany do `sprint-aaa` po pełnej regresji.
+Trzy zlecenia: czucie gry, grafika, żywe światy. Kod z `godlike-scalanie` scalony do `sprint-aaa` po pełnej regresji.
 
 | Obszar | Moduły | Co robi |
 |---|---|---|
@@ -203,6 +203,12 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 - Bot grający prawdziwym wejściem: `test/chronicle/gracz.cjs`.
 
 ### 6a. Ostatni przebieg
+**Żywe światy (27–28.12.2026):**
+| Kod | Zestaw | Wynik |
+|---|---|---|
+| **2f7d580** (końcowy kod gry) | pełna regresja, 228 testów, 4 naraz | 225/228. `nova/vfx-leaks`: pojedynczo 3/3. `biosfera/fleet`: pojedynczo 11/11; losowa porażka, zdarza się też na b3ee435 (2 z 9). `wild/doliny`: licznik geometrii całej sceny rósł, gdy obcy obiekt był rysowany pierwszy raz; sprawdzanie wycieku poprawione w ca39ad5 (celowy wyciek wykrywa), 3/3 |
+| **2f7d580** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
+
 **Studio postaci i GODLIKE:**
 | Kod | Zestaw | Wynik |
 |---|---|---|
@@ -243,6 +249,8 @@ Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na we
 - Spadek z poprzedniego raportu (obrona 93 → 85, Lewiatan 110 → 105 kl./s) nie powtarza się na wolnym komputerze: CPU i GPU obu wersji są takie same. Przyczyną było obciążenie komputera innymi zadaniami.
 - Nowa grafika kosztuje 0,8–1,6 ms GPU; CPU bez istotnej zmiany.
 - Od wejścia na scenę (`przyciecia.cjs`, 4 przebiegi na wersję): najdłuższa klatka ead6ed9 / b3ee435 / 95cf45a: osada 56–61 / poniżej 33 / 42–49 ms, obrona 118 / poniżej 33 / 35 ms, Lewiatan 56 / poniżej 33 / poniżej 33 ms. Dwie klatki 42–49 ms w osadzie to przylot i przestawienie bohatera przez test: las w zasięgu wzroku powstaje w jednej klatce.
+- Pierwszy start z NEMEI: klatka 118–132 ms w wersjach z nowym lasem → 42–49 ms w 2f7d580 (b3ee435: 42 ms). Krater unieważniał wszystkie kafle lasu naraz.
+- W ostatnich nagraniach (gra i zapis filmu jednocześnie) żadna klatka nie przekracza 50 ms, średnio 94–141 kl./s.
 
 Ustawienia grafiki, `tools/bench/gfx-ab.cjs`, 5 rund na przemian; klatka p95 / p99 i mediana GPU w ms:
 
@@ -337,6 +345,9 @@ Koszt sprintu to głównie CPU nowej treści. Dżungla dostała przebieg cieni s
 
 **Kontrola na przemian (fb40bd8 i b8292fb z muzyką, 4 rundy):** komputer zwalniał w trakcie pomiaru, więc wiarygodna jest głównie pierwsza runda: lot 136 → 141, dżungla 140 → 127, osada 132 → 129, obrona osady 118 → 121, Lewiatan 137 → 131 FPS; najdłuższa klatka z Lewiatanem 21 → 49 ms. Różnice z tabeli wyżej są w części szumem; wersje porównuj tylko na przemian. Osobne przebiegi z muzyką i bez niej (dżungla 128 i 128, obrona 125 i 113 FPS) nie pokazały kosztu muzyki.
 
+### 6c-000. Nagrania etapu „Żywe światy” (`qa-out/zywe-swiaty/final-2f7d580/`, poza gitem)
+Osiem ujęć i zestawienie przed/po; spis i czasy w `SPIS.md` w tym folderze. Ponowne nagranie: `SCENY=./sceny-swiaty.cjs|./sceny-doliny.cjs|./sceny-walka.cjs node tools/qa/nagraj.cjs <url> <scena> plik.mp4`; zrzuty `node tools/qa/kadry.cjs <url> <folder> --only <nazwy>`.
+
 ### 6c-00. Nagrania etapu płynności (`qa-out/plynnosc/`, poza gitem)
 Spis w [docs/SMOOTHNESS-REPORT.md](docs/SMOOTHNESS-REPORT.md).
 
@@ -372,6 +383,17 @@ Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dzienni
 „Przed” = fb40bd8. Najmniej widoczne różnice: rozcięcie planety i posterunek (były gotowe przed sprintem), zmiana broni, hamowanie.
 
 ## 7. Ograniczenia i następny krok
+**Następny krok (28.12.2026):** odbiór etapu „Żywe światy” przez Filipa: `SPIS.md` z nagraniami, potem gra.
+**Żywe światy, czego nie ma albo nie sprawdzono:**
+- nowe ciało ma tylko drapieżnik NEMEI (jego klipy ugryzienia i pazurów nie są jeszcze używane, ogon nie ma kolizji); wrogowie na innych planetach i zwierzęta mają stare modele;
+- pełny nowy las ma tylko NEMEA; ZIELONA dostała światło, wodę i pogodę, PIASKOWA i LODOWA po jednej dolinie;
+- walka w powietrzu: poprawiono tylko celownik i szybkość pocisku Błysku w locie; nowych wrogów ani manewrów bojowych nie ma;
+- krótkie odcinki, w których bohater blaknie na tle mgły: lot pod słońce na LODOWEJ i zamieć na VELINIE;
+- kamera czasem ustawia się wysoko nad bohaterem, gdy stoi on tuż przy ścianie domu albo w gęstwinie;
+- z wysokości widać ciemniejsze plamy koron, a gałęzie potrafią wejść w brzeg kadru;
+- dźwięki kroków, wiatru, trafień i drapieżnika sprawdzono tylko pomiarami, nikt ich nie odsłuchał; inne postacie nie mają kroków;
+- pad sprawdzono tylko na podstawionym urządzeniu;
+- bot w demie nie zagrał idealnego uniku ani idealnego bloku; sprawdzają je tylko testy walki.
 **Następny krok:** odbiór postaci przez Filipa (film `meridian-minuta-bez-efektow`, potem gra). Długie klatki w osadzie, obronie i u Lewiatana usunięte (docs/SMOOTHNESS-REPORT.md). Dalej: spadek średniej liczby klatek w obronie i u Lewiatana, kamera przy ścianach domów, wady obrazu z listy niżej. Księżyce i nowe moce są wstrzymane decyzją Filipa.
 **Decyzja Filipa:** żadna z próbek A, B, C na razie nie wchodzi do gry; nie usuwać, nie generować nowych (`qa-out/godlike/muzyka-proby/`).
 **GODLIKE, NOT IMPLEMENTED:** Corona Prison; księżyce dla poziomu III (w grze nie ma księżyców); rozrywanie wroga między dwoma polami grawitacji; skutki fabularne zderzeń planet; głosy postaci sagi; nowa ścieżka dźwiękowa; chwyt planet dotykiem.
