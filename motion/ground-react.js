@@ -278,6 +278,6 @@ export function groundReact(G,F){
   if(cells&&ready&&(cutT-=dt)<=0){cutT=.2;cutTick()}
   upload(dt);ripTick(dt);tracks.update(dt,Math.min(1,LAB.tracks));wind.update(dt)}
  function reset(){for(const o of slots)o.on=false;for(const o of rips)o.on=false;flow=null;gust=0;clearCuts();tracks.clear();PLANT.grN.value=0;WATER.uRipN.value=0}
- F.lab?.add?.(labControls);
+ for(const c of labControls)(window.__LABQ??=[]).push(Object.assign(c,{group:'Reakcje otoczenia'})); // laboratorium grafiki wczytuje się później i wchłania kolejkę
  const post=F.post,api={update,reset,scorch,shock,tracks,air:wind,controls:labControls,st,slots,rips,get cells(){return cells},get active(){return slots.filter(o=>o.on).length},get ripples(){return rips.filter(o=>o.on).length},get gust(){return gust},HOLD,GROW};F.post=dt=>{post(dt);api.update(dt)};return api
 }

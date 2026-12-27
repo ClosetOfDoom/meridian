@@ -24,6 +24,7 @@ exports.open=async function(url,opt={}){
   await p.evaluate(()=>window.__M.startFree());
   await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free');
   await p.waitForFunction(()=>F.cosmos?.protos?._ready&&F.shipSrc?.()&&F.fleet&&F.ships.length>0,null,{timeout:60000});
+  await p.waitForFunction(()=>F.beasts?.length>0,null,{timeout:45000}).catch(()=>{}); // lewiatan bywa wczytany później niż statki; test, który go potrzebuje, sam zgłosi brak
   await p.evaluate(()=>{for(let i=0;i<6;i++)__M.update(1/60)});
   await p.evaluate(()=>{window.step=(n,hz=60)=>{for(let i=0;i<n;i++)__M.update(1/hz)}});
   const seed=process.env.MERIDIAN_RNG?+process.env.MERIDIAN_RNG:null;let block=0;
