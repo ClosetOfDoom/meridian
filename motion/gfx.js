@@ -41,7 +41,7 @@ export const PRESETS={
 export const NAMES={low:'Niska',medium:'Średnia',high:'Wysoka',ultra:'Ultra',custom:'Własna'};
 export const SHADOW=[0,1024,1536,2560],RAYS=[0,8,16,28],AO=[0,6,12,20],MSAA=[0,2,4],OCT=[3,4,5,5];
 import {view,VIEWS} from './camera-view.js';
-import {RL} from './relief.js';
+import {RL,TD} from './relief.js';
 import {SKY} from './skylight.js';
 const snap=(k,v)=>{const f=FIELDS[k];v=Math.min(f.max,Math.max(f.min,+v));return +(Math.round((v-f.min)/f.step)*f.step+f.min).toFixed(3)};
 const clean=o=>{const r={...PRESETS.high};for(const k in FIELDS)if(o&&Number.isFinite(o[k]))r[k]=snap(k,o[k]);return r};
@@ -62,7 +62,7 @@ function set(k,v){if(!FIELDS[k])return false;const o=pickVals();o[k]=snap(k,v);a
  try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.v===1)store={v:1,preset:NAMES[o.preset]?o.preset:'high',custom:o.custom?clean(o.custom):null,vol:o.vol&&typeof o.vol==='object'?o.vol:null}}catch(_){}
  forced=!!PRESETS[q];setPreset(forced?q:store.preset,false)}
 
-{const f=()=>{RL.k.value=+(gfx.mat>0);SKY.on=gfx.mat>1;SKY.apply()};gfx.on(f);f()}
+{const f=()=>{RL.k.value=TD.value=+(gfx.mat>0);SKY.on=gfx.mat>1;SKY.apply()};gfx.on(f);f()}
 // podpięcie do renderera i postprocessu (raz, z game.js)
 export function bindGfx({renderer,composer,bloom,comic,neb}){
  const base=()=>Math.min(devicePixelRatio,1.5),bloomSize=bloom.setSize.bind(bloom);let ratio=0,oct=0,br=0;

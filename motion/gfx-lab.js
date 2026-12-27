@@ -8,7 +8,7 @@
    API dla testów i nagrań: F.lab (= window.__LAB), zwracane na końcu pliku. */
 import {SK,setSkins} from './skins.js';
 import {MSAA} from './gfx.js';
-import {RL} from './relief.js';
+import {RL,TD} from './relief.js';
 import {SKY} from './skylight.js';
 const STORE='mer_gfxlab_v1';
 export function gfxLab(G){
@@ -280,6 +280,8 @@ export function gfxLab(G){
   {...light('story','Światło dnia: LODOWA i PIASKOWA'),group:'Nowe techniki',max:1,step:1,base:0},{...light('aoSky','AO tylko na świetle nieba'),group:'Nowe techniki',max:1,base:0},
   {id:'skins',l:'Barwy gruntu i śniegu',group:'Nowe techniki',max:1,base:0,get:()=>SK.k.value,set:setSkins},
   {...light('leaf','Przeświecanie liści, śniegu i lodu'),group:'Nowe techniki',base:0},
+  {...light('air','Śnieg i pył w powietrzu: LODOWA, PIASKOWA'),group:'Nowe techniki',max:1,step:1,base:0},
+  {id:'grunt',l:'Mikrorzeźba gruntu',group:'Nowe techniki',max:1.5,base:0,get:()=>TD.value,set:v=>{TD.value=v}},
   {id:'relief',l:'Relief i połysk materiałów',group:'Nowe techniki',max:1.5,base:0,get:()=>RL.k.value,set:v=>{RL.k.value=v}},
   {id:'env',l:'Światło otoczenia (IBL)',group:'Światło planet',step:1,base:1,get:()=>+!!scene.environment,set:v=>{SKY.env=+(v>0);SKY.apply()}},
   {id:'sky',l:'IBL z nieba planety',group:'Nowe techniki',step:1,base:0,get:()=>+(SKY.on&&SKY.k>0),set:v=>{SKY.k=v;SKY.apply()}},

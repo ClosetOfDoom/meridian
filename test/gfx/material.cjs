@@ -43,6 +43,13 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
  for(const n of ['NEMEA','LODOWA']){const m=R[n];ok(n+': relief, niebo i przeświecanie widoczne, wracają co do piksela',m.env&&m.bezEnv&&m.relief.d>.05&&m.sky.d>.02&&m.leaf.d>.05&&['relief','sky','leaf'].every(i=>m[i].wraca===0),m)}
  ok('w kosmosie dawne studio, także po powrocie z planety',R.kosmos[0]&&R.kosmos[1]===0&&R.powrot,[R.kosmos,R.powrot]);
  ok('niebo przeliczane przy zmianie pory, poniżej 50 ms, bez nowych programów PMREM',R.nowe>=3&&R.max<50&&!R.programy.some(x=>/Cubemap|Blur|Spherical/i.test(x)),[R.nowe,R.max,R.programy]);
+ /* — mikrorzeźba gruntu i cząstki — */
+ const Z=await p.evaluate(()=>{const r={},T=G.THREE;for(const n of ['LODOWA','PIASKOWA','SARGA','ZIELONA']){const b=K.planet(n),q=new T.Vector3(),up=new T.Vector3();let d=null;
+   if(b.eco)d=b.sites[0].axis.clone().add(new T.Vector3(.0022,.0008,0)).normalize();
+   else for(let i=1;i<20000&&!d;i++){const z=1-2*((i*.754877)%1),a=i*2.399963,s=Math.sqrt(1-z*z);q.set(s*Math.cos(a),z,s*Math.sin(a));if(Math.abs(q.dot(G.sunDir)-.5)>.05||b.sea!==undefined&&F.tH(b,q,true)<b.sea+.0025)continue;up.copy(q).add(new T.Vector3(.002,.001,-.0015)).normalize();if(Math.abs(F.tH(b,up,true)-F.tH(b,q,true))<.0007)d=q.clone()}
+   K.land(n,d.toArray());if(b.eco)F.life.hour(10);fr(150);stop();const po=px(),o=r[n]={wys:F.heightAt(b,d)};
+   for(const id of ['grunt','air']){L.toggle(id,false);const x=px();o[id]=dif(po,x);if(id==='grunt')o.wys0=F.heightAt(b,d);L.toggle(id,true)}o.wraca=dif(px(),po);dalej()}return r});
+ for(const n in Z){const z=Z[n],bajka=/LODOWA|PIASKOWA/.test(n);ok(n+': mikrorzeźba widoczna, wysokość terenu ta sama'+(bajka?', śnieg albo pył w powietrzu':''),z.grunt>.05&&z.wys===z.wys0&&z.wraca===0&&(bajka?z.air>.01:z.air===0),z)}
  /* — koniec — */
  const er=await p.evaluate(()=>L.errors);ok('0 błędów',!s.errors.length&&!er.length,[...s.errors,...er].slice(0,4));
  await s.close();const bad=out.filter(x=>!x).length;console.log(bad?'FAILED '+bad:'ALL PASS '+out.length);process.exit(bad?1:0)})().catch(e=>{console.error(e);process.exit(1)});

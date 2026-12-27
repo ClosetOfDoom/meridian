@@ -2,6 +2,7 @@ import {setText} from './dom.js';
 import {mineral,surface,undergrowth} from './mineral.js';
 import {daylight} from './daylight.js';
 import {SK} from './skins.js';
+import {TERRA,TD} from './relief.js';
 import * as T from 'three';
 import {habitat,zonePrep} from './habitat.js';
 import {syncPits} from './verdure.js';
@@ -65,12 +66,13 @@ export function globe(b,G){
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
  function layer(geo,body,transparent=false){
   const mat=new T.ShaderMaterial({transparent,depthWrite:!transparent,side:transparent?T.DoubleSide:T.FrontSide,
-   uniforms:{grain:{value:mineral()},skK:SK.k,uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
+   uniforms:{tdK:TD,tdG:{value:mineral()},grain:{value:mineral()},skK:SK.k,uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
    vertexShader:`attribute vec3 color;varying vec3 v,w,n,c;varying float ca;void main(){v=position;c=color;n=normal;w=(modelMatrix*vec4(v,1.)).xyz;ca=length(cameraPosition-(modelMatrix*vec4(0.,0.,0.,1.)).xyz)-length(position);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
    fragmentShader:`varying vec3 v,w,n,c;varying float ca;uniform vec4 uCut;uniform vec3 uSun,tint,deep;uniform float uT,cloud;
    ${noise}
    uniform sampler2D grain;uniform float skK;
    ${surface}
+   ${TERRA}
    ${undergrowth}
    void main(){if(dot(uCut.xyz,w)+uCut.w<0.)discard;
    vec3 N=normalize(n),D=normalize(v);float day=smoothstep(-.17,.23,dot(D,uSun));
@@ -85,6 +87,7 @@ export function globe(b,G){
  if(distance(w,cameraPosition)<900.){float nr=1.-smoothstep(530.,900.,distance(w,cameraPosition));${eco===1?'col=mix(col,runo(c,v)*(.62+.5*a+.22*s)*1.35*L,nr);':''}col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),nr*day);}
  col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
  ${eco===2?'{float q=dot(col,vec3(.3,.59,.11));col*=mix(1.,.66/(1.+.9*max(0.,q-.42)),skK*(1.-smoothstep(1400.,4200.,distance(w,cameraPosition))));}':''}
+ col=terra(col,v,N,uSun,normalize(cameraPosition-w),distance(w,cameraPosition),day,${eco-1});
  // GAIA: miękkie ramię jasności gruntu w południe (trawa nie przechodzi w bladą limonkę; rano/wieczorem bez zmian)
  col*=1./(1.+.55*max(0.,dot(col,vec3(.3,.59,.11))-.62));
  // mgła przyziemna: przy wysokiej kamerze (zejście J) gaśnie, żeby ziemia pod bohaterem nie tonęła w bieli

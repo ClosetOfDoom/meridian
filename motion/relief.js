@@ -86,3 +86,30 @@ export function thin(mat,T,mask=''){
  return chain(mat,'-rt'+T+mask,sh=>{sh.uniforms.rlTr=RL.tr;
   sh.fragmentShader=put(put(sh.fragmentShader,'#include <common>','uniform float rlTr;'),'#include <opaque_fragment>',`if(rlTr>0.){vec3 q=diffuseColor.rgb;float x=max(.01,max(q.r,max(q.g,q.b)));gl_FragColor.a=mix(gl_FragColor.a,-${T.toFixed(2)}*${e},rlTr);}`)})
 }
+/* mikrorzeźba gruntu tylko w shaderze: drobna faktura z tekstury ziarna (gotowe nachylenia w kanałach RG, bez pochodnych ekranu, bo przy promieniu 46 tys. j.
+   pochodne szumią), zmarszczki wiatru na piasku i skry na śniegu. Geometria, wysokość i kolizje bez zmian. kind: 0 runo, 1 piasek, 2 śnieg */
+export const TERRA=`uniform float tdK;uniform sampler2D tdG;
+vec3 tdTri(vec3 P,vec3 W,float m){vec2 x=texture2D(tdG,P.yz,m).rg-.5,y=texture2D(tdG,P.zx,m).rg-.5,z=texture2D(tdG,P.xy,m).rg-.5;return W.x*vec3(0.,x)+W.y*vec3(y.g,0.,y.r)+W.z*vec3(z,0.);}
+float tdH(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+vec3 terra(vec3 c,vec3 P,vec3 n,vec3 S,vec3 E,float vd,float lit,int kind){
+ float near=1.-smoothstep(110.,330.,vd);if(near<=0.||tdK<=0.)return c;
+ vec3 D=normalize(P),W=pow(abs(n),vec3(5.));W/=W.x+W.y+W.z;float flatK=smoothstep(.80,.93,dot(n,D)),fine=1.-smoothstep(22.,80.,vd),q=dot(c,vec3(.3,.59,.11));
+ vec3 b=tdTri(P*.19,W,0.)*(kind==1?1.1:1.5)+tdTri(P*.93,W,0.)*1.2*fine;float h=0.;
+ if(kind==1){ // zmarszczki: dwa nakładające się kierunki wiatru, wygięte dużym szumem; giną na stokach i w oddali, zanim zaczną migotać
+  vec3 A=vec3(.62,.33,.71),w=vec3(texture2D(tdG,vec2(dot(P,vec3(.7,.1,-.7)),dot(P,vec3(-.3,.9,.2)))*.0031,3.).rgb)-.5;float f=dot(P,A)*2.1+w.b*26.,k=flatK*(1.-smoothstep(45.,150.,vd))*smoothstep(-.22,.12,w.b);
+  h=sin(f)+.35*sin(2.*f+.9);b+=(A-n*dot(A,n))*(cos(f)+.7*cos(2.*f+.9))*-.42*k;h*=k;
+ }
+ vec3 N=normalize(n+b*tdK);float d=(max(dot(N,S),-.2)-max(dot(n,S),-.2))*1.25*lit+(dot(N,D)-dot(n,D))*.5;
+ vec3 o=c*clamp(1.+near*d+tdK*near*.13*h,.45,1.6);
+ if(kind==2){ // skry: losowe kryształki zapalają się przy ruchu kamery
+  vec3 g=P*5.5,i=floor(g);float r=tdH(i),t=fract(r*61.+dot(E,vec3(29.,17.,23.)));
+  o+=tdK*lit*fine*flatK*smoothstep(.30,.5,q)*step(.955,r)*smoothstep(.90,1.,t)*(1.-smoothstep(.12,.42,length(g-i-.5)))*vec3(1.5,1.55,1.7);
+ }
+ return o;
+}`;
+export const TD={value:1};
+export function terrain(mat,kind){
+ return chain(mat,'-td'+kind,sh=>{sh.uniforms.tdK=TD;sh.uniforms.tdG={value:mineral()};
+  sh.vertexShader=put(put(sh.vertexShader,'#include <common>','varying vec3 tdP,tdN;'),'#include <begin_vertex>','tdP=position;tdN=normal;');
+  sh.fragmentShader=put(put(sh.fragmentShader,'#include <common>','varying vec3 tdP,tdN;uniform vec3 rlSun;\n'+TERRA),'#include <opaque_fragment>',`{vec3 S=normalize(rlSun);outgoingLight=terra(outgoingLight,tdP,normalize(tdN),S,normalize((vec4(vViewPosition,0.)*viewMatrix).xyz),length(vViewPosition),smoothstep(-.1,.2,dot(normalize(tdP),S)),${kind});}`,true)})
+}
