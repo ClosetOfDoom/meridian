@@ -67,10 +67,10 @@ function massMat(P,lut,hero,origin){
  chain(m,'-vm'+(P.ice?'i':'r'),sh=>{sh.uniforms.vqG={value:mineral()};sh.uniforms.vqL={value:lut};sh.fragmentShader='uniform sampler2D vqG,vqL;\n'+(P.ice?CELLS:'')+after(sh.fragmentShader,'#include <color_fragment>',P.ice?ICE:ROCK)});
  masonry(m,P.ice?{grain:.07,amp:.02,gloss:.42}:{grain:.12,amp:.05,gloss:.12});lit(m,hero);if(P.ice)thin(m,.8,'snow');return m}
 /* ——— dno: suche koryto z popękanym mułem i nawianym piaskiem albo jęzor lodu ze szczelinami i zaspami ——— */
-// komórki: x = odległość do granicy płyty, z = losowa liczba płyty
+// komórki: x = odległość do granicy płyty, z = losowa liczba płyty; drugi przebieg 3×3 zamiast 5×5 wokół płyty (przy samej granicy wynik ten sam, połowa kosztu)
 const CELLS=`vec2 ch(vec2 p){p=fract(p*vec2(.1031,.1030)+.37);p+=dot(p,p.yx+33.33);return fract((p.xx+p.yx)*p.xy);}
 vec3 cells(vec2 p){vec2 i=floor(p),f=fract(p),mg=vec2(0.),mr=vec2(0.);float md=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=vec2(float(x),float(y)),r=g+ch(i+g)-f;float d=dot(r,r);if(d<md){md=d;mr=r;mg=g;}}
- md=8.;for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){vec2 g=mg+vec2(float(x),float(y)),r=g+ch(i+g)-f;if(dot(mr-r,mr-r)>.00001)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}return vec3(md,0.,ch(i+mg+.5).x);}
+ md=8.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 g=mg+vec2(float(x),float(y)),r=g+ch(i+g)-f;if(dot(mr-r,mr-r)>.00001)md=min(md,dot(.5*(mr+r),normalize(r-mr)));}return vec3(md,0.,ch(i+mg+.5).x);}
 `;
 const SAND=`{vec3 P=vqP;vec2 q=vqF.xy;float au=abs(q.x)-vqF.z,g=.65*texture2D(vqG,P.xz*.047).b+.35*texture2D(vqG,P.xz*.21).b,big=texture2D(vqG,P.xz*.0062).b;
  vec3 sand=mix(vec3(.385,.178,.044),vec3(.565,.322,.082),smoothstep(.2,.8,g));sand=mix(sand,vec3(.34,.125,.040),smoothstep(.52,.72,big)*.5);sand=mix(sand,sand*vec3(.92,.80,.86),smoothstep(.5,1.,vqF.w));
