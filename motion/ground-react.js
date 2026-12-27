@@ -156,6 +156,8 @@ export function groundReact(G,F){
   if(wet){a.copy(p).addScaledVector(up,wet===1?Math.min(d,3.4):.7);splash(a,run?1.5:v>14?1:.45,mv,v);return}
   const k=groundKind(world,r);if(k==='water')return;print(k,p,c,s?.nt||up,i?1:-1,.95*g,r);if(v<12)return;
   const loose=k==='sand'||k==='snow';q.copy(mv).negate();
+  // mokry grunt: zamiast kurzu krople spod podeszwy
+  const damp=loose?0:F.weather?.on(world)?.wet||0;if(damp>.4){st.damp=(st.damp||0)+1;chips(p,'water',cnt((run?9:4)*damp,p,2)*LAB.water|0,{dir:q,push:run?16:6,spread:run?15:8,rise:run?30:17,size:.17*g,life:.42,grav:130,shape:1});if(run)puffs(p,'water',cnt(2,p,1)*LAB.water|0,{dir:q,push:9,spread:6,rise:6,size:.6*g,life:.35,alpha:.22,end:2});return}
   if(run){puffs(p,k,cnt(loose?6:4,p,2),{dir:q,push:14,spread:9,rise:loose?13:9,size:(loose?1.6:1.35)*g,life:.95,alpha:loose?.62:.5,end:3.2});
    chips(p,k,cnt(loose?6:5,p,2),{dir:q,push:18,spread:10,rise:30,size:.2*g,life:.5,grav:120});if(k==='foliage')leaves(p,q,2,17)}
   else if(loose||k==='rock')puffs(p,k,cnt(loose?2:1,p,1),{dir:q,push:7,spread:5,rise:6,size:.75*g,life:.55,alpha:.3})}

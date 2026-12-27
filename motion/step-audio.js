@@ -103,6 +103,8 @@ export function bodyAudio(G){
  function step(i,b,s,v){
   p1.copy(s.disp||s.lock).add(b.ctr);const mat=material(b,p1,s.nt),grow=Math.max(1,S.grow||1),k=clamp(v/50,0,1);
   const r=play('step','step:'+mat,(.13+.24*Math.sqrt(k))*Math.min(1.5,Math.sqrt(grow)),{p:p1,ref:120*grow,rate:(1.05-.10*k)/Math.pow(grow,.35),cut:5200+11800*k,pan:i?.10:-.10});
+  // mokry grunt po deszczu: na zwykły krok nakłada się plusk
+  const wet=mat!=='water'&&window.F?.weather?.on(b)?.wet||0;if(wet>.35)play('step','step:water',(.05+.13*Math.sqrt(k))*wet,{p:p1,ref:90*grow,rate:1.18,cut:7000,pan:i?.10:-.10});
   stats.steps++;if(r){r.foot=i?'R':'L';r.mat=mat;r.speed=v}
   // okucia zbroi odzywają się przy obciążeniu nogi, głośniej w biegu
   if(v>4)play('clink','clink',.05+.12*k,{p:p1,ref:80*grow,rate:.94+.12*Math.random(),pan:i?.08:-.08,cut:14000})}

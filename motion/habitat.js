@@ -501,7 +501,7 @@ export function habitat(b,G,F,ground){
   vill?.scene(S.t,dt,day,b.hour??12);
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site&&!vill?.dark?8:0;
   const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);{const w=F.weather?.on(b);gale.value=w?1+.95*(w.wind-.7):1}if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
-  const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;job=null;again=true}herd.tick(dt,t,night);foes.begin(dt,people,local);
+  const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;job=null;again=true}herd.tick(dt,t,night,F.weather?.on(b),F.weather?.strikes);foes.begin(dt,people,local);
   // drapieżnik na placu: alarm całej osady (kontrola co 0,5 s)
   if(site&&(watchT-=dt)<=0){watchT=.5;if(people.some(q=>q.hostile&&!q.raid&&q.hp>0&&Math.hypot(q.x,q.z)<62))F.osady?.threat(site,6)}
   for(const o of people){

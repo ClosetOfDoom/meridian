@@ -19,10 +19,15 @@ export function herds(){
   for(const o of list)if(o.hostile){o.mode='patrol';o.mt=o.phase*7%24;o.hunts=o.id}
  }
  // wspólny punkt stada: co ok. 50 s przejście na następne pastwisko; nocą stado stoi
- function tick(dt,t,night){
+ // sky: pogoda (weather-cycle.js). W ulewie i zamieci stado zbija się i stoi, grzmot podrywa je na chwilę
+ let foul=0,struck=null;
+ function tick(dt,t,night,sky=null,strikes=0){
+  foul=sky?Math.max(0,Math.min(1,(sky.precip-.35)*2.5)):0;
+  if(struck!==null&&strikes>struck&&packs.length)for(const p of packs){const a=strikes*2.4+p.id*.3;if((strikes+p.id)%3!==2){if(p.flee<=0)stats.panics++;p.flee=Math.max(p.flee,1.5);p.fx=p.x+60*Math.sin(a);p.fz=p.z+60*Math.cos(a)}}
+  struck=strikes;
   for(const p of packs){
    if(p.flee>0){p.flee-=dt;p.ft=(p.ft||0)+dt}else p.ft=0;
-   const k=Math.floor((t+p.id*17)/50)%5,a=k*2.4+p.id,r=night?0:26,[gx,gz]=away(p.hx+r*Math.sin(a),p.hz+r*Math.cos(a)),d=Math.hypot(gx-p.x,gz-p.z);
+   const k=Math.floor((t+p.id*17)/50)%5,a=k*2.4+p.id,r=night||foul>.5?0:26,[gx,gz]=away(p.hx+r*Math.sin(a),p.hz+r*Math.cos(a)),d=Math.hypot(gx-p.x,gz-p.z);
    if(p.flee<=0&&d>.5){const s=Math.min(d,4.2*dt)/d;p.x+=(gx-p.x)*s;p.z+=(gz-p.z)*s}
   }
  }
@@ -37,9 +42,9 @@ export function herds(){
   if(p.flee>0&&!o.fear&&(p.ft||0)<(o.id*.618%1)*.38){o.pose='look';return to(o.x,o.z,0)} // spłoszone podrywają się jedno po drugim
   if(p.flee>0){const dx=p.x-p.fx,dz=p.z-p.fz,d=Math.max(1,Math.hypot(dx,dz)),ex=o.x-p.fx,ez=o.z-p.fz,e=Math.max(1,Math.hypot(ex,ez));
    return to(o.x+(dx/d+ex/e)*22,o.z+(dz/d+ez/e)*22,25+(o.id*.37%1)*4)}
-  const x=p.x+o.ox,z=p.z+o.oz,d=Math.hypot(x-o.x,z-o.z);
+  const near=1-.42*foul,x=p.x+o.ox*near,z=p.z+o.oz*near,d=Math.hypot(x-o.x,z-o.z);
   if(d>5||o.go&&d>1.4){o.go=true;return to(x,z,d>55?20:d>18?11:5)}
-  o.go=false;o.pose=night?'rest':Math.sin(t*.43+o.phase*2.9)>-.35?'graze':'look';return to(o.x,o.z,0)
+  o.go=false;o.pose=night||foul>.5&&(o.id*.618%1)<.55?'rest':Math.sin(t*.43+o.phase*2.9)>-.35?'graze':'look';return to(o.x,o.z,0)
  }
  function predator(o,t,dt,night){
   o.mt-=dt;

@@ -144,6 +144,9 @@ void main(){
     for(int i=0;i<WSSR;i++){q+=rv*st;if(q.z>-.3)break;vec2 uv=.5+.5*vec2(q.x/(-q.z*invP[0][0]),q.y/(-q.z*invP[1][1]));if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;
      float dz=positionAt(uv).z-q.z;if(dz>0.&&dz<st*1.4+.5){vec2 e=smoothstep(vec2(0.),vec2(.09),min(uv,1.-uv));mirror=mix(mirror,clean(sceneTex,uv,pixel)*mix(dark*.9,sky1+.45*vis*tint,day),e.x*e.y*(1.-float(i)/float(WSSR)*.5));break;}st*=1.34;}}
 #endif
+   // rozprysk kropli na każdej mokrej powierzchni zwróconej w górę: krótki błysk w losowym polu siatki
+   if(wx.z>0.&&len<70.&&upN>.6){vec2 sp=gp*1.3,si=floor(sp),sf=fract(sp)-.5;float sh=hash(si*3.7+2.),sc=time*(2.6+sh)+sh*17.,st=fract(sc),so=hash(si+floor(sc)*1.7);
+    result+=mix(air,vec3(1.),.4)*mix(.18,1.,day)*wx.z*still*step(.45,so)*smoothstep(.10+.22*st,.0,length(sf-.5*vec2(so-.72,fract(so*31.)-.5)))*(1.-st)*(1.-st)*.42*(1.-smoothstep(35.,70.,len));}
    float shine=wx.x*mix(.30*clamp(upN*.7+.3,0.,1.),1.,pud);
    result=mix(result,mirror,min(1.,F0*shine))+tint*pow(max(0.,dot(R,sun)),mix(38.,420.,pud))*vis*day*shine*mix(.16,1.5,pud);
   }
