@@ -1,0 +1,28 @@
+{
+ "nazwa": "nemea_srodkowe",
+ "opis": "drzewa środkowej warstwy, 3 odmiany, LOD 0-2; dalej impostory",
+ "skrypt": "tools/assets/nemea/build.sh (Blender -b: siatka.py, drzewa.py; ziarno w tabeli ROD); własne siatki i tekstury, bez płatnych usług",
+ "zrodloBlend": "%LOCALAPPDATA%/meridian-forge3/las-nemei/las-nemei.blend",
+ "atlas": "../nemea_atlas/nemea_kolor.webp, nemea_nm.webp (R,G normalna, B prześwit)",
+ "poziomyLOD": [
+  {
+   "plik": "nemea_srodkowe.glb",
+   "KB": 421.3,
+   "trojkaty": 20298,
+   "wierzcholki": 18414,
+   "rozszerzenia": ["EXT_meshopt_compression", "KHR_mesh_quantization"]
+  }
+ ],
+ "siatki": {
+  "// nazwa": ["trójkąty", "wierzchołki"],
+  "srodkowe0_l0": [4211, 3730],
+  "srodkowe0_l1": [1627, 1446],
+  "srodkowe0_l2": [652, 712],
+  "srodkowe1_l0": [3906, 3464],
+  "srodkowe1_l1": [1510, 1348],
+  "srodkowe1_l2": [614, 669],
+  "srodkowe2_l0": [5062, 4468],
+  "srodkowe2_l1": [1938, 1724],
+  "srodkowe2_l2": [778, 853]
+ }
+}

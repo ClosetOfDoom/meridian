@@ -6,7 +6,7 @@ import * as T from 'three';
 import {gfx} from './gfx.js';
 import {faces} from './grid.js';
 import {forestPlan,KINDS,K,TREE,FLOOR} from './forest-plan.js';
-import {forestStore,forestUniforms,plantMaterial,shadowMaterial,impostorMaterial,quad} from './forest-assets.js';
+import {forestStore,forestUniforms,plantMaterial,shadowMaterial,impostorMaterial,quad,AIR} from './forest-assets.js';
 const V=()=>new T.Vector3(),UPY=new T.Vector3(0,1,0),ALW=[-2,-1];
 export const BAND={big:[[58,74],[128,152],[300,340],[640,700]],small:[[40,52],[92,112],[205,240]],floor:[[34,44],[116,146]],tiny:[[28,36],[78,102]]};
 const SHADE=212,COLR=204;
@@ -57,12 +57,14 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
  function update(dt,t,day,n,alt,grow,r){
   const t0=performance.now();setRev(r);if(ver!==gfx.ver){ver=gfx.ver;scaleBands();lists=true}
   U.lasT.value=t%4096;U.lasNight.value=1-day;U.lasGrow.value=grow;U.lasSun.value.copy(b.sun);U.lasSunL.value.copy(b.sun).transformDirection(inv);U.lasUp.value.copy(UPY).transformDirection(frame);
+  // ten sam kolor powietrza co w daylight.js (horyzont planety, zmierzch, noc)
+  {const e=n.dot(b.sun),dd=T.MathUtils.smoothstep(e,-.17,.23),du=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);AIR.lasAir.value.setHex(b.horizon).multiplyScalar(.68).lerp(dusk.setHex(0xff9061),du*.68).lerp(dusk.setHex(0x162544),1-dd)}
   step=was.lengthSq()?was.distanceTo(n)*b.R:0;was.copy(n);tick++;const jump=first||step>90,ile=stats.kafle;
   first=false;const T1=cap(needT(),alt),F1=cap(needF(),alt);
   if(cap(needT()+60,alt-60)>0)stream(trees,TREE,n,cap(needT()+60,alt-60),T1,jump);if(cap(needF()+26,alt-40)>0)stream(floors,FLOOR,n,cap(needF()+26,alt-40),F1,jump);
   stats.maxNaKlatke=Math.max(stats.maxNaKlatke,jump?0:stats.kafle-ile);stats.ms+=(performance.now()-t0-stats.ms)*.05;
   for(const m of mats)if(m!==shadowM)m.color.copy(light)}
- const light=new T.Color(1,1,1);
+ const light=new T.Color(1,1,1),dusk=new T.Color();
  /* ——— listy rysowania: przed renderem, z bieżącej kamery ——— */
  const fr=new T.Frustum(),pm=new T.Matrix4(),cam=V(),pl=Array.from({length:6},()=>new Float64Array(4)),lastCam=V().setScalar(1e9),lastDir=V(),dirNow=V();let lastFov=0;
  const cnt=new Int32Array(KINDS.length*3),impC=new Int32Array(6),shC=new Int32Array(K.paproc0);

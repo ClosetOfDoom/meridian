@@ -1,11 +1,12 @@
 import {setText} from './dom.js';
-import {mineral,surface,undergrowth} from './mineral.js';
+import {mineral,surface,undergrowth,forestFloor} from './mineral.js';
 import {daylight} from './daylight.js';
 import {SK} from './skins.js';
 import {TERRA,TD} from './relief.js';
 import * as T from 'three';
 import {habitat,zonePrep} from './habitat.js';
-import {loadForest} from './forest-assets.js';
+import {loadForest,MIST,AIR} from './forest-assets.js';
+import {FIELD,groundPath} from './forest-plan.js';
 import {syncPits} from './verdure.js';
 const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 // światło dnia planet fabularnych: słońce stałe, więc pora dnia = miejsce na planecie. haze .. perspektywa powietrzna (0..1), dens .. gęstość smug i mgły,
@@ -56,7 +57,7 @@ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec3 e=vec3(1.,0.,0.
 return mix(mix(mix(hash(i),hash(i+e),f.x),mix(hash(i+e.yxz),hash(i+e+e.yxz),f.x),f.y),
 mix(mix(hash(i+e.zyx),hash(i+e.zyx+e),f.x),mix(hash(i+e.zyx+e.yxz),hash(i+1.),f.x),f.y),f.z);}`;
 export function globe(b,G){
- const {R,sea,eco}=b;b.ctr=V(...b.c);b.cutU={value:new T.Vector4(0,0,0,1)};
+ const {R,sea,eco}=b,las=eco===1;b.ctr=V(...b.c);b.cutU={value:new T.Vector4(0,0,0,1)};
  const g=new T.SphereGeometry(R,...b.seg),p=g.attributes.position,q=V(),colors=[],pal=b.pal.map(x=>new T.Color(x));
  for(let j=0;j<p.count;j++){
   q.fromBufferAttribute(p,j).normalize();const h=elevation(b,q,G.fbm);
@@ -67,7 +68,7 @@ export function globe(b,G){
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
  function layer(geo,body,transparent=false){
   const mat=new T.ShaderMaterial({transparent,depthWrite:!transparent,side:transparent?T.DoubleSide:T.FrontSide,
-   uniforms:{tdK:TD,tdG:{value:mineral()},grain:{value:mineral()},skK:SK.k,uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
+   uniforms:{...(las?AIR:{}),tdK:TD,tdG:{value:mineral()},grain:{value:mineral()},skK:SK.k,uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
    vertexShader:`attribute vec3 color;varying vec3 v,w,n,c;varying float ca;void main(){v=position;c=color;n=normal;w=(modelMatrix*vec4(v,1.)).xyz;ca=length(cameraPosition-(modelMatrix*vec4(0.,0.,0.,1.)).xyz)-length(position);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
    fragmentShader:`varying vec3 v,w,n,c;varying float ca;uniform vec4 uCut;uniform vec3 uSun,tint,deep;uniform float uT,cloud;
    ${noise}
@@ -75,6 +76,7 @@ export function globe(b,G){
    ${surface}
    ${TERRA}
    ${undergrowth}
+   ${las?FIELD(b)+groundPath(b)+MIST+forestFloor:''}
    void main(){if(dot(uCut.xyz,w)+uCut.w<0.)discard;
    vec3 N=normalize(n),D=normalize(v);float day=smoothstep(-.17,.23,dot(D,uSun));
    vec3 L=mix(vec3(.073,.10,.19),vec3(.52,.56,.63)+max(0.,dot(N,uSun))*vec3(.91,.84,.64),day);
@@ -85,15 +87,16 @@ export function globe(b,G){
  float a=vn(v*.027),s=vn(v*.28+a);
  float blades=vn(v*1.12+vec3(uT*.05,0.,0.));
  vec3 col=c*(.49+.58*a+.31*s+blades*.19)*L;
- if(distance(w,cameraPosition)<900.){float nr=1.-smoothstep(530.,900.,distance(w,cameraPosition));${eco===1?'col=mix(col,runo(c,v)*(.62+.5*a+.22*s)*1.35*L,nr);':''}col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),nr*day);}
+ if(distance(w,cameraPosition)<900.){float nr=1.-smoothstep(530.,900.,distance(w,cameraPosition));${las?'col=mix(col,poszycie(runo(c,v),c,v,D,ca)*(.62+.5*a+.22*s)*1.35*L,nr);':''}col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),nr*day);}
  col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
  ${eco===2?'{float q=dot(col,vec3(.3,.59,.11));col*=mix(1.,.66/(1.+.9*max(0.,q-.42)),skK*(1.-smoothstep(1400.,4200.,distance(w,cameraPosition))));}':''}
+ ${las?'col=korony(col,c,v,D,distance(w,cameraPosition),L);':''}
  col=terra(col,v,N,uSun,normalize(cameraPosition-w),distance(w,cameraPosition),day,${eco-1});
  // GAIA: miękkie ramię jasności gruntu w południe (trawa nie przechodzi w bladą limonkę; rano/wieczorem bez zmian)
  col*=1./(1.+.55*max(0.,dot(col,vec3(.3,.59,.11))-.62));
  // mgła przyziemna: przy wysokiej kamerze (zejście J) gaśnie, żeby ziemia pod bohaterem nie tonęła w bieli
  float fog=smoothstep(340.,1400.,length(cameraPosition-w))*(1.-smoothstep(4800.,15600.,length(cameraPosition-w)))*(1.-smoothstep(900.,3200.,ca));
- gl_FragColor=vec4(mix(col,${eco===2?'mix(vec3(.24,.38,.45),vec3(.50,.31,.20),skK)':'vec3(.24,.38,.45)'}*L,fog*${eco===2?'mix(.86,.62,skK)':'.86'}),1.);`);
+ gl_FragColor=vec4(mix(col,${eco===2?'mix(vec3(.24,.38,.45),vec3(.50,.31,.20),skK)':las?'lasAir/L':'vec3(.24,.38,.45)'}*L,${las?'lasMist(length(cameraPosition-w))*(1.-smoothstep(900.,3200.,ca))':'fog*'+(eco===2?'mix(.86,.62,skK)':'.86')}),1.);`);
  b.wm=layer(new T.SphereGeometry(R*(1+sea),288,192),`
  float rip=vn(v*.06+uT*.42)+.47*vn(v*.23-uT*.52);
  vec3 E=normalize(cameraPosition-w);

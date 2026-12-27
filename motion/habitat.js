@@ -423,14 +423,15 @@ export function habitat(b,G,F,ground){
    SPARE.set(k,m.array);m.array=q.a;o.count=q.n;m.addUpdateRange(0,q.n*16);m.needsUpdate=true}
   planted=r.ver;leafCols=r.cols.slice(colliders.length);root.userData.pits=r.rev;b.col=baseCols.concat(r.cols);refresh=1;last.copy(r.n)
  }
- // ms: ile czasu wolno zużyć w tej klatce (Infinity = od razu do końca)
- function scatter(n,ms){
-  if(!job){into=new Map();job={it:scatterSteps(n.clone()),into,at:n.clone(),rev:pitKey(),ver:gfx.ver,klatek:0}}
-  into=job.into;job.klatek++;const t0=performance.now();let r;
-  try{do r=job.it.next();while(!r.done&&performance.now()-t0<ms);if(r.done){stats.klatek=job.klatek;commit(r.value);job=null;stats.razy++}}finally{into=null}
+ // ms: ile czasu wolno zużyć w tej klatce (Infinity = od razu do końca); part: jaka część pracy ma być za nami niezależnie od zegara.
+ // Sam zegar nie wystarcza: na wolnym komputerze bohater dochodził do krawędzi zasięgu przed końcem i rośliny wyskakiwały.
+ function scatter(n,ms,part=0){
+  if(!job){into=new Map();job={it:scatterSteps(n.clone()),into,at:n.clone(),rev:pitKey(),ver:gfx.ver,klatek:0,krok:0,ms:0}}
+  into=job.into;job.klatek++;const t0=performance.now(),goal=part>=1?Infinity:part*stats.kroki;let r;
+  try{do{r=job.it.next();job.krok++}while(!r.done&&(job.krok<goal||performance.now()-t0<ms));job.ms+=performance.now()-t0;if(r.done){stats.klatek=job.klatek;stats.kroki=job.krok;stats.koszt=job.ms;commit(r.value);job=null;stats.razy++}}finally{into=null}
   const dt=performance.now()-t0;if(dt>stats.maxMs)stats.maxMs=+dt.toFixed(1);return !job
  }
- const stats={razy:0,klatek:0,maxMs:0,naraz:0};
+ const stats={razy:0,klatek:0,maxMs:0,naraz:0,kroki:0,koszt:0};let start=26;const EDGE=39; // EDGE: od tylu j. od środka układu rośliny z jego brzegu mogłyby być widoczne
  const _yf=new T.Matrix4(),_yv=V();
  function yawIn(f){_yv.set(0,0,1).transformDirection(_yf.multiplyMatrices(inv,f));return Math.atan2(_yv.x,_yv.z)}
  const used=new Set(),live=new Set();
@@ -496,9 +497,10 @@ export function habitat(b,G,F,ground){
    if(job&&(job.rev!==rev||job.ver!==gfx.ver||skok>60))job=null;
    // bez roślin na ziemi (nowe miejsce) nie ma czego pokazywać: nisko od razu do końca, przy zniżaniu las i tak dopiero wyrasta (grow)
    if(!refresh){const ms=alt>1250?6:Infinity;if(ms===Infinity)stats.naraz++;if(scatter(n,ms))root.userData.gfx=gfx.ver}
-   else if(job||again||off>26){const nowy=!job;if(nowy){again=false;root.userData.gfx=gfx.ver}
+   // start tym wcześniej, im szybciej idzie bohater i im wolniejszy komputer (koszt poprzedniego układu / 3 ms na klatkę); przelot > 6 j. na klatkę: zegar
+   else if(job||again||off>T.MathUtils.clamp(EDGE-stats.koszt/3*skok,10,26)){const nowy=!job;if(nowy){again=false;root.userData.gfx=gfx.ver;start=Math.min(off,EDGE-2)}
     // poprzedni układ wystarcza do ok. 42 j. od swojego środka; im bliżej tej granicy, tym większy przydział. Przeniesienie bohatera: 14 ms na klatkę
-    scatter(n,planted!==gfx.ver?Infinity:off>120?14:off>42?9:off>34?6:nowy?1:2.5)}
+    scatter(n,planted!==gfx.ver?Infinity:off>120?14:off>42?9:off>34?6:nowy?1:2.5,skok>6||off>120?0:T.MathUtils.clamp((off+skok-start)/(EDGE-start),0,1))}
   }
   light.value.setRGB(.116+.98*day,.18+.89*day,.32+.61*day);
   for(const o of Object.values(groups)){

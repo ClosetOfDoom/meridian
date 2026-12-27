@@ -33,7 +33,7 @@ export function* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a
    const h=heightAtCell(grass,ax,sign,x,y,dir);if(h<tide+.7)continue;
    pos.copy(dir).multiplyScalar(h).add(b.ctr).applyMatrix4(inv);
    const s=Math.min(1,min<0?1:(dist-min)/(grass?30:90),(R-dist)/(grass?120:900));
-   const tree=!grass&&r()<(D?.51:J?.91:.75);
+   const tree=!grass&&(r()<(D?.51:J?.91:.75)||!!las); // NEMEA: głazy stawia forest-plan.js
    add(grass?'tuft':tree?'skyline':'scree',pos.x,pos.y-.3,pos.z,s*(.72+r()*.94)*(tree&&J?1.44:1),r()*6.283)
   }
  }

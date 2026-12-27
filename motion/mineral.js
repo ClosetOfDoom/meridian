@@ -37,6 +37,25 @@ vec3 runo(vec3 base,vec3 p){
  col*=(.70+.60*fine.b)*(1.+.45*(fine.r-.5)+.3*(mid.g-.5));
  return mix(base*(.75+.5*fine.b),col,gr);
 }`;
+// NEMEA: dno lasu. Pod zwartymi koronami ściółka i cień, na polanach trawa, w wilgotnych miejscach mech; wydeptana ścieżka do serca lasu
+// (lasSciezka z forest-plan.js). korony: grunt widziany z daleka między drzewami ma kolor gęstwiny, nie trawnika
+export const forestFloor=`
+vec3 poszycie(vec3 col,vec3 base,vec3 p,vec3 D,float up){
+ float gr=smoothstep(.02,.09,base.g-base.r),las=1.-lasGlade(D*LASR),mokro=lasWet(D*LASR);
+ vec2 sc=lasSciezka(D);las*=sc.y;
+ vec3 W=pow(abs(D),vec3(5.));W/=W.x+W.y+W.z;vec3 f=mTri(p*.19,W),g=mTri(p*.031+.3,W);
+ float lisc=smoothstep(.40,.62,.55*f.b+.45*g.b+.10*las-.06*mokro);
+ vec3 sciolka=mix(vec3(.058,.040,.021),vec3(.190,.116,.046),smoothstep(.25,.8,f.b))*(.8+.5*f.r);
+ vec3 mech=mix(vec3(.036,.105,.028),vec3(.095,.215,.040),smoothstep(.3,.75,g.b))*(.72+.55*f.b);
+ vec3 dno=mix(mech,sciolka,lisc*(1.-.45*mokro));
+ col=mix(col,dno,.86*las*gr);
+ vec3 ziemia=mix(vec3(.105,.068,.036),vec3(.215,.148,.082),smoothstep(.2,.8,.6*f.b+.4*g.b));
+ float brzeg=sc.x+(f.b-.5)*1.7+(g.g-.5)*1.3;return mix(col,ziemia,(1.-smoothstep(1.7,3.4,brzeg))*.92);
+}
+vec3 korony(vec3 col,vec3 base,vec3 p,vec3 D,float d,vec3 L){
+ float gr=smoothstep(.02,.09,base.g-base.r),k=(1.-lasGlade(D*LASR))*lasSciezka(D).y*gr*smoothstep(210.,620.,d);
+ return mix(col,vec3(.050,.125,.038)*(.7+.6*vn(p*.021))*L,.72*k);
+}`;
 export const surface=`
 vec3 soil(vec3 albedo,vec3 p,vec3 n,vec3 eye){
  vec3 blend=pow(abs(n),vec3(5.));blend/=max(.001,blend.x+blend.y+blend.z);

@@ -18,6 +18,18 @@ float lasGlade(vec3 p){return 1.-smoothstep(.27,.36,.70*vn(p/${GB}.+vec3(${(b.se
 float lasWet(vec3 p){return smoothstep(.30,.68,vn(p/${WE}.+vec3(0.,${(b.seed*.11).toFixed(3)},7.)));}`;
 // ścieżka w głąb lasu (układ osady: x wschód, z południe): od końca traktu przez polanę „Matki” do gęstwiny
 export const TRAIL=[[0,205],[2,240],[15,288],[-9,345],[24,408],[18,446]],MATKA=[27,482],GLADE=[17,462,33];
+// GLSL gruntu: x = odległość od ścieżki (j.), y = 0 na placu, trakcie i polanie osady, 1 w lesie. Układ osady jak w local() niżej
+const v3=v=>`vec3(${v.x.toFixed(7)},${v.y.toFixed(7)},${v.z.toFixed(7)})`;
+export const groundPath=b=>`
+#define LASR ${b.R.toFixed(1)}
+vec2 lasOdc(vec2 p,vec2 a,vec2 c){vec2 e=c-a;return p-a-e*clamp(dot(p-a,e)/dot(e,e),0.,1.);}
+vec2 lasSciezka(vec3 d){vec3 ax=vec3(0.),ea=ax;
+${b.sites.map(s=>` if(dot(d,${v3(s.axis)})>.99988){ax=${v3(s.axis)};ea=${v3(s.east)};}`).join('\n')}
+ if(ax==vec3(0.))return vec2(99.,1.);
+ float c=dot(d,ax);vec2 p=vec2(dot(d,ea),dot(d,cross(ea,ax)))*(LASR*1.013/c);
+ float m=99.;${TRAIL.slice(1).map((q,i)=>`m=min(m,length(lasOdc(p,vec2(${TRAIL[i].map(k=>k.toFixed(1))}),vec2(${q.map(k=>k.toFixed(1))}))));`).join('')}
+ float o=smoothstep(92.,150.,length(p))*smoothstep(16.,34.,length(lasOdc(p,vec2(0.,0.),vec2(0.,214.))))*smoothstep(18.,34.,length(p-vec2(${GLADE[0].toFixed(1)},${GLADE[1].toFixed(1)})));
+ return vec2(m,o);}`;
 // rama i głębia widoku z lądowiska (0,105) na osadę: [x, z, odmiana, skala]
 const ANCHORS=[[58,58,0,1.02],[-86,66,1,1.06],[62,158,2,.96],[34,-182,2,1.0],[-24,-214,0,1.12],[84,-150,1,1.05],[-96,-176,2,.94],[-100,168,0,.98]];
 //            olbrzym środkowe młode kłoda/głaz podszyt drobne

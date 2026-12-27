@@ -118,11 +118,11 @@ export function groundReact(G,F){
   map.needsUpdate=true;cutTick()}
  // kępy stojące na polach ściętych w tej klatce: stąd lecą źdźbła (tylko tam, gdzie coś rosło)
  function clippings(dir){
-  const g=F.life?.zone?.groups;let n=0;if(!g)return;
-  for(const k of GRASS){const o=g[k];if(!o)continue;const m=o.instanceMatrix.array;
+  const z=F.life?.zone,g=z?.groups;let n=0;if(!g)return;
+  for(const k of GRASS){const o=k==='runo'?z.las?.grass[0]:g[k];if(!o)continue;const m=o.instanceMatrix.array;
    for(let i=0,e=o.count*16;i<e;i+=16){const x=Math.floor(m[i+12]),z=Math.floor(m[i+14]),w=at(x,z);if(stamp[w]!==frame||cx[w]!==x||cz[w]!==z)continue;st.plants++;
     if(n++<7){a.set(m[i+12],m[i+13]+1,m[i+14]).applyMatrix4(root.matrixWorld);leaves(a,dir,6,24,k==='grass3'||k==='bluet')}}}}
- const GRASS=['grass0','grass1','grass2','grass3','bluet'];
+ const GRASS=['grass0','grass1','grass2','grass3','bluet','runo'];
  /* ——— cząstki ——— */
  const cnt=(n,p,m=0)=>F.vfx?F.vfx.count(n*LAB.dust,p,LAB.dust>0?m:0):0;
  // kłęby pyłu: dir = wspólny kierunek, spread = rozrzut na boki
