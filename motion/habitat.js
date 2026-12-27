@@ -11,7 +11,7 @@ import {soundscape} from './soundscape.js';
 import {woodland} from './woodland.js';
 import {canopy} from './canopy.js';
 import {aerie} from './aerie.js';
-import {channel,grow} from './green.js';
+import {channel,grow,RIVER} from './green.js';
 import {pitOffset} from './terra.js';
 import {nemeaForest} from './nemea-forest.js';
 import {forestStore} from './forest-assets.js';
@@ -280,7 +280,7 @@ export function habitat(b,G,F,ground){
    if((s||wild).defeated.has(i)||(!s&&ground(b,V(x,b.R,z).transformDirection(frame))<=tide+.65))continue;
    people.push({x,z,id:i,home:{x,z},hostile,phase:a,yaw:a,sc:hostile?1.4:1,walk:0,hp:3,cool:0,warn:0})
   }
-  herd.init(people,s);bare=false;sink();
+  herd.init(people,s,s&&fall?{x:-57,z:125,r:16}:null);bare=false;sink();
   b.col=keep?colliders.concat(leafCols):colliders;if(keep)again=true;else refresh=0;flush()
  }
  // Cache only sampled elevations. Site masks and transforms are always evaluated afresh.
@@ -512,8 +512,8 @@ export function habitat(b,G,F,ground){
   if(las){las.light.copy(light.value);las.update(dt,S.t,day,n,alt,grow.value,pitKey())}
   vill?.scene(S.t,dt,day,b.hour??12);
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site&&!vill?.dark?8:0;
-  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);{const w=F.weather?.on(b);gale.value=w?1+.95*(w.wind-.7):1}if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
-  const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;job=null;again=true}herd.tick(dt,t,night,F.weather?.on(b),F.weather?.strikes);foes.begin(dt,people,local);
+  const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);{const w=F.weather?.on(b);gale.value=w?1+.95*(w.wind-.7):1;RIVER.sun.value=w?Math.max(0,1-Math.max(w.cloud,w.fog)*1.15):1}if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
+  const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;job=null;again=true}herd.tick(dt,t,night,F.weather?.on(b),F.weather?.strikes,F.landed===b?local:null);foes.begin(dt,people,local);
   // drapieżnik na placu: alarm całej osady (kontrola co 0,5 s)
   if(site&&(watchT-=dt)<=0){watchT=.5;if(people.some(q=>q.hostile&&!q.raid&&q.hp>0&&Math.hypot(q.x,q.z)<62))F.osady?.threat(site,6)}
   for(const o of people){
@@ -560,6 +560,7 @@ export function habitat(b,G,F,ground){
    if(o.person&&(o.inside||o.away)){o.world=(o.world||V()).set(o.x,height(o.x,o.z)+4,o.z).applyMatrix4(frame);continue}
    const gy=o.gy=height(o.x,o.z),sc=o.sc,y=gy+(act&&o.hop||0);
    o.world=V(o.x,y+4,o.z).applyMatrix4(frame);
+   if(o.sip&&o.pose==='graze'&&L<110&&(o.drip=(o.drip||0)-sd)<=0){o.drip=.32+.3*Math.random();const u=V(o.x+Math.sin(o.yaw)*4.4*sc,y+.5,o.z+Math.cos(o.yaw)*4.4*sc).applyMatrix4(frame);F.react?.sip?.(u)}
    const put=(name,a,h,z,rx=0,rz=0,turn=0)=>add(name,o.x+sc*(a*Math.cos(o.yaw)+z*Math.sin(o.yaw)),y+h*sc,o.z+sc*(z*Math.cos(o.yaw)-a*Math.sin(o.yaw)),sc,o.yaw+turn,rx,rz);
    const kind=F.cast&&castKind(o),inst=kind&&(o.rig?.key===kind?o.rig:(F.cast.give(o.rig),o.rig=F.cast.take(kind)));
    if(inst){

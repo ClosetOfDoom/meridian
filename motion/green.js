@@ -28,6 +28,8 @@ export function grow(bank,b){
   bank['fern'+k]=leaves(72+k*13,12,true,b.eco,k)
  }
 }
+// widoczność słońca w wodzie (pogoda): we mgle i pod chmurami rzeka nie łapie odbłysków
+export const RIVER={sun:{value:1}};
 export function channel(){
  const pos=[],tex=[],idx=[],min=-107,len=240;
  // koniec strumienia to zaokrąglona zatoka (f>.925), nie prosto ucięta wstęga
@@ -48,13 +50,13 @@ export function channel(){
    const q=i+2*j+l;if(j&&l)idx.push(q-3,q-2,q-1,q-1,q-2,q)
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(tex,2));g.setIndex(idx);
-  const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,uniforms:{grit:{value:mineral()},t:clock,light,walker,sun:{value:sun||V(0,1,0)}},vertexShader:`
+  const mat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,uniforms:{grit:{value:mineral()},t:clock,light,walker,sunny:RIVER.sun,sun:{value:sun||V(0,1,0)}},vertexShader:`
     varying vec2 v; varying vec3 p,viewL,sunL;uniform vec3 sun;uniform float t;uniform vec3 walker;
     void main(){p=position;v=uv;
     float d=distance(p.xz,walker.xz);
     p.y+=.078*sin(1.7*p.x+t*2.)+.07*sin(p.z*.8-t*5.)+.17*sin(d*2.6-t*9.)*exp(-d*.26);
     viewL=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz)-p;sunL=transpose(mat3(modelMatrix))*sun;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`,
-   fragmentShader:`varying vec2 v;varying vec3 p,viewL,sunL;uniform float t;uniform vec3 light,walker;uniform sampler2D grit;
+   fragmentShader:`varying vec2 v;varying vec3 p,viewL,sunL;uniform float t,sunny;uniform vec3 light,walker;uniform sampler2D grit;
     void main(){
      float x=v.x,s=v.y,drop=step(12.5,s),edge=abs(x*2.-1.);
      float d=distance(p.xz,walker.xz),wave=sin(2.6*d-9.*t)*exp(-d*.17)*(.5+.5*step(abs(walker.y-p.y),3.));
@@ -82,7 +84,7 @@ export function channel(){
       float fresnel=.04+.96*pow(1.-clamp(dot(N,eye),0.,1.),5.);
       vec3 sky=mix(vec3(.17,.43,.49),vec3(.10,.32,.54),smoothstep(.0,.52,R.y));
       float flash=pow(max(0.,dot(R,normalize(sunL))),185.);
-      col=mix(water,sky,fresnel*.86)+flash*vec3(2.,1.54,.9)+.23*glint;
+      col=mix(water,sky,fresnel*.86)+flash*sunny*vec3(2.,1.54,.9)+.23*glint;
       col=mix(col,vec3(.78,.97,.94),clamp(foam*(.54+.33*rip)+exp(-s*2.6)*smoothstep(-.4,.85,a+.54*rip+sin(s*16.-t*5.))*.83+.16*glint+wave*.37,0.,1.));
      }
      // ZIELONA2: spadek nie przepala się w bloom (w południe był białą plamą bez struktury)

@@ -1060,8 +1060,8 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
     else _climb=sm(.02,.38,climb)
   }
   // Dopalacz nisko nad ziemią: pierścień niesie bohatera, więc nos w poziomie to lot w poziomie (bez tego spadał ok. 200 j./s i musiał lecieć z nosem 22° w górę).
-  // Nurkowanie oddaje ciężar, powyżej 800 j. nic się nie zmienia: orbity i asysta grawitacyjna liczą się jak dotąd.
-  {const up=near?T1.subVectors(H.pos,near.ctr).normalize():null,go=near&&!F.dock&&!S.hover&&F.megaT<=0&&(H.boost>.2||_soar>0)&&nd<near.R*.12+800,
+  // Nurkowanie oddaje ciężar, powyżej 800 j. nic się nie zmienia: orbity i asysta grawitacyjna liczą się jak dotąd. F.noSoar: testy porównujące tor z zapisem sprzed niskiego lotu.
+  {const up=near?T1.subVectors(H.pos,near.ctr).normalize():null,go=near&&!F.noSoar&&!F.dock&&!S.hover&&F.megaT<=0&&(H.boost>.2||_soar>0)&&nd<near.R*.12+800,
     clr=go?H.pos.distanceTo(near.ctr)-Math.max(heightAt(near,up),near.sea!==undefined?near.R*(1+near.sea):0):1e9,low=1-sm(300,800,clr); // nad terenem, nie nad promieniem planety: wzgórza LODOWEJ mają kilkaset jednostek
    const want=low>0?.96*sm(.2,.8,H.boost)*low*sm(-.62,-.3,fwd.dot(up)):0;
    if(_soarB!==near){_soarB=near;_soar=0}

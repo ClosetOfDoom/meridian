@@ -65,7 +65,7 @@ export function predator(G,gltf){
  vec3 znak=texture2D(emissiveMap,vEmissiveMapUv).rgb;float szorst=texture2D(uRough,vMapUv).g;
  float skos=1.-saturate(dot(normal,normalize(vViewPosition)));
  diffuseColor.rgb*=1.-smoothstep(.04,.42,znak.b-.3*znak.r)*.97; // pod znakiem prawie czarno: w słońcu widać barwę światła, nie futra
- totalEmissiveRadiance=diffuseColor.rgb*(.3+.32*smoothstep(.6,.95,skos))+uBio*max(znak.b-.06*znak.r,0.)+vec3(1.,.42,.07)*max(znak.r-.06*znak.b,0.)*uHot;`)
+ totalEmissiveRadiance=diffuseColor.rgb*(.32+.6*smoothstep(.5,.95,skos))+uBio*max(znak.b-.06*znak.r,0.)+vec3(1.,.42,.07)*max(znak.r-.06*znak.b,0.)*uHot;`)
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
  #if NUM_DIR_LIGHTS>0
  {vec3 pol=normalize(directionalLights[0].direction+normalize(vViewPosition));float b=pow(saturate(dot(normal,pol)),mix(90.,9.,szorst));

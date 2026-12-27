@@ -12,8 +12,8 @@ const L=require('../kinetic/lib.cjs');
    const rel=()=>camera.position.clone().sub(H.pos),stand=()=>{K.land('SARGA',(K.planet('SARGA').sun||G.sunDir).toArray(),[1,0,0]);K.step(150)};
    for(const n of names){view.set(n,false);K.step(180);stand();o.idle[n]=h();{const e=rel(),u=e.dot(G.up);(o.boom??={})[n]=[Math.sqrt(e.lengthSq()-u*u),u]}o.side[n]=mid();S.aim=true;K.step(150);{const e=rel(),u=e.dot(G.up);o.aim[n]=[u,Math.sqrt(e.lengthSq()-u*u),camera.fov]}S.aim=false;K.step(60)}
    // każde przejście: największy krok kamery względem bohatera i czas dojścia
-   stand();
-   for(const n of [...names,names[0]]){view.set(n,false);let p=rel(),m=0,last=0;for(let i=0;i<240;i++){K.step(1);const q=rel(),d=q.distanceTo(p);if(d>.01)last=i+1;m=Math.max(m,d);p=q}o.hop['->'+n]=[m,last/60]}
+   stand();for(const f of F.life.zone?.people||[])if(f.hostile)f.hp=0; // bestia, która podejdzie w trakcie, włącza zbliżenie walki i zmienia mierzony czas przejścia
+   K.step(120);for(const n of [...names,names[0]]){view.set(n,false);let p=rel(),m=0,last=0;for(let i=0;i<240;i++){K.step(1);const q=rel(),d=q.distanceTo(p);if(d>.01)last=i+1;m=Math.max(m,d);p=q}o.hop['->'+n]=[m,last/60]}
    const press=()=>{dispatchEvent(new KeyboardEvent('keydown',{code:'Digit0'}));return view.name};view.set(names[0],false);
    o.cycle=[press(),press(),press(),press()];o.saved=localStorage.getItem('mer_kamera_v1');
    return o});

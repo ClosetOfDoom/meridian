@@ -12,6 +12,12 @@ export const BAND={big:[[58,74],[128,152],[300,340],[640,700]],small:[[40,52],[9
 const SHADE=212,COLR=204;
 const COKOL=[8.8,7.4,9]; // promień nasady z przyporami na wysokości bohatera (przy skali 1)
 export function nemeaForest(G,b,root,ground,{frame,inv}){
+ // bestia, z którą trwa walka: najbliższa do 46 j., zmiana dopiero po wygaśnięciu poprzedniej
+ let foe=null;const see=new T.Vector3();
+ function focus(dt){const w=globalThis.F,H=G.H,u=U.lasFoe.value,ok=(o,d)=>o.hostile&&!o.person&&o.hp>0&&o.world&&o.world.distanceTo(H.pos)<d;
+  if(foe&&!ok(foe,54)&&u.w<.02)foe=null;
+  if(!foe&&w?.landed){let m=46;for(const o of w.life?.zone?.people||[])if(ok(o,m)){m=o.world.distanceTo(H.pos);foe=o}if(foe)see.copy(foe.world)}
+  const on=foe&&w?.landed&&ok(foe,54);if(on)see.lerp(foe.world,1-Math.exp(-14*dt));u.set(see.x,see.y,see.z,u.w+((on?1:0)-u.w)*(1-Math.exp(-dt*(on?4:3))))}
  const st=forestStore,plan=forestPlan(b,ground),U=forestUniforms(),group=new T.Group();group.name='lasNemei';root.add(group);U.lasHero.value=G.H.pos;
  const meshes=[],W=plan.W,trees=new Map(),floors=new Map(),stats={kafle:0,maxNaKlatke:0,bliskie:0,impostory:0,podszyt:0,ms:0};
  const info=KINDS.map(k=>st.info[k]),level=k=>k<K.mlode0?'big':k<K.paproc0?'small':k===K.runo0||k===K.sciolka0||k===K.grzyby0?'tiny':'floor';
@@ -60,7 +66,7 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
  function setRev(r){if(r!==rev){rev=r;plan.clear()}}
  function update(dt,t,day,n,alt,grow,r){
   const t0=performance.now();setRev(r);if(ver!==gfx.ver){ver=gfx.ver;scaleBands();lists=true}
-  U.lasT.value=t%4096;{const w=G.F?.weather?.on(b)??globalThis.F?.weather?.on(b);U.lasW.value=w?1+.95*(w.wind-.7):1}U.lasNight.value=1-day;U.lasGrow.value=grow;U.lasSun.value.copy(b.sun);U.lasSunL.value.copy(b.sun).transformDirection(inv);U.lasUp.value.copy(UPY).transformDirection(frame);
+  focus(dt);U.lasT.value=t%4096;{const w=G.F?.weather?.on(b)??globalThis.F?.weather?.on(b);U.lasW.value=w?1+.95*(w.wind-.7):1}U.lasNight.value=1-day;U.lasGrow.value=grow;U.lasSun.value.copy(b.sun);U.lasSunL.value.copy(b.sun).transformDirection(inv);U.lasUp.value.copy(UPY).transformDirection(frame);
   // ten sam kolor powietrza co w daylight.js (horyzont planety, zmierzch, noc)
   {const e=n.dot(b.sun),dd=T.MathUtils.smoothstep(e,-.17,.23),du=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);AIR.lasAir.value.setHex(b.horizon).multiplyScalar(.68).lerp(dusk.setHex(0xff9061),du*.68).lerp(dusk.setHex(0x162544),1-dd)}
   // przegląd kafli co 3 j. drogi (granica budowy ma ten zapas), a dopóki coś zostało do zbudowania – w każdej klatce

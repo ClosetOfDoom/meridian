@@ -70,19 +70,19 @@ export function groundReact(G,F){
  // front>0: pierścień biegnący od środka z prędkością speed; r = szerokość pierścienia albo promień tarczy
  function push(kind,p,dir,r,s,life,speed=0){
   const max=low()?6:SLOTS;let o=null,w=1e9;
-  for(let i=0;i<max;i++){const x=slots[i];if(!x.on){o=x;break}const v=x===flow?1e9:x.s*(1-x.t/x.life);if(v<w){w=v;o=x}}
-  o.on=true;o.kind=kind;o.p.copy(p);if(dir)o.d.copy(dir);else o.d.setScalar(0);o.r=r;o.s=s;o.t=0;o.life=life;o.speed=speed;o.front=speed?.01:0;st[kind]=(st[kind]||0)+1;return o}
+  for(let i=0;i<max;i++){const x=slots[i];if(!x.on){o=x;break}const v=x.held?1e9:x.s*(1-x.t/x.life);if(v<w){w=v;o=x}}
+  o.on=true;o.held=false;o.kind=kind;o.p.copy(p);if(dir)o.d.copy(dir);else o.d.setScalar(0);o.r=r;o.s=s;o.t=0;o.life=life;o.speed=speed;o.front=speed?.01:0;st[kind]=(st[kind]||0)+1;return o}
  function drop(p,amp,life,speed){ // krąg na wodzie
   let o=rips[0];for(const x of rips){if(!x.on){o=x;break}if(x.t/x.life>o.t/o.life)o=x}
   o.on=true;o.p.copy(p);o.t=0;o.life=life;o.speed=speed;o.amp=amp;st.rips++}
  function upload(dt){
   let n=0,R=0;const amp=LAB.bend*(.4+.6*gfx.motion);
-  if(!ready){for(const o of slots)if(o.on&&o!==flow&&(o.t+=dt)>=o.life)o.on=false;PLANT.grN.value=0;return}
+  if(!ready){for(const o of slots)if(o.on&&!o.held&&(o.t+=dt)>=o.life)o.on=false;PLANT.grN.value=0;return}
   c.copy(H.pos).applyMatrix4(inv);
   for(const o of slots){if(!o.on)continue;
-   if(o!==flow&&(o.t+=dt)>=o.life){o.on=false;continue}
+   if(!o.held&&(o.t+=dt)>=o.life){o.on=false;continue}
    // sprężysty powrót: ugięcie gaśnie i raz lekko odbija
-   const u=o===flow?0:o.t/o.life,k=o.s*amp*(o===flow?1:Math.min(1,o.t/.05)*(o.speed?(1-u)*(1-u):(1-sm(u,0,1))*(.8+.2*Math.cos(o.t*9))));
+   const u=o.held?0:o.t/o.life,k=o.s*amp*(o.held?1:Math.min(1,o.t/.05)*(o.speed?(1-u)*(1-u):(1-sm(u,0,1))*(.8+.2*Math.cos(o.t*9))));
    o.front=o.speed?o.speed*o.t*(1-.35*u):0;if(k<.004)continue;
    a.copy(o.p).applyMatrix4(inv);q.copy(o.d).transformDirection(inv).multiplyScalar(o.d.length()*k);
    PLANT.grP.value[n].set(a.x,a.y,a.z,o.r);PLANT.grD.value[n].set(q.x,q.z,o.front?Math.max(o.front,.01):0,k*(o.radial??1));n++;
@@ -219,10 +219,10 @@ export function groundReact(G,F){
  function lowFlight(dt,b,v){
   const alt=F.alt,k=b&&!F.landed&&!F.dock&&alt>0&&alt<58?Math.pow(1-alt/58,1.2)*(.4+.6*Math.min(1,v/190))*LAB.flight:0;
   if(k<.02||!b){wake.feed(dt,foot,up,q,0,0,'')}
-  if(k<.02){if(flow){flow.on=false;flow=null}gust=Math.max(0,gust-dt*2);return}
+  if(k<.02){if(flow){flow.on=flow.held=false;flow=null}gust=Math.max(0,gust-dt*2);return}
   gust=Math.min(1,gust+dt*3)*1;base(foot);const m=groundKind(b,gr),fly=v>25;q.copy(vel).addScaledVector(up,-vel.dot(up));if(q.lengthSq()>1)q.normalize();else q.setScalar(0);
   wakeS=sm(k,.06,.5)*sm(v,90,300);wake.feed(dt,foot,up,q,v,wakeS,m,m==='sand'?dye(b).dust:null,clamp(H.bank||0,-.7,.7)/.7);
-  if(m!=='water'&&!flow){flow=push('flow',foot,null,12,0,1)}
+  if(m!=='water'&&!flow){flow=push('flow',foot,null,12,0,1);flow.held=true}
   if(flow){flow.p.copy(foot);flow.d.copy(q).multiplyScalar(.7);flow.r=11+alt*.32;flow.s=1.05*k;flow.radial=.9}
   flowD+=(m==='water'?Math.max(v,16):v)*dt;const every=low()?20:11;
   if(flowD>every){flowD%=every;if(m==='water')drop(foot,.42+.6*k,1.9,15);else{const o=push('trail',foot,q,9+alt*.2,.95*k,1);o.radial=.35}}
@@ -248,11 +248,20 @@ export function groundReact(G,F){
   return m==='water'?-1:MAT[m]}
  function embers(p,n){const L=F.vfx?.add;if(!L)return;for(let i=cnt(n,p,1);i>0;i--){const x=rs()*16,z=rs()*16,y=16+30*rnd();L.emit(p.x,p.y,p.z,e1.x*x+e2.x*z+up.x*y,e1.y*x+e2.y*z+up.y*y,e1.z*x+e2.z*z+up.z*y,.4+.7*rnd(),.16+.12*rnd(),.3,1,.45+.3*rnd(),.1,.9,1,1.6,-up.x*26,-up.y*26,-up.z*26,1.2)}}
  function frameAt(b,n){up.copy(n);e1.set(Math.abs(n.y)<.9?0:1,Math.abs(n.y)<.9?1:0,0).cross(n).normalize();e2.crossVectors(n,e1);lit=.24+.76*sm(n.dot(b.sun||G.sunDir),-.2,.25)}
+ /* ——— bestie w walce ———
+  rośliny rozstępują się wokół trzech najbliższych napastników: w gęstym runie widać całe ciało, łapy i zapowiedź skoku */
+ const kin=[],SEE=62;
+ function beasts(dt){
+  const max=low()?1:3;for(const k of kin)k.near=false;
+  if(ready&&F.landed)for(const o of F.life?.zone?.people||[]){if(!o.hostile||o.person||!(o.hp>0)||!o.world)continue;const d=o.world.distanceTo(H.pos);if(d>SEE)continue;
+   let k=kin.find(k=>k.o===o);if(!k){if(kin.length>=max)continue;const e=push('beast',o.world,null,7,0,1);e.held=true;e.radial=1;kin.push(k={o,e})}
+   k.near=true;k.e.p.copy(o.world);k.e.r=8.5*(o.vs||1)}
+  for(let i=kin.length;i--;){const k=kin[i],to=k.near?.95:0;k.e.s+=(to-k.e.s)*(1-Math.exp(-dt*(k.near?5:2.2)));if(!k.near&&k.e.s<.02||!k.e.held){if(k.e.held)k.e.on=k.e.held=false;kin.splice(i,1)}}}
  /* ——— klatka ——— */
  function update(dt){
   if(!(dt>0))return;now+=dt;frame++;
   const b=S.mode==='free'?F.landed||F.near:null,z=F.life?.zone;vel.subVectors(H.pos,was).divideScalar(dt);if(vel.lengthSq()>9e6)vel.setScalar(0);was.copy(H.pos);
-  if(b!==world){world=b;clearCuts();tracks.clear();if(flow){flow.on=false;flow=null}wasLanded=F.landed;ja=0}
+  if(b!==world){world=b;clearCuts();tracks.clear();if(flow){flow.on=flow.held=false;flow=null}wasLanded=F.landed;ja=0}
   const zr=b&&z?.root.visible?z.root:null;zr?.updateWorldMatrix(true,false); // strefa mogła się przestawić w tej klatce, przed rysowaniem
   if(!zr){ready=false;if(!z)clearCuts();root=null}
   else if(!ready||root!==zr||!seen.equals(zr.matrixWorld)){const moved=ready&&root===zr;if(root!==zr&&cells)clearCuts();old.copy(seen);root=zr;seen.copy(zr.matrixWorld);inv.copy(seen).invert();ready=true;if(moved&&cells)moveCuts(old,inv)}
@@ -281,8 +290,8 @@ export function groundReact(G,F){
   }else if(flow||gust>0)lowFlight(dt,null,0);
   wasLanded=F.landed;
   if(cells&&ready&&(cutT-=dt)<=0){cutT=.2;cutTick()}
-  upload(dt);ripTick(dt);tracks.update(dt,Math.min(1,LAB.tracks));wind.update(dt);wake.tick(dt,lit,LAB.flight)}
- function reset(){for(const o of slots)o.on=false;for(const o of rips)o.on=false;flow=null;gust=0;clearCuts();tracks.clear();wake.reset();PLANT.grN.value=0;WATER.uRipN.value=0}
+  beasts(dt);upload(dt);ripTick(dt);tracks.update(dt,Math.min(1,LAB.tracks));wind.update(dt);wake.tick(dt,lit,LAB.flight)}
+ function reset(){for(const o of slots)o.on=o.held=false;kin.length=0;for(const o of rips)o.on=false;flow=null;gust=0;clearCuts();tracks.clear();wake.reset();PLANT.grN.value=0;WATER.uRipN.value=0}
  for(const c of labControls)(window.__LABQ??=[]).push(Object.assign(c,{group:'Reakcje otoczenia'})); // laboratorium grafiki wczytuje się później i wchłania kolejkę
- const post=F.post,api={update,reset,scorch,shock,tracks,wake,air:wind,controls:labControls,st,slots,rips,get cells(){return cells},get active(){return slots.filter(o=>o.on).length},get ripples(){return rips.filter(o=>o.on).length},get gust(){return gust},HOLD,GROW};F.post=dt=>{post(dt);api.update(dt)};return api
+ const post=F.post,api={update,reset,scorch,shock,tracks,wake,sip(p){puffs(p,'water',1,{spread:1.5,rise:2,size:.4,life:.8,alpha:.5,end:3});chips(p,'water',2,{spread:3,rise:5,size:.16,life:.5,grav:26,shape:1})},air:wind,controls:labControls,st,slots,rips,get cells(){return cells},get active(){return slots.filter(o=>o.on).length},get ripples(){return rips.filter(o=>o.on).length},get gust(){return gust},HOLD,GROW};F.post=dt=>{post(dt);api.update(dt)};return api
 }

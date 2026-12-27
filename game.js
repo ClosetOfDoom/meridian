@@ -446,6 +446,10 @@ function objective(){const o=$('oa'),b=$('ob');if(S.phase==='fly'){o.textContent
 /* ---------- post: komiksowy raster + bloom ---------- */
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.65,.6,.82);composer.addPass(bloom);
+// pojedynczy piksel jaśniejszy od całego otoczenia (iskra na wodzie, mokrym liściu) dawał kwadratową poświatę: jasność wchodząca do poświaty jest ograniczona sąsiedztwem
+{const m=bloom.materialHighPassFilter,a='vec4 texel = texture2D( tDiffuse, vUv );';if(!m.fragmentShader.includes(a))console.error('bloom: inny shader progu');
+ m.fragmentShader=m.fragmentShader.replace(a,a+`vec2 px=2.5/vec2(textureSize(tDiffuse,0));vec3 ob=max(max(texture2D(tDiffuse,vUv+px*vec2(1.,.4)).rgb,texture2D(tDiffuse,vUv+px*vec2(-1.,-.4)).rgb),max(texture2D(tDiffuse,vUv+px*vec2(-.4,1.)).rgb,texture2D(tDiffuse,vUv+px*vec2(.4,-1.)).rgb));
+ float szczyt=max(texel.r,max(texel.g,texel.b)),sasiad=max(ob.r,max(ob.g,ob.b));texel.rgb*=min(1.,(1.1+1.6*sasiad)/max(szczyt,1e-3));`);m.needsUpdate=true}
 composer.addPass(new OutputPass());
 const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uSpeed:{value:0},uStr:{value:0},uPx:{value:1},uInk:{value:1},uVig:{value:1},uBH:{value:new THREE.Vector4(0,0,0,0)},uHero:{value:new THREE.Vector3(0,0,0)},...lookUniforms()},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -720,7 +724,7 @@ function update(dt){transitLine.start.copy(H.pos);
     (lerp(GND_D,MS.ok?28:15,Math.pow(H.boost,1.4))+H.spd*.015*(1-H.boost*(MS.ok?.5:.85)))*(1-.42*S.aimK)*gk;
   const hgt=msAir?lerp(lerp(15,closeHeight,pushIn)*Math.max(1,airK),12,S.aimK)*gk:lerp(GND_H,MS.ok?5:4.2,H.boost)*(1-.2*S.aimK)*gk;
   const cf=(MS.camFeel??=cameraFeel(window.G)).arm(dt,msAir); // zryw, bieg, walka, lądowanie (motion/camera.js)
-  T1.copy(H.pos).addScaledVector(fwd,-dist-cf.dist*gk).addScaledVector(up,hgt+cf.hgt*gk).addScaledVector(right,-9*S.aimK-cv.side*cvK*gk);
+  T1.copy(H.pos).addScaledVector(fwd,-dist-cf.dist*gk).addScaledVector(up,hgt+cf.hgt*gk).addScaledVector(right,-9*S.aimK-cv.side*cvK*gk-cf.duel*gk);
   tmpQ.setFromAxisAngle(T2.set(0,1,0),Math.PI);const tq=H.q.clone().multiply(tmpQ);
   if(gndNow){F.cp=clamp((F.cp||0)-S.fdy*.0021*(S.aim?.55:1)*(S.invY?-1:1),-.5,.35);const cp=F.cp-cv.tilt*cvK;if(cp){T3.copy(T1).sub(H.pos);tmpQ.setFromAxisAngle(right,-cp);T3.applyQuaternion(tmpQ);T1.copy(H.pos).add(T3);tq.premultiply(tmpQ)}}
   if(!camInit){camPos.copy(T1);camQ.copy(tq);camInit=true;msBoomOn=false}

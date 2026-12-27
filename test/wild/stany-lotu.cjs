@@ -12,6 +12,7 @@ let fail=0;const ok=(c,m,x='')=>{if(!c)fail++;if(!c||report||x!=='')console.log(
 (async()=>{const s=await open(process.argv[2]);
  try{
   await s.p.evaluate('('+W.STRONA+')()');
+  await s.p.evaluate(()=>{F.noSoar=true}); // wzorzec toru jest sprzed niskiego lotu na dopalaczu (ma własny test: wild/niski-lot); tu sprawdzamy, że pozy i efekty nie ruszają toru
   await s.p.evaluate(()=>{const {H,S,THREE:T}=G,deg=r=>r*180/Math.PI,V=()=>new T.Vector3(),skip=/Hand|ToeBase|Toe_End|HeadTop/,B={};G.heroModel.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'')]??=o});const list=Object.entries(B).filter(([n])=>!skip.test(n));
    window.RUN=(r,hz,{vac=false,ctr='LODOWA'}={})=>{L.setup(r,ctr,hz,vac);const b=F.planets.find(b=>b.n===ctr).ctr,o={tor:[],st:{},pop:0,popB:'',popT:0,hip:0,hipT:0,nan:0,vapor:0,cone:0,heat:0,wind:0,here:0,vis:0,cones:-F.flowAir.state.cones,shape:true};
     const prev=list.map(([,b])=>b.quaternion.clone()),del=list.map(()=>new T.Quaternion()),d=new T.Quaternion(),q=new T.Quaternion();let seen=0,h0,h1,gnd=!!F.landed,since=0;

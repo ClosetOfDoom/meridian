@@ -27,13 +27,13 @@ const TONE=`uniform vec3 lasSun,lasUp;uniform float lasNight;
 vec3 lasTone(vec3 n,vec3 s,vec3 u){float l=smoothstep(-.42,.62,dot(n,s)),h=dot(n,u)*.5+.5;return mix(vec3(.60,.74,.92),vec3(1.24,1.16,.88),l)*(.70+.36*h);}
 `;
 // uniformy wspólne dla strefy: lasCam .. kamera w układzie strefy, lasHero .. bohater (świat)
-export const forestUniforms=()=>({lasCam:{value:new T.Vector3()},lasHero:{value:null},lasSun:{value:new T.Vector3(0,1,0)},lasSunL:{value:new T.Vector3(0,1,0)},lasUp:{value:new T.Vector3(0,1,0)},lasT:{value:0},lasW:{value:1},lasNight:{value:0},lasGrow:{value:1},lasNm:{value:store.nm},lasDal:{value:store.dal},lasDalN:{value:store.dalN},lasFar:{value:new T.Vector4(640,700,4500,4900)}});
+export const forestUniforms=()=>({lasCam:{value:new T.Vector3()},lasHero:{value:null},lasFoe:{value:new T.Vector4()},lasSun:{value:new T.Vector3(0,1,0)},lasSunL:{value:new T.Vector3(0,1,0)},lasUp:{value:new T.Vector3(0,1,0)},lasT:{value:0},lasW:{value:1},lasNight:{value:0},lasGrow:{value:1},lasNm:{value:store.nm},lasDal:{value:store.dal},lasDalN:{value:store.dalN},lasFar:{value:new T.Vector4(640,700,4500,4900)}});
 // typ: 'drzewo' | 'ziele' (ugina się pod krokiem) | 'runo' (także do ścięcia). fade [a,b,c,d]: zapala się a..b, gaśnie c..d (j. od kamery). H: wysokość modelu
 export function plantMaterial(U,{typ,fade,H}){
  const m=new T.MeshBasicMaterial({map:store.map,alphaTest:.5,side:T.DoubleSide}),own={lasR:{value:fade},lasH:{value:H}};m.userData.fade=fade;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,own);sh.uniforms.rlTr=RL.tr;
   const react=typ==='drzewo'?treeBend(sh):plantBend(sh,typ==='runo'?{k:.85,cut:true}:{k:.5});
-  sh.vertexShader=`attribute vec2 laW,laL;attribute vec4 laC;uniform vec3 lasCam,lasHero;uniform vec4 lasR;uniform float lasH,lasT,lasGrow,lasW;varying vec2 vLod;varying vec3 vLn,vLe,vLa;varying vec4 vLc;varying float vLg;
+  sh.vertexShader=`attribute vec2 laW,laL;attribute vec4 laC;uniform vec3 lasCam,lasHero;uniform vec4 lasR,lasFoe;uniform float lasH,lasT,lasGrow,lasW;varying vec2 vLod;varying vec3 vLn,vLe,vLa,vLb;varying vec4 vLc;varying float vLg;
 `+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   vec3 base=instanceMatrix[3].xyz;float ims=length(instanceMatrix[1].xyz);
   {vec3 q=base;q.y+=clamp(lasCam.y-base.y,0.,lasH*ims*.8);float ld=distance(q,lasCam);
@@ -50,12 +50,14 @@ export function plantMaterial(U,{typ,fade,H}){
   transformed*=smoothstep(0.,1.,lasGrow*1.6-.6*fract(base.x*.137+base.z*.071));
   if(vLod.x<=0.||vLod.y>=1.)transformed*=0.;
   vLc=laC*vec4(2.,2.,2.,1.);vLg=laL.y;vLn=mat3(modelMatrix)*mat3(instanceMatrix)*normal;`).replace('#include <project_vertex>',`#include <project_vertex>
-  vLe=mvPosition.xyz;vLa=(viewMatrix*vec4(lasHero,1.)).xyz+vec3(0.,2.6,0.);`);
-  sh.fragmentShader=`varying vec2 vLod;varying vec3 vLn,vLe,vLa;varying vec4 vLc;varying float vLg;uniform sampler2D lasNm;uniform float rlTr;${TONE}`+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  vLe=mvPosition.xyz;vLa=(viewMatrix*vec4(lasHero,1.)).xyz+vec3(0.,2.6,0.);vLb=(viewMatrix*vec4(lasFoe.xyz,1.)).xyz+vec3(0.,1.6,0.);`);
+  sh.fragmentShader=`varying vec2 vLod;varying vec3 vLn,vLe,vLa,vLb;varying vec4 vLc;varying float vLg;uniform vec4 lasFoe;uniform sampler2D lasNm;uniform float rlTr;${TONE}`+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
   {float g=${GRAIN};if(g<1.-vLod.x||g>=1.-vLod.y)discard;
    // dziura widoku: rośliny przy odcinku kamera -> bohater rozpływają się wokół tej linii, reszta drzewa zostaje pełna
    float e=length(vLe),near=1.-smoothstep(1.4,vLc.a>.5?6.5:3.2,e),hole=0.;
    if(vLa.z<-.5){float s=dot(vLe,vLa)/dot(vLa,vLa),d=length(vLe-vLa*clamp(s,0.,1.)),R=mix(4.6,3.4,clamp(s,0.,1.));hole=(1.-smoothstep(R*.62,R,d))*(1.-smoothstep(.84,.96,s));}
+   // ta sama dziura do bestii, z którą trwa walka: węższa przy obiektywie, przy niej na szerokość ciała
+   if(lasFoe.w>.01&&vLb.z<-.5){float s=dot(vLe,vLb)/dot(vLb,vLb),d=length(vLe-vLb*clamp(s,0.,1.)),R=mix(2.2,5.4,clamp(s,0.,1.));hole=max(hole,lasFoe.w*(1.-smoothstep(R*.6,R,d))*(1.-smoothstep(.86,.98,s)));}
    if(max(near,hole*1.03)>g)discard;}`).replace('#include <alphatest_fragment>',`{vec2 q=vMapUv*2048.;float lv=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));diffuseColor.a*=1.+.20*min(lv,4.);} // mipmapy zjadają pokrycie liści
   #include <alphatest_fragment>`).replace('#include <opaque_fragment>',`{vec3 n=normalize(vLn);outgoingLight=diffuseColor.rgb*vLc.rgb*lasTone(n,lasSun,lasUp)+vLg*vec3(.03,.62,.50)*(.30+1.5*lasNight);}
   #include <opaque_fragment>
