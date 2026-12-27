@@ -6,6 +6,10 @@
      base .. wartość w obrazie „przed” (dzisiejsza „Wysoka”); domyślnie = off, czyli nowa technika jest „przed” wyłączona. off .. wartość wyłączenia (domyślnie min)
    Moduł wczytany wcześniej niż laboratorium: (window.__LABQ??=[]).push({...}) – kolejka jest wchłaniana, później push rejestruje od razu.
    API dla testów i nagrań: F.lab (= window.__LAB), zwracane na końcu pliku. */
+import {SK,setSkins} from './skins.js';
+import {MSAA} from './gfx.js';
+import {RL,TD} from './relief.js';
+import {SKY} from './skylight.js';
 const STORE='mer_gfxlab_v1';
 export function gfxLab(G){
  const {THREE:T,renderer:R,composer,camera,scene,S,H,keys,gfx,comic,bloom,skyU}=G,F=()=>window.F;
@@ -263,7 +267,7 @@ export function gfxLab(G){
  const dust={off:false,l:[],t:0},isDust=o=>o.isPoints||o.isSprite||o.isMesh&&/^(Nova|Solar(Wave|Slash|Veil)|SwordWake|HeatMarks)/.test(o.name);
  const dustBack=()=>{for(const [o,m] of dust.l)o.layers.mask=m};
  function dustOff(){dustBack();const sky=new Set(window.__skyAll||[]);dust.l.length=0;scene.traverse(o=>{if(isDust(o)&&!sky.has(o)){dust.l.push([o,o.layers.mask]);o.layers.mask=0}});dust.t=c}
- const lens=()=>composer.passes.find(p=>p.uniforms?.uAsp),sea=()=>scene.getObjectByName('seaPatch')?.material,env=scene.environment;
+ const lens=()=>composer.passes.find(p=>p.uniforms?.uAsp),sea=()=>scene.getObjectByName('seaPatch')?.material;
  add([
   {id:'bloom',l:'Poświata (bloom)',group:'Obraz',max:2,base:1,get:()=>bloom.enabled?bloom.strength/.65:0,set:v=>{bloom.enabled=v>0;bloom.strength=.65*v}},
   {id:'exposure',l:'Ekspozycja',group:'Obraz',min:.4,max:2,off:1,base:1.05,step:.01,get:()=>R.toneMappingExposure,set:v=>{R.toneMappingExposure=v}},
@@ -273,12 +277,20 @@ export function gfxLab(G){
   {id:'lens',l:'Soczewka czarnych dziur',group:'Obraz',step:1,base:1,get:()=>+!lens()?.off,set:v=>{const p=lens();if(p){p.off=v<=0;p.enabled=!p.off&&p.uniforms.uR.value.some(r=>r>0)}}},
   {id:'outline',l:'Obrys komiksowy',group:'Obraz',step:1,base:1,get:()=>+G.inkMat.visible,set:v=>{G.inkMat.visible=v>0}},
   light('ao','Zagłębienia (AO)'),light('shadows','Cienie'),light('rays','Smugi światła'),light('fog','Mgła i dal'),
-  {id:'env',l:'Światło otoczenia (IBL)',group:'Światło planet',step:1,base:1,get:()=>+!!scene.environment,set:v=>{scene.environment=v>0?env:null}},
+  {...light('story','Światło dnia: LODOWA i PIASKOWA'),group:'Nowe techniki',max:1,step:1,base:0},{...light('aoSky','AO tylko na świetle nieba'),group:'Nowe techniki',max:1,base:0},
+  {id:'skins',l:'Barwy gruntu i śniegu',group:'Nowe techniki',max:1,base:0,get:()=>SK.k.value,set:setSkins},
+  {...light('leaf','Przeświecanie liści, śniegu i lodu'),group:'Nowe techniki',base:0},
+  {...light('soft','Półcień zależny od odległości'),group:'Nowe techniki',base:0},
+  {...light('air','Śnieg i pył w powietrzu: LODOWA, PIASKOWA'),group:'Nowe techniki',max:1,step:1,base:0},
+  {id:'grunt',l:'Mikrorzeźba gruntu',group:'Nowe techniki',max:1.5,base:0,get:()=>TD.value,set:v=>{TD.value=v}},
+  {id:'relief',l:'Relief i połysk materiałów',group:'Nowe techniki',max:1.5,base:0,get:()=>RL.k.value,set:v=>{RL.k.value=v}},
+  {id:'env',l:'Światło otoczenia (IBL)',group:'Światło planet',step:1,base:1,get:()=>+!!scene.environment,set:v=>{SKY.env=+(v>0);SKY.apply()}},
+  {id:'sky',l:'IBL z nieba planety',group:'Nowe techniki',step:1,base:0,get:()=>+(SKY.on&&SKY.k>0),set:v=>{SKY.k=v;SKY.apply()}},
   {id:'water',l:'Woda (jakość)',group:'Świat',max:2,step:1,base:1,get:()=>sea()?.defines.WATER??gfx.water,set:v=>{const m=sea();if(m&&m.defines.WATER!==v){m.defines.WATER=v;m.needsUpdate=true}}},
   {id:'particles',l:'Cząstki, iskry, pył',group:'Świat',step:1,base:1,get:()=>+!dust.off,set:v=>{dust.off=v<=0;if(!dust.off)dustBack();else if(!dust.l.length||c-dust.t>500)dustOff();else for(const [o] of dust.l)o.layers.mask=0}},
   ...[['scale','Rozdzielczość renderu',.5,1.5],['veg','Gęstość roślin',.2,1],['far','Zasięg rysowania',.5,1.5]].map(([k,l,min,max])=>({id:k,l,group:'Świat',min,max,base:1,heavy:true,get:()=>gfx[k],set:v=>gfx.peek(k,v)})),
-  // sprzętowe wygładzanie krawędzi: gra nie ma żadnego; próba, zmiana odtwarza bufory
-  {id:'msaa',l:'Wygładzanie krawędzi (MSAA)',group:'Obraz',max:8,step:2,base:0,heavy:true,get:()=>composer.renderTarget1.samples||0,set:v=>{for(const t of [composer.renderTarget1,composer.renderTarget2,gfx.light?.color])if(t&&t.samples!==v){t.samples=v;t.dispose()}}}
+  // zmiana liczby próbek odtwarza bufor sceny
+  {id:'msaa',l:'Wygładzanie krawędzi (MSAA)',group:'Nowe techniki',max:8,step:2,base:0,heavy:true,get:()=>gfx.light?.color.samples??MSAA[gfx.msaa],set:v=>gfx.light?.msaa(v)}
  ]);
  // zmiana w zwykłym panelu grafiki ma być widoczna w suwakach laboratorium
  gfx.on(()=>{if(cmp.shown==='po')for(const it of items.values())try{const v=it.get?+it.get():it.now;if(v!==it.now){it.now=it.val=v;ui.dirty=true}}catch(_){}});

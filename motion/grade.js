@@ -1,6 +1,6 @@
 // Gradacja barw świata i rozmycie ruchu z wektorów kamery. Bez osobnego przebiegu: kawałki shadera wchodzą do ostatniego przebiegu
 // (komiksowego) w game.js, więc nie dochodzi żadna kopia ekranu. Siła 0 = obraz co do piksela jak bez tego modułu.
-// G.gfx.blur (suwak „Rozmycie ruchu”) × G.gfx.motion („Efekty ruchu”) = siła rozmycia; gradacja nie zależy od presetu (koszt pomijalny).
+// G.gfx.blur (suwak „Rozmycie ruchu”) × G.gfx.motion („Efekty ruchu”) = siła rozmycia; G.gfx.grade (suwak „Barwy światów”) = siła gradacji; w każdym presecie 1 (koszt pomijalny).
 import * as T from 'three';
 
 /* Wygląd światów w przestrzeni ekranu (po tone mappingu).
@@ -10,7 +10,7 @@ import * as T from 'three';
 export const LOOKS={
  NEMEA:   {sh:[.94,1.02,1.0],hi:[1.02,1.0,.985],con:.42,vib:.12},  // wilgotny las: cień butelkowy, światło prawie neutralne (niebo zostaje niebieskie)
  LODOWA:  {sh:[.92,.97,1.08],hi:[.955,.975,1.0],con:.36,vib:.12},  // lód: cień kobaltowy, półtony śniegu ciemniejsze, żeby biel miała rysunek
- PIASKOWA:{sh:[1.05,1.12,1.22],hi:[1.02,1.0,.97],con:-.24,vib:-.34}, // pustynia: ciemna czerwień gruntu rozjaśniona do terakoty (con < 0 podnosi cienie), cień śliwkowy
+ PIASKOWA:{sh:[1.0,.98,1.07],hi:[1.01,1.0,.98],con:.24,vib:0}, // pustynia: barwę gruntu naprawia motion/skins.js, gradacja zostawia cień śliwkowy i głębię
  ZIELONA: {sh:[.95,.99,1.06],hi:[1.02,1.01,.97],con:.36,vib:.12},  // łąki: cień niebieskawy, światło słoneczne
  SARGA:   {sh:[1.03,.97,1.0],hi:[.965,.95,.94],con:.34,vib:-.12},  // rdza: cień bordowy, jasny piasek przygaszony (słońce i mgła już go wybielają)
  VELIN:   {sh:[.97,.96,1.07],hi:[1.0,.995,1.01],con:.38,vib:.14},  // tajga i wrzos: cień fioletowoniebieski
@@ -84,7 +84,7 @@ export function look(G){
  comic.render=function(){
   const live=S.mode==='free'&&!!window.F?.planets;
   if(live){mask();motion();color()}
-  u.uGK.value=live?lab.grade:0;u.uMK.value=live?st.k*gfx.blur*gfx.motion*lab.blur*(1-Math.min(1,u.uStr.value*3)):0; // przy dopalaczu zostają dotychczasowe smugi pędu
+  u.uGK.value=live?lab.grade*gfx.grade:0;u.uMK.value=live?st.k*gfx.blur*gfx.motion*lab.blur*(1-Math.min(1,u.uStr.value*3)):0; // przy dopalaczu zostają dotychczasowe smugi pędu
   return draw.apply(this,arguments)};
  (window.__LABQ??=[]).push({id:'grade',l:'Gradacja barw świata',group:'Nowe techniki',max:1.5,get:()=>lab.grade,set:v=>{lab.grade=v}},{id:'mblur',l:'Rozmycie ruchu',group:'Nowe techniki',max:2,get:()=>lab.blur,set:v=>{lab.blur=v}});
  return {st,lab,LOOKS,now}

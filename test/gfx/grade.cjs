@@ -17,7 +17,7 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
  // każdy świat: obraz się zmienia, nic nowego się nie przepala i nie zapada w czerń
  const W=await p.evaluate(()=>{const r={};for(const n of ['NEMEA','LODOWA','PIASKOWA','ZIELONA','SARGA','VELIN','KOSMOS']){L.freezeWorld(false);
    if(n==='KOSMOS'){F.respawn();G.S.hover=true}else{K.land(n,[.3,.5,.8]);F.life.hour?.(11)}fr(90);L.freezeWorld(true);L.toggle('mblur',false);
-   const po=px();L.toggle('grade',false);const pr=px();L.toggle('grade',true);const po2=px();L.compare('przed',null);const b=px();L.compare('po',null);
+   const po=px();L.toggle('grade',false);const pr=px();L.toggle('grade',true);const po2=px();L.compare('przed','grade');const b=px();L.compare('po',null);
    r[n]={swiat:G.look.st.world,d:dif(po,pr),wraca:dif(po,po2),przed:dif(b,pr),pr:tone(pr),po:tone(po),sh:U.uGA.value.toArray().map(x=>+x.toFixed(3)),hi:U.uGB.value.toArray().map(x=>+x.toFixed(3))};L.toggle('mblur',true)}return r});
  for(const n in W){const w=W[n];ok('gradacja '+n+': widoczna, bez nowych przepaleń i zapadniętej czerni, jasność ±12%',w.swiat===n&&w.d>.6&&w.po.hi<=w.pr.hi+.05&&w.po.lo<=w.pr.lo+.3&&Math.abs(w.po.l/w.pr.l-1)<.12,w)}
  ok('przełącznik wraca do obrazu co do piksela, „przed” = obraz bez gradacji',Object.values(W).every(w=>w.wraca===0&&w.przed===0));

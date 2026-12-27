@@ -17,6 +17,8 @@ import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
 import {atmosphere} from './nemea-atmo.js';
+import {snowy} from './skins.js';
+import {masonry,thin} from './relief.js';
 import {stage,village,SCAP,CALM,RUINED,ABANDONED} from './settlement.js';
 import {herds} from './herd.js';
 import {foeMind,brute} from './foe-mind.js';
@@ -144,6 +146,8 @@ export function habitat(b,G,F,ground){
   // te same shadery dzieliły dotąd ok. 70 programów na strefę (x2 z przebiegiem cieni) kompilowanych w klatce wejścia w strefę.
   // Parametry materiału (mapa, alphaTest, strona, przezroczystość, instancing) three.js i tak dokłada do klucza sam.
   const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'')+(rise?'r':'')+(mist?'m':'')+(plant?'g'+plant.k+(plant.cut?'c':''):'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
+  if(/^(house|villa|roof|tower|cliff|stone|paver|ruin|wreck|scaffold|plank|crate|chimney|stool|log|scree)/.test(name))masonry(mat);
+  if(/^(leaves|fern|bush|palm|grass|bluet|tuft|reed|treeFar)/.test(name))thin(mat,/^(leaves|palm|fern)/.test(name)?1:.7,b.eco===3?'both':'leaf');
   if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft|bush|bluet|stone|lamp|flame)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:/^(fern|bush)/.test(name)?7:/^(lamp|flame)/.test(name)?11:0,/^(lamp|flame|stone)/.test(name)?18:/^(tree|leaves|palm|bush|fern)/.test(name)?14:0);
   if(name==='dirt'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2}
   mats.push(mat);
@@ -468,7 +472,7 @@ export function habitat(b,G,F,ground){
   if(!groups.treeMeshy&&(PERF2||root.visible)){
    // drzewa z Meshy wedlug klimatu (dzungla: dwa gatunki na przemian); bez nich stare drzewo vista na dzungli
    const tr=F.cast?.trees,names=treeNames(visual),got=names.map(n=>tr?.[n]);
-   if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm,{walker,lodR:LODR});root.add(groups[nm])});job=null;again=true;LODR.value.set(...(J?[226,256,226,256]:b.eco?[130,154,186,216]:[130,154,186,216]))}
+   if(got.every(Boolean)){got.forEach((a,i)=>{const nm=i?'treeMeshyB':'treeMeshy';groups[nm]=detailedTree(a,H,260,nm,{walker,lodR:LODR});if(visual.eco===3)snowy(groups[nm].material);thin(groups[nm].material,1,visual.eco===3?'both':'leaf');root.add(groups[nm])});job=null;again=true;LODR.value.set(...(J?[226,256,226,256]:b.eco?[130,154,186,216]:[130,154,186,216]))}
    else if(J&&F.vistaTree?.map&&(!F.cast||F.cast.ready)){groups.treeMeshy=detailedTree(F.vistaTree,H,180,'treeMeshy',{walker,lodR:LODR});LODR.value.set(130,154,186,216);root.add(groups.treeMeshy);job=null;again=true}
   }
   // Skok na planetę (J, K): osada celu jest znana, więc powstaje raz, jeszcze wysoko i niewidoczna, a nie dwa razy w klatkach nad ziemią

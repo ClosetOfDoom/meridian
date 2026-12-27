@@ -14,6 +14,7 @@
    F.smash (promień, fale, wybuchy, uderzenie z lądowania) i F.solids.area (cięcia miecza i kombinacje). Balans gry bez zmian:
    uszkodzenia budowli nie zmieniają obrażeń, HP ani nagród. */
 import * as T from 'three';
+import {relief} from './relief.js';
 import {gfx} from './gfx.js';
 const V=(...a)=>new T.Vector3(...a),rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -54,7 +55,7 @@ export function structures(G,F,opt={}){
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}
  function resources(){if(res)return res;
   const geo=new T.BoxGeometry(1,1,1),map=plates();
-  const mat=new T.MeshToonMaterial({color:0xffffff,map,gradientMap:G.toonGrad,emissive:0x3a2228,emissiveMap:map,emissiveIntensity:.55});
+  const mat=relief(new T.MeshToonMaterial({color:0xffffff,map,gradientMap:G.toonGrad,emissive:0x3a2228,emissiveMap:map,emissiveIntensity:.55}),{amp:.012});
   return res={geo,mat,map,pool:null,dust:null}}
  function pool(){const r=resources();if(r.pool)return r.pool;
   const m=new T.InstancedMesh(r.geo,r.mat,MAX_DEBRIS);m.count=0;m.frustumCulled=false;m.name='struct-debris';
