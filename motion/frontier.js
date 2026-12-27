@@ -1,10 +1,19 @@
 import {setText} from './dom.js';
 import {mineral,surface,undergrowth} from './mineral.js';
 import {daylight} from './daylight.js';
+import {SK} from './skins.js';
+import {TERRA,TD} from './relief.js';
 import * as T from 'three';
 import {habitat,zonePrep} from './habitat.js';
 import {syncPits} from './verdure.js';
 const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
+// światło dnia planet fabularnych: słońce stałe, więc pora dnia = miejsce na planecie. haze .. perspektywa powietrzna (0..1), dens .. gęstość smug i mgły,
+// sky / night .. światło nieba w cieniu / nocą (mnożnik), gain .. jasność całości; mała haze na LODOWEJ i PIASKOWEJ, żeby dal miała kontrast
+const DAY={
+ ZIELONA:{eco:1,horizon:0xb8deef},
+ LODOWA:{eco:3,horizon:0xa9c6e2,haze:.30,dens:.30,sky:[.65,.75,.93],night:[.50,.82,1.32],gain:.95,story:true},
+ PIASKOWA:{eco:2,horizon:0xd9a27e,haze:.38,dens:.42,sky:[.50,.47,.55],night:[.74,.84,1.16],gain:1.0,story:true}
+};
 export function frontier(){
  return [
  ['NEMEA',8800,[8300,1100,36400],147,96,420,0x55b9d1,0x78beb9,0x11818d,0x073850,0xe68833,[0xcaad72,0x6ea63d,0x307651,0x185140,0x424443],.38,.29,.26],
@@ -57,12 +66,13 @@ export function globe(b,G){
  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();
  function layer(geo,body,transparent=false){
   const mat=new T.ShaderMaterial({transparent,depthWrite:!transparent,side:transparent?T.DoubleSide:T.FrontSide,
-   uniforms:{grain:{value:mineral()},uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
+   uniforms:{tdK:TD,tdG:{value:mineral()},grain:{value:mineral()},skK:SK.k,uCut:b.cutU,uSun:{value:b.sun},uT:{value:0},tint:{value:new T.Color(b.water)},deep:{value:new T.Color(b.deep)},cloud:{value:b.cover}},
    vertexShader:`attribute vec3 color;varying vec3 v,w,n,c;varying float ca;void main(){v=position;c=color;n=normal;w=(modelMatrix*vec4(v,1.)).xyz;ca=length(cameraPosition-(modelMatrix*vec4(0.,0.,0.,1.)).xyz)-length(position);gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
    fragmentShader:`varying vec3 v,w,n,c;varying float ca;uniform vec4 uCut;uniform vec3 uSun,tint,deep;uniform float uT,cloud;
    ${noise}
-   uniform sampler2D grain;
+   uniform sampler2D grain;uniform float skK;
    ${surface}
+   ${TERRA}
    ${undergrowth}
    void main(){if(dot(uCut.xyz,w)+uCut.w<0.)discard;
    vec3 N=normalize(n),D=normalize(v);float day=smoothstep(-.17,.23,dot(D,uSun));
@@ -76,11 +86,13 @@ export function globe(b,G){
  vec3 col=c*(.49+.58*a+.31*s+blades*.19)*L;
  if(distance(w,cameraPosition)<900.){float nr=1.-smoothstep(530.,900.,distance(w,cameraPosition));${eco===1?'col=mix(col,runo(c,v)*(.62+.5*a+.22*s)*1.35*L,nr);':''}col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),nr*day);}
  col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
+ ${eco===2?'{float q=dot(col,vec3(.3,.59,.11));col*=mix(1.,.66/(1.+.9*max(0.,q-.42)),skK*(1.-smoothstep(1400.,4200.,distance(w,cameraPosition))));}':''}
+ col=terra(col,v,N,uSun,normalize(cameraPosition-w),distance(w,cameraPosition),day,${eco-1});
  // GAIA: miękkie ramię jasności gruntu w południe (trawa nie przechodzi w bladą limonkę; rano/wieczorem bez zmian)
  col*=1./(1.+.55*max(0.,dot(col,vec3(.3,.59,.11))-.62));
  // mgła przyziemna: przy wysokiej kamerze (zejście J) gaśnie, żeby ziemia pod bohaterem nie tonęła w bieli
  float fog=smoothstep(340.,1400.,length(cameraPosition-w))*(1.-smoothstep(4800.,15600.,length(cameraPosition-w)))*(1.-smoothstep(900.,3200.,ca));
- gl_FragColor=vec4(mix(col,vec3(.24,.38,.45)*L,fog*.86),1.);`);
+ gl_FragColor=vec4(mix(col,${eco===2?'mix(vec3(.24,.38,.45),vec3(.50,.31,.20),skK)':'vec3(.24,.38,.45)'}*L,fog*${eco===2?'mix(.86,.62,skK)':'.86'}),1.);`);
  b.wm=layer(new T.SphereGeometry(R*(1+sea),288,192),`
  float rip=vn(v*.06+uT*.42)+.47*vn(v*.23-uT*.52);
  vec3 E=normalize(cameraPosition-w);
@@ -121,7 +133,7 @@ export function frontierLife(G,F,ground,land,box){
  const panel=document.createElement('div');box.append(panel);
  panel.style.cssText='position:absolute;left:2%;top:26%;background:#081626cc;color:#fff4d5;padding:9px 14px;border-left:3px solid #ecb866;font:600 13px/1.6 system-ui;white-space:pre-line;pointer-events:none;max-width:29vw';
  const mist=document.createElement('div');box.prepend(mist);mist.style.cssText='position:absolute;inset:0;pointer-events:none;background:#d3e6ee;opacity:0';
- const fill=new T.HemisphereLight(0xffefd2,0xaabbdc,0);scene.add(fill);
+ const fill=new T.HemisphereLight(0xffefd2,0xaabbdc,0),WARM=new T.Color(0xffefd2),MOON=new T.Color(0x7d9cf0);scene.add(fill); // nocą na planetach fabularnych niebo świeci chłodno (śnieg był brązowy)
  let active=null,zone=null,trip=null,index=-1,interact=false,pending=null;
  let panelBase='';const setPanel=t=>{panelBase=t};
  // programy shaderów nowej strefy zlecane od razu przy jej budowie (wysoko nad planetą), a nie w klatce zejścia do osady;
@@ -248,22 +260,22 @@ export function frontierLife(G,F,ground,land,box){
   if(b!==active&&active&&!trip&&F.planets.includes(active)&&!active.cutT&&!active.absT&&H.pos.distanceTo(active.ctr)-active.R<active.R*(active.eco?.40:.30))b=active;
   if(b&&F.grav?.sky.moving.has(b))b=null; // planeta w ruchu (chwyt grawitacyjny): macierze strefy powstają dopiero, gdy stanie
   if(b!==active){if(b?.eco&&!trip)index=worlds.indexOf(b);texQ.length=0;draws.length=0;zone?.dispose();active=b;zone=b?habitat(b,G,F,ground):null;pending=zone?.root||null}
-  // ZIELONA2: światło dnia (cienie, AO, promienie, perspektywa powietrzna, cienie chmur) także w dżungli ZIELONEJ;
+  // ZIELONA2: światło dnia (cienie, AO, promienie, perspektywa powietrzna, cienie chmur) także na planetach fabularnych;
   // słońce fabularnych planet jest stałe (G.sunDir), pora dnia = miejsce na planecie. preset z atmosferą „prosta” albo ?dayfx=0 wyłącza
   if(!b?.eco){
-   if(b?.n==='ZIELONA'&&DAYFX&&(G.gfx?.atmo??1)>0){syncPits(b);const nn=H.pos.clone().sub(b.ctr).normalize();lighting(b.dayView??={eco:1,sun:G.sunDir,sites:[{north:V(0,1,0)}],horizon:0xb8deef,ctr:b.ctr,wild:true,extra:()=>b.propLod?.group},zone,nn,H.pos.distanceTo(b.ctr)-ground(b,nn))}
+   if(b&&DAY[b.n]&&DAYFX&&(G.gfx?.atmo??1)>0){syncPits(b);const nn=H.pos.clone().sub(b.ctr).normalize();lighting(b.dayView??={...DAY[b.n],sun:G.sunDir,sites:[{north:V(0,1,0)}],ctr:b.ctr,wild:true,extra:()=>b.propLod?.group},zone,nn,H.pos.distanceTo(b.ctr)-ground(b,nn))}
    else lighting(null)
   }
   if(!b){fill.intensity=0;setPanel(F.hint?.start()&&!F.boss?'J  ·  podróż na '+(worlds[nextWorld()]?.n||'—')+'\nM  ·  mapa i cele podróży':'');mist.style.opacity=0;interact=false;return}
   if(!b.eco){
    const axis=H.pos.clone().sub(b.ctr).normalize(),a=H.pos.distanceTo(b.ctr)-ground(b,axis);
    const light=sm(-.33,.26,axis.dot(G.sunDir));
-   fill.position.copy(axis);fill.intensity=.32+light*.83;mist.style.opacity=0;
+   fill.position.copy(axis);fill.intensity=.32+light*.83;fill.color.copy(WARM).lerp(MOON,SK.k.value*(1-light));mist.style.opacity=0;
    const text=zone.update(dt,axis,light,false,a);interact=false;
    setPanel(b.n+'  ·  '+text+(F.hint?.start()?'\nJ  ·  osady':''));return
   }
   const n=H.pos.clone().sub(b.ctr).normalize(),day=sm(-.2,.22,n.dot(b.sun));
-  fill.position.copy(n);fill.intensity=.34+1.24*day;
+  fill.position.copy(n);fill.intensity=.34+1.24*day;fill.color.copy(WARM);
   const h=camera.position.distanceTo(b.ctr)/b.R-1;
   const cloud=sm(.079,.101,h)*(1-sm(.115,.134,h));
   mist.style.opacity=cloud*(.06+b.cover*.34)*(.25+.75*day);

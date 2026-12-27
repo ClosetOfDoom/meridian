@@ -182,12 +182,12 @@ export function aureola(G,F){
   // w locie dysk odpowiada na przyspieszenie i skręt razem z ciałem (motion/flight.js); tarcza ma własny kierunek
   const rg=ground?null:window.__MS?.flight?.ring,flat=1-A;
   home.set(0,1.05+(ground?.27:.30*lift.x)*A+Math.sin(S.t*2.1)*.02*A+(st.side<0?.16*A:0)+(rg?rg.y*flat:0),0).addScaledVector(dir,dist.x-push*A);
-  st.spin+=dt*((2+H.boost*8)*(1-.75*A)+(st.up?1.1:0)+Math.abs(rec.v)*.25+(st.dome?.8:0));
+  st.spin+=dt*((2+H.boost*8+(rg?rg.flare*7:0))*(1-.75*A)*(1-(rg?rg.grip*.6:0))+(st.up?1.1:0)+Math.abs(rec.v)*.25+(st.dome?.8:0));
   veilQ.copy(R).multiply(Q0);if(wob.x>1e-3)veilQ.multiply(q.setFromAxisAngle(a.set(Math.cos(S.t*9),Math.sin(S.t*9),0),wob.x*.5));
   if(rg&&flat>.001)veilQ.premultiply(q.setFromEuler(tilt.set(rg.pitch*flat,0,rg.roll*flat)));
   Q.copy(veilQ).multiply(q.setFromAxisAngle(ZA,st.spin));
   const wide=(ground?1-.17*A:1+.06*A*(st.side>0?1:3))*(anchor?1.3:1);st.wide=st.wide===undefined?wide:st.wide+(wide-st.wide)*(1-Math.exp(-10*dt));
-  const sc=(1+H.boost*.3*(1-A))*grow.x*st.wide;
+  const sc=(1+H.boost*.3*(1-A))*grow.x*st.wide*(rg?1+(.09*rg.flare-.15*rg.grip)*flat:1); // rozbłysk przy zrywie, zwarcie przy hamowaniu
   heroRoot.updateWorldMatrix(true,false);homeW.copy(home).applyMatrix4(heroRoot.matrixWorld);
   if(st.blade)bladeStep(dt);
   if(st.blade){const B=st.blade,L=RULE.blade,k=sm(0,.12,B.t)*(1-sm(L.out+L.back-.16,L.out+L.back,B.t));
@@ -203,7 +203,7 @@ export function aureola(G,F){
   if(st.over&&st.brk<9){st.brk+=dt*2.3;u.uBreak.value=st.brk;if(st.brk>=1.15){open.snap(0);st.brk=9}}
   const vo=clamp(open.x,0,1);fx.veil.visible=vo>.01;fx.veil.position.copy(home);fx.veil.quaternion.copy(veilQ);fx.veil.scale.setScalar(sc);
   u.uOpen.value=vo;u.uStress.value=clamp(Math.max(st.stress,sm(.45,1,1-st.energy/100)*.9),0,1);u.uStore.value=st.store/100;fx.tick(dt);
-  const glow=st.over?.18:.42-.05*A+u.uFlash.value*.9+(st.dome?.5:0)+(st.side<0?.8*A:0);fx.metal.emissiveIntensity+=(glow-fx.metal.emissiveIntensity)*(1-Math.exp(-9*dt));
+  const glow=st.over?.18:.42-.05*A+u.uFlash.value*.9+(st.dome?.5:0)+(st.side<0?.8*A:0)+(rg?(rg.flare*.5-rg.grip*.16)*flat:0);fx.metal.emissiveIntensity+=(glow-fx.metal.emissiveIntensity)*(1-Math.exp(-9*dt));
   hud()}
  // ————— poza: ręka prowadzi obręcz, dłoń otwarta ku obronie; nogi prowadzi motion/flight.js (Levitate, Reach, Settle) —————
  let fingers=null;

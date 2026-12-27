@@ -57,7 +57,7 @@ const L=require('../kinetic/lib.cjs'),fs=require('fs');
   ok(sum('off')===0,'bohater w kadrze (klatek poza '+sum('off')+')');
   // Dojazd przez przeszkodę jest niedozwolony, więc gdy krawędź dachu albo ściana wchodzi między bohatera a obiektyw szybciej, niż ramię zdąży
   // się złożyć, zostaje jedno natychmiastowe skrócenie. Liczymy je i ograniczamy; powrót (oddalanie) musi być zawsze płynny.
-  const cuts=R.reduce((a,x)=>a+x.jumps,0);ok(sum('outs')<=Math.max(2,sum('n')/8000)&&w('out',Math.max)<5,'oddalanie płynne (najszybciej '+w('out',Math.max).toFixed(2)+' j./klatkę, powyżej 2,5 j.: '+sum('outs')+'; tyle podnosi obiektyw sam grunt na urwisku albo odsuwa pień)');
+  const cuts=R.reduce((a,x)=>a+x.jumps,0);ok(sum('outs')<=2&&w('out',Math.max)<3.5,'oddalanie płynne (najszybciej '+w('out',Math.max).toFixed(2)+' j./klatkę, powyżej 2,5 j.: '+sum('outs')+'; tyle podnosi obiektyw sam grunt na urwisku albo odsuwa pień)');
   // ściana za plecami i okap nad głową: jedyne wyjście to cięcie na drugą stronę bohatera; raz na obrót, nigdy seria
   ok(R.every(r=>r.snaps<=4)&&sum('snaps')<=R.length,'cięcia kadru (przeskok ponad 6 j. względem bohatera): '+sum('snaps')+' na '+R.length+' pełnych obrotów, największy '+w('snap',Math.max).toFixed(1)+' j.');
   ok((only||cuts<=sum('n')/1000)&&w('jump',Math.max)<12,'nagłe skrócenia ramienia o ponad 4 j.: '+cuts+' na '+sum('n')+' klatek (największe '+w('jump',Math.max).toFixed(2)+' j.)');
