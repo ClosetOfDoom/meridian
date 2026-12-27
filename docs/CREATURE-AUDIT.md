@@ -62,3 +62,5 @@ Ta sama gra i miejsce, modele na przemian, po 720 klatek; mediana / p95 z dwóch
 | w tym `cast.drive` czterech sztuk (CPU) | 0,1 / 0,3–0,4 ms | 0,1 / 0,3 ms |
 | przebieg obrazu (GPU, zapytanie czasowe) | 4,86–4,94 / 5,9–6,1 ms | 4,94–5,06 / 5,9–6,9 ms |
 | wywołania rysowania | 302–303 | 310–311 |
+
+Po scaleniu grafiki 2 i światła dziennego (6032eae, dwa przebiegi, mediana): aktualizacja 2,3–2,4 → 2,2–2,4 ms, GPU 9,4–10,2 → 9,0–9,9 ms, wywołania 303–304 → 310. Obraz kosztuje więcej przez nową grafikę, różnica między starym a nowym drapieżnikiem mieści się w rozrzucie pomiaru.
