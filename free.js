@@ -50,6 +50,7 @@ import {combatFeel} from './motion/combat-feel.js';
 import {solar,entry} from './motion/helios.js';
 import {stellarShot} from './motion/stellar-shot.js'; // §12: zasięg i lot strzały
 import {warmup} from './motion/warmup.js';
+import {groundReact} from './motion/ground-react.js'; // reakcje trawy, wody i gruntu na bohatera
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeAstralArcher} from './motion/astral-action.js';
@@ -1896,6 +1897,7 @@ F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const 
 {const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt)}}
 F.vitals=vitals(G,F,{ships:tgtsShips,beasts,beastOK,FS,panel:mute});{const hud0=F.hud;F.hud=dt=>{hud0(dt);F.aim.update(dt);F.vitals.update(dt)};const post=F.post;F.post=dt=>{post(dt);F.deaths.update(dt)}}
 F.grav=gravityGrip(G,F); // GRAWITACJA: chwyt asteroid, Gwiezdny Lariat, Kradzież Pędu (motion/gravity-grip.js), opakowuje F.post i F.aureola
+F.react=groundReact(G,F); // opakowuje F.post; ostatnie w kolejce, po ruchu i walce
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{

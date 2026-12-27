@@ -19,6 +19,7 @@ import {dress,furnish,CAP,SWAY} from './nemea.js';
 import {atmosphere} from './nemea-atmo.js';
 import {stage,village,SCAP,CALM,RUINED,ABANDONED} from './settlement.js';
 import {herds} from './herd.js';
+import {plantKind,plantBend} from './ground-react.js';
 import {undergrowth,clearing,patch,landmarks,glen,EXTRA,VCAP,VSWAY,hashKey} from './verdure.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(location.search)); // ?perf2=0 (albo ?perf=0): poprzednia ścieżka do porównań
@@ -111,7 +112,7 @@ export function habitat(b,G,F,ground){
    mat.map=grove.tex;mat.alphaTest=.29;mat.vertexColors=false;mat.side=T.DoubleSide
   }
   if(!mat.transparent)mat.opacity=1;
-  const fd=fadeOf(name),lod=/^(tree\d|leaves)/.test(name)?1:name.startsWith('treeFar')?2:0,rise=/^(skyline|scree|tree|leaves|palm)/.test(name),mist=!!b.eco&&/^(skyline|scree)/.test(name);
+  const fd=fadeOf(name),lod=/^(tree\d|leaves)/.test(name)?1:name.startsWith('treeFar')?2:0,rise=/^(skyline|scree|tree|leaves|palm)/.test(name),mist=!!b.eco&&/^(skyline|scree)/.test(name),plant=plantKind(name);
   mat.onBeforeCompile=sh=>{
    if(lod){sh.uniforms.lodR=LODR;sh.vertexShader='uniform vec4 lodR;varying vec2 vLod;\n'+sh.vertexShader;
     sh.fragmentShader='varying vec2 vLod;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
@@ -119,7 +120,7 @@ export function habitat(b,G,F,ground){
    // daleki las tonie w tej samej mgle przyziemnej co grunt (frontier.js), inaczej z góry był jaskrawą kropką na szarym stoku
    if(mist)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`{float hd=1./gl_FragCoord.w;outgoingLight=mix(outgoingLight,vec3(.27,.42,.44)*diffuse,.68*smoothstep(340.,1700.,hd)*(1.-smoothstep(4800.,15600.,hd)));}
    #include <opaque_fragment>`);
-   sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.uniforms.grow=grow;sh.vertexShader='uniform float clock,grow;uniform vec3 walker;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+   sh.uniforms.clock=clock;sh.uniforms.walker=walker;sh.uniforms.grow=grow;sh.vertexShader='uniform float clock,grow;uniform vec3 walker;\n'+sh.vertexShader;const react=plant?plantBend(sh,plant):'';sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    vec3 base=instanceMatrix[3].xyz;
    float gust=.65+.35*sin(clock*.81+base.z*.027+base.x*.038);
@@ -131,6 +132,7 @@ export function habitat(b,G,F,ground){
    vec3 pushed=vec3(delta.x,0.,delta.y)/max(.1,len);
    transformed+=transpose(mat3(instanceMatrix))*pushed*weight*max(0.,position.y)*.65;
    transformed.y*=1.-weight*.49;`:""}
+   ${react}
    transformed.x+=${anim.toFixed(3)}*max(0.,position.y)*gust*(sin(flow)+.44*sin(flow*1.77));
    transformed.z+=${anim.toFixed(3)}*max(0.,position.y)*gust*.56*cos(flow*.74);
    ${rise?'transformed*=smoothstep(0.,1.,grow*1.6-.6*fract(base.x*.137+base.z*.071));':''}
@@ -141,7 +143,7 @@ export function habitat(b,G,F,ground){
   // PERF2: klucz programu = wariant kodu wstrzykniętego wyżej (trawa/paproć z odpychaniem + amplituda wiatru), nie nazwa partii:
   // te same shadery dzieliły dotąd ok. 70 programów na strefę (x2 z przebiegiem cieni) kompilowanych w klatce wejścia w strefę.
   // Parametry materiału (mapa, alphaTest, strona, przezroczystość, instancing) three.js i tak dokłada do klucza sam.
-  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'')+(rise?'r':'')+(mist?'m':'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
+  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'')+(rise?'r':'')+(mist?'m':'')+(plant?'g'+plant.k+(plant.cut?'c':''):'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
   if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft|bush|bluet|stone|lamp|flame)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:/^(fern|bush)/.test(name)?7:/^(lamp|flame)/.test(name)?11:0,/^(lamp|flame|stone)/.test(name)?18:/^(tree|leaves|palm|bush|fern)/.test(name)?14:0);
   if(name==='dirt'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2}
   mats.push(mat);
