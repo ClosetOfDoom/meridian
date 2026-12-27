@@ -66,7 +66,9 @@ export function flightAir(G,F){
   if(gnd||!A||S.over){if(trail.visible||cone.visible||heat.visible)clear();c.armed=true;return}
   time.value=S.t%600;const b=F.near,sp=L.speed,ra=Math.sqrt(A),sc=heroScale(),mo=.35+.65*gfx.motion;tint.value.copy(F.air.tint(b));
   // para: tylko siła w poprzek toru (skręt, wyrwanie), nie sam zryw
-  const f=F.flow.force,load=Math.hypot(f.x,f.y);st.vapor=clamp(ra*1.35,0,1)*s(load,W.g0,W.g1)*s(sp,W.v0,W.v1);trails(dt,st.vapor,sc);
+  const f=F.flow.force,load=Math.hypot(f.x,f.y);st.vapor=clamp(ra*1.35,0,1)*s(load,W.g0,W.g1)*s(sp,W.v0,W.v1);
+  {const i=F.clouds?.st.inside||0;if(i>0)st.vapor=Math.max(st.vapor,.95*i*s(sp,W.v0*.6,W.v1))} // w chmurze para skrapla się także bez przeciążenia
+ trails(dt,st.vapor,sc);
   // kierunek toru
   vel.set(0,0,1).applyQuaternion(H.q).multiplyScalar(H.spd);if(H.gv)vel.add(H.gv);if(vel.lengthSq()<1)vel.set(0,0,1).applyQuaternion(H.q);vel.normalize();q.setFromUnitVectors(Z,vel);
   if(c.armed&&sp>RULE.cone.v){c.armed=false;c.t=0;c.pw=clamp(ra*1.5,0,1);st.cones++}else if(!c.armed&&sp<RULE.cone.arm)c.armed=true;

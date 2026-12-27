@@ -31,8 +31,8 @@ export function starflight(G,F){
    v.subVectors(p,H.pos);
    const dot=v.dot(fwd),dist=v.length();
    if(dot<=0&&dist>r){
-    // lot tuż nad gruntem: prędkość gwiezdna dopiero przy rzeczywistym wznoszeniu; od 600 j. wysokości ograniczenie szybko znika (lot w poziomie na 900 j. rozpędza się jak zawsze); dawniej lekko uniesiony nos nad wodą przełączał pułap z 560 na 4300 j./s
-    if(low&&dist-r<safety){const climb=-(dot*H.spd+Math.max(0,v.dot(H.gv)))/dist;gap=Math.min(gap,Math.max(0,climb-250)*20+Math.max(0,dist-r-600)*200)}
+    // lot tuż nad gruntem: prędkość gwiezdna dopiero przy rzeczywistym wznoszeniu; od 760 j. wysokości ograniczenie szybko znika (lot w poziomie na 900 j. rozpędza się jak zawsze); dawniej lekko uniesiony nos nad wodą przełączał pułap z 560 na 4300 j./s
+    if(low&&dist-r<safety){const climb=-(dot*H.spd+Math.max(0,v.dot(H.gv)))/dist;gap=Math.min(gap,Math.max(0,climb-250)*20+Math.max(0,dist-r-760)*400)}
     return
    }
    gap=Math.min(gap,dist-r-safety)
