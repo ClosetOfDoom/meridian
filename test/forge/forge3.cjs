@@ -38,13 +38,13 @@ try{
  }
  ok('0 bledow strony',s.errors.length===0,s.errors.slice(0,3));s.errors.length=0;
  // brak nowych plikow: stare modele, jedna sylwetka, gra dziala
- await p.route(/assets\/forge\/(npc_|animal_herd|freighter|satellite|miner|sun_spirit|leviathan)/,r=>r.fulfill({status:404,body:''}));
+ await p.route(/assets\/forge\/(npc_|animal_herd|predator_nemea|freighter|satellite|miner|sun_spirit|leviathan)/,r=>r.fulfill({status:404,body:''}));
  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);await p.evaluate(()=>window.__M.startFree());
  await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free'&&F.cosmos?.protos?._ready&&F.shipSrc?.()&&F.fleet&&F.ships.length>0,null,{timeout:120000});await wait();
  await p.evaluate(()=>{window.step=(n,hz=60)=>{for(let i=0;i<n;i++)__M.update(1/hz)};step(6)});
  const D=await space(p);ok('bez plikow: statki z assets/cosmos w tym samym rozmiarze i promieniu',Object.keys(LEN).every(n=>Math.abs(D[n].max-LEN[n])<.5&&D[n].tri!==C[n].tri)&&JSON.stringify(D.rad)===JSON.stringify(C.rad),D);
  const E=await p.evaluate(()=>{F.life.travel(0);step(225,30);const z=F.life.zone;return {loaded:F.cast.loaded,keys:[...new Set(z.people.map(o=>o.rig?.key))],old:!!F.spirit.old,beasts:F.beasts?.length}});
- ok('bez plikow: 7 postaci, jedna sylwetka, stary Duch Slonca',E.loaded===7&&!E.keys.some(k=>k&&k.includes('#'))&&E.keys.includes('npc_nemea')&&E.old,E);
+ ok('bez plikow: 7 postaci, jedna sylwetka, stary Duch Slonca',E.loaded===7&&!E.keys.some(k=>k&&k.includes('#'))&&E.keys.includes('npc_nemea')&&E.keys.some(k=>k&&k.startsWith('mob_'))&&E.old,E);
  ok('bez plikow: 0 bledow strony',s.errors.length===0,s.errors.slice(0,3));
 }finally{await s.close()}
 console.log(fails.length?'FAILED '+fails.length:'ALL PASS');process.exit(fails.length?1:0)})().catch(e=>{console.error(e);process.exit(1)});

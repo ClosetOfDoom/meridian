@@ -84,6 +84,10 @@ Parametry adresu do porównań: `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx
 - **Paczka studia postaci:** `_archiwum/MERIDIAN-graj-ead6ed9.zip` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js); do wdrożenia: `MERIDIAN-build-ead6ed9.zip`. Poprzednia grywalna wersja: `MERIDIAN-graj-e886094.zip`.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
 
+### 5.0000 Drapieżnik Nemei (27.12.2026, gałąź `gf-kreatura`)
+
+Nowe ciało dzikich wrogów na planecie z dżunglą: `motion/predator.js`, model z `tools/blender/predator_*.py`. Decyzje, obrażenia i czasy bez zmian. Opis, audyt stworzeń i koszt: `docs/CREATURE-AUDIT.md`; test `walka/drapieznik`.
+
 ### 5.000 Płynność i dopracowanie (26.12.2026)
 Przyczyny zacięć, pomiary, przejścia, miecz, promień, kamera i ograniczenia: [docs/SMOOTHNESS-REPORT.md](docs/SMOOTHNESS-REPORT.md).
 

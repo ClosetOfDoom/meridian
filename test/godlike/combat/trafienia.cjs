@@ -54,7 +54,7 @@ const TARGETS=Object.keys(RANGE),WEAPONS=['miecz','blysk','luk'];
   },hz);
   for(const id of TARGETS){if(ONLY.length&&!ONLY.includes(id))continue;T[id]={};
    for(const w of WEAPONS){
-    const r=await p.evaluate(([id,w])=>{const Z=()=>F.life.zone;
+    const r=await o.ev(([id,w])=>{const Z=()=>F.life.zone;
      try{
      if(['zwierze','drapieznik','raid','plaszczka'].includes(id)){
       if(!F.landed||K.world!==id){if(!K.land(0))return {err:'lądowanie'};K.world=id}

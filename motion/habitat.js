@@ -432,6 +432,7 @@ export function habitat(b,G,F,ground){
  // model z Meshy dla postaci: mieszkancy wedlug klimatu, straznik, moby (na przemian), zwierzeta
  function castKind(o){
   if(o.person)return o===chief||o.guard?'npc_guard':F.cast.key(['npc_nemea','npc_sarga','npc_velin'][(visual.eco||1)-1]||'npc_nemea',[0,1,2,0,1][o.id%5]); // sylwetki: zwykly, tragarz, starszyzna
+  if(o.hostile&&!o.raid&&visual.eco===1&&F.cast.lib.predator_nemea)return 'predator_nemea'; // dzikie drapieżniki Nemei (motion/predator.js)
   if(o.hostile)return brute(o)?'mob_brute':'mob_raider'; // najazd: brutale z przodu i na końcu, między nimi zbiry
   return F.cast.key('animal_grazer',o.id===0?2:o.id>5&&o.id%4===2?1:0) // stado: jeden przywodca, trzy mlode, reszta dorosla
  }
@@ -554,7 +555,7 @@ export function habitat(b,G,F,ground){
     // warstwa życia (motion/cast.js): daleko tylko klip; strażnik osady stoi nieruchomo, dopóki nikt do niego nie podejdzie
     o.far=L>90;o.quiet=o===chief&&L>=26;
     if(!o.person&&inst.act.idle&&L<70){const c=1.7*sc,u=Math.sin(o.yaw)*c,v=Math.cos(o.yaw)*c;o.slope=T.MathUtils.clamp(Math.atan2(height(o.x+u,o.z+v)-height(o.x-u,o.z-v),2*c),-.5,.5)}else o.slope=0;
-    inst.owner=o;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(sd,1e-4),gait=Math.min(1,sp/6);
+    inst.owner=o;if(inst.own)inst.gnd=height;used.add(inst);live.add(inst);const sp=blocked?0:travel/Math.max(sd,1e-4),gait=Math.min(1,sp/6);
     // zwierze bez szkieletu: podskok i kolysanie w rytmie kroku
     const bob=inst.act.walk?0:Math.abs(Math.sin(o.walk))*.55*gait,tilt=o.stun>0&&!(o.rx&&inst.act.stand)?-(inst.act.walk?.2:.34)*Math.min(1,o.stun*5):inst.act.walk?0:.05*Math.sin(2*o.walk)*gait;
     F.cast.drive(inst,root,o.x,y+bob,o.z,o.yaw,sc,sp,sd,tilt,o.warn||o.scare>0?null:o===chief&&L<20&&F.stage?.gesture||o.pose);if(o.person)vill?.props(o,y,day,t)
