@@ -56,9 +56,9 @@ const ROCK=`{vec3 P=vqP;float gA=texture2D(vqG,P.xz*.0061).b,gB=texture2D(vqG,ve
  float cv=mix(smoothstep(.60,.84,vqU+.22*(g-.5)),max(smoothstep(.50,.72,vqU+.34*(gA-.5)+.2*(g-.5)),smoothstep(17.,1.,vqY+16.*(gB-.5))),vqT);
  diffuseColor.rgb*=mix(st,sand,cv);}`;
 const ICE=`{vec3 P=vqP;float gA=texture2D(vqG,P.xz*.0061).b,gB=texture2D(vqG,vec2((P.x+P.z)*.019,P.y*.012)).b,gC=texture2D(vqG,vec2((P.x-P.z)*.061,P.y*.034)).b;
- float yy=vqY+9.*(gA-.5)+5.*(gB-.5);vec3 st=texture2D(vqL,vec2(yy/${HI}.,.5)).rgb;st*=st;
+ float yy=vqY+9.*(gA-.5)+1.3*(gB-.5);vec3 st=texture2D(vqL,vec2(yy/${HI}.,.5)).rgb;st*=st;
  float rx=P.x+P.z*.8,fl=.55*texture2D(vqG,vec2(rx*.0137+.02*gB,vqY*.0021)).b+.45*texture2D(vqG,vec2(rx*.0531,vqY*.0052)).b;st=mix(st,vec3(.045,.235,.330),smoothstep(.50,.36,fl)*.66);st=mix(st,vec3(.50,.70,.76),smoothstep(.55,.70,fl)*.55);
- {float len=length(vqE);if(len<520.){vec2 cp=vec2(rx*.021,vqY*.016)+.5*(vec2(gB,gC)-.5);vec3 a=cells(cp);float aw=fwidth(cp.x)+fwidth(cp.y);st*=1.+.20*(a.z-.5)*(1.-smoothstep(380.,520.,len));st=mix(st,vec3(.66,.83,.88),(1.-smoothstep(.002+aw*.3,.012+aw,a.x))*step(.35,a.z)*.5*(1.-smoothstep(300.,520.,len)));}}
+ {float len=length(vqE);vec2 cp=vec2(rx*.021,vqY*.016);float aw=fwidth(cp.x)+fwidth(cp.y);if(len<520.){vec3 a=cells(cp);st*=1.+.20*(a.z-.5)*(1.-smoothstep(380.,520.,len));st=mix(st,vec3(.66,.83,.88),(1.-smoothstep(.002+aw*.3,.012+aw,a.x))*step(.45,a.z)*.34*(1.-smoothstep(300.,520.,len)));}}
  vec3 E=normalize(vqE);st+=vec3(.10,.20,.23)*pow(1.-abs(dot(E,normalize((viewMatrix*vec4(vqN,0.)).xyz))),3.);st*=.80+.40*gC;
  float g=.6*texture2D(vqG,P.xz*.047).b+.4*texture2D(vqG,P.xz*.21).b;vec3 snow=mix(vec3(.50,.58,.68),vec3(.62,.66,.70),smoothstep(.25,.75,g));
  diffuseColor.rgb*=mix(st,snow,smoothstep(mix(.40,.10,vqT),mix(.66,.34,vqT),vqU+.30*(g-.5)+.5*vqT*(gA-.4)));}`;
@@ -74,18 +74,18 @@ vec3 cells(vec2 p){vec2 i=floor(p),f=fract(p),mg=vec2(0.),mr=vec2(0.);float md=8
 `;
 const SAND=`{vec3 P=vqP;vec2 q=vqF.xy;float au=abs(q.x)-vqF.z,g=.65*texture2D(vqG,P.xz*.047).b+.35*texture2D(vqG,P.xz*.21).b,big=texture2D(vqG,P.xz*.0062).b;
  vec3 sand=mix(vec3(.385,.178,.044),vec3(.565,.322,.082),smoothstep(.2,.8,g));sand=mix(sand,vec3(.34,.125,.040),smoothstep(.52,.72,big)*.5);sand=mix(sand,sand*vec3(.92,.80,.86),smoothstep(.5,1.,vqF.w));
- float near=1.-smoothstep(70.,230.,length(vqE)),crk=0.,plate=.5;if(near>0.&&au<8.){vec2 cp=q*.19+1.5*(texture2D(vqG,q*.013).rg-.5);vec3 a=cells(cp),b=cells(cp*3.1+7.);crk=max(1.-smoothstep(.02,.085,a.x),.55*(1.-smoothstep(.02,.12,b.x)));plate=a.z;}
+ float near=1.-smoothstep(70.,230.,length(vqE)),crk=0.,plate=.5;vec2 cp=q*.19+1.2*(texture2D(vqG,q*.0041,3.).rg-.5);if(near>0.&&au<8.){vec3 a=cells(cp),b=cells(cp*3.1+7.);crk=max(1.-smoothstep(.02,.085,a.x),.55*(1.-smoothstep(.02,.12,b.x)));plate=a.z;}
  vec3 clay=mix(vec3(.40,.235,.110),vec3(.56,.375,.200),smoothstep(.25,.75,.5*texture2D(vqG,mat2(.8,.6,-.6,.8)*P.xz*.031).b+.5*big));clay*=(1.-.60*near*crk*smoothstep(.30,.52,big+.25*g))*(1.+.16*near*(plate-.5));
  float wet=1.-smoothstep(-7.,3.,au+7.*(texture2D(vqG,q*.017).b-.5));vec3 col=mix(sand,clay,wet*.86);
  col*=1.-.30*smoothstep(2.5,.0,abs(au-1.5+4.*(big-.5)))*(1.-smoothstep(260.,700.,length(vqE)));diffuseColor.rgb*=col*(.80+.40*g);}`;
 const RIVER=`{vec3 P=vqP;vec2 q=vqF.xy;float au=abs(q.x)-vqF.z,g=.6*texture2D(vqG,P.xz*.047).b+.4*texture2D(vqG,P.xz*.21).b,big=texture2D(vqG,P.xz*.0062).b,len=length(vqE);
  vec3 snow=mix(vec3(.47,.55,.66),vec3(.61,.645,.69),smoothstep(.25,.75,.5*g+.5*big));
- vec2 w=q+9.*(texture2D(vqG,q*.0123).rg-.5);float flow=texture2D(vqG,vec2(w.x*.030,w.y*.0042)).b,cl=texture2D(vqG,w*.0105+.37).b;
+ vec2 w=q+9.*(texture2D(vqG,q*.0123).rg-.5),ws=q+14.*(texture2D(vqG,q*.0041,4.).rg-.5);float flow=texture2D(vqG,vec2(w.x*.030,w.y*.0042)).b,cl=texture2D(vqG,w*.0105+.37).b;
  vec3 ice=mix(vec3(.050,.235,.330),vec3(.215,.520,.590),smoothstep(.30,.68,flow));ice=mix(ice,vec3(.42,.66,.72),smoothstep(.55,.80,cl)*.6);
  // pęknięcia w głębi lodu: proste, ostre rysy na granicach wielkich płyt i drobniejsze blisko kamery
- {vec2 cp=w*vec2(.024,.0135)+.35*(texture2D(vqG,w*.021).rg-.5);vec3 a=cells(cp);float aw=fwidth(cp.x)+fwidth(cp.y),k=(1.-smoothstep(.003+aw*.3,.012+aw,a.x))*mix(.35,.75,a.z);ice*=1.+.22*(a.z-.5);if(len<260.){vec3 b=cells(w*vec2(.105,.082)+3.);k=max(k,(1.-smoothstep(.01,.045+aw,b.x))*.42*(1.-smoothstep(130.,260.,len))*step(.45,b.z));}ice=mix(ice,vec3(.62,.80,.86),k);}
+ {vec2 cp=ws*vec2(.024,.0135);vec3 a=cells(cp);float aw=fwidth(cp.x)+fwidth(cp.y),k=(1.-smoothstep(.003+aw*.3,.012+aw,a.x))*mix(.35,.75,a.z);ice*=1.+.22*(a.z-.5);if(len<260.){vec3 b=cells(ws*vec2(.105,.082)+3.);k=max(k,(1.-smoothstep(.01,.045+aw,b.x))*.42*(1.-smoothstep(130.,260.,len))*step(.45,b.z));}ice=mix(ice,vec3(.62,.80,.86),k);}
  // szczeliny w poprzek jęzora
- float cv=abs(fract(w.y/63.+.10*sin(w.x*.05+big*9.)+.35*(big-.5))-.5)*63.,has=smoothstep(.50,.60,texture2D(vqG,vec2(w.y*.0036,.21)).b)*smoothstep(-3.,-13.,au);ice=mix(ice,vec3(.012,.085,.140),has*(1.-smoothstep(.5,1.5,cv)));ice=mix(ice,vec3(.62,.74,.80),has*smoothstep(1.3,1.9,cv)*(1.-smoothstep(1.9,3.6,cv))*.8);
+ float cv=abs(fract(ws.y/63.+.10*sin(ws.x*.05+ws.y*.013))-.5)*63.,has=smoothstep(.50,.60,texture2D(vqG,vec2(w.y*.0036,.21)).b)*smoothstep(-3.,-13.,au);ice=mix(ice,vec3(.012,.085,.140),has*(1.-smoothstep(.5,1.5,cv)));ice=mix(ice,vec3(.62,.74,.80),has*smoothstep(1.3,1.9,cv)*(1.-smoothstep(1.9,3.6,cv))*.8);
  vec3 E=normalize(vqE);float fr=pow(1.-clamp(-dot(E,normalize((viewMatrix*vec4(vqN,0.)).xyz)),0.,1.),4.);ice=mix(ice,vec3(.46,.58,.68),fr*.62);
  float dr=smoothstep(-9.,5.,au+16.*(texture2D(vqG,q*.0135).b-.5)+5.*(g-.5)),dust=smoothstep(.56,.74,.6*texture2D(vqG,vec2(w.x*.021,w.y*.0075)+.7).b+.4*g)*.75;
  diffuseColor.rgb*=mix(ice,snow,max(dr,dust))*(.84+.32*g);}`;
@@ -131,7 +131,7 @@ const cactus=()=>model(p=>{const c=0x5f7f4a;p('.86,1,1,9',c,0,3,0,.78,6,.78);p('
 // kryształ: wiązka graniastosłupów z ostrym czubkiem, ciemny turkus u podstawy, prawie biały na końcu
 function shard(seed,n){const r=random(seed*613+9),pos=[],rgb=[],c=new T.Color(),A=new T.Color(0x2a93ad),Z=new T.Color(0xdff6fb);r();
  for(let i=0;i<n;i++){const an=i*2.4+r(),d=i?.35+.32*Math.sqrt(i):0,h=(i?.9+r()*1.3:2.5),w=(i?.16+r()*.14:.36),lx=i?Math.cos(an)*(.25+r()*.45):.08,lz=i?Math.sin(an)*(.25+r()*.45):.05,x=Math.cos(an)*d,z=Math.sin(an)*d,P=(k,q,s)=>[x+lx*q*h+Math.cos(k*tau/5+an)*w*s,q*h,z+lz*q*h+Math.sin(k*tau/5+an)*w*s];
-  for(let k=0;k<5;k++){const f=.78+.38*(k%5)/4,put=(p,t)=>{c.copy(A).lerp(Z,t);pos.push(...p);rgb.push(c.r*f,c.g*f,c.b*f)};const a=P(k,0,1),b=P(k+1,0,1),e=P(k,.72,.86),g=P(k+1,.72,.86),t=P(0,1,0);put(a,.05);put(e,.62);put(b,.05);put(b,.05);put(e,.62);put(g,.62);put(e,.62);put(t,1);put(g,.62)}}
+  for(let k=0;k<5;k++){const f=.78+.38*(k%5)/4,put=(p,t)=>{c.copy(A).lerp(Z,t);pos.push(...p);rgb.push(c.r*f,c.g*f,c.b*f)};const a=P(k,0,1),b=P(k+1,0,1),e=P(k,.72,.86),g=P(k+1,.72,.86),t=P(0,1,0);put(a,0);put(e,.46);put(b,0);put(b,0);put(e,.46);put(g,.46);put(e,.46);put(t,1);put(g,.46)}}
  return pack(pos,rgb)}
 function icicle(){const pos=[],rgb=[],c=new T.Color(),A=new T.Color(0xd9f2f8),Z=new T.Color(0x66bfd2);for(let k=0;k<5;k++){const q=k*tau/5,q1=q+tau/5,f=.85+.3*k/4,R=[.115,.075,0],Y=[.06,-.42,-1];for(let j=0;j<2;j++){const P=(a,j)=>[Math.cos(a)*R[j],Y[j],Math.sin(a)*R[j]],put=(a,j)=>{pos.push(...P(a,j));c.copy(A).lerp(Z,j*.45);rgb.push(c.r*f,c.g*f,c.b*f)};put(q,j);put(q1,j);put(q,j+1);if(!j){put(q1,j);put(q1,j+1);put(q,j+1)}}}return pack(pos,rgb)}
 const GEO={agave:()=>leafy('agave',1),bloom:()=>leafy('bloom',2),scrub:()=>leafy('scrub',3),cactus,shard0:()=>shard(1,7),shard1:()=>shard(2,5),shard2:()=>shard(3,9),icicle};
@@ -152,8 +152,9 @@ export function valleyView(P,X,land,G){
   for(let s=0;s<2;s++)for(let i=0;i<N;i++){const z=z0+i*4,cz=P.c(z),k1=(s?1:-1)/P.cs(z);for(let k=0;k<K;k++){at(cz+k1*P.TT[(s*N+i)*K+k],z,P.YY[(s*N+i)*K+k],q);q.toArray(pos[s],(i*K+k)*3)}if(!(i&7))yield}
   const e1=V(),e2=V(),nn=V(),p0=V();
   // od środka na zewnątrz: najpierw to, co widać z wlotu, nie ma znaczenia, bo całość powstaje kilka tysięcy jednostek przed przylotem
+  // kawałki zachodzą na siebie o jeden rząd: każdy ma własny środek, a zaokrąglenia zostawiały na styku kropkowany szew
   for(let s=0;s<2;s++)for(let a=0;a<N-1;a+=CH){
-   const z1=Math.min(N-1,a+CH),rows=z1-a+1,vn=rows*K,A=pos[s],mid=(a+z1)>>1,c=V().fromArray(A,(mid*K+P.KR)*3);c.y=P.B(z0+mid*4)-R0;
+   const z1=Math.min(N-1,a+CH+1),rows=z1-a+1,vn=rows*K,A=pos[s],mid=(a+z1)>>1,c=V().fromArray(A,(mid*K+P.KR)*3);c.y=P.B(z0+mid*4)-R0;
    const p=new Float32Array(vn*3),n=new Float32Array(vn*3),col=new Float32Array(vn*3),aS=new Float32Array(vn*3),idx=new Uint16Array((rows-1)*(K-1)*6);let I=0;
    for(let i=a;i<=z1;i++){const z=z0+i*4,o=(s*N+i)*K,cz=P.c(z),k1=(s?1:-1)/P.cs(z),H=P.RH[s*N+i];
     for(let k=0;k<K;k++){const v=(i-a)*K+k,w=(i*K+k)*3,y=P.YY[o+k],t=P.TT[o+k];p0.fromArray(A,w);p0.clone().sub(c).toArray(p,v*3);
@@ -171,7 +172,7 @@ export function valleyView(P,X,land,G){
   const M=20,FC=52,lim=new Float32Array(2*N);for(let s=0;s<2;s++)for(let i=0;i<N;i++)lim[s*N+i]=P.TT[(s*N+i)*K+2]+3;
   const F=new Float32Array(N*(M+1)*3),U=new Float32Array(N*(M+1)*2);
   for(let i=0;i<N;i++){const z=z0+i*4,cz=P.c(z);for(let j=0;j<=M;j++){const g=j/M*2-1,s=g>0?1:0,u=Math.sign(g)*Math.pow(Math.abs(g),1.15)*lim[s*N+i];P.dir(cz+u/P.cs(z),z,d);const f=P.floor(u,z,s,Math.min(i,N-2),i===N-1?1:0),r=land(P.b,d)+f,o=i*(M+1)+j;F[o*3]=d.dot(P.X)*r;F[o*3+1]=d.dot(P.n)*r-R0;F[o*3+2]=d.dot(P.Z)*r;U[o*2]=u;U[o*2+1]=r-P.B(z)}if(!(i&7))yield}
-  for(let a=0;a<N-1;a+=FC){const z1=Math.min(N-1,a+FC),rows=z1-a+1,w=M+1,vn=rows*w,mid=(a+z1)>>1,c=V().fromArray(F,(mid*w+M/2)*3),idx=new Uint16Array((rows-1)*M*6),xf=new Float32Array(vn*4),p=new Float32Array(vn*3),n=new Float32Array(vn*3),col=new Float32Array(vn*3),aS=new Float32Array(vn*3);let I=0;
+  for(let a=0;a<N-1;a+=FC){const z1=Math.min(N-1,a+FC+1),rows=z1-a+1,w=M+1,vn=rows*w,mid=(a+z1)>>1,c=V().fromArray(F,(mid*w+M/2)*3),idx=new Uint16Array((rows-1)*M*6),xf=new Float32Array(vn*4),p=new Float32Array(vn*3),n=new Float32Array(vn*3),col=new Float32Array(vn*3),aS=new Float32Array(vn*3);let I=0;
    for(let i=a;i<=z1;i++){const z=z0+i*4,cz=P.c(z),h=P.half(z);
     for(let j=0;j<w;j++){const v=(i-a)*w+j,o=i*w+j,u=U[o*2],y=U[o*2+1],s=u>0?1:0;p0.fromArray(F,o*3);p0.clone().sub(c).toArray(p,v*3);
      e1.fromArray(F,(i*w+Math.min(M,j+1))*3).sub(e2.fromArray(F,(i*w+Math.max(0,j-1))*3));nn.fromArray(F,(Math.min(N-1,i+1)*w+j)*3).sub(e2.fromArray(F,(Math.max(0,i-1)*w+j)*3)).cross(e1).normalize();if(nn.y<0)nn.negate();nn.toArray(n,v*3);
@@ -188,7 +189,8 @@ export function valleyView(P,X,land,G){
    const n=g.attributes.normal,col=g.attributes.color,sA=g.attributes.aS;
    {const mid=((Nn>>1)*w+M1/4);if(n.getY(mid)<0){for(let i=0;i<idx.length;i+=3){const h=idx[i];idx[i]=idx[i+1];idx[i+1]=h}for(let i=0;i<n.array.length;i++)n.array[i]*=-1}}
    for(let i=0;i<=Nn;i++){const k0=i*w,k1=k0+M1;e1.set(n.getX(k0)+n.getX(k1),n.getY(k0)+n.getY(k1),n.getZ(k0)+n.getZ(k1)).normalize();n.setXYZ(k0,e1.x,e1.y,e1.z);n.setXYZ(k1,e1.x,e1.y,e1.z)}
-   for(let v=0;v<vn;v++){const f=.86+.2*n.getY(v)*(n.getY(v)<0?1:.6);col.setXYZ(v,f*(ice?1:1.04),f,f*(ice?1.03:.97));sA.setX(v,light(A[v*3],A[v*3+2],Y[v]+2)*S(n.getX(v)*sun.x+n.getY(v)*sun.y+n.getZ(v)*sun.z,-.2,.15));if(!(v&127))yield}}
+   for(let v=0;v<vn;v++){const f=.86+.2*n.getY(v)*(n.getY(v)<0?1:.6);col.setXYZ(v,f*(ice?1:1.04),f,f*(ice?1.03:.97));sA.setX(v,light(A[v*3],A[v*3+2],Y[v]+2)*S(n.getX(v)*sun.x+n.getY(v)*sun.y+n.getZ(v)*sun.z,-.2,.15));if(!(v&127))yield}
+   col.needsUpdate=sA.needsUpdate=n.needsUpdate=true}  // z bliska siatka jest już narysowana w trakcie budowy
   /* egzemplarze */
   const o3=new T.Object3D(),up=V(),qa=new T.Quaternion(),qb=new T.Quaternion(),eu=new T.Euler(),flora=new Map();
   for(const [k,list] of Object.entries(X.inst)){

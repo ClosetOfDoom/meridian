@@ -73,8 +73,9 @@ vec4 rlT(vec3 p,vec3 W){return texture2D(rlG,p.yz)*W.x+texture2D(rlG,p.zx)*W.y+t
    vec3 rx=dFdx(rlV),ry=dFdy(rlV),n=normalize(cross(rx,ry)),W=pow(abs(normalize(cross(dFdx(rlP),dFdy(rlP))+1e-9)),vec3(4.));W/=W.x+W.y+W.z;
    vec4 a=rlT(rlP*${grain.toFixed(3)},W),b=rlT(rlP*${(grain*.31).toFixed(3)}+.37,W);float near=1.-smoothstep(140.,420.,vd),h=a.b*.6+b.b*.4;
    vec3 q=rlBump(n,rx,ry,vec2(dFdx(h),dFdy(h))*${amp.toFixed(3)}*8.);q=normalize(mix(n,q,near));
-   outgoingLight*=1.+rlK*near*(.30*(h-.5)+.10*(a.b-.5));
-   outgoingLight=rlShade(outgoingLight,n,q,normalize(-rlV),mix(.95,a.a*.8,near));}}`,true);
+   // wynik wchodzi płynnie od granicy 420 j.: pochodne w gałęzi są na jej brzegu nieokreślone i na dużych bryłach (ściany dolin) rysowały kropkowaną linię
+   vec3 o=rlShade(outgoingLight*(1.+rlK*near*(.30*(h-.5)+.10*(a.b-.5))),n,q,normalize(-rlV),mix(.95,a.a*.8,near));
+   outgoingLight=mix(outgoingLight,clamp(o,0.,16.),smoothstep(0.,.05,near));}}`,true);
   sh.fragmentShader=f})
 }
 /* przeświecanie: materiał zapisuje w kanale alfa bufora sceny ujemną przepuszczalność (zwykłe materiały mają alfa ≥ 0), a światło dnia dolicza słońce od tyłu.

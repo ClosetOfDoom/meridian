@@ -18,9 +18,9 @@ function tuft(seed,fn){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));return g}
 const FROST=[
  // oszronione źdźbła w zaspie
- s=>{s.mound(0,0,1.25,.34);for(let i=0;i<13;i++){const a=i*2.4+s.r(),q=.25+.95*s.r(),h=1.1+1.5*s.r();s.blade(Math.cos(a)*q,Math.sin(a)*q,a+s.r()-.5,h,.35+.55*s.r(),.075,0x73868f,0xa9bcc4,0xf3f9fc)}},
+ s=>{s.mound(0,0,1.25,.34);for(let i=0;i<13;i++){const a=i*2.4+s.r(),q=.25+.95*s.r(),h=1.1+1.5*s.r();s.blade(Math.cos(a)*q,Math.sin(a)*q,a+s.r()-.5,h,.35+.55*s.r(),.10,0x566a75,0x93a9b3,0xf3f9fc)}},
  // blade turzyce z oszronionym kłosem
- s=>{for(let i=0;i<11;i++){const a=i*2.4+s.r(),q=.2+1.1*s.r(),h=1.3+1.5*s.r(),t=s.blade(Math.cos(a)*q,Math.sin(a)*q,a,h,.5+.7*s.r(),.06,0x8b8a7c,0xbdbcae,0xf4f5f1);if(i%2===0)s.tri([t[0]-.09,t[1]-.42,t[2]],[t[0]+.09,t[1]-.42,t[2]+.05],[t[0]+Math.cos(a)*.16,t[1]+.16,t[2]+Math.sin(a)*.16],0xd6dcda,0xe6ebea,0xffffff)}},
+ s=>{for(let i=0;i<11;i++){const a=i*2.4+s.r(),q=.2+1.1*s.r(),h=1.3+1.5*s.r(),t=s.blade(Math.cos(a)*q,Math.sin(a)*q,a,h,.5+.7*s.r(),.085,0x6f6c5c,0xaeab9a,0xf4f5f1);if(i%2===0)s.tri([t[0]-.09,t[1]-.42,t[2]],[t[0]+.09,t[1]-.42,t[2]+.05],[t[0]+Math.cos(a)*.16,t[1]+.16,t[2]+Math.sin(a)*.16],0xd6dcda,0xe6ebea,0xffffff)}},
  // śnieżna poduszka z odłamkami lodu
  s=>{s.mound(.2,-.1,1.7,.55,7);s.mound(-1.1,.8,.8,.3,5);for(let i=0;i<4;i++){const a=i*2.1+s.r();s.ice(Math.cos(a)*(.5+.5*s.r()),Math.sin(a)*(.5+.5*s.r()),a,.8+1.0*s.r(),.3+.2*s.r(),.16+.08*s.r())}for(let i=0;i<5;i++){const a=i*1.3+.7;s.blade(Math.cos(a)*1.1,Math.sin(a)*1.1,a,.9+.7*s.r(),.4,.06,0x7e919a,0xb4c5cc,0xf5fafc)}},
  // lodowe kwiaty: sześć płatków z lodu na niskiej łodydze
@@ -40,5 +40,7 @@ export function localFlora(bank,b){
  if(b.n==='LODOWA'){FROST.forEach((f,k)=>put('grass'+k,tuft(k+1,f)));
   // dalekie kępki: ten sam blady ton co bliskie
   put('tuft',tuft(9,s=>{s.mound(0,0,1.5,.4,5);for(let i=0;i<7;i++){const a=i*2.4;s.blade(Math.cos(a)*1.1,Math.sin(a)*1.1,a,1.5+1.2*s.r(),.6,.17,0x8d9fa7,0xb7c7ce,0xeef5f8)}}))}
- if(b.n==='PIASKOWA')put('grass3',tuft(21,DRY));
+ if(b.n==='PIASKOWA'){put('grass3',tuft(21,DRY));
+  // dalekie kępki były pojedynczymi żółtymi ostrosłupami; pęk zeschłych źdźbeł w barwie bliskiej trawy
+  put('tuft',tuft(23,s=>{for(let i=0;i<9;i++){const a=i*2.4;s.blade(Math.cos(a)*.7,Math.sin(a)*.7,a,1.3+1.3*s.r(),.8,.15,0x8a6a34,0xb08c48,0xd0b36c)}}))}
 }

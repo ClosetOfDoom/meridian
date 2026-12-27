@@ -69,6 +69,13 @@ export function valleyPlan(b,land){
   let m=1e9,x=-1e9;for(let a=TAL-1;a<=KR;a++){m=Math.min(m,TT[o+a]);x=Math.max(x,TT[o+a])}TM[s*N+i]=m;TR[s*N+i]=x;RH[s*N+i]=YY[o+KR]
  }
  b.pits=pits;
+ // stok za płaskowyżem: podział na bloki i płyty ma sens tylko na ścianie. Im dalej od krawędzi, tym szersza średnia wzdłuż osi,
+ // inaczej każdy blok ciągnąłby się w dół stoku prostym żebrem
+ {const a=new Float32Array(N+1),h=new Float32Array(N+1);
+  for(let s=0;s<2;s++)for(let k=KR+2;k<K;k++){const w=ice?Math.min(12,(k-KR-1)*2):Math.min(4,(k-KR)>>2);if(!w)continue;
+   for(let i=0;i<N;i++){const o=(s*N+i)*K+k;a[i+1]=a[i]+TT[o];h[i+1]=h[i]+YY[o]}
+   for(let i=0;i<N;i++){const r=Math.min(w,i,N-1-i),o=(s*N+i)*K+k,m=2*r+1;TT[o]=(a[i+r+1]-a[i-r])/m;YY[o]=(h[i+r+1]-h[i-r])/m}}
+  for(let o=0;o<2*N*K;o+=K)for(let k=KR+1;k<K;k++)if(TT[o+k]<TT[o+k-1]+.05)TT[o+k]=TT[o+k-1]+.05}
  // seraki: ściana lodu pęka na bloki różnej wysokości, każdy poziom ma własny podział, między blokami szczeliny
  function blocks(z,ss){
   const cut=(w,id)=>{const g=(z+20*(n1(z/90,ss+id)-.5))/w+id*.37,i=Math.floor(g),f=g-i,r=random(hashKey(i+'/'+id+'/'+ss+'/'+b.seed));r();return {a:r(),b:r(),e:Math.min(f,1-f)*w}};
