@@ -50,22 +50,27 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
  function byKind(src){const n=src.length/W,off=new Int32Array(KINDS.length+1),a=new Float64Array(n*W);for(let i=0;i<n;i++)off[src[i*W]+1]++;for(let k=0;k<KINDS.length;k++)off[k+1]+=off[k];const at=off.slice();
   for(let i=0;i<n;i++){const o=at[src[i*W]]++*W;for(let j=0;j<W;j++)a[o+j]=src[i*W+j]}a.off=off;return a}
  function build(map,size,f,x,y){const N=b.R/size,k=key(f,x,y),fc=plan.faces[f.ax*2+(f.sign<0?1:0)],d=plan.dir(fc,(x+.5)/N,(y+.5)/N),a=byKind(size===TREE?plan.trees(fc,x,y):plan.floor(fc,x,y)),c={a,off:a.off,d,r:ground(b,d),c:V(),half:size*.75+(size===TREE?32:4),key:k,h:0,rev};place(c);map.set(k,c);stats.kafle++;return c}
- let rev='',lists=true;const want=[];
+ let rev='',lists=true,pits=[];const want=[],stale=[];
+ // Nowy krater zmienia grunt tylko w swoim zasięgu (terra.js offset: 1,3 promienia), a las czyta go najdalej ok. 32 j. od rośliny (kłoda, odsunięcie
+ // od olbrzyma, spadek). Kafle poza tym zasięgiem zostają; dotknięte powstają od nowa, od najbliższego, w kilku klatkach (do 3 ms na klatkę).
+ const touched=(c,size,q)=>c.d.distanceTo(q.n)*b.R<q.r*1.35+size*.75+34;
+ function setRev(r){if(r===rev)return;const now=b.pits||[],diff=now.filter(q=>!pits.includes(q)).concat(pits.filter(q=>!now.includes(q))),old=rev;pits=now.slice();rev=r;
+  for(const [map,size] of [[trees,TREE],[floors,FLOOR]])for(const c of map.values())if(c.rev===old&&!diff.some(q=>touched(c,size,q)))c.rev=r}
  // zbiór kafli wokół n: brakujące w kolejności odległości; `must` = od razu, reszta po trochu (tyle, żeby zdążyć przed granicą widoczności)
- function stream(map,size,n,reach,need,all){want.length=0;const N=b.R/size,lim=reach+size*.8;
+ function stream(map,size,n,reach,need,all){want.length=stale.length=0;const N=b.R/size,lim=reach+size*.8;
   for(const f of faces(n,lim,b.R,N))for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){const fc=plan.faces[f.ax*2+(f.sign<0?1:0)];plan.dir(fc,(x+.5)/N,(y+.5)/N,tl);const D=tl.distanceTo(n)*b.R;if(D>lim)continue;
-    if(Math.abs(x+.5)>N+1||Math.abs(y+.5)>N+1)continue;const c=map.get(key(f,x,y));if(c&&c.rev===rev){c.seen=tick;continue}if(c)c.seen=tick;want.push([D,f,x,y])}
+    if(Math.abs(x+.5)>N+1||Math.abs(y+.5)>N+1)continue;const c=map.get(key(f,x,y));if(c&&c.rev===rev){c.seen=tick;continue}if(c){c.seen=tick;stale.push([D,f,x,y])}else want.push([D,f,x,y])}
   want.sort((p,q)=>p[0]-q[0]);let made=0;const slack=Math.max(1,reach-need);
   // pas zapasu ma `slack` jednostek; przy prędkości v na klatkę wystarczy v/slack brakujących kafli
   const quota=all?Infinity:Math.max(1,Math.ceil(want.length*Math.min(1,step*2.2/slack)));
   for(const [D,f,x,y] of want){if(D-size*.71>need&&made>=quota){busy=true;break}build(map,size,f,x,y);made++;if(all||D-size*.71<=need)lists=true}
+  if(stale.length){stale.sort((p,q)=>p[0]-q[0]);const t1=performance.now();for(const [,f,x,y] of stale){if(!all&&performance.now()-t1>3){busy=true;break}build(map,size,f,x,y);made++;lists=true}}
   // kafel z pasa zapasu jest dalej niż zasięg list (need ma nad nim ≥ 23 j., a listy odświeżają się co 8 j.), więc sam nie wymusza przeliczenia
   if(map.size>1.6*(3.1416*(lim/size)**2)+20)for(const [k,c] of map)if(c.seen!==tick&&c.d.distanceTo(n)*b.R>lim+size*2)map.delete(k)
   return made}
  let tick=0,step=0,busy=false,wasAlt=0,wasRev='',wasVer=-1,ver=-1,first=true,origin=V(),shadowAt=V().setScalar(1e9);const was=V();
  // zasięg poziomy: przecięcie kuli widoczności (wokół kamery) z gruntem, więc przy zniżaniu las narasta od miejsca pod bohaterem
  const cap=(r,alt)=>{const h=Math.max(0,alt-40);return h>=r?-1:Math.sqrt(r*r-h*h)},needT=()=>BAND.big[3][1]*gfx.far+39,needF=()=>BAND.floor[1][1]*gfx.far+33;
- function setRev(r){if(r!==rev){rev=r;plan.clear()}}
  function update(dt,t,day,n,alt,grow,r){
   const t0=performance.now();setRev(r);if(ver!==gfx.ver){ver=gfx.ver;scaleBands();lists=true}
   focus(dt);U.lasT.value=t%4096;{const w=G.F?.weather?.on(b)??globalThis.F?.weather?.on(b);U.lasW.value=w?1+.95*(w.wind-.7):1}U.lasNight.value=1-day;U.lasGrow.value=grow;U.lasSun.value.copy(b.sun);U.lasSunL.value.copy(b.sun).transformDirection(inv);U.lasUp.value.copy(UPY).transformDirection(frame);
@@ -118,8 +123,8 @@ export function nemeaForest(G,b,root,ground,{frame,inv}){
   for(let k=0;k<K.paproc0;k++){const o=SH[k];o.count=shC[k];o.visible=o.count>0;if(o.count){o.instanceMatrix.clearUpdateRanges();o.instanceMatrix.addUpdateRange(0,o.count*16);o.instanceMatrix.needsUpdate=true}}}
  let shadeDirty=true;const mw=group.updateMatrixWorld;group.updateMatrixWorld=function(f){if(root.visible){if(lists)shadeDirty=true;draw();shade()}mw.call(this,f)};
  /* ——— kolizje (b.col: x,y,z,r,h w świecie): pień < 6, przypory i kłoda osobnymi kołami, głaz ——— */
- function cols(out,at){const n=pos.copy(at).applyMatrix4(frame).sub(b.ctr).normalize().clone();for(const q of faces(n,COLR+TREE,b.R,b.R/TREE))for(let x=q.x0;x<=q.x1;x++)for(let y=q.y0;y<=q.y1;y++){const N=b.R/TREE,fc=plan.faces[q.ax*2+(q.sign<0?1:0)];if(plan.dir(fc,(x+.5)/N,(y+.5)/N,tl).distanceTo(n)*b.R>COLR+TREE*.8)continue;
-   const c=trees.get(key(q,x,y))||build(trees,TREE,q,x,y);c.seen=tick;const a=c.a,m=c.m,w=V();
+ function cols(out,at,r){setRev(r);const n=pos.copy(at).applyMatrix4(frame).sub(b.ctr).normalize().clone();for(const q of faces(n,COLR+TREE,b.R,b.R/TREE))for(let x=q.x0;x<=q.x1;x++)for(let y=q.y0;y<=q.y1;y++){const N=b.R/TREE,fc=plan.faces[q.ax*2+(q.sign<0?1:0)];if(plan.dir(fc,(x+.5)/N,(y+.5)/N,tl).distanceTo(n)*b.R>COLR+TREE*.8)continue;
+   let c=trees.get(key(q,x,y));if(c?.rev!==rev){c=build(trees,TREE,q,x,y);lists=true}c.seen=tick;const a=c.a,m=c.m,w=V();
    for(let i=0;i<c.n;i++){const k=a[i*W],s=a[i*W+4],o=i*16;if(Math.hypot(m[o+12]-at.x,m[o+14]-at.z)>COLR)continue;const I=info[k],add=(lx,ly,lz,r,h)=>{w.set(lx,ly,lz).applyMatrix4(m4.fromArray(m,o)).applyMatrix4(frame);out.push(w.x,w.y,w.z,r,h)};
     if(k<3){// najgrubszy olbrzym jest ścianą (r ≥ 6): zatrzymuje falę miecza i kamerę; pozostałe pnie jak dotąd r < 6.
      // Przypory: jeden niski, okrągły cokół w dwóch stopniach. Osobne koło na każdą przyporę tworzyło kieszenie, w których biegnący prosto bohater stawał na dobre.

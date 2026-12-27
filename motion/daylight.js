@@ -12,7 +12,7 @@ varying vec2 uv0;
 uniform sampler2D depthTex,shadowTex;
 uniform mat4 invP,toWorld,toSun;
 uniform vec3 sun,axis,air;
-uniform float time,day,dusk,fade,density,aoN;
+uniform float time,day,dusk,fade,density,aoN,moon,snow;
 uniform float kAo;uniform vec4 kL; // siła: AO, cienie, smugi, mgła (1 = zwykły obraz; zmienia je tylko laboratorium)
 uniform vec2 pixel;
 vec3 positionAt(vec2 uv){
@@ -124,7 +124,7 @@ void main(){
   vec3 tint=mix(vec3(1.,.98,.93),vec3(1.48,.61,.27),dusk);
   // AO gasi światło nieba i odbite, nie promień słońca (kAo=0: dawne mnożenie całości)
   vec3 sky1=mix(sky,vec3(dot(sky,vec3(.333)))*vec3(1.10,1.16,1.22),wx.y*.75)+wx.w*vec3(1.1,1.25,1.6);vec3 irradiance=sky1*occlusion+tint*(.16*occlusion+.81*incidence*mix(occlusion,1.,kAo))*vis;
-  result=c*mix(dark*(1.+.75*min(1.,haze*4.))*occlusion+wx.w*vec3(1.6,1.8,2.3),irradiance*gain,day);
+  result=c*mix(dark*(1.+moon*(1.-smoothstep(.06,.34,dot(c,vec3(.3,.5,.2)))))*(1.+.75*min(1.,haze*4.))*occlusion+wx.w*vec3(1.6,1.8,2.3),irradiance*gain,day);
   // przeświecanie (motion/relief.js thin): liść oddaje żółtozielone słońce padające od tyłu, śnieg i lód rozpraszają światło w głąb cienia
   float tr=leaf*clamp(-texture2D(sceneTex,uv0).a,0.,1.);
   if(tr>.02){
@@ -133,6 +133,11 @@ void main(){
    vec3 green=c*vec3(1.30,1.20,.55)*tint*back*vis;
    vec3 ice=c*vec3(.62,.86,1.20)*((max(0.,(nl+.45)/1.45)-incidence)*.62*vis+.10*occlusion+.35*back*vis);
    result+=tr*day*mix(green,ice,cold);
+  }
+  // śnieg w słońcu zostaje pod progiem poświaty (0,82): duża biała połać świeciła jak lampa i zalewała bielą bohatera; miecz, pierścień i latarnie (barwa > 1) bez zmian
+  if(snow>0.){
+   float Lr=dot(result,vec3(.2126,.7152,.0722)),hc=max(c.r,max(c.g,c.b));
+   if(Lr>.64)result*=mix(1.,(.64+.15*(1.-exp((.64-Lr)/.42)))/Lr,snow*smoothstep(.35,.6,min(c.r,min(c.g,c.b)))*(1.-smoothstep(1.02,1.2,hc)));
   }
   if(wx.x>0.&&!tafla){
    // odbicie w wodzie: niebo z barwy powietrza, otoczenie z ekranu (tylko kałuże), blask słońca; deszcz marszczy taflę
@@ -209,7 +214,7 @@ export function daylight(G,F){
  ortho.layers.set(27);
  const V=()=>new T.Vector3(),cam=V(),M=new T.Matrix4(),bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5);
  const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,sceneTex:color.texture,volume:vol.texture,
- invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,kL:new T.Vector4(1,1,1,1),ms:0,leaf:1,soft:0,wx:new T.Vector4(),wc:new T.Vector4(),mist:new T.Vector2(),mistC:new T.Color(),seaC:new T.Vector4(),grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
+ invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,moon:0,snow:0,kL:new T.Vector4(1,1,1,1),ms:0,leaf:1,soft:0,wx:new T.Vector4(),wc:new T.Vector4(),mist:new T.Vector2(),mistC:new T.Color(),seaC:new T.Vector4(),grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
  // jakość z ustawień grafiki: stałe kompilowane w shaderze; wyłączone przebiegi nie są rysowane
  // gfx.light: siła składników dla laboratorium (0 = składnik nie jest liczony), `twin` = druga połowa podziału ekranu w tej samej klatce gry
  const K=gfx.light={ao:1,shadows:1,rays:1,fog:1,aoSky:1,story:1,leaf:1,air:1,soft:1,twin:false,u,color,relight(){if(active?.story)dust.swarm.visible=!!K.air&&active.zone.root.visible;u.kAo.value=K.aoSky;u.kL.value.set(K.ao,K.shadows,K.rays,K.fog);if(tune())march.material.needsUpdate=finish.material.needsUpdate=true}};
@@ -308,7 +313,7 @@ export function daylight(G,F){
    dust(null);active=null;return
   }
   const fade=1-T.MathUtils.smoothstep(alt,510,1120),e=n.dot(b.sun),day=T.MathUtils.smoothstep(e,-.17,.23),dusk=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);
-  dust(b.story&&!K.air?null:b,zone,day);active={name:b.n,zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,more:b.more,wild:!!b.wild,story:!!b.story,sea:b.seaR??(b.sea===undefined?0:b.R*(1+b.sea)-.15),far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.gain.value=b.gain??(b.wild?1.14:1);
+  dust(b.story&&!K.air?null:b,zone,day);active={name:b.n,zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,more:b.more,wild:!!b.wild,story:!!b.story,sea:b.seaR??(b.sea===undefined?0:b.R*(1+b.sea)-.15),far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.snow.value=+(b.eco===3);u.moon.value=b.story?0:b.wild||b.eco===1?.95:0; /* poświata nieba w nocy: pod koronami ciemne barwy nie wpadają w czerń, jasne (latarnie, chorągwie) bez zmian */u.gain.value=b.gain??(b.wild?1.14:1);
   u.axis.value.copy(n);u.sun.value.copy(b.sun);u.time.value=S.t;
   u.day.value=day;u.dusk.value=dusk;u.density.value=b.dens??(b.wild?.66:[0,1.03,.82,.96][b.eco]);
   u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);

@@ -193,13 +193,15 @@ export function habitat(b,G,F,ground){
  function sink(){
   const now=b.pits||[],fresh=now.filter(p=>!settled.includes(p)),gone=settled.filter(p=>!now.includes(p));settled=now.slice();
   if(!site||!fresh.length&&!gone.length)return;
-  const d=V(),shift=(x,z)=>{d.set(x,b.R*1.013,z).transformDirection(frame);let y=0;for(const p of fresh)y+=pitOffset(p,d,b.R);for(const p of gone)y-=pitOffset(p,d,b.R);return y};
+  // koło krateru w płaszczyźnie osady, z zapasem na jej krzywiznę: wierzchołki poza nim nie liczą kierunku ani wpływu (cały wystrój to 20 ms)
+  const Q=b.R*1.013,zone=fresh.concat(gone).map(p=>{const c=V().copy(p.n).transformDirection(inv);return [c.x*Q/c.y,c.z*Q/c.y,(p.r*1.6)**2,c.y]}).filter(z=>z[3]>.9);if(!zone.length)return;
+  const d=V(),shift=(x,z)=>{if(!zone.some(c=>(c[0]-x)**2+(c[1]-z)**2<c[2]))return 0;d.set(x,Q,z).transformDirection(frame);let y=0;for(const p of fresh)y+=pitOffset(p,d,b.R);for(const p of gone)y-=pitOffset(p,d,b.R);return y};
   const skip=new Set([...actorKeys,...(vill?.dynamic||[])]),m=new T.Matrix4(),r=new T.Matrix4(),q=new T.Quaternion(),up=V(),arm=V();
   for(const [k,o] of Object.entries(groups)){
    if(LIVE.test(k)||skip.has(k)||!o.isInstancedMesh)continue;
    if(o.geometry.userData.merged){ // scalony wystrój NEMEI: wierzchołek po wierzchołku
-    const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){const y=shift(a.getX(i),a.getZ(i));if(y)a.setY(i,a.getY(i)+y)}
-    a.needsUpdate=true;o.geometry.computeBoundingSphere();continue}
+    const a=o.geometry.attributes.position;let moved=false;for(let i=0;i<a.count;i++){const y=shift(a.getX(i),a.getZ(i));if(y){a.setY(i,a.getY(i)+y);moved=true}}
+    if(!moved)continue;a.needsUpdate=true;o.geometry.computeBoundingSphere();continue}
    for(let i=0,n=k==='flame'?8:o.count;i<n;i++){
     o.getMatrixAt(i,m);const e=m.elements,x=e[12],z=e[14],y=shift(x,z);
     if(Math.abs(y)<.02)continue;
@@ -313,7 +315,7 @@ export function habitat(b,G,F,ground){
   const spots=lm?lm.near(n,1050):[],q0=gfx.veg,open=[];
   if(vale){vale.select(spots,n,lm);vale.cols(cols)}
   const d=V(),pos=V();let tact=0;
-  if(las)las.cols(cols,origin);
+  if(las)las.cols(cols,origin,rev);
   for(const grass of las?[true]:[false,true]){
    const step=grass?3.7:D?36:J?22:27,N=b.R/step,lim=grass?GRASS_LIM:22;
    for(const f of faces(n,step*lim+2,b.R,N))for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){
@@ -501,7 +503,7 @@ export function habitat(b,G,F,ground){
    // bez roślin na ziemi (nowe miejsce) nie ma czego pokazywać: nisko od razu do końca, przy zniżaniu las i tak dopiero wyrasta (grow)
    if(!refresh){const ms=alt>1250?6:Infinity;if(ms===Infinity)stats.naraz++;if(scatter(n,ms))root.userData.gfx=gfx.ver}
    // start tym wcześniej, im szybciej idzie bohater i im wolniejszy komputer (koszt poprzedniego układu / 3 ms na klatkę); przelot > 6 j. na klatkę: zegar
-   else if(job||again||off>T.MathUtils.clamp(EDGE-stats.koszt/3*skok,10,26)){const nowy=!job;if(nowy){again=false;root.userData.gfx=gfx.ver;start=Math.min(off,EDGE-2);if(las&&off>60){leafCols=[];las.cols(leafCols,H.pos.clone().applyMatrix4(inv));b.col=baseCols.concat(colliders,leafCols)}} // przeniesienie: pnie stoją od razu, więc kolizje też
+   else if(job||again||off>T.MathUtils.clamp(EDGE-stats.koszt/3*skok,10,26)){const nowy=!job;if(nowy){again=false;root.userData.gfx=gfx.ver;start=Math.min(off,EDGE-2);if(las&&off>60){leafCols=[];las.cols(leafCols,H.pos.clone().applyMatrix4(inv),rev);b.col=baseCols.concat(colliders,leafCols)}} // przeniesienie: pnie stoją od razu, więc kolizje też
 
     // poprzedni układ wystarcza do ok. 42 j. od swojego środka; im bliżej tej granicy, tym większy przydział. Przeniesienie bohatera: 14 ms na klatkę
     scatter(n,planted!==gfx.ver?Infinity:off>120?14:off>42?9:off>34?6:nowy?1:2.5,skok>6||off>120?0:T.MathUtils.clamp((off+skok-start)/(EDGE-start),0,1))}

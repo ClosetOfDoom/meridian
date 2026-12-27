@@ -1805,7 +1805,7 @@ for(const b of defs){
  // ZIELONA2: lekka geometria rekwizytów poza 430 j. (motion/prop-lod.js); ?proplod=0 = pełna wszędzie (porównania)
  if(new URLSearchParams(location.search).get('proplod')!=='0')await Promise.all(Object.keys(T).map(async n=>{const l=await loadProp(n,'assets/forge/prop_lod/'+n+'.glb');if(l&&T[n])T[n].lod=l.geo}));
  const CF={tree:.2,mushroom:.42,boulder:.8,crystal:.55,pillar:.7};
- const mk=(n,tint,glow,b,part)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);relief(toon,{normal:t.no,rough:t.ro,gloss:.9});const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:(n==='tree'||n==='mushroom')?clearView(mat,H,1):mat}};
+ const mk=(n,tint,glow,b,part)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);relief(toon,{normal:t.no,rough:t.ro,gloss:.9});const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:(n==='tree'||n==='mushroom'||n==='crystal')?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]
  const kinds={
   ZIELONA:[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]],

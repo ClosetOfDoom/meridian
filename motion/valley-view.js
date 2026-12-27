@@ -6,6 +6,7 @@ import * as T from 'three';
 import {mineral} from './mineral.js';
 import {masonry,thin,TERRA,TD} from './relief.js';
 import {gfx} from './gfx.js';
+import {clearView} from './sight.js';
 import {model,random} from './grove.js';
 import {noise} from './verdure.js';
 const V=(...a)=>new T.Vector3(...a),{smoothstep:S,lerp,clamp}=T.MathUtils,tau=2*Math.PI,HI=220;
@@ -100,7 +101,7 @@ function floorMat(P,hero,origin){
   sh.fragmentShader=after(sh.fragmentShader,'#include <clipping_planes_fragment>','if(vqF.w<.999){float h=.08+.62*smoothstep(.22,.78,.62*texture2D(vqG,vqP.xz*.0135).b+.38*texture2D(vqG,vqP.xz*.071).b)+.28*texture2D(vqG,vqP.xz*.31).b;if(h>=vqF.w)discard;}')});
  lit(m,hero);if(P.ice)thin(m,.8,'snow');return m}
 /* ——— drobnica: rośliny kanionu, kryształy i sople ——— */
-function floraMat(P,hero,origin,far){const m=vary(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),far,origin);lit(m,hero);thin(m,P.ice?.9:.7,P.ice?'snow':'leaf');return m}
+function floraMat(P,hero,origin,far){const m=vary(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),far,origin);lit(m,hero);thin(m,P.ice?.9:.7,P.ice?'snow':'leaf');return clearView(m,{pos:hero.value},P.ice?2.5:1.6,P.ice?11:7)} // kryształ albo kaktus między kamerą a bohaterem rozrzedza się jak liście
 const pack=(pos,rgb,nor)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));if(nor)g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));else g.computeVertexNormals();return g};
 // iglica: słup o wysokości 1 z przewężeniami w miękkich warstwach i twardą czapą; na LODOWEJ ostry, graniasty szpic
 function spire(seed,ice){

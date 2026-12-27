@@ -175,7 +175,8 @@ function retessellate(b){
  }
  for(let o=3*base;o<nor.length;o+=3){const l=Math.hypot(nor[o],nor[o+1],nor[o+2])||1;nor[o]/=l;nor[o+1]/=l;nor[o+2]/=l}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));
- g.setIndex(new T.BufferAttribute(idx.subarray(0,ii),1));g.computeBoundingSphere();
+ g.setIndex(new T.BufferAttribute(idx.subarray(0,ii),1));// kula pierwowzoru z zapasem na wał krateru: liczenie jej od nowa po wszystkich wierzchołkach kosztowało kilka ms w klatce startu
+ if(!src.boundingSphere)src.computeBoundingSphere();g.boundingSphere=src.boundingSphere.clone();g.boundingSphere.radius+=.25*Math.max(0,...pits.map(p=>p.r));
  if(b.mesh.geometry!==b.reference)b.mesh.geometry.dispose();
  b.mesh.geometry=g
 }

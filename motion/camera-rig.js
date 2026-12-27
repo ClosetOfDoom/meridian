@@ -111,8 +111,10 @@ export function cameraRig(G,F){
  // pień przy obiektywie: odsunięcie w bok od osi, ciągłe w miarę zbliżania; ustępuje, gdy brakłoby miejsca na bohatera
  // mijanie osi pnia: obiektyw obiega pień po obwodzie najwyżej TURN rad/s, zamiast przeskoczyć na drugą stronę w jednej klatce
  // puszczony pień: reszta odsunięcia gaśnie w ułamku sekundy (LET), bo zdjęta od razu dawała skok o kilkanaście jednostek
- const pt=V(),now=V(),td=V(),off=V(),left=V(),TURN=13,LET=12;let tk=-1,ts=0;
- function trunks(cam,gk,dt=0){const was=tk;trunk(cam,dt);
+ const pt=V(),now=V(),td=V(),off=V(),left=V(),TURN=13,LET=12;const tp=V();let tk=-1,ts=0,tc=null;
+ // lista kół układa się od nowa w biegu (habitat.js): ten sam pień dostaje inny numer, więc szukamy go po miejscu
+ function same(col){if(col===tc)return;tc=col;if(tk<0)return;tk=-1;for(let k=0;k<col.length;k+=5)if(col[k+3]<6&&Math.hypot(col[k]-tp.x,col[k+1]-tp.y,col[k+2]-tp.z)<.6){tk=k;return}left.add(off)}
+ function trunks(cam,gk,dt=0){if(b.col)same(b.col);const was=tk;trunk(cam,dt);
   if(tk!==was&&was>=0)left.add(off);if(tk<0)off.setScalar(0);else off.copy(now);
   if(left.lengthSq()<.0025){left.setScalar(0);return}
   if(!dt||left.lengthSq()>900){left.setScalar(0);return}
@@ -123,7 +125,7 @@ export function cameraRig(G,F){
    if(wall){cam.position.addScaledVector(o,R-l);st.push+=R-l;continue}
    if(k===tk&&dt>0){td.addScaledVector(n,-td.dot(n)).normalize();const a=Math.acos(T.MathUtils.clamp(td.dot(o),-1,1)),m=TURN*dt;if(a>m){u.crossVectors(td,o);const s=u.dot(n);if(!ts||a<2.4)ts=s<0?-1:1;/* blisko osi strona obiegu zostaje */td.applyAxisAngle(n,ts*m)}else{ts=0;td.copy(o);if(l>=R)continue}}
    else{td.copy(o);ts=0}
-   if(!held){held=true;tk=k}
+   if(!held){held=true;tk=k;tp.set(col[k],col[k+1],col[k+2])}
    const Q=Math.max(R,l);cam.position.addScaledVector(o,-l).addScaledVector(td,Q);st.push+=Math.hypot(ax-td.x*Q,ay-td.y*Q,az-td.z*Q)}
   if(held)now.subVectors(cam.position,at);else tk=-1}
  return {solve,idle,st,free:(p,dir,L,body)=>{b=body;P.copy(p);n.subVectors(p,b.ctr).normalize();gather(L+4);return free(p,dir,L)}}}

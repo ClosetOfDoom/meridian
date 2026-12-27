@@ -6,7 +6,8 @@
       24 biegi prosto przed siebie: bohater nie grzęźnie między kołami (osobne koła na przypory zatrzymywały 16 z 24), a leżącą kłodę przeskakuje.
    4. BEZ WYSKAKIWANIA: marsz i niski przelot; w każdej sprawdzanej klatce każda roślina widoczna wg wag shadera jest w liście swojego poziomu.
    5. LOD: najazd kamery na olbrzyma przez wszystkie progi; zmiana obrazu między klatkami bez skoku.
-   6. KOSZT: liczba siatek i trójkątów lasu w granicach. */
+   6. KOSZT: liczba siatek i trójkątów lasu w granicach.
+   7. KRATER: grunt zmieniony startem albo ciosem; ten sam las co z planu, bez budowania wszystkich kafli w jednej klatce. */
 const {chromium}=require('playwright'),path=require('node:path');
 (async()=>{
  const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');url.searchParams.set('test','1');let fail=0;
@@ -93,6 +94,15 @@ const {chromium}=require('playwright'),path=require('node:path');
   // 6. koszt
   const koszt=await p.evaluate(()=>{const o={};for(const [n,x,z,tx,tz] of [['ladowanie',0,105,0,0],['las',80,190,140,260],['sciezka',2,240,15,288]]){land(N,at(0,x,z),at(0,tx,tz).sub(at(0,x,z)));fr(20);G.scene.updateMatrixWorld();const L=F.life.zone.las;let c=0,t=0,s=0;L.group.traverse(m=>{if(!m.isInstancedMesh||!m.count||!m.visible)return;const k=m.count*m.geometry.index.count/3;if(m.layers.mask===1<<27)s+=k;else{c++;t+=k}});o[n]={siatek:c,trojkatow:Math.round(t),cien:Math.round(s),...L.stats,ms:undefined}}return o});
   console.log('koszt',JSON.stringify(koszt));for(const [n,o] of Object.entries(koszt))ok(o.siatek<=58&&o.trojkatow<2.6e6&&o.cien<6e5,n+': '+o.siatek+' wywołań lasu (≤ 58), '+(o.trojkatow/1e6).toFixed(2)+' mln trójkątów (< 2,6), cień '+(o.cien/1e6).toFixed(2)+' mln (< 0,6)');
+  // 7. krater (start z planety, cios z góry) w środku lasu: wynik jak z planu policzonego od zera, ale kafle poza zasięgiem krateru zostają, a reszta powstaje w kilku klatkach
+  const kr=await p.evaluate(async()=>{const X=await import(new URL('motion/terra.js',document.baseURI).href),o=[];
+   for(const [x,z,moc] of [[-9,345,.18],[400,700,1]]){const d=at(0,x,z);land(N,d);fr(12);const L=F.life.zone.las,A=inGame(560),byly=[new Map(L.trees),new Map(L.floors)],n0=L.stats.kafle;let naraz=0,klatek=0;
+    X.excavate(N,d,moc,G,false);for(let i=0;i<90;i++){const k=L.stats.kafle;fr(1,1/60);const n=L.stats.kafle-k;if(n)klatek=i+1;naraz=Math.max(naraz,n)}
+    const r=N.pits.at(-1).r,B=inGame(560);let tesame=0,poza=0,ruszone=0;for(const [m,size,b0] of [[L.trees,64,byly[0]],[L.floors,32,byly[1]]])for(const [k,c] of m){const old=b0.get(k);if(!old)continue;const same=old===c;if(same)tesame++;if(c.d.distanceTo(d)*N.R>r*1.35+size*.75+34){poza++;if(!same)ruszone++}}
+    o.push({r:Math.round(r),roznic:differ(B,scratch(d,560),560),zmienione:differ(A,B,560),kafli:L.stats.kafle-n0,naraz,klatek,tesame,poza,ruszone})}
+   N.pits.length=0;N.pitRev=(N.pitRev||0)+1;if(N.reference){N.mesh.geometry.dispose();N.mesh.geometry=N.reference;N.reference=null}fr(60);const d=at(0,400,700);return {o,zasypane:differ(inGame(560),scratch(d,560),560)}});
+  console.log('krater',JSON.stringify(kr));ok(kr.o.every(q=>q.roznic===0&&q.zmienione>0)&&kr.zasypane===0,'krater w lesie: różnic wobec planu od zera '+kr.o.map(q=>q.roznic).join(' i ')+', po zasypaniu '+kr.zasypane);
+  ok(kr.o.every(q=>q.poza>200&&q.ruszone===0&&q.klatek>1),'kafli poza zasięgiem krateru '+kr.o.map(q=>q.poza).join(' i ')+', z nich zbudowanych niepotrzebnie '+kr.o.map(q=>q.ruszone).join(' i ')+'; nowe powstają w '+kr.o.map(q=>q.klatek).join(' i ')+' klatkach');
   ok(!errors.length,'bez błędów strony '+errors.slice(0,2).join(' | '));
  }finally{await browser.close()}
  console.log(fail?'FAIL '+fail:'PASS');process.exit(fail?1:0)
