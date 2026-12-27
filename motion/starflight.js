@@ -37,7 +37,7 @@ export function starflight(G,F){
    }
    gap=Math.min(gap,dist-r-safety)
   }
-  for(const b of F.planets)if(!b.absT&&!b.cutT)avoid(b.ctr,b.R*(b.size??1),Math.max(950,b.R*.085),b);
+  for(const b of F.planets)if(!b.absT&&!b.cutT)avoid(b.ctr,b.R*(b.size??1),Math.max(950,b.R*.085),F.noSoar?null:b);
   for(const b of F.bhs)avoid(b.ctr,b.Rs*5,1200);
   F.solids?.each((o,p,r)=>avoid(p,r,800));
   if(F.echoes?.active){

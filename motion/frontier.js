@@ -270,7 +270,7 @@ export function frontierLife(G,F,ground,land,box){
   // ZIELONA2: światło dnia (cienie, AO, promienie, perspektywa powietrzna, cienie chmur) także na planetach fabularnych;
   // słońce fabularnych planet jest stałe (G.sunDir), pora dnia = miejsce na planecie. preset z atmosferą „prosta” albo ?dayfx=0 wyłącza
   if(!b?.eco){
-   if(b&&DAY[b.n]&&DAYFX&&(G.gfx?.atmo??1)>0){syncPits(b);const nn=H.pos.clone().sub(b.ctr).normalize();lighting(b.dayView??={...DAY[b.n],n:b.n,seed:b.seed,sun:G.sunDir,sites:[{north:V(0,1,0)}],ctr:b.ctr,wild:true,extra:()=>b.propLod?.group},zone,nn,H.pos.distanceTo(b.ctr)-ground(b,nn))}
+   if(b&&DAY[b.n]&&DAYFX&&(G.gfx?.atmo??1)>0){syncPits(b);const nn=H.pos.clone().sub(b.ctr).normalize();lighting(b.dayView??={...DAY[b.n],n:b.n,seed:b.seed,sun:G.sunDir,sites:[{north:V(0,1,0)}],ctr:b.ctr,seaR:b.sea===undefined?0:b.R*(1+b.sea)-.15,wild:true,extra:()=>b.propLod?.group},zone,nn,H.pos.distanceTo(b.ctr)-ground(b,nn))}
    else lighting(null)
   }
   if(!b){fill.intensity=0;setPanel(F.hint?.start()&&!F.boss?'J  ·  podróż na '+(worlds[nextWorld()]?.n||'—')+'\nM  ·  mapa i cele podróży':'');mist.style.opacity=0;interact=false;return}

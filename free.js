@@ -1072,7 +1072,7 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
     if(clr<420){const r=H.pos.distanceTo(near.ctr),vr=fwd.dot(up)*H.spd+H.gv.dot(up);let need=-1e9;
      for(const s of CUSH){T3.copy(H.pos).addScaledVector(fwd,H.spd*s).addScaledVector(H.gv,s).sub(near.ctr).normalize();const g=Math.max(heightAt(near,T3),near.sea!==undefined?near.R*(1+near.sea):0);need=Math.max(need,(g+11-r)/s)}
      const k=sm(.3,.7,_soar),was=F.cushion||0;need=Math.min(need,430);
-     if(need>vr&&need>-60)H.gv.addScaledVector(up,(need-vr)*(1-Math.exp(-dt*11))*k);else if(v>0&&was>0)H.gv.addScaledVector(up,-v*(1-Math.exp(-dt*2.2)));
+     if(need>vr&&need>-60)H.gv.addScaledVector(up,(need-vr)*(1-Math.exp(-dt*11))*k);else if(v>0&&was>0)H.gv.addScaledVector(up,-v*(1-Math.exp(-dt*(need<0?5:2.2)))); // za grzbietem (teren opada) rozpęd w górę gaśnie szybciej, inaczej wydma wyrzucała na 700 j.
      F.cushion=need>vr?1:Math.max(0,was-dt*.5)}}}
   // orbitę podtrzymuje tylko swobodny dryf (zawis = silniki stop); dopalacz i przelot hamują jak dotąd
   const h=dt*slow;H.pos.toArray(_orb,0);H.gv.toArray(_orb,3);

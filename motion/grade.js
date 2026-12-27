@@ -2,6 +2,7 @@
 // (komiksowego) w game.js, więc nie dochodzi żadna kopia ekranu. Siła 0 = obraz co do piksela jak bez tego modułu.
 // G.gfx.blur (suwak „Rozmycie ruchu”) × G.gfx.motion („Efekty ruchu”) = siła rozmycia; G.gfx.grade (suwak „Barwy światów”) = siła gradacji; w każdym presecie 1 (koszt pomijalny).
 import * as T from 'three';
+import {mirror,uniforms as waterUniforms,HEAD as WATER_HEAD,TAP as WATER_TAP} from './water-mirror.js';
 
 /* Wygląd światów w przestrzeni ekranu (po tone mappingu).
    sh / hi .. mnożnik barwy cieni / świateł (wokół 1), con .. siła krzywej S na jasności (barwa i końce 0 i 1 stoją),
@@ -33,14 +34,14 @@ export const HEAD=`uniform sampler2D tDepth;uniform mat4 uMB;uniform vec4 uMH,uM
    s=max(s,x*.62);                          // dolna granica: cienie nie zapadają się w czerń
    s=mix(s,c,smoothstep(.80,.98,L0)); // światła wracają do oryginału: nic nowego się nie przepala
    return mix(c,s,uGK*(1.-.45*hero));}
-`;
+`+WATER_HEAD;
 // zastępuje pojedynczą próbkę obrazu; próbki leżące na bohaterze odpadają, więc jego sylwetka nie rozlewa się na tło
 export const TAPS=`{vec2 mv=uMK>0.?trail(uv):vec2(0.);col=texture2D(tDiffuse,uv).rgb;
     if(dot(mv,mv)>0.){float w=1.,j=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-     for(int i=0;i<9;i++){vec2 q=uv+mv*((float(i)+.5+j)/9.-.5);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;float k=1.-heroAt(q);col+=texture2D(tDiffuse,q).rgb*k;w+=k;}col/=w;}}`;
+     for(int i=0;i<9;i++){vec2 q=uv+mv*((float(i)+.5+j)/9.-.5);if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)continue;float k=1.-heroAt(q);col+=texture2D(tDiffuse,q).rgb*k;w+=k;}col/=w;}}`+WATER_TAP;
 export const COLOR='if(uGK>0.)col=grade(col,heroAt(vUv));';
 
-export const uniforms=()=>({tDepth:{value:null},uMB:{value:new T.Matrix4()},uMH:{value:new T.Vector4()},uMN:{value:new T.Vector4(1,2,1,0)},uGA:{value:new T.Vector4(1,1,1,0)},uGB:{value:new T.Vector4(1,1,1,0)},uMK:{value:0},uGK:{value:0}});
+export const uniforms=()=>({tDepth:{value:null},uMB:{value:new T.Matrix4()},uMH:{value:new T.Vector4()},uMN:{value:new T.Vector4(1,2,1,0)},uGA:{value:new T.Vector4(1,1,1,0)},uGB:{value:new T.Vector4(1,1,1,0)},uMK:{value:0},uGK:{value:0},...waterUniforms()});
 
 export function look(G){
  const {comic,camera,composer,renderer,H,S,gfx}=G,u=comic.uniforms,sm=T.MathUtils.smoothstep;
@@ -80,10 +81,11 @@ export function look(G){
   const e=first||st.cut>0?1:1-Math.exp(-Math.max(0,Math.min(.1,t-seen))*2.4);seen=t;first=false;
   for(let i=0;i<8;i++)now[i]+=(aim[i]-now[i])*e;u.uGA.value.fromArray(now,0);u.uGB.value.fromArray(now,4)
  }
- const draw=comic.render;
+ const lake=mirror(G,u),draw=comic.render;
  comic.render=function(){
   const live=S.mode==='free'&&!!window.F?.planets;
   if(live){mask();motion();color()}
+  lake.update(live);
   u.uGK.value=live?lab.grade*gfx.grade:0;u.uMK.value=live?st.k*gfx.blur*gfx.motion*lab.blur*(1-Math.min(1,u.uStr.value*3)):0; // przy dopalaczu zostają dotychczasowe smugi pędu
   return draw.apply(this,arguments)};
  (window.__LABQ??=[]).push({id:'grade',l:'Gradacja barw świata',group:'Nowe techniki',max:1.5,get:()=>lab.grade,set:v=>{lab.grade=v}},{id:'mblur',l:'Rozmycie ruchu',group:'Nowe techniki',max:2,get:()=>lab.blur,set:v=>{lab.blur=v}});

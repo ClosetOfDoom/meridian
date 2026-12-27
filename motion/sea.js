@@ -19,7 +19,7 @@ export function sea(G,F,{emit,burst,SFX}){
  const plane=k=>{const g=new T.PlaneGeometry(SIZE,SIZE,k,k);g.rotateX(-Math.PI/2);return g};let coarse=null;
  const depth=new T.DataTexture(new Float32Array(DEP*DEP),DEP,DEP,T.RedFormat,T.FloatType);depth.magFilter=depth.minFilter=T.LinearFilter;depth.needsUpdate=true;
  const U={uT:{value:0},uAnchor:{value:new T.Vector2()},uR:{value:1e5},uDepth:{value:depth},uSun:{value:new T.Vector3(0,1,0)},uCam:{value:new T.Vector3()},
-  uDeep:{value:new T.Color()},uShallow:{value:new T.Color()},uSky:{value:new T.Color(0x9fd6ea)},uDay:{value:1},uAmp:{value:1},uFade:{value:1},...WATER,...WAKE};
+  uDeep:{value:new T.Color()},uShallow:{value:new T.Color()},uSky:{value:new T.Color(0x9fd6ea)},uDay:{value:1},uAmp:{value:1},uFade:{value:1},uGl:{value:1},...WATER,...WAKE};
  const wv=WAVES.map(([d,L,A,Q,c])=>`{vec2 d=normalize(vec2(${d[0].toFixed(2)},${d[1].toFixed(2)}));float k=${(2*Math.PI/L).toFixed(5)};float f=k*(dot(d,w)-${c.toFixed(2)}*uT);float a=${A.toFixed(2)}*uAmp*rim;
    disp.xz+=${Q.toFixed(2)}*a*d*cos(f);disp.y+=a*sin(f);tx+=vec3(-d.x*d.x*${Q.toFixed(2)}*a*k*sin(f),d.x*a*k*cos(f),-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f));
    bz+=vec3(-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f),d.y*a*k*cos(f),-d.y*d.y*${Q.toFixed(2)}*a*k*sin(f));crest+=a*sin(f);}`).join('\n');
@@ -33,7 +33,7 @@ export function sea(G,F,{emit,burst,SFX}){
     vec3 q=vec3(p.x,0.,p.y)+disp;q.y-=dot(p,p)/(2.*uR);
     vN=normalize(cross(bz,tx));vP=q;vUV=p/${SIZE.toFixed(1)}+.5;vCrest=crest;vRim=r;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
-  fragmentShader:`${RIPPLE}${WAKE_GLSL}uniform sampler2D uDepth;uniform vec2 uAnchor;uniform vec3 uSun,uCam,uDeep,uShallow,uSky;uniform float uDay,uT,uFade;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
+  fragmentShader:`${RIPPLE}${WAKE_GLSL}uniform sampler2D uDepth;uniform vec2 uAnchor;uniform vec3 uSun,uCam,uDeep,uShallow,uSky;uniform float uDay,uT,uFade,uGl;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
    void main(){float d=texture2D(uDepth,vUV).r;if(d< -.5)discard;
@@ -59,7 +59,9 @@ export function sea(G,F,{emit,burst,SFX}){
 #else
     col=mix(col,uSky,fres*.55);
 #endif
-    float spec=pow(max(dot(reflect(-uSun,N),V),0.),160.)*2.2+pow(max(dot(reflect(-uSun,N),V),0.),18.)*.18;
+    // odbicie słońca rozbite na iskry (jednolita plama prześwietlała bohatera), gaśnie za chmurami (uGl)
+    float sr=max(dot(reflect(-uSun,N),V),0.),sf=1./(1.+distance(uCam,vP)*.012),gl=n2((vP.xz+uAnchor)*1.25+uT*1.1)*.6+n2((vP.xz+uAnchor)*.43-uT*.7)*.4;
+    float spec=(pow(sr,190.)*1.5*mix(.42,smoothstep(.46,.70,gl)*1.25,sf)+pow(sr,26.)*.13*(.4+gl))*uGl;
     // piana: grzbiety fal (komiksowe pasy) i brzeg
 #if WATER==0
     float nz=.5,crestF=0.;
@@ -71,12 +73,18 @@ export function sea(G,F,{emit,burst,SFX}){
 #endif
     float shore=1.-smoothstep(.4,3.2+1.4*sin(uT*1.3+vP.x*.05),d+nz*1.2);
     float foam=clamp(max(max(crestF,shore*(.55+.45*nz)),rp.z*(.25+1.15*smoothstep(.34,.7,n2(vP.xz*.85-uT*.9)))),0.,1.);
-    col=mix(col,vec3(.93,.98,1.),step(.45,foam)*.85);
+    // koronka piany z dziurkami i miękkim brzegiem zamiast jednolitych białych plam
+#if WATER>0
+    float lc=n2(vP.xz*1.55+vec2(uT*.35,-uT*.25))*.62+n2(vP.xz*3.7-uT*.5)*.38,fm=smoothstep(.40,.78,foam*1.15+(lc-.5)*.95-.12)*(.55+.45*lc);
+#else
+    float fm=step(.45,foam)*.85;
+#endif
+    col=mix(col,vec3(.86,.94,.97),fm);
     // ślad lotu: napowietrzona, jaśniejsza woda, a na niej koronka piany z miękkim brzegiem
     if(wf>.01){float lace=smoothstep(.30,.62,wf*.78+(wl-.5)*1.1-.55*abs(n2(vP.xz*.95+uT*.3)-.5)-.35*abs(n2(vP.xz*2.7)-.5));
      col=mix(col,mix(uShallow,vec3(.62,.88,.90),.45),smoothstep(.05,.7,wf)*.62);col=mix(col,vec3(.90,.96,.98)*(.86+.2*wl),lace*.92);foam=max(foam,lace*.44);wf=max(lace,smoothstep(.05,.7,wf)*.8);}
     col=col*(.13+.97*uDay)+spec*uDay;
-    float a=mix(.62,.93,smoothstep(.0,9.,d))*(1.-smoothstep(.78,.99,vRim));a=max(a,max(step(.45,foam),wf)*(1.-smoothstep(.78,.99,vRim)))*uFade;
+    float a=mix(.62,.93,smoothstep(.0,9.,d))*(1.-smoothstep(.78,.99,vRim));a=max(a,max(fm,wf)*(1.-smoothstep(.78,.99,vRim)))*uFade;
     gl_FragColor=vec4(col,a);}`});
  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=3;mesh.name='seaPatch';scene.add(mesh);
  const quality=()=>{const w=gfx.water;if(mat.defines.WATER!==w){mat.defines.WATER=w;mat.needsUpdate=true}mesh.geometry=w?geo:(coarse??=plane(90))};gfx.on(quality);quality();
@@ -127,6 +135,7 @@ export function sea(G,F,{emit,burst,SFX}){
   const inv=new T.Matrix4().copy(mesh.matrixWorld).invert();
   U.uCam.value.copy(camera.position).applyMatrix4(inv);F.react?.wake?.toSea(inv);
   const sd=b.sun||G.sunDir;U.uFade.value=1-T.MathUtils.smoothstep(alt,170,620);/* z wysoka plat był kołem na oceanie */
+  {const w=F.weather?.on(b);U.uGl.value=w?1-.92*Math.min(1,w.cloud||0):1}
   U.uSun.value.copy(sd).transformDirection(inv).normalize();
   n.copy(H.pos).sub(b.ctr).normalize();U.uDay.value=T.MathUtils.smoothstep(sd.dot(n),-.25,.2);
   // rozbryzg: przejscie przez powierzchnie z lotu (ladowe plywanie ma wlasny efekt w free.js)

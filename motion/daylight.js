@@ -55,7 +55,7 @@ const resolve=common+`
 uniform sampler2D sceneTex,volume;
 uniform vec3 lamps[8],sky,dark;uniform float lit,haze,gain;uniform sampler2D grit;uniform vec4 cloudU,cloudV;uniform float ms,leaf,soft;
 // pogoda: wx = mokro, chmury, deszcz, błysk; wc = barwa i siła pokrywy (śnieg, pył); motion/weather-cycle.js
-uniform vec4 wx,wc;uniform vec2 mist;uniform vec3 mistC;
+uniform vec4 wx,wc,seaC;uniform vec2 mist;uniform vec3 mistC;
 float dropRing(vec2 p,float s){vec2 i=floor(p),f=fract(p)-.5;float h=hash(i*7.+s),t=fract(time*(1.1+.5*h)+h*9.),d=length(f+.28*vec2(h-.5,fract(h*17.)-.5));return sin((d-t*.46)*44.)*smoothstep(.09,0.,abs(d-t*.46))*(1.-t);}
 // MSAA: liść ustawiony kantem trafia w jedną próbkę i zostawia własną głębię pod barwą nieba (ciemne kropki). Samotny bliski piksel dostaje głębię tła
 vec3 surfaceAt(){
@@ -78,8 +78,9 @@ void main(){
   vec3 w=mat3(toWorld)*v,N=mat3(toWorld)*n;
   float occlusion=1.,upN=dot(N,axis),pud=0.;vec2 gp=vec2(dot(w,cloudU.xyz)+cloudU.w,dot(w,cloudV.xyz)+cloudV.w);
   float al=texture2D(sceneTex,uv0).a,still=1.-smoothstep(.2,.4,al)*(1.-smoothstep(.6,.8,al));
-  if(wc.a>0.){float g=texture2D(grit,gp/31.).b*.6+texture2D(grit,gp/7.).b*.4;c=mix(c,wc.rgb*(.86+.28*g)*mix(.55,1.,day),smoothstep(.98-wc.a*.75,1.20-wc.a*.62,upN*(.62+.55*g))*.92*still);}
-  if(wx.x>0.){
+  bool tafla=seaC.w>0.&&length(w+seaC.xyz)<seaC.w; // dno pod wodą: bez śniegu, pyłu i kałuż, inaczej bielała cała tafla
+  if(wc.a>0.&&!tafla){float g=texture2D(grit,gp/31.).b*.6+texture2D(grit,gp/7.).b*.4;c=mix(c,wc.rgb*(.86+.28*g)*mix(.55,1.,day),smoothstep(.98-wc.a*.75,1.20-wc.a*.62,upN*(.62+.55*g))*.92*still);}
+  if(wx.x>0.&&!tafla){
    // mokry grunt ciemnieje i nasyca się, w zagłębieniach stoją kałuże
    float g=texture2D(grit,gp/47.).b*.62+texture2D(grit,gp/15.+.4).b*.38;pud=smoothstep(.70-.26*wx.x,.76-.26*wx.x,g)*smoothstep(.93,.985,upN)*wx.x*still;
    float soak=wx.x*(.45+.55*clamp(upN,0.,1.)),l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,max(vec3(0.),mix(vec3(l),c,1.18))*mix(.64,.42,pud),soak);
@@ -133,7 +134,7 @@ void main(){
    vec3 ice=c*vec3(.62,.86,1.20)*((max(0.,(nl+.45)/1.45)-incidence)*.62*vis+.10*occlusion+.35*back*vis);
    result+=tr*day*mix(green,ice,cold);
   }
-  if(wx.x>0.){
+  if(wx.x>0.&&!tafla){
    // odbicie w wodzie: niebo z barwy powietrza, otoczenie z ekranu (tylko kałuże), blask słońca; deszcz marszczy taflę
    vec3 M=normalize(mix(N,axis,pud));
    if(wx.z>0.&&len<95.){float q=(dropRing(gp*.9,1.)+dropRing(gp*1.7+3.1,5.))*wx.z*(1.-smoothstep(35.,95.,len));M=normalize(M+(cloudU.xyz+cloudV.xyz)*q*.10*max(pud,.25));}
@@ -208,7 +209,7 @@ export function daylight(G,F){
  ortho.layers.set(27);
  const V=()=>new T.Vector3(),cam=V(),M=new T.Matrix4(),bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5);
  const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,sceneTex:color.texture,volume:vol.texture,
- invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,kL:new T.Vector4(1,1,1,1),ms:0,leaf:1,soft:0,wx:new T.Vector4(),wc:new T.Vector4(),mist:new T.Vector2(),mistC:new T.Color(),grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
+ invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,kL:new T.Vector4(1,1,1,1),ms:0,leaf:1,soft:0,wx:new T.Vector4(),wc:new T.Vector4(),mist:new T.Vector2(),mistC:new T.Color(),seaC:new T.Vector4(),grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
  // jakość z ustawień grafiki: stałe kompilowane w shaderze; wyłączone przebiegi nie są rysowane
  // gfx.light: siła składników dla laboratorium (0 = składnik nie jest liczony), `twin` = druga połowa podziału ekranu w tej samej klatce gry
  const K=gfx.light={ao:1,shadows:1,rays:1,fog:1,aoSky:1,story:1,leaf:1,air:1,soft:1,twin:false,u,color,relight(){if(active?.story)dust.swarm.visible=!!K.air&&active.zone.root.visible;u.kAo.value=K.aoSky;u.kL.value.set(K.ao,K.shadows,K.rays,K.fog);if(tune())march.material.needsUpdate=finish.material.needsUpdate=true}};
@@ -266,7 +267,7 @@ export function daylight(G,F){
   if(stale){mapAt.copy(H.pos);mapSun.copy(sun);ortho.position.copy(H.pos).addScaledVector(sun,465);
   ortho.up.copy(active.east);ortho.lookAt(H.pos);ortho.updateMatrixWorld()}
   u.toSun.value.copy(bias).multiply(ortho.projectionMatrix).multiply(ortho.matrixWorldInverse).multiply(M.makeTranslation(cam.x,cam.y,cam.z));
-  const root=active.zone.root,extra=active.extra?.();
+  const root=active.zone.root,extra=active.extra?.();u.seaC.value.set(cam.x-active.ctr.x,cam.y-active.ctr.y,cam.z-active.ctr.z,active.sea);
   {const C=active.ctr,A=u.axis.value,k=Math.abs(A.x)>Math.abs(A.y)?(Math.abs(A.x)>Math.abs(A.z)?0:2):Math.abs(A.y)>Math.abs(A.z)?1:2; // osie rzutu cieni chmur: dwie niedominujące
    cam.toArray(rel);C.toArray(ctr);for(const [q,ax] of [[u.cloudU.value,(k+1)%3],[u.cloudV.value,(k+2)%3]]){q.set(0,0,0,rel[ax]-ctr[ax]);q.setComponent(ax,1)}}
   // mapa cieni obejmuje 191 j. wokół bohatera: partie stojące zawsze dalej (sylwetki, dalekie drzewa, piarg, kępy) nic do niej nie wnoszą
@@ -307,7 +308,7 @@ export function daylight(G,F){
    dust(null);active=null;return
   }
   const fade=1-T.MathUtils.smoothstep(alt,510,1120),e=n.dot(b.sun),day=T.MathUtils.smoothstep(e,-.17,.23),dusk=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);
-  dust(b.story&&!K.air?null:b,zone,day);active={name:b.n,zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,wild:!!b.wild,story:!!b.story,far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.gain.value=b.gain??(b.wild?1.14:1);
+  dust(b.story&&!K.air?null:b,zone,day);active={name:b.n,zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,wild:!!b.wild,story:!!b.story,sea:b.seaR??(b.sea===undefined?0:b.R*(1+b.sea)-.15),far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.gain.value=b.gain??(b.wild?1.14:1);
   u.axis.value.copy(n);u.sun.value.copy(b.sun);u.time.value=S.t;
   u.day.value=day;u.dusk.value=dusk;u.density.value=b.dens??(b.wild?.66:[0,1.03,.82,.96][b.eco]);
   u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);
