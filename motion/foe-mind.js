@@ -87,10 +87,12 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
  // drapieżnik ma swój teren: z daleka tylko obserwuje, a gdy pogoń wyprowadzi go od legowiska i nikt go nie rani, odpuszcza i wraca
  const LEASH=125,BORED=12,WATCH=46,SHUN=20;
  function wants(o,m,sd,L,hurt){
-  if(hurt||L<16){m.shun=0;m.away=0;return true}
-  if(m.shun>0){m.shun-=sd;return false}
-  if(m.st===CALM)return !(o.spy>0&&L>WATCH&&!(o.scare>0));
-  if(!o.home||m.act==='wind'||o.warn>0||len(o.x-o.home.x,o.z-o.home.z)<LEASH){m.away=0;return true}
+  if(hurt){m.shun=0;m.away=0;return true}
+  const far=o.home?len(o.x-o.home.x,o.z-o.home.z):0;
+  if(m.shun>0){m.shun-=sd;if(L<16&&far<LEASH)m.shun=0;return false}
+  if(m.st===CALM)return L<WATCH||o.scare>0||!(o.spy>0)&&!(o.home&&len(hero.x-o.home.x,hero.z-o.home.z)>LEASH);
+  if(m.act==='wind'||o.warn>0)return true;
+  if(far<LEASH){m.away=Math.max(0,(m.away||0)-sd);return true}
   if((m.away=(m.away||0)+sd)<BORED)return true;
   m.away=0;m.shun=SHUN;o.mode='rest';o.mt=10;st.gaveUp=(st.gaveUp||0)+1;return false}
  // krok jednego wroga; null = nie zajmuje się bohaterem (stado, marsz najazdu)
