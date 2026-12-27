@@ -20,7 +20,7 @@ const kanion=`async()=>{const {H,S}=G,say=(t,x)=>R.say(t,{...(x||{}),z:Math.roun
  say('nawrót nad kanion');const nad=PILOT(330,()=>OS(-200,40));await R.sec(9,nad);R.hold();say('koniec');return {hp:Math.round(S.hp),z:Math.round(ZET())}}`;
 const lodowiec=`async()=>{const {H,S}=G,say=(t,x)=>R.say(t,{...(x||{}),z:Math.round(ZET()),v:Math.round(H.spd||0),wys:Math.round(WYS()),hp:Math.round(S.hp)}),os=k=>R.turn(OS(ZET()+70,6),.07*k);
  say('jęzor lodowca');R.hold('KeyW');await R.sec(4,os);say('start');await R.tap('KeyE');await R.sec(.4);R.hold('KeyW','ShiftLeft');
- window.VMAX=170;window.DOP=true;await R.until(()=>ZET()>-60,14,PILOT(26,()=>OS(ZET()+150,20)));say('niżej i szybciej');VMAX=260;await R.until(()=>ZET()>690,12,PILOT(20,()=>OS(ZET()+170,20)));
+ window.VMAX=230;window.DOP=true;await R.until(()=>ZET()>-150,14,PILOT(62,()=>OS(ZET()+150,20)));say('niżej i szybciej');VMAX=290;await R.until(()=>ZET()>690,12,PILOT(34,()=>OS(ZET()+170,20)));
  say('wylot z doliny');await R.sec(2.6,PILOT(300,()=>OS(ZET()+500,20)));say('nawrót: dolina z góry');await R.sec(7,PILOT(300,()=>OS(-100,20)));
  say('drugi przelot środkiem');VMAX=300;await R.sec(7,PILOT(60,()=>OS(ZET()-200,30)));R.hold();say('koniec');return {hp:Math.round(S.hp),z:Math.round(ZET())}}`;
 module.exports={
