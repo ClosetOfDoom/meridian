@@ -55,6 +55,11 @@ Krótki zbiór zasad dla każdego, kto dotyka animacji Meridiana. Liczby pochodz
 
 Zasada: nie obracamy kości na sztywno, żeby ukryć złe dane. Zły klip poprawiamy w Blenderze (bpy), a procedurami dodajemy tylko fizykę: IK, pochylenia i bezwładność.
 
+## Czworonogi (drapieżnik Nemei, `motion/predator.js`)
+- Klipy 30/s z kluczy w `tools/blender/predator_moves.py`; faza chodu z przebytej drogi (`GAITS.L` = `CYCLE`), nie z czasu. Stopa podporowa zostaje w miejscu świata, resztę liczy kinematyka dwóch kości.
+- Zmiana stanu: różnica pozy gaśnie na tle nowego klipu; warstwy (ryk, spojrzenie, kurs) mają własną wagę i nie mogą wracać skokiem. `walka/drapieznik` pilnuje skoku prędkości głowy, tułowia i ogona < 0,9 j./klatkę przy 60 Hz.
+- Reakcje na trafienie: opis `o.rx` w `docs/CREATURE-AUDIT.md`.
+
 ## Miecz SOL INVICTUS
 - Model: `assets/forge/sol_invictus/sol_invictus.glb` z `tools/blender/sol_invictus.py --set A --glb` (wypalenie w `sword_export.py`), potem `tools/assets/asset-optimize.mjs --tex 2048 --webp 88`. Mapa emisji to maska: R kanał, G krawędź, B grawer. Stany energii: `motion/sol-invictus.js`.
 - Osadzenie jest stałe (układ gniazda w `tools/blender/grip_pose.py` i te same liczby w `sol-invictus.js`). Kod nigdy nie obraca klingi względem dłoni: kierunek ostrza ustala klip.

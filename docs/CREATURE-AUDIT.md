@@ -23,14 +23,14 @@ Duży, niski kot-łowca z lasu deszczowego: grzywa z liściastych ostrzy od czo�
 
 | | przed | po |
 |---|---|---|
-| plik | `assets/meshy/mob_raider.glb`, `mob_brute.glb` (785 i 964 KB; zostają dla najazdów i innych planet) | `assets/forge/predator_nemea/predator_nemea.glb` (@KB@ KB) |
+| plik | `assets/meshy/mob_raider.glb`, `mob_brute.glb` (785 i 964 KB; zostają dla najazdów i innych planet) | `assets/forge/predator_nemea/predator_nemea.glb` (1197 KB) |
 | trójkąty LOD 0 / 1 / 2 | 9 000–10 000 zawsze | 17 746 / 5 194 / 1 560 (progi 46 i 120 j. od kamery) |
 | kości | 24 | 41 (ogon 6, szczęka, szyja 2, łopatki, po dwa promienie palców, uszy, grzywa 2) |
 | klipy | 2 + gesty człowieka | 30 |
 | mapy 1024 | kolor | kolor, normalne, szorstkość, świecenie (wypalone z siatki 0,9 mln trójkątów) |
 | stopy | bez gruntu | grunt i nachylenie pod każdą stopą, stopa podporowa przytrzymana |
 
-Skóra w skrajnych klatkach wszystkich 30 klipów (`tools/blender/predator_check.py`): objętość ciała nie spada poniżej @OBJ@, średnia odległość skóry od osi stawu względem spoczynku w najgorszej pozie: @STAWY@.
+Skóra w skrajnych klatkach wszystkich 30 klipów (`tools/blender/predator_check.py`): objętość ciała nie spada poniżej 90,9% spoczynkowej (`stagger`), średnia odległość skóry od osi stawu względem spoczynku w najgorszej pozie: bark 0,67 (`staggerR`, chwila podporu pod tułowiem), łokieć 0,78, biodro 0,83, kolano 0,87, pięta 0,90.
 
 ### Skąd się bierze
 
@@ -44,9 +44,21 @@ Skóra w skrajnych klatkach wszystkich 30 klipów (`tools/blender/predator_check
 
 - Wybór modelu: `castKind` w `motion/habitat.js` (dziki wróg na planecie z dżunglą, `eco 1`). Najazdy i pozostałe planety zostają przy dotychczasowych modelach. Bez pliku GLB gra wraca do nich sama.
 - `motion/foe-mind.js` bez zmian. Klip zapowiedzi trwa 0,68 s, skok 0,27 s i kończy się w klatce obrażeń; skok ma trzy zakończenia na zmianę (ugryzienie, pazur prawy, pazur lewy).
-- Reakcje: `F.cast.react(o.rig, {kind,fx,sx,amp,dur,hold})` albo nowy obiekt w `o.rx` (odczytywany sam). `kind` 0 bark, 1 głowa, 2 zgięcie, 3 utrata równowagi, 4 powalenie. `fx` + to pchnięcie do przodu względem ciała, `sx` + w lewo zwierzęcia. Zanim `o.rx` powstanie, reakcje biorą się z `o.stun` i kierunku odrzutu.
+- Reakcje: `o.rx` z `motion/deaths.js` (nowy obiekt = nowa reakcja) albo wprost `F.cast.react(o.rig, {kind,fx,sx,amp,dur,hold,up,twist,side})`. Ciało samo prowadzi czas `o.rx.t`, zużywa `hold` (zastyga razem z klingą) i kasuje `o.rx` po `dur`. `kind` 0 bark, 1 głowa, 2 zgięcie, 3 utrata równowagi, 4 powalenie. `fx` + to pchnięcie do przodu względem ciała, `sx` + w lewo zwierzęcia. Rodzaje 0–2 grają pełny klip `hitL`/`hitR`/`hitF` z właściwej strony i warstwę zależną od rodzaju, siły i ruchu ostrza; 3 to `stagger`; 4 to upadek, chwila na boku i zebranie się w czasie `dur`. Wytrącenie bez `o.rx` korzysta z `o.stun` i kierunku odrzutu.
+- Kurs ciała i spojrzenie dochodzą do celu z tłumieniem krytycznym (ok. 0,1 s), więc nagła zmiana `yaw` w decyzjach nie szarpie głową.
 - Osobniki: pięć odcieni futra i świecenia, skala 0,93–1,02, ciężki 1,1.
 
 ### Jak to sprawdzić
 
-`node tools/qa/regresja.cjs <url> --only walka/drapieznik` (model, klipy, poślizg na kościach palców przy 30/60/120 Hz, stok, LOD, reakcje, walka). Kadry z gry: `node tools/qa/drapieznik-kadry.cjs <url> <katalog> <przedrostek> [--only bok,skok,seria]`.
+`node tools/qa/regresja.cjs <url> --only walka/drapieznik` (model, klipy, poślizg na kościach palców przy 30/60/120 Hz, stok, LOD, reakcje, walka). Kadry z gry: `node tools/qa/drapieznik-kadry.cjs <url> <katalog> <przedrostek> [--only bok,skok,seria,reakcje]`. Koszt: `node tools/qa/drapieznik-koszt.cjs <url> [n]`.
+
+### Koszt klatki, cztery drapieżniki z bliska (LOD 0), 1920×1080, RTX 5060 Laptop
+
+Ta sama gra i miejsce, modele na przemian, po 720 klatek; mediana / p95 z dwóch przebiegów 27.12.2026. Różnice mieszczą się w szumie między przebiegami.
+
+| | przed | po |
+|---|---|---|
+| aktualizacja całej gry (CPU) | 2,5–2,7 / 4,3–4,5 ms | 2,5–2,6 / 4,5–5,0 ms |
+| w tym `cast.drive` czterech sztuk (CPU) | 0,1 / 0,3–0,4 ms | 0,1 / 0,3 ms |
+| przebieg obrazu (GPU, zapytanie czasowe) | 4,86–4,94 / 5,9–6,1 ms | 4,94–5,06 / 5,9–6,9 ms |
+| wywołania rysowania | 302–303 | 310–311 |

@@ -105,3 +105,7 @@ Podstawa: arkusze wszystkich modeli i ujęcia w grze z odległości gracza (`con
 | – | stacje, brama, statek matka, myśliwiec, architektura osad | | wyglądają dobrze | bez zmian |
 
 Pliki: `assets/forge/{freighter,satellite,miner,sun_spirit,npc_nemea,npc_sarga,npc_velin,animal_herd,leviathan}`; liczby i lista zmian w `meta.json` każdego modelu. Test: `test/forge/forge3.cjs`.
+
+## Drapieżnik Nemei (27.12.2026)
+
+`assets/forge/predator_nemea/predator_nemea.glb` (1197 KB, 17 746 / 5 194 / 1 560 trójkątów, 41 kości, 30 klipów, 4 mapy 1024) zastępuje `mob_raider` i `mob_brute` w roli dzikiego drapieżnika na planecie z dżunglą. Audyt wszystkich stworzeń: `docs/CREATURE-AUDIT.md`.
