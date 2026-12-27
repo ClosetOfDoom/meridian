@@ -33,7 +33,7 @@ export function furnish(P,land){
  const free=(x,z,r)=>posts.every(p=>(p[0]-x)**2+(p[1]-z)**2>(p[4]*.8+r)**2);
  const span=D.L/2-60,road=z=>P.half(z)+7;
  /* ——— iglice (hoodoo) / lodowe wieże: gromady pod ścianami, na krawędzi i u wylotów; droga środkiem zostaje wolna ——— */
- const spire=(u,z,h,k)=>{const x=X(u,z),y=at(u,z),r=h*(ice?.15:.135);if(!free(x,z,r+2))return;const v=k??(rnd()*4|0);put('spire'+v,x,y-h*.05,z,h,rnd()*tau,(rnd()-.5)*.07,(rnd()-.5)*.07,.85+rnd()*.4);posts.push([x,z,y-6,h*.95+5,r])};
+ const spire=(u,z,h,k)=>{const x=X(u,z),r=h*(ice?.15:.135),y=Math.min(at(u,z),at(u-r,z),at(u+r,z),at(u,z-r),at(u,z+r));if(!free(x,z,r+2))return;const v=k??(rnd()*4|0);put('spire'+v,x,y-h*.05,z,h,rnd()*tau,(rnd()-.5)*.07,(rnd()-.5)*.07,.85+rnd()*.4);posts.push([x,z,y-6,h*.95+5,r])};
  for(let g=0;g<(ice?11:12);g++){
   const s=g&1,z0=-span+(g+.5)/(ice?11:12)*2*span+(rnd()-.5)*50,cnt=3+(rnd()*4|0);
   for(let i=0;i<cnt;i++){const z=z0+(rnd()-.5)*62,m=foot(s,z),big=i===0,h=(big?34+rnd()*26:12+rnd()*24),u=clamp(m-4-rnd()*26,road(z)+h*.16,m-2);if(u<road(z)+h*.13)continue;spire((s?1:-1)*u,z,h)}}
@@ -41,8 +41,8 @@ export function furnish(P,land){
  for(const m of [-1,1])for(let i=0;i<7;i++){const s=i&1?1:-1,z=m*(D.L/2+10+rnd()*120),u=s*(66+rnd()*120);spire(u,z,16+rnd()*(i<2?44:24))}
  /* ——— rumosz: wielkie bloki, które odpadły od ściany, i drobnica u jej stóp ——— */
  const rock=(u,z,s)=>{const x=X(u,z),y=at(u,z);if(s>2&&!free(x,z,s))return;put('rock'+(rnd()*4|0),x,y-s*.28,z,s,rnd()*tau,(rnd()-.5)*.5,(rnd()-.5)*.5,.62+rnd()*.5);if(s>1.9)posts.push([x,z,y-4,s*.82+4,s*.88])};
- for(let i=0;i<26;i++){const s=rnd()<.5?1:0,z=(rnd()-.5)*2*span,m=foot(s,z),r=5+rnd()*7.5,u=Math.max(road(z)+r+3,m-rnd()*24);rock((s?1:-1)*u,z,r)}
- for(let i=0;i<360;i++){const s=rnd()<.5?1:0,z=(rnd()-.5)*2*(span+90),m=foot(s,z),r=.7+3.6*Math.pow(rnd(),2.6),u=m+3-Math.pow(rnd(),1.6)*42;if(u<road(z)+r)continue;rock((s?1:-1)*u,z,r)}
+ for(let i=0;i<26;i++){const s=rnd()<.5?1:0,z=(rnd()-.5)*2*span,m=foot(s,z),r=5+rnd()*7.5,u=Math.min(Math.max(road(z)+r+3,m-rnd()*24),m-1.5-r*.4);rock((s?1:-1)*u,z,r)}
+ for(let i=0;i<360;i++){const s=rnd()<.5?1:0,z=(rnd()-.5)*2*(span+90),m=foot(s,z),r=.7+3.6*Math.pow(rnd(),2.6),u=m-1-r*.6-Math.pow(rnd(),1.6)*40;if(u<road(z)+r)continue;rock((s?1:-1)*u,z,r)}
  for(let i=0;i<70;i++){const s=rnd()<.5?-1:1,z=(rnd()-.5)*2*span,h=P.half(z);rock(s*(h+(rnd()-.35)*9),z,.5+rnd()*1.1)} // brzeg koryta
  /* ——— kieszenie roślin (kanion) i kryształów (lodowiec) ——— */
  const kinds=ice?['shard0','shard1','shard2']:['agave','agave','bloom','scrub','scrub','cactus'];

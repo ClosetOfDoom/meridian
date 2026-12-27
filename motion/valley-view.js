@@ -199,6 +199,6 @@ export function valleyView(P,X,land,G){
    // aS jest tu na egzemplarz: słońce i wysokość podstawy
    g.setAttribute('aS',new T.InstancedBufferAttribute(s,3));m.name='dolina-'+k;m.computeBoundingSphere();m.matrixAutoUpdate=false;geos.push(g);grp.add(m);yield}
  }
- return {grp,it:build(),origin,light,mats,at,place(){grp.position.copy(P.b.ctr).addScaledVector(P.n,R0);origin.value.copy(grp.position)},
+ return {grp,it:build(),origin,light,mats,at,lut,place(){grp.position.copy(P.b.ctr).addScaledVector(P.n,R0);origin.value.copy(grp.position)},
   dispose(){grp.removeFromParent();for(const o of grp.children)o.dispose?.();for(const g of geos)g.dispose();lut.dispose();setTimeout(()=>{for(const m of mats)m.dispose()},0)}}
 }

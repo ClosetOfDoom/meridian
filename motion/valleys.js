@@ -25,12 +25,12 @@ export function valleys(G,F,{ground,mark}){
  const world=(v,x,z,r,o)=>v.P.dir(x,z,o).multiplyScalar(r).add(v.b.ctr);
  /* ——— wysokość ——— */
  // podłoga doliny bez masywu
- const floorOf=(v,d,u,z,s)=>{const P=v.P,pits=v.b.pits;v.b.pits=null;const g=land(v.b,d);v.b.pits=pits;return g+P.floor(u,z,s,P.row[0],P.row[1])};
+ const floorOf=(v,d,u,z,s,r)=>{const P=v.P,pits=v.b.pits;let g=r;if(pits?.length){v.b.pits=null;g=land(v.b,d);v.b.pits=pits}return g+P.floor(u,z,s,P.row[0],P.row[1])};
  function over(b,d,r,feet=0){
   const v=b.dolina;if(!v||d.dot(v.n)<v.near||gone(b))return r;
   const P=plan(v);P.local(d,l0);const z=l0.z;if(!P.inZ(z))return r;
   const u=P.seat(l0.x,z),s=u>0?1:0,a=Math.abs(u),i=P.row[0],f=P.row[1],t=P.top(s,i,f,a);let h=r;
-  if(a<P.pick(P.TM,s,i,f)+6)h=floorOf(v,d,u,z,s); // krater po mega skoku nie narusza lodu ani skały pod stopami
+  if(a<P.pick(P.TM,s,i,f)+6)h=floorOf(v,d,u,z,s,r); // krater po mega skoku nie narusza lodu ani skały pod stopami
   if(t>-900)h=Math.max(h,P.B(z)+t);
   if(feet)h=Math.max(h,P.B(z)+deck(v,l0.x,z,feet-P.B(z)));
   return h}
@@ -53,7 +53,7 @@ export function valleys(G,F,{ground,mark}){
    const a=c.W(Math.max(0,c.i-1),c.f),e=c.W(Math.min(P.N-2,c.i+1),c.f),g=a<1e8&&e<1e8?clamp((e-a)/8,-2.2,2.2):0,m=Math.sqrt(1+g*g),k=r-(c.w-Math.abs(c.u))/m;
    if(k>0){const cs=P.cs(z),dc=P.dc(z),sg=c.s?1:-1;hit.k=Math.min(k,40);hit.x=(-sg*cs+g*dc*cs)/m;hit.z=(sg*dc*cs+g*cs)/m}}
   for(const p of posts(v,z)){const dx=x-p[0],dz=z-p[1],R=p[4]+r;if(y>p[2]+p[3]||y+8<p[2]||dx*dx+dz*dz>=R*R)continue;const l=Math.hypot(dx,dz)||1e-4;if(R-l>hit.k){hit.k=R-l;hit.x=dx/l;hit.z=dz/l;hit.y=0}}
-  if(air)for(const b of v.X.balls){const dz=z-b[2],R=b[3]+r;if(dz>R||dz<-R)continue;const dx=x-b[0],dy=y-b[1],l=Math.hypot(dx,dy,dz)||1e-4;if(R-l>hit.k){hit.k=R-l;hit.x=dx/l;hit.z=dz/l;hit.y=dy/l}}
+  if(air&&v.X.arches.some(a=>Math.abs(a.z-z)<90))for(const b of v.X.balls){const dz=z-b[2],R0=b[3]+r;if(dz>R0||dz<-R0)continue;const dx=x-b[0],dy=y-b[1],l=Math.hypot(dx,dy,dz)||1e-4,R=R0-(r+2)*sm(dy/l,.3,.6);/* od góry łuk jest gruntem: ląduje się na nim */if(R-l>hit.k){hit.k=R-l;hit.x=dx/l;hit.z=dz/l;hit.y=dy/l}}
   return hit.k}
  const out=(v,o)=>{o.copy(v.P.X).multiplyScalar(hit.x).addScaledVector(v.P.Z,hit.z);o.addScaledVector(d0,-o.dot(d0));if(hit.y)o.addScaledVector(d0,hit.y);return o.normalize()};
  /* ——— chód: ściana zatrzymuje i prowadzi wzdłuż siebie, krawędź półki zrzuca, niski próg przepuszcza ——— */
@@ -99,11 +99,11 @@ export function valleys(G,F,{ground,mark}){
  function blocked1(v,l,m,thin,arc){const P=v.P,u=P.seat(l.x,l.z),s=u>0?1:0,W=P.wall(s,P.row[0],P.row[1],l.y);
   let gap=W<1e8?(W-Math.abs(u))*.8-m:l.y-P.top(s,P.row[0],P.row[1],Math.abs(u))-m;
   for(const p of posts(v,l.z)){if(p[4]<thin||l.y>p[2]+p[3]+m||l.y<p[2]-m)continue;gap=Math.min(gap,Math.hypot(l.x-p[0],l.z-p[1])-p[4]-m)}
-  if(arc)for(const b of v.X.balls)gap=Math.min(gap,Math.hypot(l.x-b[0],l.y-b[1],l.z-b[2])-b[3]-m);
+  if(arc&&v.X.arches.some(a=>Math.abs(a.z-l.z)<90))for(const b of v.X.balls)gap=Math.min(gap,Math.hypot(l.x-b[0],l.y-b[1],l.z-b[2])-b[3]-m);
   return gap}
  function march(o,dir,L,m,thin){
   const v=at(o,e0);if(!v)return L;const g0=blocked1(v,e0,m,thin,true);let t=0,skip=g0<0; // start w obrysie (pierś tuż przy ścianie): liczy się dopiero ponowne wejście
-  for(let i=0;i<220&&t<L;i++){e1.copy(o).addScaledVector(dir,t);if(at(e1,e0)!==v)return L;const g=blocked1(v,e0,m,thin,true);if(g>=0)skip=false;else if(!skip&&g<-.02)return Math.max(0,t-.3);else if(skip&&g<-m)return Math.max(0,t-.3);t+=Math.max(.6,g*.9)}
+  for(let i=0;i<220&&t<L;i++){e1.copy(o).addScaledVector(dir,t);if(at(e1,e0)!==v)return L;const g=blocked1(v,e0,m,thin,true);if(g>=0)skip=false;else if(!skip&&g<-.02)return Math.max(0,t-.3);else if(skip&&g<-m)return Math.max(0,t-.3);t+=Math.max(m>1?1:.6,g*.9)}
   return L}
  const probe=(o,dir,L,test=false)=>test?!!at(o,e0):Math.min(L,march(o,dir,L,1.8,0));
  const cast=(o,dir,L,thin=0)=>{const v=at(o,e0);if(!v)return L;return march(o,dir,L,.05,thin)};

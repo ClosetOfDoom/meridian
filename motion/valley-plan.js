@@ -90,8 +90,9 @@ export function valleyPlan(b,land){
  // odległość powierzchni ściany od osi na wysokości y; ponad krawędzią nieskończona
  function wall(s,i,f,y){
   const o=(s*N+i)*K,g=1-f;let t0=TT[o]*g+TT[o+K]*f,y0=YY[o]*g+YY[o+K]*f;if(y<=y0)return t0-(y0-y)*3;
-  for(let k=1;k<=KR;k++){const y1=YY[o+k]*g+YY[o+k+K]*f,t1=TT[o+k]*g+TT[o+k+K]*f;if(y1>=y)return y1>y0+1e-4?lerp(t0,t1,(y-y0)/(y1-y0)):t1;t0=t1;y0=y1}
-  return Infinity}
+  if(YY[o+KR]*g+YY[o+KR+K]*f<y)return Infinity;
+  let a=0,b=KR;while(b-a>1){const k=a+b>>1;if(YY[o+k]*g+YY[o+k+K]*f>=y)b=k;else a=k} // wysokości węzłów rosną: połowienie zamiast przeglądu
+  y0=YY[o+a]*g+YY[o+a+K]*f;t0=TT[o+a]*g+TT[o+a+K]*f;const y1=YY[o+b]*g+YY[o+b+K]*f,t1=TT[o+b]*g+TT[o+b+K]*f;return y1>y0+1e-4?lerp(t0,t1,(y-y0)/(y1-y0)):t1}
  // dno: suche koryto z brzegami i nawianym piaskiem; na LODOWEJ wypukły jęzor lodu i zaspy pod ścianami
  const half=z=>(ice?34:21)+(ice?15:9)*(n1(z/92,51)-.5)*2;
  function floorAt(u,z,s,i,f){
