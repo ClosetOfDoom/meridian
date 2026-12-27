@@ -9,7 +9,8 @@ const pilot=`(()=>{const {H,S,THREE:T}=G,V=()=>new T.Vector3();
   // przepustnica jak u gracza: dopalacz trzymany do zadanej prędkości, puszczany nad nią
   if(window.VMAX){if(H.spd>VMAX*1.12)window.DOP=false;else if(H.spd<VMAX*.86)window.DOP=true;R.hold('KeyW',...(DOP?['ShiftLeft']:[]))}
   let g=ZIEMIA(n);for(const s of [.25,.5,.9,1.4,2]){const q=H.pos.clone().addScaledVector(f,v*s).sub(b.ctr).normalize();g=Math.max(g,ZIEMIA(q)-v*s*.04)}
-  const err=alt-(r-g);if(Math.abs(err)<90)window.CAL=Math.max(-60,Math.min(60,(window.CAL||0)+err*h/60*.8));const vr=H.gv.dot(n),want=Math.max(-.45,Math.min(1.1,(err+(window.CAL||0))/Math.max(70,v*.4)-vr*1.3/Math.max(120,H.spd))),nose=Math.asin(Math.max(-1,Math.min(1,f.dot(n)))),dt=h/60,p=Math.max(-1.7,Math.min(1.7,(want-nose)*4.5));
+  // docelowa prędkość pionowa z błędu wysokości (łagodnie przy dużym błędzie), nos liczony z prędkości; opadanie z grawitacji wyrównuje pomiar
+  const err=alt-(r-g),dt=h/60,vr=(H.gv.dot(n)),chce=Math.max(-150,Math.min(err>2000?900:260,err*1.6)),nosc=Math.asin(Math.max(-.5,Math.min(.9,(chce-vr)/Math.max(150,H.spd)))),nose=Math.asin(Math.max(-1,Math.min(1,f.dot(n)))),p=Math.max(-1.7,Math.min(1.7,(nosc-nose)*5));
   let y=0;if(typeof cel==='number')y=cel;else if(cel){const c=cel().sub(H.pos);c.addScaledVector(n,-c.dot(n)).normalize();const e=f.clone().addScaledVector(n,-f.dot(n)).normalize(),x=V().crossVectors(n,e);window.BLAD=Math.atan2(c.dot(x),c.dot(e));y=Math.max(-1.3,Math.min(1.3,window.BLAD*2.2*k))}
   B.mouse(-y*dt/.0021,-p*dt/.0021)}})()`;
 const startLotu=`async()=>{window.__DIR?.open(false);${pilot};const {H,THREE:T}=G,b=R.P('ZIELONA'),s=(b.sun||G.sunDir).clone().normalize(),V=()=>new T.Vector3();

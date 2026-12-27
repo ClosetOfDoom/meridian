@@ -64,7 +64,7 @@ export function capeChain(mesh,ends,pos,ch,pivot,len){
    const lim=water?6*scale:60*scale,cq=(.1+.1*wind)/scale;
    acc+=Math.min(dt,.1);
    // w szybkim locie tułów jest pochylony, więc tkanina prostopadła do pleców zasłaniałaby głowę: przy prędkości lotu kładzie się bliżej pleców i ciągnie za bohaterem
-   low+=(.25+.42*T.MathUtils.smoothstep(hv.length()/scale,24,110)-low)*(1-Math.exp(-6*Math.min(dt,.1)));
+   low+=(.25+.6*T.MathUtils.smoothstep(hv.length()/scale,24,110)-low)*(1-Math.exp(-6*Math.min(dt,.1)));
    // nogi (kolizja) idą płynnie przez podkroki, inaczej przy 30 Hz wymach nogi popychał pelerynę skokowo i rzadziej niż przy 120 Hz
    const sub=Math.max(1,Math.floor(acc/SUB+1e-6));let si=0;
    while(acc>=SUB){acc-=SUB;const h=SUB;si++;const vm=hv.length()/scale,calm=vm>.1?T.MathUtils.clamp(1+ha.dot(hv)/(vm*scale*scale*6),0,1):0;wave+=h*Math.min(15,3+vm*1.05);for(let j=0;j<2;j++)for(let s=0;s<3;s++)legPts[j][s].lerpVectors(legA[j][s],legB[j][s],Math.min(1,si/sub));

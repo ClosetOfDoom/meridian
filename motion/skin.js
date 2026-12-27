@@ -58,6 +58,8 @@ export function adjustSkin(mesh) {
   geo.setAttribute('position',dynamic);
   const nrm=orig.getAttribute('normal'),dn=nrm?new T.BufferAttribute(new Float32Array(pos.count*3),3):null;
   if(dn){for(let i=0;i<pos.count;i++)dn.setXYZ(i,nrm.getX(i),nrm.getY(i),nrm.getZ(i));dn.setUsage(T.DynamicDrawUsage);geo.setAttribute('normal',dn)}
+  // tkanina peleryny ma własną szorstkość (relief.js fabric): słońce w plecy nie robi z niej białej plamy
+  const cl=new T.BufferAttribute(new Uint8Array(pos.count),1,true);each(cape,i=>cl.setX(i,1));geo.setAttribute('cloth',cl);
   const pivot=1.48,len=1.17;
   let time=0,current=0;
   // KINETIC: łańcuchy Verleta (motion/kinetic-cape.js); falowanie materiału zostaje jako drobny dodatek zależny od wiatru

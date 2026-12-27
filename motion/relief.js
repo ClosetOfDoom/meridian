@@ -91,6 +91,13 @@ export function alive(mat){
  if(!mat||mat.userData.al)return mat;mat.userData.al=1;
  return chain(mat,'-al',sh=>{sh.fragmentShader=put(sh.fragmentShader,'#include <opaque_fragment>','#ifdef OPAQUE\ngl_FragColor.a=.5;\n#endif')})
 }
+// tkanina (atrybut cloth 0..1): złota, ale matowa; odblask słońca rozlewa się po fałdach zamiast wypalać całą pelerynę
+export function fabric(mat){
+ if(!mat||mat.userData.fb)return mat;mat.userData.fb=1;
+ return chain(mat,'-fb',sh=>{sh.vertexShader='attribute float cloth;varying float vCloth;\n'+put(sh.vertexShader,'#include <begin_vertex>','vCloth=cloth;');
+  sh.fragmentShader='varying float vCloth;\n'+put(put(sh.fragmentShader,'#include <metalnessmap_fragment>','roughnessFactor=mix(roughnessFactor,max(roughnessFactor,.68),vCloth);metalnessFactor=mix(metalnessFactor,min(metalnessFactor,.55),vCloth);'),
+   '#include <opaque_fragment>','{float l=dot(outgoingLight,vec3(.3,.55,.15)),m=1.05;if(vCloth>.01&&l>m)outgoingLight*=mix(1.,(m+(l-m)*.12)/l,vCloth);}',true)})
+}
 /* mikrorzeźba gruntu tylko w shaderze: drobna faktura z tekstury ziarna (gotowe nachylenia w kanałach RG, bez pochodnych ekranu, bo przy promieniu 46 tys. j.
    pochodne szumią), zmarszczki wiatru na piasku i skry na śniegu. Geometria, wysokość i kolizje bez zmian. kind: 0 runo, 1 piasek, 2 śnieg */
 export const TERRA=`uniform float tdK;uniform sampler2D tdG;

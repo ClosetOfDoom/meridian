@@ -1002,7 +1002,7 @@ function stellar(dt){if(F.sl<=3)F.slLock=true;else if(F.sl>=30)F.slLock=false;
   if(!beasts.some(b=>b.state==='tamed'))lanternLight.intensity=lerp(lanternLight.intensity,0,dt*3)}
 const _ga=[0,0,0],_orb=new Float64Array(6),_last=V(),_seg=V();
 // Pole działające na lot gracza (celestial.js woła je w każdym podkroku ≤ 1/120 s): planety do 3,3 R, wsparcie startu, czarne dziury.
-let _hold=false,_climb=0;
+const CUSH=[.12,.3,.6];let _hold=false,_climb=0,_soar=0,_soarB=null;
 const _on=new Float64Array(8);
 // udział orbity w bieżącym ruchu (0..1): zawis nie hamuje kogoś, kto świadomie dryfuje po orbicie
 function orbitNow(){if(H.gv.lengthSq()<900)return 0;flightField(H.pos.x,H.pos.y,H.pos.z,_on);if(!(_on[7]>0))return 0;
@@ -1015,7 +1015,7 @@ function flightField(x,y,z,o){
    const dx=b.ctr.x-x,dy=b.ctr.y-y,dz=b.ctr.z-z,d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1,alt=d-b.R*(b.size??1);
    if(alt<nd){nd=alt;near=b}
    if(_hold||d>=3.3*b.R)continue;
-   const g=gravity(b,d),a=b===F.depart?g*(1-_climb):g;o[0]+=dx/d*a;o[1]+=dy/d*a;o[2]+=dz/d*a;
+   const g=gravity(b,d),a=b===F.depart?g*(1-Math.max(_climb,b===_soarB?_soar:0)):b===_soarB?g*(1-_soar):g;o[0]+=dx/d*a;o[1]+=dy/d*a;o[2]+=dz/d*a;
    if(g>top){top=g;o[4]=b.ctr.x;o[5]=b.ctr.y;o[6]=b.ctr.z;o[7]=g}
   }
   for(const b of bhs){const g=bhAccel(b,x,y,z,_ga);if(g){o[0]+=_ga[0];o[1]+=_ga[1];o[2]+=_ga[2];if(g>top){top=g;o[4]=b.ctr.x;o[5]=b.ctr.y;o[6]=b.ctr.z;o[7]=g}}}
@@ -1059,6 +1059,20 @@ F.post=function(dt){chronFrame(dt);for(const b of bhs)b.swarm?.update(dt*S.slow)
     if(S.hover||climb<-.05||b.cutT>0||d>3.3*b.R)F.depart=null;
     else _climb=sm(.02,.38,climb)
   }
+  // Dopalacz nisko nad ziemią: pierścień niesie bohatera, więc nos w poziomie to lot w poziomie (bez tego spadał ok. 200 j./s i musiał lecieć z nosem 22° w górę).
+  // Nurkowanie oddaje ciężar, powyżej 800 j. nic się nie zmienia: orbity i asysta grawitacyjna liczą się jak dotąd.
+  {const up=near?T1.subVectors(H.pos,near.ctr).normalize():null,low=near&&!F.dock&&!S.hover&&F.megaT<=0?1-sm(300,800,nd):0;
+   const want=low>0?.96*sm(.2,.8,H.boost)*low*sm(-.62,-.3,fwd.dot(up)):0;
+   if(_soarB!==near){_soarB=near;_soar=0}
+   _soar+=(want-_soar)*(1-Math.exp(-dt*3.2));if(_soar<.001)_soar=0;F.soar=_soar;
+   // opadanie sprzed dopalacza gaśnie razem z ciężarem
+   if(_soar>.02&&up){const v=H.gv.dot(up);if(v<0)H.gv.addScaledVector(up,-v*(1-Math.exp(-dt*2.4*_soar)));
+    // Poduszka: pierścień odpycha się od zbocza przed bohaterem (do 0,6 s lotu), więc niski lot idzie po terenie zamiast w niego wbijać. Lądowanie: nos w dół, zawis albo puszczony dopalacz.
+    if(nd<420){const r=H.pos.distanceTo(near.ctr),vr=fwd.dot(up)*H.spd+H.gv.dot(up);let need=-1e9;
+     for(const s of CUSH){T3.copy(H.pos).addScaledVector(fwd,H.spd*s).addScaledVector(H.gv,s).sub(near.ctr).normalize();const g=Math.max(heightAt(near,T3),near.sea!==undefined?near.R*(1+near.sea):0);need=Math.max(need,(g+11-r)/s)}
+     const k=sm(.3,.7,_soar),was=F.cushion||0;need=Math.min(need,430);
+     if(need>vr&&need>-60)H.gv.addScaledVector(up,(need-vr)*(1-Math.exp(-dt*11))*k);else if(v>0&&was>0)H.gv.addScaledVector(up,-v*(1-Math.exp(-dt*2.2)));
+     F.cushion=need>vr?1:Math.max(0,was-dt*.5)}}}
   // orbitę podtrzymuje tylko swobodny dryf (zawis = silniki stop); dopalacz i przelot hamują jak dotąd
   const h=dt*slow;H.pos.toArray(_orb,0);H.gv.toArray(_orb,3);
   F.orbitK=integrate(_orb,flightField,h,F.megaT>0?DRAG_MEGA:DRAG,S.hover&&F.megaT<=0&&!(F.sling?.budget>20));
@@ -1582,12 +1596,13 @@ function capturePos(){
   return {layout:LAYOUT,abs:H.pos.toArray(),q}}
 F.capturePos=()=>{const p=capturePos();return p&&F.sanct?F.sanct.capture(p):p};
 F.restorePos=function(pos){
-  if(!pos||pos.layout===undefined&&!pos.abs&&!pos.rel)return false;let p;
+  if(!pos||pos.layout===undefined&&!pos.abs&&!pos.rel)return false;let p,feet=null;
   if(pos.pl){const b=defs.find(x=>x.n===pos.pl&&!x.made);if(!b)return false;p=b.ctr.clone().add(V(...pos.rel).multiplyScalar(b.R));
-    if(pos.landed){T1.copy(p).sub(b.ctr);const L=T1.length();T1.multiplyScalar(1/L);p.copy(b.ctr).addScaledVector(T1,heightAt(b,T1)+Math.max(2.5,pos.h||0)+1)}}
+    if(pos.landed){T1.copy(p).sub(b.ctr);const L=T1.length();T1.multiplyScalar(1/L);p.copy(b.ctr).addScaledVector(T1,heightAt(b,T1)+Math.max(2.5,pos.h||0)+1);feet=p.clone()}}
   else if(pos.abs)p=remapAbs(pos.abs,pos.layout||1);else return false;
   if(!p.toArray().every(Number.isFinite))return false;
-  clearPlanets(p);const sb=F.sanct?.settle(p,pos);H.pos.copy(p);H.gv.set(0,0,0);H.spd=0;H.boost=0;F.landed=null;
+  // zapis z ziemi wraca na ziemię: wypychanie z bryły planety wynosiło go 3% promienia w górę (na PIASKOWEJ i LODOWEJ odlatywał, zamiast wylądować)
+  clearPlanets(p);if(feet)p.copy(feet);const sb=F.sanct?.settle(p,pos);H.pos.copy(p);H.gv.set(0,0,0);H.spd=0;H.boost=0;F.landed=null;
   if(Array.isArray(pos.q)&&pos.q.length===4&&pos.q.every(Number.isFinite))H.q.fromArray(pos.q).normalize();
   if(sb){fwd.set(0,0,1).applyQuaternion(H.q);land(sb,V().subVectors(p,sb.ctr).normalize())}return true};
 F.save=function(){if(!F.loaded||F.saveLocked)return;try{const o={v:SAVE_VERSION,layout:LAYOUT,t:Date.now(),fin:F.finale===2?2:0,res:Math.floor(F.res),unl:F.unl,perk:!!F.perkUrsa,vol:F.vol,b:{},pos:F.capturePos()};

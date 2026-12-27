@@ -13,6 +13,7 @@ import * as T from 'three';
 import {gfx} from './gfx.js';
 import {groundTracks} from './ground-tracks.js';
 import {biomeAir} from './biome-air.js';
+import {skimWake} from './skim-wake.js';
 export const SLOTS=12,RIPS=8,CUT=128;
 const HOLD=38,GROW=9,clamp=T.MathUtils.clamp,sm=T.MathUtils.smoothstep,V=()=>new T.Vector3(),vec4s=n=>Array.from({length:n},()=>new T.Vector4());
 const map=new T.DataTexture(new Uint8Array(CUT*CUT),CUT,CUT,T.RedFormat,T.UnsignedByteType);map.wrapS=map.wrapT=T.RepeatWrapping;map.unpackAlignment=1;map.needsUpdate=true;
@@ -60,10 +61,10 @@ export function groundKind(b,r){ // r: promień powierzchni w tym miejscu
 export function groundReact(G,F){
  const {H,S}=G,W=F.W,slots=Array.from({length:SLOTS},()=>({on:false,p:V(),d:V(),r:1,s:0,t:0,life:1,front:0,speed:0,kind:''})),rips=Array.from({length:RIPS},()=>({on:false,p:V(),t:0,life:1,speed:0,amp:0}));
  const st={trail:0,land:0,slash:0,flow:0,cuts:0,plants:0,dust:0,puffs:0,splash:0,rips:0,steps:0,sizzle:0,shock:0,blasts:0};
- const tracks=groundTracks(G.scene),wind=biomeAir(G,F,LAB),air=V(),nrm=V(),tp=V();let spl=0,swam=false;
+ const tracks=groundTracks(G.scene),wind=biomeAir(G,F,LAB),wake=skimWake(G.scene),air=V(),nrm=V(),tp=V();let spl=0,swam=false;
  let seed=20261;const rnd=()=>(seed=seed*16807%2147483647)/2147483647,rs=()=>rnd()*2-1;
  const up=V(),vel=V(),was=V(),foot=V(),a=V(),q=V(),e1=V(),e2=V(),c=V(),mv=V(),inv=new T.Matrix4(),seen=new T.Matrix4(),old=new T.Matrix4(),im=new T.Matrix4();
- let now=0,world=null,root=null,ready=false,trail=0,flowD=0,wasLanded=null,ja=0,jv=0,lit=1,kind='rock',gr=0,feet=[false,false],flow=null,heatT=0,acc=0,gust=0;
+ let now=0,world=null,root=null,ready=false,trail=0,flowD=0,wasLanded=null,ja=0,wakeS=0,jv=0,lit=1,kind='rock',gr=0,feet=[false,false],flow=null,heatT=0,acc=0,gust=0;
  const low=()=>gfx.particles<.55; // tańszy wariant: mniej zaburzeń, bez drżenia i kręgów pobocznych
  /* ——— zaburzenia ——— */
  // front>0: pierścień biegnący od środka z prędkością speed; r = szerokość pierścienia albo promień tarczy
@@ -217,8 +218,10 @@ export function groundReact(G,F){
  /* ——— niski lot ——— */
  function lowFlight(dt,b,v){
   const alt=F.alt,k=b&&!F.landed&&!F.dock&&alt>0&&alt<58?Math.pow(1-alt/58,1.2)*(.4+.6*Math.min(1,v/190))*LAB.flight:0;
+  if(k<.02||!b){wake.feed(dt,foot,up,q,0,0,'')}
   if(k<.02){if(flow){flow.on=false;flow=null}gust=Math.max(0,gust-dt*2);return}
   gust=Math.min(1,gust+dt*3)*1;base(foot);const m=groundKind(b,gr),fly=v>25;q.copy(vel).addScaledVector(up,-vel.dot(up));if(q.lengthSq()>1)q.normalize();else q.setScalar(0);
+  wakeS=sm(k,.06,.5)*sm(v,90,300);wake.feed(dt,foot,up,q,v,wakeS,m,m==='sand'?dye(b).dust:null,clamp(H.bank||0,-.7,.7)/.7);
   if(m!=='water'&&!flow){flow=push('flow',foot,null,12,0,1)}
   if(flow){flow.p.copy(foot);flow.d.copy(q).multiplyScalar(.7);flow.r=11+alt*.32;flow.s=1.05*k;flow.radial=.9}
   flowD+=(m==='water'?Math.max(v,16):v)*dt;const every=low()?20:11;
@@ -278,8 +281,8 @@ export function groundReact(G,F){
   }else if(flow||gust>0)lowFlight(dt,null,0);
   wasLanded=F.landed;
   if(cells&&ready&&(cutT-=dt)<=0){cutT=.2;cutTick()}
-  upload(dt);ripTick(dt);tracks.update(dt,Math.min(1,LAB.tracks));wind.update(dt)}
- function reset(){for(const o of slots)o.on=false;for(const o of rips)o.on=false;flow=null;gust=0;clearCuts();tracks.clear();PLANT.grN.value=0;WATER.uRipN.value=0}
+  upload(dt);ripTick(dt);tracks.update(dt,Math.min(1,LAB.tracks));wind.update(dt);wake.tick(dt,lit,LAB.flight)}
+ function reset(){for(const o of slots)o.on=false;for(const o of rips)o.on=false;flow=null;gust=0;clearCuts();tracks.clear();wake.reset();PLANT.grN.value=0;WATER.uRipN.value=0}
  for(const c of labControls)(window.__LABQ??=[]).push(Object.assign(c,{group:'Reakcje otoczenia'})); // laboratorium grafiki wczytuje się później i wchłania kolejkę
- const post=F.post,api={update,reset,scorch,shock,tracks,air:wind,controls:labControls,st,slots,rips,get cells(){return cells},get active(){return slots.filter(o=>o.on).length},get ripples(){return rips.filter(o=>o.on).length},get gust(){return gust},HOLD,GROW};F.post=dt=>{post(dt);api.update(dt)};return api
+ const post=F.post,api={update,reset,scorch,shock,tracks,wake,air:wind,controls:labControls,st,slots,rips,get cells(){return cells},get active(){return slots.filter(o=>o.on).length},get ripples(){return rips.filter(o=>o.on).length},get gust(){return gust},HOLD,GROW};F.post=dt=>{post(dt);api.update(dt)};return api
 }

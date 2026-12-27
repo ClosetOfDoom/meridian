@@ -32,7 +32,7 @@ import {cameraFeel} from './motion/camera.js';
 import {view as camView} from './motion/camera-view.js';
 import {uiWarm,HURT} from './motion/ui-warm.js';
 import {gfx,bindGfx,keep as keepFx,PX} from './motion/gfx.js';
-import {alive} from './motion/relief.js';
+import {alive,fabric} from './motion/relief.js';
 import {look,uniforms as lookUniforms,HEAD as LOOK_HEAD,TAPS as LOOK_TAPS,COLOR as LOOK_COLOR} from './motion/grade.js';
 
 const $=id=>document.getElementById(id);
@@ -251,7 +251,7 @@ function mkUpper(mixer,cl){
   return {update,reset,get weights(){return {...w}},get active(){return Math.max(...names.map(n=>w[n]))}};
 }
 const _pv=new THREE.Vector3();const cloth=[],MS={ok:false,clips:null,flight:null,ground:null,wake:null,fw:0,gw:0,pp:new THREE.Vector3(),vT:0,gl:0};window.__MS=MS;
-async function loadHero(){return new Promise((res,rej)=>gl.load('assets/meridian_hero.glb',g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.envMapIntensity=.8;o.material.side=THREE.FrontSide}if(o.isSkinnedMesh){let p=null;try{p=window.__NOMS?null:adjustSkin(o)}catch(e){console.warn('adjustSkin',e)}if(p){cloth.push(p);window.__CAPE=p.chain}else capeFix(o)}}});
+async function loadHero(){return new Promise((res,rej)=>gl.load('assets/meridian_hero.glb',g=>{const m=g.scene;m.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.frustumCulled=false;if(o.material){o.material.envMapIntensity=.8;o.material.side=THREE.FrontSide}if(o.isSkinnedMesh){let p=null;try{p=window.__NOMS?null:adjustSkin(o)}catch(e){console.warn('adjustSkin',e)}if(p){cloth.push(p);window.__CAPE=p.chain;fabric(o.material)}else capeFix(o)}}});
   bracers(m);m.traverse(o=>{if(o.isMesh&&!Array.isArray(o.material))alive(o.material)});heroModel.add(m);mixer=new THREE.AnimationMixer(m);if(!window.__NOMS)try{groundClips(m,g.animations)}catch(e){console.warn('groundClips',e)}for(const c of g.animations)acts[c.name]=mixer.clipAction(c);heroLoaded=true;
   if(!window.__NOMS)readMotion(m).then(async cl=>{MS.clips=cl;const fl=await loadFlight(m);MS.cal=await loadGait(m,cl);MS.flight=flightLayer(mixer,fl,window.G);MS.ground=groundLayer(mixer,cl,MS.cal);MS.up=mkUpper(mixer,cl);loadMoves().then(c=>{MS.mt=c}).catch(e=>console.error('hero-transitions',e));MS.ok=true;console.log('motion pack ok')}).catch(e=>console.warn('motion pack',e));
   const bb=new THREE.Box3().setFromObject(m);H.h=bb.max.y-bb.min.y;res(g)},undefined,rej))}
@@ -709,6 +709,8 @@ function update(dt){transitLine.start.copy(H.pos);
   const msAir=MS.ok&&!(S.mode==='free'&&(F.landed||F.dock));
   const pushIn=msAir?THREE.MathUtils.smoothstep(H.boost,0,.81):0;
   // bez mnożenia zbliżenia przez zoom łuku; kierunek strzału i bark zostają
+  // nisko nad ziemią na dopalaczu: kamera wyżej i pochylona ku powierzchni, żeby było widać ślad lotu i teren przed bohaterem; celowanie bez zmian
+  S.skim=lerp(S.skim||0,msAir&&S.mode==='free'?(F.soar||0)*(1-THREE.MathUtils.smoothstep(F.alt||0,45,150)):0,1-Math.exp(-2.6*dt));const skim=S.skim*(1-S.aimK);
   const cruiseDist=46+.09*clamp(H.spd,0,130);
   // kamera naziemna: bliżej niż lot, bohater ~1/4 wysokości kadru (było 46/15 – postać ginęła w kadrze)
   // ustawienie kamery (motion/camera-view.js); przy celowaniu zawsze dawny kadr: 23,5 / 7,6
@@ -725,13 +727,13 @@ function update(dt){transitLine.start.copy(H.pos);
   camQ.slerp(tq,1-Math.exp(-10*dt));
   if(msAir){
     // bom w układzie kamery: +X prawo gracza, +Z do tyłu; rebase przy starcie lotu
-    msBoomTarget.set(9*S.aimK+(cf.side+cv.side*1.6*cvK)*gk,hgt+cf.hgt*gk,dist+cf.dist*gk);
+    msBoomTarget.set(9*S.aimK+(cf.side+cv.side*1.6*cvK)*gk,hgt+(cf.hgt+7*skim)*gk,dist+(cf.dist+9*skim)*gk);
     if(!msBoomOn){msBoom.copy(camPos).sub(H.pos).applyQuaternion(msCamInv.copy(camQ).invert());if(msBoom.length()>100*gk||msBoom.z<camera.near)msBoom.copy(msBoomTarget)}
     msBoom.lerp(msBoomTarget,1-Math.exp(-14*dt));
     camPos.copy(msBoom).applyQuaternion(camQ).add(H.pos);
   }else camPos.lerp(T1,1-Math.exp(-12*dt));
   msBoomOn=msAir;
-  camera.position.copy(camPos);camera.quaternion.copy(camQ);
+  camera.position.copy(camPos);camera.quaternion.copy(camQ);if(skim>.002)camera.rotateX(-.16*skim);
   if(S.mode==='free')F.clipCamera?.(camera,dt);if(window.__CAM)window.__CAM(camera,H);
   MS.camFeel.finish(dt);
   if(S.mode==='free')window.F?.combat?.camera(camera,dt);

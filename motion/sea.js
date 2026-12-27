@@ -5,6 +5,7 @@
 import * as T from 'three';
 import {gfx} from './gfx.js';
 import {WATER,RIPPLE} from './ground-react.js';
+import {WAKE,WAKE_GLSL} from './skim-wake.js';
 const SIZE=1600,SEG=200,DEP=64,RECENTER=140,REANCHOR=9000;
 const PERF=new URLSearchParams(location.search).get('perf')!=='0',seaPt=new T.Vector3();
 const PALETTE={NEMEA:[0x0b5f6e,0x37c9c0],SARGA:[0x0d5a80,0x4fd8d0],VELIN:[0x123d5c,0x7fb8d6]};
@@ -18,23 +19,28 @@ export function sea(G,F,{emit,burst,SFX}){
  const plane=k=>{const g=new T.PlaneGeometry(SIZE,SIZE,k,k);g.rotateX(-Math.PI/2);return g};let coarse=null;
  const depth=new T.DataTexture(new Float32Array(DEP*DEP),DEP,DEP,T.RedFormat,T.FloatType);depth.magFilter=depth.minFilter=T.LinearFilter;depth.needsUpdate=true;
  const U={uT:{value:0},uAnchor:{value:new T.Vector2()},uR:{value:1e5},uDepth:{value:depth},uSun:{value:new T.Vector3(0,1,0)},uCam:{value:new T.Vector3()},
-  uDeep:{value:new T.Color()},uShallow:{value:new T.Color()},uSky:{value:new T.Color(0x9fd6ea)},uDay:{value:1},uAmp:{value:1},uFade:{value:1},...WATER};
+  uDeep:{value:new T.Color()},uShallow:{value:new T.Color()},uSky:{value:new T.Color(0x9fd6ea)},uDay:{value:1},uAmp:{value:1},uFade:{value:1},...WATER,...WAKE};
  const wv=WAVES.map(([d,L,A,Q,c])=>`{vec2 d=normalize(vec2(${d[0].toFixed(2)},${d[1].toFixed(2)}));float k=${(2*Math.PI/L).toFixed(5)};float f=k*(dot(d,w)-${c.toFixed(2)}*uT);float a=${A.toFixed(2)}*uAmp*rim;
    disp.xz+=${Q.toFixed(2)}*a*d*cos(f);disp.y+=a*sin(f);tx+=vec3(-d.x*d.x*${Q.toFixed(2)}*a*k*sin(f),d.x*a*k*cos(f),-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f));
    bz+=vec3(-d.x*d.y*${Q.toFixed(2)}*a*k*sin(f),d.y*a*k*cos(f),-d.y*d.y*${Q.toFixed(2)}*a*k*sin(f));crest+=a*sin(f);}`).join('\n');
  const mat=new T.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,side:T.DoubleSide,defines:{WATER:gfx.water},
-  vertexShader:`uniform float uT,uR,uAmp;uniform vec2 uAnchor;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
+  vertexShader:`${WAKE_GLSL}uniform float uT,uR,uAmp;uniform vec2 uAnchor;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
    void main(){vec2 p=position.xz;vec2 w=p+uAnchor;float r=length(p)/${(SIZE/2).toFixed(1)};float rim=1.-smoothstep(.62,.98,r);
     vec3 disp=vec3(0.),tx=vec3(1.,0.,0.),bz=vec3(0.,0.,1.);float crest=0.;
     ${wv}
+    // rozstęp po niskim locie: rowek pod torem i dwa grzbiety
+    if(uWkN>1){vec4 k=wakeAt(p);float m=wakeArm(k.y),e=(k.x-m)/(4.+5.*k.y),c=k.x/(m*.7);disp.y+=k.z*rim*(2.3*exp(-e*e)*exp(-k.y*.7)-2.6*exp(-c*c)*exp(-k.y*1.6));}
     vec3 q=vec3(p.x,0.,p.y)+disp;q.y-=dot(p,p)/(2.*uR);
     vN=normalize(cross(bz,tx));vP=q;vUV=p/${SIZE.toFixed(1)}+.5;vCrest=crest;vRim=r;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(q,1.);}`,
-  fragmentShader:`${RIPPLE}uniform sampler2D uDepth;uniform vec2 uAnchor;uniform vec3 uSun,uCam,uDeep,uShallow,uSky;uniform float uDay,uT,uFade;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
+  fragmentShader:`${RIPPLE}${WAKE_GLSL}uniform sampler2D uDepth;uniform vec2 uAnchor;uniform vec3 uSun,uCam,uDeep,uShallow,uSky;uniform float uDay,uT,uFade;varying vec3 vP,vN;varying vec2 vUV;varying float vCrest,vRim;
    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
    float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
    void main(){float d=texture2D(uDepth,vUV).r;if(d< -.5)discard;
-    vec3 N=normalize(vN);vec3 V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;vec3 rp=uRipN>0?ripples(vP.xz):vec3(0.);
+    vec3 N=normalize(vN);vec3 V=normalize(uCam-vP);if(dot(N,V)<0.)N=-N;vec3 rp=uRipN>0?ripples(vP.xz):vec3(0.);float wf=0.,wl=0.;
+    if(uWkN>1){vec4 k=wakeAt(vP.xz);float m=wakeArm(k.y),w=2.2+4.5*k.y,e=(k.x-m)/w,st=n2(vec2(vP.x+vP.z,vP.x-vP.z)*.13+k.y)*.45+n2(vP.xz*.55)*.33+n2(vP.xz*1.9+k.y*3.)*.22;
+     float arm=exp(-e*e)*exp(-k.y*.75),in1=(1.-smoothstep(m*.55,m,k.x))*exp(-k.y*1.15);
+     wf=k.z*(arm*(.30+1.0*st)+in1*smoothstep(.30,.80,st)*.95);wl=st;rp.xy+=k.z*k.w*vec2(.7,-.7)*(e*exp(-e*e)*1.3*exp(-k.y*.6)+.35*sin(k.x*.9-k.y*7.)*in1);}
 #if WATER>0
     N=normalize(N-vec3(rp.x,0.,rp.y)*.95);
 #endif
@@ -66,8 +72,11 @@ export function sea(G,F,{emit,burst,SFX}){
     float shore=1.-smoothstep(.4,3.2+1.4*sin(uT*1.3+vP.x*.05),d+nz*1.2);
     float foam=clamp(max(max(crestF,shore*(.55+.45*nz)),rp.z*(.25+1.15*smoothstep(.34,.7,n2(vP.xz*.85-uT*.9)))),0.,1.);
     col=mix(col,vec3(.93,.98,1.),step(.45,foam)*.85);
+    // ślad lotu: napowietrzona, jaśniejsza woda, a na niej koronka piany z miękkim brzegiem
+    if(wf>.01){float lace=smoothstep(.30,.62,wf*.78+(wl-.5)*1.1-.55*abs(n2(vP.xz*.95+uT*.3)-.5)-.35*abs(n2(vP.xz*2.7)-.5));
+     col=mix(col,mix(uShallow,vec3(.62,.88,.90),.45),smoothstep(.05,.7,wf)*.62);col=mix(col,vec3(.90,.96,.98)*(.86+.2*wl),lace*.92);foam=max(foam,lace*.44);wf=max(lace,smoothstep(.05,.7,wf)*.8);}
     col=col*(.13+.97*uDay)+spec*uDay;
-    float a=mix(.62,.93,smoothstep(.0,9.,d))*(1.-smoothstep(.78,.99,vRim));a=max(a,step(.45,foam)*(1.-smoothstep(.78,.99,vRim)))*uFade;
+    float a=mix(.62,.93,smoothstep(.0,9.,d))*(1.-smoothstep(.78,.99,vRim));a=max(a,max(step(.45,foam),wf)*(1.-smoothstep(.78,.99,vRim)))*uFade;
     gl_FragColor=vec4(col,a);}`});
  const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;mesh.visible=false;mesh.renderOrder=3;mesh.name='seaPatch';scene.add(mesh);
  const quality=()=>{const w=gfx.water;if(mat.defines.WATER!==w){mat.defines.WATER=w;mat.needsUpdate=true}mesh.geometry=w?geo:(coarse??=plane(90))};gfx.on(quality);quality();
@@ -116,7 +125,7 @@ export function sea(G,F,{emit,burst,SFX}){
   if(mesh.userData.b!==b||drift()>(on?RECENTER:RECENTER+Math.max(0,alt)*.5))recenter(b);
   mesh.visible=true;mesh.updateMatrixWorld();
   const inv=new T.Matrix4().copy(mesh.matrixWorld).invert();
-  U.uCam.value.copy(camera.position).applyMatrix4(inv);
+  U.uCam.value.copy(camera.position).applyMatrix4(inv);F.react?.wake?.toSea(inv);
   const sd=b.sun||G.sunDir;U.uFade.value=1-T.MathUtils.smoothstep(alt,170,620);/* z wysoka plat był kołem na oceanie */
   U.uSun.value.copy(sd).transformDirection(inv).normalize();
   n.copy(H.pos).sub(b.ctr).normalize();U.uDay.value=T.MathUtils.smoothstep(sd.dot(n),-.25,.2);
