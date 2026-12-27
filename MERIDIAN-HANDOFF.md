@@ -103,6 +103,7 @@ Trzy zlecenia: czucie gry, grafika, żywe światy. Kod na `godlike-scalanie`, sc
 | Lot | `flight-state.js`, `flight-air.js`, `skim-wake.js`, `cloud-deck.js` | stany i pozy, para w powietrzu, ślad na wodzie, piasku i śniegu, chmury z tunelem za bohaterem |
 | Otoczenie | `ground-react.js`, `ground-tracks.js`, `herd.js` | rośliny i woda reagują na bohatera i bestie, ślady stóp, stado pije i ucieka |
 | Woda | `water-mirror.js` (morze), `daylight.js` (kałuże i mokry grunt) | odbicie tego, co jest w kadrze, liczone z gotowego obrazu i głębi; poza kadrem kolor nieba |
+| Światło nocy i śnieg | `daylight.js` (`moon`, `snow`) | na NEMEI i dzikich planetach noc rozjaśnia tylko ciemne barwy, więc pod koronami widać drogę; oświetlony śnieg trzyma się pod progiem poświaty i nie wypala sylwetki bohatera |
 | Doliny | `valley-plan.js`, `valleys.js`, `valley-props.js`, `valley-view.js`, `local-flora.js` | kanion słońca na PIASKOWEJ i dolina lodowca na LODOWEJ, z własną roślinnością i kolizjami |
 | Chmury z orbity | `frontier.js`, `free.js` | strzępione brzegi i cień od strony przeciwnej do słońca |
 
@@ -116,6 +117,9 @@ Trzy zlecenia: czucie gry, grafika, żywe światy. Kod na `godlike-scalanie`, sc
 - drapieżnik pilnuje swojego terenu (`foe-mind.js`, `wants`): z daleka tylko patrzy, a po 12 s pościgu ponad 125 j. od legowiska rezygnuje, jeśli nikt go nie zranił;
 - `F.cast.stocked` mówi, że modele postaci są już wczytane. Test porównujący losowość czeka na tę flagę, bo wczytywanie zużywa liczby losowe;
 - start (E) i skok wciśnięte tuż przed dotknięciem ziemi czekają na nią (`F.eBuf` 0,4 s, `F.spBuf` 0,15 s); test `kinetic/bufor`;
+- krater (`b.pits`) unieważnia tylko kafle lasu w swoim zasięgu (`nemea-forest.js`, `touched`), a przebudowa ma 3 ms na klatkę; pełna przebudowa kosztowała 118–132 ms przy każdym starcie z NEMEI. Test: `wild/las-nemea` §7;
+- kamera zapamiętuje pień po miejscu, nie po numerze w `b.col`: lista kolizji układa się od nowa w biegu (`camera-rig.js`, `same`);
+- kryształy i kaktusy dolin przechodzą przez `clearView` (`sight.js`), więc nie zasłaniają bohatera;
 - położenie dolin do testów i zrzutów podaje `tools/qa/doliny-miejsce.cjs`.
 
 ### 5.0000 Drapieżnik Nemei (27.12.2026)
