@@ -49,7 +49,10 @@ module.exports={
   // ——— Korona i Supernowa w pustce ———
   mow('pełna seria: Świt, Zenit, Korona');await R.click();await R.sec(.45);await R.click();await R.sec(.6);await R.click();await R.sec(1.3);
   // ——— start, lot, lądowanie ———
-  mow('start');const home=F.landed;B.key('KeyE');await R.until(()=>!F.landed,12);await R.sec(1.2);if(S.hover)B.key('Space');R.hold('KeyW');await R.sec(2.5,k=>B.mouse(0,-3*k));mow('szybki lot');R.hold('KeyW','ShiftLeft');await R.sec(16,k=>B.mouse(1.6*k,-.5*k));mow('beczki i zwroty');R.hold('KeyW','ShiftLeft','KeyA');await R.sec(1.5);R.hold('KeyW','ShiftLeft','KeyD');await R.sec(1.5);
+  mow('start');const home=F.landed;B.key('KeyE');await R.until(()=>!F.landed,12);await R.sec(1.2);if(S.hover)B.key('Space');R.hold('KeyW');await R.sec(2.5,k=>B.mouse(0,-3*k));
+  // nisko nad puszczą: kurs na punkt przed bohaterem, 150 j. nad gruntem
+  mow('nisko nad koronami');const przed=()=>{const n=H.pos.clone().sub(home.ctr).normalize(),q=n.addScaledVector(G.fwd.clone().projectOnPlane(n).normalize(),900/home.R).normalize();return home.ctr.clone().addScaledVector(q,F.heightAt(home,q)+150)};
+  await R.sec(20,k=>{B.turn(przed(),.06*k);B.mouse(Math.sin(performance.now()/1700)*2.2*k,0)});mow('w górę');await R.sec(2,k=>B.mouse(0,-4*k));mow('szybki lot');R.hold('KeyW','ShiftLeft');await R.sec(16,k=>B.mouse(1.6*k,-.5*k));mow('beczki i zwroty');R.hold('KeyW','ShiftLeft','KeyA');await R.sec(1.5);R.hold('KeyW','ShiftLeft','KeyD');await R.sec(1.5);
   mow('powrót i lądowanie');R.hold('KeyW');const back=await R.until(()=>F.landed,60,k=>{const d=R.dist(home.ctr)-home.R;R.hold('KeyW',...(d>6000?['ShiftLeft']:[]));B.turn(home.ctr,.07*k)});R.hold();await R.sec(4);
   return {wyladowal:back,parady:st.parry-p0.parry,kroki:st.step-p0.step,idealneUniki:st.dodge-p0.dodge,kontry:st.counter-p0.counter,bloki:sh.block-q0.block,idealneBloki:sh.perfect-q0.perfect,trafienia:F.contact.stats.hits-c0.hits,pudla:F.contact.stats.misses-c0.misses,zostaloWrogow:near().length,zycie:[Math.round(hp0),Math.round(S.hp)]}}},
  kamera:{opis:'kolizje kamery: pełny obrót przy dwóch ścianach, w najwęższym przejściu, przy najgrubszym pniu, bieg wzdłuż domów',ulatwienia:['bohater ustawiany w miejscach pomiaru'],przygotuj:osada,graj:async()=>{
