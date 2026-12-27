@@ -86,7 +86,7 @@ Parametry adresu do porównań: `?gfxlab=1` (laboratorium grafiki), `?las=0` (da
 
 ## 5. Stan
 - `sprint-aaa`, ostatni commit z kodem gry: **b3ee435** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
-- **Najnowsza paczka (etap płynności):** `_archiwum/MERIDIAN-graj-<commit>.zip` z najnowszego commita; tag `baza-postac` = ead6ed9, wersja do porównań.
+- **Najnowsza paczka do grania:** `_archiwum/MERIDIAN-graj-<commit>.zip` z najnowszego commita `sprint-aaa` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js). Robią ją `node tools/build-local.mjs` i `node tools/paczka-graj.mjs`. Tag `baza-postac` = ead6ed9, wersja do porównań.
 - **Paczka studia postaci:** `_archiwum/MERIDIAN-graj-ead6ed9.zip` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js); do wdrożenia: `MERIDIAN-build-ead6ed9.zip`. Poprzednia grywalna wersja: `MERIDIAN-graj-e886094.zip`.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
 
