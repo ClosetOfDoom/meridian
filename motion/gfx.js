@@ -36,7 +36,7 @@ export const PRESETS={
 };
 export const NAMES={low:'Niska',medium:'Średnia',high:'Wysoka',ultra:'Ultra',custom:'Własna'};
 export const SHADOW=[0,1024,1536,2560],RAYS=[0,8,16,28],AO=[0,6,12,20],OCT=[3,4,5,5];
-import {view,VIEWS} from './camera-view.js';
+import {view,VIEWS} from './camera-view.js';import {controlsRow} from './controls.js';
 const snap=(k,v)=>{const f=FIELDS[k];v=Math.min(f.max,Math.max(f.min,+v));return +(Math.round((v-f.min)/f.step)*f.step+f.min).toFixed(3)};
 const clean=o=>{const r={...PRESETS.high};for(const k in FIELDS)if(o&&Number.isFinite(o[k]))r[k]=snap(k,o[k]);return r};
 const subs=[];let store={v:1,preset:'high',custom:null,vol:null},forced=false,acc=0;
@@ -99,5 +99,5 @@ function panel(){
   const live=['scale','shadows','atmo','ao','water'].includes(k)?'change':'input';
   i.addEventListener('input',()=>{r.lastChild.textContent=f.f(+i.value)});i.addEventListener(live,()=>set(k,+i.value));dt.append(r);rows[k]=[i,r.lastChild]}
  const sync=()=>{for(const n in bt)bt[n].setAttribute('aria-pressed',String(gfx.preset===n));for(const k in rows){rows[k][0].value=gfx[k];rows[k][1].textContent=FIELDS[k].f(gfx[k])}};
- gfx.on(sync);sync();return el
+ gfx.on(sync);sync();el.append(controlsRow());return el
 }
