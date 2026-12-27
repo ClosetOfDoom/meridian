@@ -59,6 +59,7 @@ import {worldMemory,diffDominion,diffEchoes} from './motion/memory.js';
 import {storyAct1} from './motion/story-act1.js';
 import {hints} from './motion/hints.js';
 import {saga} from './motion/saga.js';
+import {eclipsed} from './motion/foe-mind.js';
 import {refugees,refugeeArrived,gratitude,legacy,legacyStep,legacyRestore,legacyDestroyedKind} from './motion/consequences.js';
 import {sanctuaries,LAYOUTS} from './motion/sanctuary.js';
 
@@ -276,9 +277,9 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
   const orbit=(r,adv)=>{be.a+=adv*dt;const A=be.a;return be.pos.copy(b.ctr).addScaledVector(b.u,Math.cos(A)*r).addScaledVector(b.v,Math.sin(A)*r).addScaledVector(b.ax,Math.sin(A*2+be.t*.3)*Rs*.35)};
   const prev=T0.copy(be.pos);
   if(be.state==='emerge'){const k=sm(0,3,be.t);be.rad=lerp(1.1,3.4,k);be.sc=k;orbit(Rs*be.rad,.5);if(be.t>3){be.state='circle';be.t=0}}
-  else if(be.state==='circle'){be.sc=1;orbit(circleR,.55*(Rs<200?1:.8));
+  else if(be.state==='circle'){be.sc=1;const blind=be.t>be.rest&&eclipsed(be.pos,H.pos,b.ctr,Rs*1.35);orbit(circleR,.55*(Rs<200?1:.8)*(blind?1.7:1)); // czarna dziura na torze szarży: bestia szybciej okrąża ją na czyste miejsce
     if(hd>Rs*11&&!be.boss){be.state='sink';be.t=0}
-    else if(be.t>be.rest&&hd<Rs*(be.boss?14:8.5)&&hd>Rs*1.2){be.state='tele';be.t=0;be.tgt.copy(H.pos);SFX.roar();}}
+    else if(be.t>be.rest&&!blind&&hd<Rs*(be.boss?14:8.5)&&hd>Rs*1.2){be.state='tele';be.t=0;be.tgt.copy(H.pos);SFX.roar();}}
   else if(be.state==='sink'){be.sc=1-sm(0,2.5,be.t);orbit(lerp(circleR,Rs*1.1,sm(0,2.5,be.t)),.5);if(be.t>2.5){be.state='hidden';be.g.visible=false}}
   else if(be.state==='tele'){be.tgt.lerp(H.pos,dt*3);T1.copy(be.tgt).sub(be.pos);T1.normalize();be.fwdv.lerp(T1,clamp(dt*4,0,1));
     be.pos.addScaledVector(T1,-30*dt);S.shake=Math.max(S.shake,.12);const pulse=.5+.5*Math.sin(be.t*20);be.mats.forEach(m=>m.emissiveIntensity=.4+pulse*1.1);
@@ -288,7 +289,7 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
     if(!be.mx&&(head.distanceTo(H.pos)<be.L*.16+10||be.pos.distanceTo(H.pos)<be.L*.22)){hurt(be.boss?26:22,be.pos,LUNGE.info(be,head.clone()));H.gv.addScaledVector(be.fwdv,be.boss?320:160);burst(H.pos,40,200,.8,7,0xff3aa0);be.state='recover';be.t=0}
     else if(be.t>1.5||be.pos.distanceTo(b.ctr)<Rs*1.3){be.state='recover';be.t=0}}
   else if(be.state==='recover'){be.mats.forEach(m=>m.emissiveIntensity=lerp(m.emissiveIntensity,0,dt*2));
-    T1.copy(b.ctr).addScaledVector(b.u,Math.cos(be.a)*circleR).addScaledVector(b.v,Math.sin(be.a)*circleR);be.pos.lerp(T1,clamp(dt*1.4,0,1));be.fwdv.lerp(T2.copy(T1).sub(be.pos).normalize(),clamp(dt*3,0,1));if(be.t>2.4){be.state='circle';be.t=0;be.rest=be.boss?rnd(1.1,2):rnd(2.5,4.5)}}
+    T1.copy(b.ctr).addScaledVector(b.u,Math.cos(be.a)*circleR).addScaledVector(b.v,Math.sin(be.a)*circleR);be.pos.lerp(T1,clamp(dt*1.4,0,1));be.fwdv.lerp(T2.copy(T1).sub(be.pos).normalize(),clamp(dt*3,0,1));if(be.t>2.4){be.state='circle';be.t=0;be.rest=be.boss?rnd(1.1,2):rnd(2.5,4.5)*(be.hp<be.max*.35?1.5:1)}}
   if(be.state==='emerge'||be.state==='circle'||be.state==='sink'){const v=T2.copy(be.pos).sub(prev);if(v.lengthSq()>1e-6){v.normalize();be.fwdv.lerp(v,clamp(dt*5,0,1))}be.mats.forEach(m=>m.emissiveIntensity=lerp(m.emissiveIntensity,.12,dt*3))}
   // orientacja + skala
   be.g.position.copy(be.pos);tmpM.lookAt(V(),T2.copy(be.fwdv).multiplyScalar(-1),V(0,1,0));be.g.quaternion.setFromRotationMatrix(tmpM);

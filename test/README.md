@@ -48,6 +48,7 @@ Uruchamianie jak wyżej, z jednym wyjątkiem: testy zapisują zrzuty do podfolde
 | skrypt | co sprawdza |
 |---|---|
 | pantheon/attacks.cjs `<url> [fazy]` | zapowiedź, moment trafienia, okno na unik i obrażenia każdego ataku Lewiatana przy 30/60/120 Hz (próg okna 0,60 s); ok. 3–5 min na fazę |
+| walka/wrogowie.cjs `<url> [ziarno@hz,…\|pelna] [walka,tempo,niebo]` | decyzje wrogów (`motion/foe-mind.js`): role drapieżnika, zbira i ciężkiego, żetony ataku w grupie, wzrok i szukanie, reakcja na ładowanie, HP/min stojącego bohatera, koszt klatki, płaszczki, statki, bestia; domyślnie 1@30, 2@60, 3@120 |
 | pantheon/legacy.cjs | trwały skutek wygranej: skamielina i zgaszona czarna dziura po zapisie, wczytaniu i po 20 min gry; stary zapis v4 bez nowych danych |
 | pantheon/nan-boss.cjs (GPU) | brak NaN/Inf w buforze HDR podczas wszystkich ataków i śmierci; przy błędzie podaje winny obiekt |
 | pantheon/sheet.cjs (GPU) | narzędzie: arkusz klatek prawdziwej walki (kamera gry i boczna), opcje w nagłówku pliku |

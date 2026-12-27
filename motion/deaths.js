@@ -15,9 +15,10 @@ export function deaths(G,F){
   if(o.hp<=0){o.stun=0;o.warn=0;o.dth={t:0,x:d.x,z:d.z,on:false};bodies.push(o);st.bodies++;
    if(bodies.length>MAX_BODIES){const old=bodies.find(b=>b.dth.t<BODY);if(old){old.dth.t=BODY;st.evicted++}}return}
   // próg wytrącenia: ok. 40% wytrzymałości w krótkim czasie przerywa zapowiedziany cios; słabsze trafienie tylko nim wstrząsa
-  const now=S.t;o.poise=now-(o.poiseT??-9)>1.6?got:(o.poise||0)+got;o.poiseT=now;const hard=o.poise>=(o.raid?1.6:1.2)&&now-(o.stagT??-9)>1.5;
+  if(o.block>0)got*=.4; // zasłona: życie traci jak dotąd, ale trudniej go wytrącić
+  const now=S.t;o.poise=now-(o.poiseT??-9)>1.6?got:(o.poise||0)+got;o.poiseT=now;const hard=o.poise>=(o.raid?1.6:1.2)*(o.heavy?1.4:1)&&now-(o.stagT??-9)>1.5;
   if(hard){o.poise=0;o.stagT=now;o.warn=0;o.cool=Math.max(o.cool||0,.9);st.staggers++}
-  o.stun=Math.max(o.stun||0,hard?.42:.13);const v=hard?17:7;o.kx=d.x*v;o.kz=d.z*v}
+  o.stun=Math.max(o.stun||0,hard?.42:.13);const v=(hard?17:7)*(o.heavy||o.block>0?.55:1);o.kx=d.x*v;o.kz=d.z*v}
  // odrzut podczas wytrącenia (gaśnie w ok. 0,2 s)
  function reel(o,dt){o.stun=Math.max(0,o.stun-dt);const e=Math.exp(-9*dt),s=(1-e)/9;o.x+=(o.kx||0)*s;o.z+=(o.kz||0)*s;o.kx=(o.kx||0)*e;o.kz=(o.kz||0)*e}
  const lying=o=>!!o.dth&&!o.dth.off;

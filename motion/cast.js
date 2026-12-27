@@ -96,11 +96,11 @@ export function cast(G){
  function drive(inst,parent,x,y,z,yaw,sc,speed,dt,lean=0,act=null){
   if(inst.obj.parent!==parent)parent.add(inst.obj);sc*=inst.vs;
   const o=inst.owner||NONE,down=act==='down',{walk,run,idle,stand}=inst.act;
-  if(inst.who!==o){inst.who=o;const r=((o.id||0)*.618034+(o.phase||0)*.37)%1;inst.seed=(r<0?r+1:r)*TAU;inst.t=inst.seed*7;inst.ph=inst.seed/TAU;inst.m=inst.v=inst.w=0;inst.yaw=yaw;inst.hitT=9;inst.wound=false} // inna postać = inna faza, żadna grupa nie idzie w takt
+  if(inst.who!==o){inst.who=o;const r=((o.id||0)*.618034+(o.phase||0)*.37)%1;inst.seed=(r<0?r+1:r)*TAU;inst.t=inst.seed*7;inst.ph=inst.seed/TAU;inst.m=inst.v=inst.w=0;inst.yaw=yaw;inst.hitT=9;inst.wound=false;inst.lo=inst.bl=inst.th=0} // inna postać = inna faza, żadna grupa nie idzie w takt
   inst.t+=dt;
   const w0=Math.atan2(Math.sin(yaw-inst.yaw),Math.cos(yaw-inst.yaw))/Math.max(dt,1e-3);inst.yaw=yaw;inst.w+=(clamp(w0,-4,4)-inst.w)*(1-Math.exp(-9*dt));
   // ciężar: pochylenie w przyspieszenie i hamowanie, przechył do wnętrza zakrętu
-  const push=down?0:clamp((speed-inst.v)*.016,-.13,.15);inst.v+=(speed-inst.v)*(1-Math.exp(-4.5*dt));
+  const push=down?0:clamp((speed-inst.v)*(o.back?-.016:.016),-.13,.15);inst.v+=(speed-inst.v)*(1-Math.exp(-4.5*dt));
   const slope=inst.slope=(inst.slope||0)+((down?0:o.slope||0)-(inst.slope||0))*(1-Math.exp(-7*dt));
   inst.obj.visible=true;inst.obj.position.set(x,y+inst.base*inst.norm*sc,z);inst.obj.rotation.set(lean+(idle?push*.5:push)-slope,yaw,down?0:clamp(-inst.w*speed*.006,-.13,.13),'YXZ');inst.obj.scale.setScalar(inst.norm*sc);
   if(down){inst.obj.position.y=y+1.1*sc;inst.obj.rotation.set(0,yaw,1.45,'YXZ')}
@@ -110,7 +110,7 @@ export function cast(G){
    const spin=Math.abs(inst.w),turn=k<.4&&!down&&spin>.3?Math.min(.5,spin*.28):0,want=k>.4?Math.min(1,.45+k/vw):turn;
    inst.m+=(want-inst.m)*(1-Math.exp(-(want>inst.m?11:7)*dt));if(inst.m<.002&&!want)inst.m=0;const m=inst.m;
    const rate=k>.4?Math.min(idle?4.2:2.3,k/((1-r)*vw*Dw+r*vr*Dr)/Math.max(.6,Math.min(1,.45+k/vw))):turn?.9+spin*.2:0;
-   inst.ph=(inst.ph+rate*dt)%1;walk.time=inst.ph*Dw;walk.setEffectiveWeight(m*(1-r));if(run){run.time=inst.ph*Dr;run.setEffectiveWeight(m*r)}
+   inst.ph=(inst.ph+(o.back?1-rate*dt%1:rate*dt))%1;walk.time=inst.ph*Dw;walk.setEffectiveWeight(m*(1-r));if(run){run.time=inst.ph*Dr;run.setEffectiveWeight(m*r)}
    if(idle){idle.time=(down?0:inst.t*(.85+.05*inst.seed))%idle.getClip().duration;idle.setEffectiveWeight(1-m)}else if(stand)stand.setEffectiveWeight(1-m);
    inst.mixer.update(0);gesture(inst,o,act,sc,dt)
   }
@@ -137,8 +137,12 @@ export function cast(G){
    const g=(o.gaze||0),idle=Math.abs(g)>.05?0:.34*q*Math.sin(t*.37+s)*Math.max(0,Math.sin(t*.19+s*3));add(5,-.05*Math.abs(g),g*.62+idle,0);add(4,0,g*.24+idle*.25,0)
   }
   if(o.stun>0){const k=Math.min(1,o.stun*5);add(4,-.3*k,.25*k,0);add(5,.3*k,0,.1*k);add(0,-.7*k,0,.7*k);add(2,-.5*k,0,-.75*k);shift[1]+=squat(.28*k);inst.wound=false;inst.hitT=9}
+  // walka (motion/foe-mind.js): skradanie, zasłona przedramionami, markowany zamach
+  if(o.low>0||inst.lo>.01){const k=inst.lo=(inst.lo||0)+((o.low||0)-(inst.lo||0))*(1-Math.exp(-8*dt));shift[1]+=squat(.5*k);add(10,.22*k,0,0);add(4,.16*k,0,0);add(5,-.34*k,0,0);add(0,-.35*k,0,0);add(2,-.35*k,0,0);add(1,-.7*k,0,0);add(3,-.7*k,0,0)}
+  if(o.block>0||inst.bl>.01){const k=inst.bl=(inst.bl||0)+((o.block||0)-(inst.bl||0))*(1-Math.exp(-16*dt));add(0,-1.25*k,.35*k,0);add(2,-1.25*k,-.35*k,0);add(1,-1.45*k,0,0);add(3,-1.45*k,0,0);add(4,.14*k,0,0);add(5,.2*k,0,0);shift[1]+=squat(.26*k)}
+  if((o.thr>0||inst.th>.01)&&!(o.warn>0)){const k=inst.th=(inst.th||0)+((o.thr||0)-(inst.th||0))*(1-Math.exp(-12*dt));strike(inst.n==='mob_brute',.42*k,0,0)}
   // atak: zamach (0,74 s zapowiedzi z habitat.js), cios dokładnie w chwili obrażeń, dobieg i powrót; brutal – oburącz z góry, zbir – pazurami z prawej
-  if(o.warn>0){inst.wound=true;inst.hitT=9;const u=1-o.warn/.74;strike(inst.n==='mob_brute',ss(0,.5,u)*(1-ss(.84,1,u)),ss(.84,1,u),ss(.3,.8,u)*Math.sin(t*46)*.02)}
+  if(o.warn>0){inst.wound=true;inst.hitT=9;const u=1-o.warn/(o.wind||.74);strike(inst.n==='mob_brute',ss(0,.5,u)*(1-ss(.84,1,u)),ss(.84,1,u),ss(.3,.8,u)*Math.sin(t*46)*.02)}
   else if(inst.wound){inst.wound=false;inst.hitT=o.cool>1.6?0:9}
   if(inst.hitT<.8){strike(inst.n==='mob_brute',0,1-ss(.16,.8,inst.hitT),0);inst.hitT+=dt}
  }
