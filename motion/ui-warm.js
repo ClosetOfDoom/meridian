@@ -1,6 +1,7 @@
 // PERF: pierwsze malowanie nowego stylu HTML (gradient na cały ekran, rozmyty cień tekstu, pasek z poświatą) każe przeglądarce skompilować
 // jego efekt na karcie. Zmierzone: pierwsze otrzymane obrażenia 243–257 ms przestoju, pierwszy pasek bossa 180–220 ms, w środku walki.
 // Tu te same style są rysowane raz w menu, z kryciem 1/125 pod ekranem tytułowym, i zaraz znikają. Wyłączenie do porównań: ?warm=0.
+import {wheelSample} from './ability-wheel.js';
 const ON=new URLSearchParams(location.search).get('warm')!=='0';
 export const HURT='radial-gradient(ellipse at center,rgba(255,58,26,.06) 35%,rgba(255,40,10,.55) 78%,rgba(200,16,0,.95) 100%)';
 export function uiWarm(sec=2.5){
@@ -18,6 +19,7 @@ export function uiWarm(sec=2.5){
  add('left:50%;top:92px;width:min(560px,70vw);transform:translateX(-50%);text-align:center','<div class="l ink" style="font-size:12px;margin-bottom:6px;color:#ffc928">LEWIATAN / I</div><div class="bar" style="position:relative"><i style="position:absolute;inset:0;background:#fff4d6;transform:scaleX(.8);transform-origin:0 50%"></i><i style="position:absolute;inset:0;background:linear-gradient(#b4122b,#ff4b3a);width:63.7%"></i></div>'
   +'<div style="display:flex;gap:4px;justify-content:center;margin-top:7px"><s style="width:34px;height:5px;background:#ff8a2a;border:1px solid #000;box-shadow:0 0 5px #ff8a2a"></s></div><div style="font:700 11px/1.3 system-ui;letter-spacing:.12em;color:#ffe9bd;margin-top:5px;text-shadow:0 1px 2px #000">FAZA I</div>');
  add('left:0;right:0;top:24%;text-align:center;font-size:clamp(20px,3.4vw,46px);color:#ffc928;-webkit-text-stroke:3px #000;paint-order:stroke fill;transform:rotate(-2deg)','<span class="ink">Lewiatan</span>');
+ root.append(wheelSample());
  document.body.append(root);
  // znika dopiero po realnie narysowanych klatkach (karta w tle nie rysuje)
  let n=0;const t0=performance.now(),f=()=>{if(++n>20&&performance.now()-t0>sec*1000){root.remove();return}requestAnimationFrame(f)};requestAnimationFrame(f);

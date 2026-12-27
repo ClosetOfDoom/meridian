@@ -1,3 +1,4 @@
+import {controls} from './motion/controls.js'; // pierwszy import: jego nasłuch klawiszy musi wyprzedzać pozostałe
 import {atlas} from './atlas.js';
 import {turnArc} from './motion/coronal.js';
 import {perform} from './motion/actors.js';
@@ -25,11 +26,13 @@ import {moves,loadMoves} from './motion/kinetic-moves.js';
 import {upperBody} from './motion/motion.js';
 import {makeBowContact,drawProgress} from './motion/bow-contact.js';
 import {spatial} from './motion/spatial.js';
+import {bodyAudio} from './motion/step-audio.js';
 import {buses,limiter,guard} from './motion/music/buses.js';
 import {cameraFeel} from './motion/camera.js';
 import {view as camView} from './motion/camera-view.js';
 import {uiWarm,HURT} from './motion/ui-warm.js';
 import {gfx,bindGfx,keep as keepFx,PX} from './motion/gfx.js';
+import {look,uniforms as lookUniforms,HEAD as LOOK_HEAD,TAPS as LOOK_TAPS,COLOR as LOOK_COLOR} from './motion/grade.js';
 
 const $=id=>document.getElementById(id);
 const rnd=(a=0,b=1)=>a+Math.random()*(b-a);
@@ -271,8 +274,8 @@ function auInit(){if(AU.ctx)return;try{const c=AU.ctx=new (window.AudioContext||
   // pad kosmiczny
   for(const [fr,gn] of [[110,.05],[164.8,.035],[220.5,.03],[329.6,.015]]){const p=c.createOscillator();p.type='sine';p.frequency.value=fr;const pg=c.createGain();pg.gain.value=gn;const l=c.createOscillator();l.frequency.value=.07+Math.random()*.1;const lg=c.createGain();lg.gain.value=gn*.6;l.connect(lg).connect(pg.gain);p.connect(pg).connect(AU.padG);p.start();l.start()}
  }catch(e){AU.ctx=null}}
-function tone(f0,f1,dur,type='sine',vol=.2,delay=0){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);if(AU.take&&!AU.take(o))return;o.connect(g).connect(AU.out||AU.fx);o.start(t);o.stop(t+dur+.05)}
-function nz(dur,vol=.3,f0=2000,f1=200,delay=0,type='lowpass'){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,n=c.createBufferSource();n.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);if(AU.take&&!AU.take(n))return;n.connect(f).connect(g).connect(AU.out||AU.fx);n.start(t,Math.random());n.stop(t+dur+.05)}
+function tone(f0,f1,dur,type='sine',vol=.2,delay=0){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);if(AU.take&&!AU.take(o))return;o.connect(g).connect(AU.out||AU.fx);o.onended=()=>g.disconnect();o.start(t);o.stop(t+dur+.05)}
+function nz(dur,vol=.3,f0=2000,f1=200,delay=0,type='lowpass'){const c=AU.ctx;if(!c||!AU.on)return;const t=c.currentTime+delay,n=c.createBufferSource();n.buffer=AU.nb;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(30,f1),t+dur);const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);if(AU.take&&!AU.take(n))return;n.connect(f).connect(g).connect(AU.out||AU.fx);n.onended=()=>{f.disconnect();g.disconnect()};n.start(t,Math.random());n.stop(t+dur+.05)}
 const SFX={shot(){tone(900,260,.13,'square',.07);tone(1500,500,.08,'triangle',.05)},
  boom(sz=1){nz(.5+sz*.35,.5*Math.min(1,.4+sz*.4),1800,80);tone(110,35,.5+sz*.3,'sine',.4*Math.min(1,.5+sz*.3))},
  hit(){nz(.12,.25,3000,600);tone(300,120,.1,'square',.08)},
@@ -299,11 +302,10 @@ function auUpdate(){if(!AU.ctx)return;const t=AU.ctx.currentTime,on=AU.on;const 
   for(const [o,fr] of AU.eng)o.frequency.setTargetAtTime(fr*pit,t,.25);
   AU.engF.frequency.setTargetAtTime(420+Math.min(H.spd,1650)*2.2+H.boost*700,t,.2);AU.engG.gain.setTargetAtTime(on?.02+sp*.022+H.boost*.02:0,t,.3);
   AU.shG.gain.setTargetAtTime(on?.004+sp*.007+H.boost*.014:0,t,.35);
-  AU.wind.gain.setTargetAtTime(on?clamp((H.spd-120)/2400,0,.035)+H.boost*.008:0,t,.3);AU.windF.frequency.setTargetAtTime(380+Math.min(H.spd,1650)*3.2,t,.3);
-  const bs=H.boost>.6;if(bs&&!AU._bs&&on){tone(160,1500,1.3,'sine',.03);tone(240,2200,1.1,'triangle',.012,.05);nz(1.3,.035,500,3500)}AU._bs=bs}
+  AU.wind.gain.setTargetAtTime(on?clamp((H.spd-120)/2400,0,.035)+H.boost*.008:0,t,.3);AU.windF.frequency.setTargetAtTime(380+Math.min(H.spd,1650)*3.2,t,.3);}
 try{S.invY=localStorage.invY==='1'}catch(_){}
-addEventListener('keydown',e=>{if(e.code==='Digit0'&&!e.repeat&&!window.F?.talk&&!/INPUT|TEXTAREA/.test(e.target?.tagName||''))msg('Kamera · '+camView.next(),'0 · następne ustawienie')});
-addEventListener('keydown',e=>{if(e.code==='KeyI'){S.invY=!S.invY;try{localStorage.invY=S.invY?1:0}catch(_){}}});
+addEventListener('keydown',e=>{if(e.code==='Digit0'&&!e.repeat&&!window.F?.talk&&!/INPUT|TEXTAREA/.test(e.target?.tagName||''))msg('Kamera · '+camView.next(),controls.label('Digit0')+' · następne ustawienie')});
+addEventListener('keydown',e=>{if(e.code==='KeyI'){S.invY=!S.invY;try{localStorage.invY=S.invY?1:0}catch(_){}if(!e.repeat)msg('Oś Y '+(S.invY?'odwrócona':'zwykła'),controls.label('KeyI')+' · zmień z powrotem')}});
 try{AU.on=localStorage.merMuted!=='1'}catch{}
 const badge=document.createElement('div');
 badge.style.cssText='position:fixed;right:18px;bottom:55px;z-index:3000;color:#ffe29d;background:#080e21cc;padding:7px 14px;letter-spacing:2px;pointer-events:none;font:bold 12px system-ui';
@@ -442,10 +444,10 @@ function objective(){const o=$('oa'),b=$('ob');if(S.phase==='fly'){o.textContent
 const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.65,.6,.82);composer.addPass(bloom);
 composer.addPass(new OutputPass());
-const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uSpeed:{value:0},uStr:{value:0},uPx:{value:1},uBH:{value:new THREE.Vector4(0,0,0,0)},uHero:{value:new THREE.Vector3(0,0,0)}},
+const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uSpeed:{value:0},uStr:{value:0},uPx:{value:1},uInk:{value:1},uVig:{value:1},uBH:{value:new THREE.Vector4(0,0,0,0)},uHero:{value:new THREE.Vector3(0,0,0)},...lookUniforms()},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uTime,uSpeed,uStr,uPx;uniform vec4 uBH;uniform vec3 uHero;varying vec2 vUv;
-  void main(){vec2 uv=vUv;vec2 c=uv-.5;uv-=c*uSpeed*.03*dot(c,c)*4.;
+  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uTime,uSpeed,uStr,uPx,uInk,uVig;uniform vec4 uBH;uniform vec3 uHero;varying vec2 vUv;
+  ${LOOK_HEAD}  void main(){vec2 uv=vUv;vec2 c=uv-.5;uv-=c*uSpeed*.03*dot(c,c)*4.;
    float d0=0.,rsB=uBH.z;vec2 aspB=vec2(uRes.x/uRes.y,1.);
    if(uBH.w>0.){vec2 p=(uv-uBH.xy)*aspB;d0=length(p);float f=rsB/max(d0,1e-4);float tw=uBH.w;
      float ang=tw*.9*f*f*exp(-d0/(rsB*5.));float cs=cos(ang),sn=sin(ang);p=mat2(cs,-sn,sn,cs)*p;
@@ -456,17 +458,18 @@ const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes
      col/=6.;
      float an=atan(c.y,c.x)*70.;float h=fract(sin(floor(an)*43.758)*4375.5);float ln=smoothstep(.86,1.,h);float sl=smoothstep(.0,.7,fract(rr*2.6-uTime*2.4*(.6+h)+h*7.))*smoothstep(1.,.5,fract(rr*2.6-uTime*2.4*(.6+h)+h*7.));
      col+=vec3(.75,.88,1.)*ln*sl*e*uStr*.32;}
-   else col=texture2D(tDiffuse,uv).rgb;
+   else ${LOOK_TAPS}
    if(uBH.w>0.){float wH2=1.;if(uHero.z>0.)wH2=smoothstep(uHero.z*.7,uHero.z*2.6,length((vUv-uHero.xy)*aspB));float ring=wH2*smoothstep(rsB*1.5,rsB*1.04,d0)*smoothstep(rsB*.985,rsB*1.03,d0);col+=vec3(1.,.62,.22)*ring*2.6*uBH.w;col=mix(col,vec3(0.),wH2*smoothstep(rsB*1.0,rsB*.97,d0));}
+   ${LOOK_COLOR} // barwa świata (motion/grade.js), przed rastrem i winietą
    float l=dot(col,vec3(.299,.587,.114));
    // raster (halftone) w cieniach
    vec2 g=gl_FragCoord.xy/(5.5*uPx);mat2 R=mat2(.7071,-.7071,.7071,.7071);g=R*g;vec2 f=fract(g)-.5;float d=length(f);
-   float dots=smoothstep(.5,.3,d)*smoothstep(.45,.0,l-.0)*.38;
+   float dots=smoothstep(.5,.3,d)*smoothstep(.45,.0,l-.0)*.38*uInk;
    col*=1.-dots;
    // lekka posteryzacja
-   col=mix(col,floor(col*7.+.5)/7.,.25);
+   col=mix(col,floor(col*7.+.5)/7.,.25*uInk);
    // winieta
-   col*=1.-dot(c,c)*.55;
+   col*=1.-dot(c,c)*.55*uVig;
    gl_FragColor=vec4(col,1.);}`});
 composer.addPass(comic);
 bindGfx({renderer,composer,bloom,comic,neb:nebMat}); // presety grafiki (motion/gfx.js)
@@ -532,7 +535,7 @@ function applyPose(dt){if(!(window.F&&S.mode==='free'&&F.pose&&heroLoaded))retur
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')e.preventDefault()});addEventListener('keyup',e=>{keys[e.code]=false});
 let mouseDown=false;S.dx=S.dy=0;S.fdx=S.fdy=0;S.aim=false;S.lmb=false;S.aimK=0;
 let TOUCH=matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(hover:hover) and (pointer:fine)').matches);window.__TOUCH=TOUCH;let touchLoaded=false;const loadTouch=()=>{if(touchLoaded)return;touchLoaded=true;TOUCH=true;window.__TOUCH=true;import('./touch.js').catch(e=>{touchLoaded=false;console.error('touch.js',e)})};if(TOUCH)loadTouch();else addEventListener('touchstart',loadTouch,{once:true,passive:true});
-const locked=()=>(!!document.pointerLockElement||TOUCH)&&!TEST;
+const locked=()=>S.lockAs??((!!document.pointerLockElement||TOUCH||window.__PAD)&&!TEST); // S.lockAs: stan przejęcia myszy z taśmy powtórki (motion/gfx-lab.js) albo z testu
 const grab=()=>{if(!TEST&&canvas.requestPointerLock&&!document.pointerLockElement){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}};
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{if(S.running)grab();if(e.button===0){mouseDown=true;S.lmb=true;S.lmbDown=true}if(e.button===2)S.aim=true});
@@ -739,6 +742,7 @@ function update(dt){transitLine.start.copy(H.pos);
   if(!MS.ok&&dt>0&&H.boost>.3&&!(window.F&&S.mode==='free'&&(F.landed||F.dock))){for(let k=0;k<3;k++){T1.set(rnd(-1,1),rnd(-1,1),rnd(-.3,.3)).normalize().multiplyScalar(rnd(14,34));const bx=T2.copy(right).multiplyScalar(T1.x).addScaledVector(up,T1.y).addScaledVector(fwd,-rnd(4,26));emit(H.pos.x+bx.x,H.pos.y+bx.y,H.pos.z+bx.z,-fwd.x*H.spd*.6,-fwd.y*H.spd*.6,-fwd.z*H.spd*.6,rnd(.25,.5),rnd(1.6,3),Math.random()<.5?0x9fe8ff:0xffffff,.3)}}
   window.F?.finishArcher?.(dt);
   if(S.mode==='free'){F.solar?.update(dt);F.finishCast?.(dt);F.finishGuard?.(dt);F.sampleBlade?.(dt)}else window.F?.sampleBlade?.(.12);
+  (AU.body??=bodyAudio(window.G)).update(dt); // kroki, ostrze, trafienia, tarcza: po finalnej pozie klatki (motion/step-audio.js)
   // HUD
   $('hh').style.width=S.hp+'%';{const sv=$('sv'),v=''+Math.round((H.gv?Math.hypot(fwd.x*H.spd+H.gv.x,fwd.y*H.spd+H.gv.y,fwd.z*H.spd+H.gv.z):H.spd)*3);if(sv._txt!==v){sv._txt=v;sv.textContent=v}}if(S.mode==='free'){F.hud(dt);F.sky&&F.sky()}else objective();
   if(apep.active){$('bh').style.width=Math.max(0,apep.hpHead/S.bossMax*100)+'%'}else if(fen.active){$('bh').style.width=Math.max(0,fen.hp/10*100)+'%'}
@@ -808,14 +812,18 @@ function frameBody(now){let dt=window.__PAUSE?0:Math.min(.05,Math.max(0,(now-las
     // menu: kamera krąży
     camera.position.set(Math.cos(now*.0001)*900,200,1900+Math.sin(now*.0001)*200);camera.lookAt(0,0,0);heroRoot.position.set(0,-9999,0)}
   window.G.routeUpdate?.();window.__DIR?.post(dt,now);if(window.__NOREN)return;comic.uniforms.uTime.value=now*.001;skyU.uT.value=now*.001;composer.render()}
-window.G={gfx,grab,get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,inkMat,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
+let body=frameBody; // laboratorium grafiki (?gfxlab=1) podmienia ciało klatki; bez niego to zwykłe wywołanie frameBody
+window.G={locked,gfx,comic,bloom,skyU,inkMat,wrapFrame(f){body=f(body)||body},grab,get _P(){return {pPos,pVel,pSize,pCol,pLife}},AU,playClip,fire,A,get AN(){return A.length},astBreak,get mixer(){return mixer},get acts(){return acts},THREE,scene,camera,renderer,composer,H,S,keys,fwd,up,right,T1,T2,T3,QQ,rnd,clamp,lerp,fbm,mkPlanet,toonGrad,heroRoot,heroModel,ring,emit,burst,flash,msg,hurt,SFX,planets2,planet:()=>planet,asts:()=>A,seals,shots,lock,gl,get mixer(){return mixer},acts,playAct,sunDir,hscale,$};
+window.G.look=look(window.G); // gradacja barw i rozmycie ruchu w ostatnim przebiegu (motion/grade.js)
 atlas(window.G,()=>{mouseDown=false});
 // tryb reżyserski tylko dla deweloperów (?dev=1): pauza, krok, tempo, wolna kamera, szkielet, wydajność, scenariusze QA
 if(new URLSearchParams(location.search).get('dev')==='1')import('./motion/director.js').then(m=>m.director(window.G));
+// laboratorium grafiki tylko dla deweloperów (?gfxlab=1): przełączniki efektów, podział ekranu, powtórki, pomiary GPU
+if(new URLSearchParams(location.search).get('gfxlab')==='1')import('./motion/gfx-lab.js').then(m=>m.gfxLab(window.G));
 // Petla: wyjatek w jednej klatce nie moze zatrzymac gry na stale (three r160 zamawia nastepna klatke dopiero po callbacku).
 // Blad nie jest polykany: trafia do konsoli, na ekran i do __diag.report() z buforem ostatnich klatek.
 const DG=diag(window.G,()=>{const F=window.F;return {t:+S.t.toFixed(3),mode:S.mode,running:!!S.running,paused:!!window.__PAUSE,clip:S.clip?.n||null,aim:!!S.aim,planet:F?.landed?.n||F?.near?.n||null,wpn:F?.W?.wpn,ch:!!F?.W?.ch,cK:+(F?.W?.cK||0).toFixed(2),...(F?.diagState?.()||{})}});
-function frame(now){const t0=last;try{frameBody(now)}catch(e){DG.fail('frame',e)}DG.frame(now,(now-t0)/1000)}
+function frame(now){const t0=last;try{body(now)}catch(e){DG.fail('frame',e)}DG.frame(now,(now-t0)/1000)}
 window.__ms=()=>{if(!S.running)return 'theme';if(S.won||(window.F&&F.finale===2))return 'victory';const b=window.F&&F.boss;if(b&&b.fin&&b.state!=='dead')return 'final';if((b&&b.state!=='dead')||(apep.active&&apep.state!=='dead')||fen.active)return 'battle';return 'cruise'};
 window.__M={startFree:()=>startGame('free'),startCamp:()=>startGame('camp'),fen,fenWake,fenDie,nextLevel,setupSeals,LV,get LVI(){return LVI},sealBreak,apepDie,apepKillSeg,S,H,A,apep,seals,update,frame,scene,camera,THREE,planet,shatterPlanet,heroRoot,get mixer(){return mixer},playAct,acts,fire,apepWake,keys,burst,renderer,composer,comic,TESTSTART(){S.running=true;$('start').style.display='none';$('hud').classList.add('on')}};
 uiWarm();

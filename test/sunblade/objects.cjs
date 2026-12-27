@@ -34,7 +34,10 @@ try{
    // Hero i cel sa unieruchomione: bohater w punkcie P, cel 34 j. przed nim. Po kazdej aktualizacji AI/ekosystemu pozycja celu jest przywracana,
    // wiec chwila trafienia jest deterministyczna (AI nie ucieka z linii ciosu), a tor ciosu przechodzi przez zwykla sciezke gry (F.duel -> slashHit -> meleeHit).
    const dirv=()=>{const d=new T.Vector3();G.camera.getWorldDirection(d);return (S.aim||F.landed?d:G.fwd.clone()).normalize()};
-   const P=t.anchor?t.anchor().addScaledVector(dirv(),-34):H.pos.clone();let lastHits=W.hits||0;let dbg=null;const calls=[];const oh=F.fleet.hit;F.fleet.hit=(e,...a)=>{const r=oh(e,...a);calls.push([e.type,a[0],a[2],r,e.hp]);return r};
+   const P=t.anchor?t.anchor().addScaledVector(dirv(),-34):H.pos.clone();
+   // kule kadłuba stacji mają do 60 j., więc 34 j. od środka części to jeszcze wnętrze bryły: kolizja wypychała bohatera w dowolną stronę. Cofnięcie do 12 j. przed poszycie
+   if(t.anchor){const o=F.solids.objects.find(s=>'konstrukcja:'+s.name===t.id);for(let i=0;i<400&&o.parts.some(a=>a.c.distanceTo(P)<a.radius+12);i++)P.addScaledVector(dirv(),-1)}
+   let lastHits=W.hits||0;let dbg=null;const calls=[];const oh=F.fleet.hit;F.fleet.hit=(e,...a)=>{const r=oh(e,...a);calls.push([e.type,a[0],a[2],r,e.hp]);return r};
    const moving=!!t.get,at=()=>{H.pos.copy(P);H.gv.set(0,0,0);H.spd=0;if(moving)t.place(P.clone().addScaledVector(dirv(),34))};
    const wrapped=[];for(const [o,n] of [[F.fleet,'update'],[F.cosmos,'update'],[F.armada,'update'],[F.eco,'update']]){if(!o||!o[n])continue;const f=o[n];o[n]=function(...a){const r=f.apply(this,a);if(moving)t.place(P.clone().addScaledVector(dirv(),34));return r};wrapped.push([o,n,f])}
    const frame=()=>{S.hp=100;H.inv=9;at();__M.update(1/hz);if((W.hits||0)!==lastHits){lastHits=W.hits;const e=t.get?.();if(e)dbg={d:+e.m.position.distanceTo(P.clone().addScaledVector(dirv(),34)).toFixed(1),type:e.type,rad:F.fleet.rad(e),st:e.ai?.s}}at()};
@@ -48,7 +51,7 @@ try{
     if(mode==='cancelLate'&&i===Math.round(.36*hz))F.duel.cancel();
    }
    const hpA=t.hp();for(let i=0;i<Math.round(2*hz);i++)frame();
-   F.fleet.hit=oh;for(const [o,n,f] of wrapped)o[n]=f;return {calls,hits:(W.hits||0)-hits0,d1:hp0-hpA,dLater:hpA-t.hp(),hp0,hpA,alive:t.alive(),dres:F.res-rew0,dk:(F.kills||0)-kills0,dgone:gone()-g0,dbg};
+   F.fleet.hit=oh;for(const [o,n,f] of wrapped)o[n]=f;return {calls,hits:(W.hits||0)-hits0,d1:hp0-hpA,dLater:hpA-t.hp(),hp0,hpA,alive:t.alive(),dres:F.res-rew0,dk:(F.kills||0)-kills0,dgone:gone()-g0,dbg,kto:F.contact.log.slice(-1).map(l=>[l.kind,l.how,l.o?.type||l.o?.name,l.d])[0],lock:F.aim?.lock?.o?.type||null};
   };
  });
  const ids=(await p.evaluate(()=>targets().map(t=>t.id))).filter(i=>!process.env.ONLY||i.includes(process.env.ONLY));

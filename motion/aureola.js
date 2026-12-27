@@ -52,7 +52,7 @@ export function aureola(G,F){
    if(S.lmbDown){S.lmbDown=S.lmb=false;if(!st.blade)pulse()}
    S.aim=false;if(F.W)F.W.ch=false;
   }else{if(st.dome&&(!st.key||!free()))st.dome=false;if(!st.key&&st.aimWas){if(st.rmb&&free())S.aim=true;st.aimWas=false}}
-  if(want&&!st.want){st.count.raise++;SFX.sword?.(0);G.AU?.tone?.(120,340,.32,'sine',.10)}st.want=want;
+  if(want&&!st.want){st.count.raise++;G.AU?.body?.shield('raise')}st.want=want;
   st.up=want&&!st.blade&&!st.dome;
   // ochrona zaczyna się, gdy obręcz wyszła spod stóp; okno idealne liczy się od tej chwili i zachodzi na okno parady
   const was=st.active;st.active=st.up&&arc.x>.16&&st.side>0;if(st.active)st.since=was?st.since+dt:0;
@@ -93,7 +93,7 @@ export function aureola(G,F){
   rec.v+=Math.min(9,2.5+n*.16);st.stress=Math.min(1,st.stress+n/70);
   if(!F.landed&&!F.hover?.holding)H.gv.addScaledVector(w,-Math.min(46,10+n));
   const p=center(V()).addScaledVector(w,1.1*scaleW());burst(p,perfect?30:14,perfect?230:150,.4,3.2,perfect?0xfff2c0:0xffb545);
-  S.shake=Math.max(S.shake,perfect?.22:.12+n*.006);G.AU?.tone?.(perfect?660:190,perfect?990:70,perfect?.4:.28,'triangle',.18);SFX.sword?.(perfect?2:1);
+  S.shake=Math.max(S.shake,perfect?.22:.12+n*.006);G.AU?.body?.shield(perfect?'perfect':'block',p);
   addStore(n,perfect,info,src);
   if(perfect){st.count.perfect++;u.uFlash.value=1;if(F.style){F.style.st.counter=Math.max(F.style.st.counter,1.7);F.style.st.counterKind='shield';F.style.strike(1)}
    if(info?.reflectable&&info.reflect){info.reflect(aimBack(V(),p,w,src),p.clone());st.count.reflect++}}
@@ -123,7 +123,7 @@ export function aureola(G,F){
  function pulse(){
   if(st.pulse>0||arc.x<.7||st.dome)return false;st.pulse=RULE.pulseCd;st.count.pulse++;const s=st.store/100;st.store=0;st.energy=Math.max(1,st.energy-6);
   const n=normalW(V()),reach=70+190*s;rec.v-=9+5*s;fx.hit(0,0,1.3);u.uFlash.value=1;S.shake=Math.max(S.shake,.12+.3*s);G.AU?.tone?.(90,420+300*s,.3,'triangle',.2);
-  fx.shock(center(V()),n,1.6*scaleW(),reach,s);
+  fx.shock(center(V()),n,1.6*scaleW(),reach,s);F.react?.shock(H.pos,reach,.45+.55*s,n,.8);
   burst(center(V()).addScaledVector(n,scaleW()),18+Math.round(50*s),220+260*s,.45,3.5+2*s,0xffc552);let k=0;
   for(const t of F.style?.targets?.(reach+400)||[]){a.subVectors(t.p,H.pos);const l=a.length()||1;if(l>reach+t.r||a.dot(n)/l<.5)continue;a.divideScalar(l);const out=a.clone();F.style.damage(t,1+6*s);F.style.launch(t,60+160*s,220+520*s,out);k++}
   F.life?.hit?.(V().copy(H.pos).addScaledVector(n,Math.min(24,reach*.3)),Math.min(30,16+18*s),1+5*s,n);

@@ -108,6 +108,8 @@ export function cast(G){
   const push=down?0:clamp((speed-inst.v)*(o.back?-.016:.016),-.13,.15);inst.v+=(speed-inst.v)*(1-Math.exp(-4.5*dt));
   const slope=inst.slope=(inst.slope||0)+((down?0:o.slope||0)-(inst.slope||0))*(1-Math.exp(-7*dt));
   inst.obj.visible=true;inst.obj.position.set(x,y+inst.base*inst.norm*sc,z);inst.obj.rotation.set(lean+(idle?push*.5:push)-slope,yaw,down?0:clamp(-inst.w*speed*.006,-.13,.13),'YXZ');inst.obj.scale.setScalar(inst.norm*sc);
+  if(o.rx&&walk&&!down){const r=o.rx,D=r.dur,t=r.t,a=r.kind===4?1.42*ss(.03,.34,t)**1.5*(1-ss(.6*D,.97*D,t)):.2*r.amp*ss(-.02,.06,t)*(1-ss(.35*D,D,t));
+   inst.obj.rotation.x+=r.fx*a;inst.obj.rotation.z-=r.sx*a;if(r.kind===4){const b=inst.base*inst.norm*sc;inst.obj.position.y=y+b*Math.cos(a)+1.05*sc*Math.sin(a)}}
   if(down){inst.obj.position.y=y+1.1*sc;inst.obj.rotation.set(0,yaw,1.45,'YXZ')}
   if(walk){
    const [vw,vr]=PACE[inst.n],k=sc>0?speed/sc:0,r=run?ss(vw*1.4,vr*.68,k):0,Dw=walk.getClip().duration,Dr=run?run.getClip().duration:Dw;
@@ -141,7 +143,8 @@ export function cast(G){
    const rl=.16*Math.max(0,c),ll=.16*Math.max(0,-c);add(8,-rl,0,0);add(9,2*rl,0,0);add(12,-rl,0,0);add(6,-ll,0,0);add(7,2*ll,0,0);add(11,-ll,0,0);
    const g=(o.gaze||0),idle=Math.abs(g)>.05?0:.34*q*Math.sin(t*.37+s)*Math.max(0,Math.sin(t*.19+s*3));add(5,-.05*Math.abs(g),g*.62+idle,0);add(4,0,g*.24+idle*.25,0)
   }
-  if(o.stun>0){const k=Math.min(1,o.stun*5);add(4,-.3*k,.25*k,0);add(5,.3*k,0,.1*k);add(0,-.7*k,0,.7*k);add(2,-.5*k,0,-.75*k);shift[1]+=squat(.28*k);inst.wound=false;inst.hitT=9}
+  if(o.rx)hurt(inst,o,dt);
+  else if(o.stun>0){const k=Math.min(1,o.stun*5);add(4,-.3*k,.25*k,0);add(5,.3*k,0,.1*k);add(0,-.7*k,0,.7*k);add(2,-.5*k,0,-.75*k);shift[1]+=squat(.28*k);inst.wound=false;inst.hitT=9}
   // walka (motion/foe-mind.js): skradanie, zasłona przedramionami, markowany zamach
   if(o.low>0||inst.lo>.01){const k=inst.lo=(inst.lo||0)+((o.low||0)-(inst.lo||0))*(1-Math.exp(-8*dt));shift[1]+=squat(.5*k);add(10,.22*k,0,0);add(4,.16*k,0,0);add(5,-.34*k,0,0);add(0,-.35*k,0,0);add(2,-.35*k,0,0);add(1,-.7*k,0,0);add(3,-.7*k,0,0)}
   if(o.block>0||inst.bl>.01){const k=inst.bl=(inst.bl||0)+((o.block||0)-(inst.bl||0))*(1-Math.exp(-16*dt));add(0,-1.25*k,.35*k,0);add(2,-1.25*k,-.35*k,0);add(1,-1.45*k,0,0);add(3,-1.45*k,0,0);add(4,.14*k,0,0);add(5,.2*k,0,0);shift[1]+=squat(.26*k)}
@@ -151,6 +154,22 @@ export function cast(G){
   else if(inst.wound){inst.wound=false;inst.hitT=o.cool>1.6?0:9}
   if(inst.hitT<.8){strike(inst.n==='mob_brute',0,1-ss(.16,.8,inst.hitT),0);inst.hitT+=dt}
  }
+ // reakcja na trafienie (dane: motion/deaths.js): szybkie szarpnięcie w kierunku ciosu, głowa zostaje za tułowiem, potem powrót z lekkim przeregulowaniem
+ function hurt(inst,o,dt){
+  const r=o.rx;let h=dt;if(r.hold>0){const u=Math.min(r.hold,dt);r.hold-=u;h-=u}r.t+=h;inst.wound=false;inst.hitT=9;
+  const D=r.dur,t=r.t;if(t>=D){o.rx=null;return}
+  const a=r.amp*ss(-.02,.05,t)*(1-ss(.3*D,.82*D,t))-r.amp*.1*ss(.7*D,.85*D,t)*(1-ss(.85*D,D,t)),lag=r.amp*ss(.02,.11,t)*(1-ss(.35*D,.95*D,t)),f=r.fx,s=r.sx,w=r.twist;
+  if(r.kind===4){ // powalenie: na plecy albo na twarz (obrót całej postaci w drive), ręce szukają podparcia przy wstawaniu
+   const k=ss(.05,.3,t),g=ss(.62*D,.95*D,t),q=k*(1-g);add(0,-.9*q,0,.9*q);add(2,-.9*q,0,-.9*q);add(1,-.5*q,0,0);add(3,-.7*q,0,0);add(6,-.5*q,0,.1*q);add(7,.9*q,0,0);add(8,-.2*q,0,-.1*q);add(9,.5*q,0,0);add(5,-.35*q*Math.sign(f||1)+.4*k*g*(1-g)*4,0,0);
+   if(g>0){shift[1]+=squat(.75*4*g*(1-g));add(10,.5*4*g*(1-g),0,0)}return}
+  add(10,(.34*f+(r.up<0?.3:-.16*r.up))*a,.42*w*a,-.24*s*a);add(4,(.3*f+(r.up<0?.26:-.2*r.up))*a,.3*w*a,-.2*s*a);
+  add(5,(-.5*f)*a+.55*f*lag-(r.up>0?.5*a:0)+(r.up<0?.35*a:0),-.35*w*a+.3*w*lag,.3*s*a);
+  if(r.kind===0){const b=w>0?0:2;add(b,.55*a,0,(b?-1:1)*.75*a);add(b+1,-.9*a,0,0);add(2-b,-.35*a,0,0)}
+  else if(r.kind===1){add(5,-.35*f*a,.45*r.side*a,.25*r.side*a);add(0,-.4*a,0,.5*a);add(2,-.5*a,0,-.45*a);add(3,-.8*a,0,0)}
+  else if(r.kind===2){add(10,.32*a,0,0);add(0,-.75*a,.4*a,0);add(1,-1.2*a,0,0);add(2,-.75*a,-.4*a,0);add(3,-1.2*a,0,0);shift[1]+=squat(.3*Math.max(0,a))}
+  else{ // utrata równowagi: krok podparcia w kierunku pchnięcia, ramiona łapią balans
+   const q=ss(.06,.3,t)*(1-ss(.62*D,D,t)),i=r.side>0?6:8,j=14-i;add(i,-.75*f*q,0,-.35*s*q);add(i+1,.55*q,0,0);add(j,.35*f*q,0,.12*s*q);add(j+1,.35*q,0,0);add(0,-.3*q,0,1.15*q);add(2,-.3*q,0,-1.15*q);add(1,-.5*q,0,0);add(3,-.5*q,0,0);shift[1]+=squat(.34*q)}
+  shift[0]+=.5*s*lag;shift[2]+=.55*f*lag}
  function strike(brute,a,b,j){
   if(brute){add(0,-2.75*a-.95*b,0,.25*a);add(2,-2.75*a-.95*b,0,-.25*a);add(1,-.7*a-.25*b,0,0);add(3,-.7*a-.25*b,0,0);add(10,-.2*a+.42*b+j,0,0);add(4,-.2*a+.4*b,0,0);add(5,.25*a-.45*b,0,0);shift[1]+=squat(.3*a+.62*b);shift[2]+=-.7*a+1.5*b}
   else{add(2,-2.1*a-.75*b,0,-.75*a+.45*b);add(3,-1.25*a-.2*b,0,0);add(0,-.75*a+.5*b,0,.25*a+.35*b);add(1,-1.1*a,0,0);add(10,-.06*a+.3*b+j,-.42*a+.5*b,0);add(4,.24*b,-.34*a+.36*b,0);add(5,-.3*b,.6*a-.6*b,0);

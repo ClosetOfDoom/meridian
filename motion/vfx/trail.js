@@ -142,21 +142,23 @@ export function slashTrail(scene,{samples=36,sub=3,name='NovaSlashTrail'}={}){
  });
  const nA=V(),nB=V(),nN=V(),mT=new T.Matrix4(),mR=new T.Matrix4(),mP=new T.Matrix4();
  // face: kierunek do kamery; echo obraca płaszczyznę zamachu o część kąta ku kamerze (czytelność z kamery gry)
- function echo(scale=4,{life:el=.22,intensity=1,charge=0,pivot=null,face=null,faceK=.55}={}){
+ function echo(scale=4,{life:el=.22,intensity=1,charge=0,pivot=null,rel=null,travel=null,face=null,faceK=.55}={}){
   if(n<3)return false;
   const e=echoes.reduce((a,b)=>!b.on?b:(!a.on?a:(a.t>b.t?a:b)));
   const count=geo.drawRange.count;e.g.setDrawRange(0,count);
   e.ep.array.set(pos.array);e.ea.array.set(aux.array);e.ep.needsUpdate=e.ea.needsUpdate=true;
-  if(pivot)e.u.uP.value.copy(pivot).sub(anchor);else{e.u.uP.value.set(0,0,0);for(let i=0;i<n;i++)e.u.uP.value.add(ring[i].b);e.u.uP.value.multiplyScalar(1/n)}
+  e.adv=travel?travel.clone():null;if(rel)e.u.uP.value.copy(rel);else if(pivot)e.u.uP.value.copy(pivot).sub(anchor);else{e.u.uP.value.set(0,0,0);for(let i=0;i<n;i++)e.u.uP.value.add(ring[i].b);e.u.uP.value.multiplyScalar(1/n)}
   e.q.identity();
   if(face){const P=e.u.uP.value;nA.subVectors(ring[0].t,P);nB.subVectors(ring[n-1].t,P);nN.crossVectors(nA,nB);
    if(nN.lengthSq()>1e-6){nN.normalize();if(nN.dot(face)<0)nN.negate();e.q.setFromUnitVectors(nN,face);e.q.slerp(_id,1-faceK)}}
-  e.u.uM.value=Math.min(1,(now-ring[n-1].time)/life);e.u.uS.value=scale;e.u.uE.value=0;e.u.uI.value=intensity;e.u.uC.value=charge;e.t=0;e.life=el;e.on=true;e.m.visible=true;return true
+  e.u.uM.value=Math.min(1,(now-ring[n-1].time)/life);e.u.uS.value=scale;e.u.uE.value=0;e.u.uI.value=intensity;e.u.uC.value=charge;e.t=0;e.life=el;e.on=true;e.m.visible=true;place(e,0);return true
  }
  const _id=new T.Quaternion();
- function echoUpdate(dt){for(const e of echoes){if(!e.on)continue;e.t+=dt;const k=e.t/e.life;if(k>=1){e.on=false;e.m.visible=false;continue}e.u.uE.value=k;
-  const P=e.u.uP.value;mT.makeTranslation(anchor.x+P.x,anchor.y+P.y,anchor.z+P.z);mR.makeRotationFromQuaternion(e.q);mP.makeTranslation(-P.x,-P.y,-P.z);
-  e.m.matrix.copy(mT).multiply(mR).multiply(mP);e.m.matrixWorld.copy(e.m.matrix)}}
+ function echoUpdate(dt){for(const e of echoes){if(!e.on)continue;e.t+=dt;const k=e.t/e.life;if(k>=1){e.on=false;e.m.visible=false;continue}e.u.uE.value=k;place(e,k)}}
+ // położenie echa od pierwszej klatki (dawniej w klatce startu macierz była z poprzedniego ciosu)
+ function place(e,k){
+  const P=e.u.uP.value;const a=e.adv,q=1-(1-k)*(1-k);mT.makeTranslation(anchor.x+P.x+(a?a.x*q:0),anchor.y+P.y+(a?a.y*q:0),anchor.z+P.z+(a?a.z*q:0));mR.makeRotationFromQuaternion(e.q);mP.makeTranslation(-P.x,-P.y,-P.z);
+  e.m.matrix.copy(mT).multiply(mR).multiply(mP);e.m.matrixWorld.copy(e.m.matrix)}
  function tip(o,i=0){if(n<=i)return null;return o.copy(ring[i].t).add(anchor)}
  function dispose(){mesh.removeFromParent();geo.dispose();mat.dispose();for(const e of echoes){e.m.removeFromParent();e.g.dispose();e.m.material.dispose()}}
  return {sample,reset,dispose,tip,echo,mesh,echoMeshes:echoes.map(e=>e.m),get echoes(){return echoes.filter(e=>e.on).length},get count(){return n},get resets(){return resets},get life(){return life},anchor}

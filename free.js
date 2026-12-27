@@ -1,5 +1,5 @@
 import {steering,measured} from './motion/footwork.js';
-import {damageSystem} from './motion/damage.js';import {aiming} from './motion/aim.js';import {deaths} from './motion/deaths.js';import {vitals} from './motion/vitals.js';
+import {damageSystem} from './motion/damage.js';import {aiming} from './motion/aim.js';import {bladeContact} from './motion/blade-contact.js';import {deaths} from './motion/deaths.js';import {vitals} from './motion/vitals.js';
 import {dominion} from './motion/dominion.js';
 import {settlements} from './motion/settlement.js';
 import {echoes} from './motion/echoes.js';
@@ -24,6 +24,7 @@ import {radii,accel as bhAccel,debris,LENS_FRAG} from './motion/pantheon-holes.j
 import {duel,bladeCharge} from './motion/duel.js';
 import {style} from './motion/style.js';
 import {solids} from './motion/solid.js';
+import {cameraRig} from './motion/camera-rig.js';
 import {structures} from './motion/structure.js';
 import {eruption} from './motion/coronal.js';
 import {lowGuard} from './motion/guard.js';
@@ -50,13 +51,14 @@ import {combatFeel} from './motion/combat-feel.js';
 import {solar,entry} from './motion/helios.js';
 import {stellarShot} from './motion/stellar-shot.js'; // §12: zasięg i lot strzały
 import {warmup} from './motion/warmup.js';
+import {groundReact} from './motion/ground-react.js'; // reakcje trawy, wody i gruntu na bohatera
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeAstralArcher} from './motion/astral-action.js';
 import {DLG} from './dialogues.js';
 import {worldMemory,diffDominion,diffEchoes} from './motion/memory.js';
 import {storyAct1} from './motion/story-act1.js';
-import {hints} from './motion/hints.js';
+import {hints} from './motion/hints.js';import {abilityWheel} from './motion/ability-wheel.js';
 import {saga} from './motion/saga.js';
 import {eclipsed} from './motion/foe-mind.js';
 import {refugees,refugeeArrived,gratitude,legacy,legacyStep,legacyRestore,legacyDestroyedKind} from './motion/consequences.js';
@@ -507,18 +509,14 @@ function hitBeastRaw(be,dmg,p){if(be.encounter)return be.encounter.hit(dmg,p);be
 const sunFire=bladeCharge();
 // NOVA: ślad cięcia, ładowanie, kontakt materiałowy, rozpad miecza (motion/nova-blade.js); próbkowanie po finalnej pozie dłoni
 const nova=novaBlade(G,F);F.nova=nova;F.vfx=nova.vfx;
-F.sampleBlade=dt=>{sunFire(blade,W.cK,S.t);nova.sample(dt,blade)};
+F.sampleBlade=dt=>{sunFire(blade,W.cK,S.t);nova.sample(dt,blade);F.contact?.step(dt,blade)};
 const swings=[],waves=[];window.__WV=waves;
-// NOVA: te same trafienia i obrażenia; dodatkowo zbiera punkty kontaktu z materiałem (do 2 efektów na cios, jeden hitstop)
-function meleeHit(c,dir,reach,dmg){const fx=[];const ss=new Set();const id=F.damage.newId();F.solids.area(c,reach,dmg,ss,o=>F.damage.scale('solid',o));if(ss.size)fx.push(['metal',c.clone()]);if(F.life.hit(c,reach,dmg,dir,null,{type:'blade',id})|hitSky(c,reach,dmg,dir,{type:'blade',id}))fx.push(['flesh',c.clone()]);const rk=meleeRocks(c,dir,reach);if(rk)fx.push(['rock',rk]);for(const e of tgtsShips()){if(!e.m.visible)continue;const v=_p1.copy(e.m.position).sub(c),d=v.length();if(d<reach+FS.rad(e)*1.1&&(d<FS.rad(e)||v.dot(dir)/d>.2)){if(F.damage.apply(e,{amount:dmg,type:'blade',point:e.m.position,dir,id}))fx.push([e.type==='mother'?'shield':'metal',e.m.position.clone().addScaledVector(_p1.copy(H.pos).sub(e.m.position).normalize(),FS.rad(e)*.55),F.combat?.stopFor('ship',e,reach/58)])}}for(const be of beasts){if(!beastOK(be))continue;const v=_p1.copy(be.pos).sub(c),d=v.length();if(d<reach+be.L*.3&&(d<be.L*.3||v.dot(dir)/d>.2)){const p=_p2.copy(be.pos).addScaledVector(v.normalize(),-be.L*.2);F.damage.apply(be,{amount:dmg,type:'blade',point:p,dir,id});fx.push(['flesh',p.clone(),F.combat?.stopFor('beast',be,reach/58)])}}
-  for(let i=0;i<Math.min(2,fx.length);i++)nova.contact(fx[i][0],fx[i][1],dir,{stop:i===0,sec:Math.max(...fx.map(f=>f[2]||0))||undefined,power:Math.max(1,reach/58)});return fx}
+// trafienia zwykłego ciosu: klinga, krawędź i fala ciosu w motion/blade-contact.js (F.contact); fala naładowana niżej (wavesUpdate)
 // płaszczki w zasięgu ostrza albo fali (dawniej żadne cięcie ich nie dotykało)
 function hitSky(p,r,dmg,dir,opt,hp=false){const z=F.life.zone;let n=0;if(z?.root.visible)for(const o of z.sky.actors)if(o.hostile&&o.hp>0&&o.world.distanceTo(p)<r+7&&F.damage.apply(o,{amount:dmg,hp,type:opt.type,id:opt.id,dir}))n++;return n}
-function meleeRocks(c,dir,reach){const A=G.A;let hit=null;if(A)for(let i=0;i<A.length;i++){const o=A[i];if(!o.alive||o.mine)continue;const v=_p1.copy(o.p).sub(c),d=v.length();if(d<reach+o.s*1.05+30&&(d<o.s||v.dot(dir)/Math.max(d,1)>.1)){if(!hit)hit=o.p.clone().addScaledVector(_p2.copy(H.pos).sub(o.p).normalize(),o.s*.8);G.astBreak(i,0)}}
-  F.orbits?.hitJunk(T3.copy(c).addScaledVector(dir,reach*.4),reach+20);return hit}
 const SLASH={n:'Sun_Dawn',from:0,dur:.62,ts:1,hits:[.31],k:1,tl:-.78};
 function slash(){F.duel.down();F.duel.up()}
-function slashHit(legacy,k,tlo,side=0){k=k||1;smashAhead(k);W.hits=(W.hits||0)+1;W.lastHit=S.t;if(legacy){W.cd=.38;W.swing=.36;W.var=W.cnt%3;W.rec=3.5}const dirC=camera.getWorldDirection(_cd.clone());
+function slashHit(legacy,k,tlo,side=0){k=k||1;W.hits=(W.hits||0)+1;W.lastHit=S.t;if(legacy){W.cd=.38;W.swing=.36;W.var=W.cnt%3;W.rec=3.5}const dirC=camera.getWorldDirection(_cd.clone());
   const dir=S.aim||F.landed||F.dock?dirC:_ad.copy(fwd);dir.normalize();
   if(side){dir.applyAxisAngle(up,.52*side).normalize()}
   const tilts=[.62,-.5,.08];const tl=tlo!==undefined?tlo:tilts[W.cnt%3];W.cnt++;
@@ -526,10 +524,7 @@ function slashHit(legacy,k,tlo,side=0){k=k||1;smashAhead(k);W.hits=(W.hits||0)+1
   if(F.legacyArc){const m=sunArc(false,tl<0?-1:1);m.position.copy(H.pos).addScaledVector(dir,24).addScaledVector(up,6);m.up.copy(camera.up).applyQuaternion(camera.quaternion);m.lookAt(T1.copy(m.position).add(dir));m.rotateZ(tl);m.scale.setScalar(.096*k);scene.add(m);
   swings.push({m,t:0,life:.29,tl,k,offset:F.landed?null:m.position.clone().sub(H.pos),last:H.pos.clone()})}
   nova.strike(dir,k);SFX.sword&&SFX.sword(W.cnt%3);
-  const c=V().copy(H.pos).addScaledVector(dir,34);
-  S.shake=Math.max(S.shake,.04);const fx=meleeHit(c,dir,58*k,(k>1.2?3:2)*(F.style?.mul()||1));F.style?.strike();
-  if(fx.length)F.duel.extend?.(.25);
-  if(!fx.length&&F.landed&&(W.sunMove==='Fall'||W.sunMove==='Crown'))nova.ground(F.landed,dir);
+  S.shake=Math.max(S.shake,.04);F.contact.strike(dir,k,W.sunMove);F.style?.strike();
   for(const s of sparks){if(s.captured||s.ph!==0)continue;const rc=s.rc||s.r;if(s.g.position.distanceTo(H.pos)<rc*1.25+170+(s.big?0:40)){s.v.copy(dir).multiplyScalar(Math.max(s.v.length()*1.4,s.big?1100:1500));s.t=Math.max(0,s.t-.8);burst(s.g.position,24,300,.6,7,0xffd070);flash(.18,'#ffe7a0');S.shake=Math.max(S.shake,.5);SFX.hit&&SFX.hit()}}}
 function solarCut(){if(!W.sc)F.duel.start('Nova')}
 const rays=[];
@@ -565,9 +560,11 @@ function wavesUpdate(dt){
     }
     s.t+=dt;const k=s.t/s.life;s.m.material.uniforms.uA.value=Math.max(0,1-k*k);s.m.material.uniforms.uT.value=S.t;s.m.material.uniforms.age.value=s.t;s.m.scale.setScalar((.096+.119*(1-(1-k)**2))*(s.k||1));
     if(k>=1){disposeArc(s.m);swings.splice(i,1)}}
-  for(let i=waves.length-1;i>=0;i--){const w=waves[i];w.t+=dt;F.smash(w.m.position,Math.min(450,40+w.g*9),120,undefined,dt);
+  for(let i=waves.length-1;i>=0;i--){const w=waves[i],wt0=w.t;w.t+=dt;w.p0=(w.p0||V()).copy(w.m.position);
     /* proceduralny wzrost: im dalej i szybciej leci, tym większe ostrze (do rozmiaru planet) */
     const spd=2300*(1+w.t*1.1);w.m.position.addScaledVector(w.dir,spd*dt);w.dist+=spd*dt;
+    // rekwizyty i budowle: stałe kroki co 1/60 s wzdłuż drogi fali, więc ta sama fala robi tyle samo szkód przy 30, 60 i 120 Hz
+    for(w.st??=wt0;w.st<w.t-1e-6;w.st+=1/60)F.smash(T3.lerpVectors(w.p0,w.m.position,Math.max(0,(w.st-wt0)/dt)),Math.min(450,40+Math.min(70,Math.exp(w.st*1.55))*9),120,undefined,1/60);
     w.g=Math.min(70,Math.exp(w.t*1.55));const k=w.t/3.2;w.m.material.uniforms.uA.value=Math.min(1,w.t*18)*(1-Math.pow(Math.max(0,k-.6)/.4,2));w.m.material.uniforms.uT.value=S.t;w.m.material.uniforms.age.value=w.t;
     const sc=(.5+Math.min(1,w.t*2.5)*.55)*w.g;w.m.scale.setScalar(sc);const half=150*sc,reach=170*sc;
     const p=w.m.position;
@@ -843,8 +840,8 @@ F.smash=function(pos,rad,maxN=60,onHit){let n=0;
       T2.set(c[j],c[j+1],c[j+2]);const h=c[j+4];if(cur&&cur[j]===c[j]&&cur[j+1]===c[j+1]){cur[j]=cur[j+1]=cur[j+2]=1e9;cur[j+3]=0}c[j]=c[j+1]=c[j+2]=1e9;c[j+3]=0;n++;
       burst(T2,6+Math.min(10,Math.round(h*.12)),70+h*1.2,.7,3+h*.03,PCOL[kind]||0xb8a890);if(onHit)onHit(kind,T2);F.res=(F.res||0)+(kind==='crystal'?3:1)}}
   if(n>0){S.shake=Math.max(S.shake,Math.min(.5,.1+n*.02));SFX.boom&&n>3&&SFX.boom(.3)}return n};
-function smashAhead(k){const gs=Math.max(1,S.grow||1);camera.getWorldDirection(_cd);T1.copy(H.pos).addScaledVector(_cd,55*gs);let first=null;F.smash(T1,(60+25*k)*gs,60,(kind,p)=>{if(!first)first=[PROP_MATERIAL[kind]||'rock',p.clone()]});
-  if(first)nova.contact(first[0],first[1],_cd,{stop:true})}
+// rekwizyty w zasięgu widocznej fali ciosu (motion/blade-contact.js)
+function smashAhead(c,r,dir){let first=null;F.smash(c,r,60,(kind,p)=>{if(!first)first=[PROP_MATERIAL[kind]||'rock',p.clone()]},undefined,'cut');if(first)nova.contact(first[0],first[1],dir,{stop:!F.contact.cur?.stopped,sec:.03})}
 function shellFade(){for(const b of defs){const d=camera.position.distanceTo(b.ctr);const f=clamp((d-b.R*1.0)/(b.R*.2),0,1);const u=b.atmM&&b.atmM.material.uniforms.uF;if(u)u.value=f;const v=b.cl&&b.cl.material.uniforms.uF;if(v)v.value=clamp((d-b.R*1.02)/(b.R*.16),0,1)}}
 F.duel=duel(G,F,{strike:slashHit,nova:solarCutFx,salvo:sunSalvo});
 F.style=style(G,F,{beasts,beastOK,ships:tgtsShips,FS,hitBeast,hitShip,bladeParts,excavate});
@@ -1151,7 +1148,7 @@ F.hud=function(dt){
     if(_p.z<1&&d>b.Rs*1.2&&d<b.Rs*40&&b.g.visible){R=Math.min(.3,(b.Rs*1.15)/(2*th*d)*clamp(1.6-d/(b.Rs*40),0,1));lens.uniforms.uC.value[i].set(_p.x*.5+.5,_p.y*.5+.5)}
     lens.uniforms.uR.value[i]=R;i++}
   {const r=F.rift;let R=0;if(r){_p.copy(r.pos).project(camera);const d=camera.position.distanceTo(r.pos);if(_p.z<1&&d>r.r*.3){R=Math.min(.3,r.r*.5/(2*th*d))*r.k;lens.uniforms.uC.value[2].set(_p.x*.5+.5,_p.y*.5+.5);lens.uniforms.uS.value[2]=r.swirl}}lens.uniforms.uR.value[2]=R}
-  lens.uniforms.uAsp.value=asp;
+  lens.uniforms.uAsp.value=asp;lens.enabled=!lens.off&&lens.uniforms.uR.value.some(r=>r>0); // bez czarnej dziury w kadrze przebieg nic nie zmienia, więc go nie ma
   // markery
   const camP=camera.position;
   for(const t of targets){if(t.o?.consumed){t.el.style.opacity=0;continue}const d=H.pos.distanceTo(t.pos);_p.copy(t.pos).project(camera);let x=_p.x,y=_p.y;const behind=_p.z>1;if(behind){x=-x;y=-y}
@@ -1163,7 +1160,7 @@ F.hud=function(dt){
   // podpowiedzi: tylko to, co można teraz zrobić (motion/hints.js)
   let txt=hint.text(dt||0);
   const tb=beasts.find(b=>b.trust>0&&b.state!=='tamed'&&!b.angry);if(tb&&!F.landed)txt+=(txt?'<br>':'')+'<span style="color:#e8d0ff">Zaufanie bestii: '+Math.round(tb.trust*100)+'%</span>';
-  if(hint.stellar()&&!F.talk)txt+=(txt?'<br>':'')+'<span style="color:#fff;opacity:.8">Q · Duch Słońca</span> <span style="display:inline-block;width:90px;height:7px;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #ffe08a;vertical-align:middle"><i style="display:block;height:100%;width:'+Math.round(F.sl)+'%;background:#ffe9a0"></i></span>';
+  if(hint.stellar()&&!F.talk)txt+=(txt?'<br>':'')+'<span style="color:#fff;opacity:.8">'+hint.key('KeyQ')+' · Duch Słońca</span> <span style="display:inline-block;width:90px;height:7px;background:#000;border:1px solid #000;box-shadow:0 0 0 1px #ffe08a;vertical-align:middle"><i style="display:block;height:100%;width:'+Math.round(F.sl)+'%;background:#ffe9a0"></i></span>';
   if(pr._html!==txt){pr._html=txt;pr.innerHTML=txt;pr._h=txt?pr.offsetHeight:0}
   let w=0;if(F.nearBH){const r=F.dBH/F.nearBH.Rs;if(r<9)w=r<3.2?1:.6;setText(warn,r<3.2?'POLE GRAWITACYJNE · ZAWRÓĆ ALBO ODPAL SHIFT':'CZARNA DZIURA W ZASIĘGU');warn.style.opacity=w}
   if(!F.nearBH||F.dBH>F.nearBH.Rs*9)warn.style.opacity=0;
@@ -1744,52 +1741,24 @@ function mkDeclutter(ts){_mkList.length=0;const now=performance.now(),re=now-_mk
   if(t._edge){hit=edge>=3;for(const b of _mkBox)if(!hit&&mkHit(t,b[0],b[1],b[2],b[3]))hit=true}
   for(let j=0;j<i&&!hit;j++){const u=_mkList[j];if((u._on||u._edge)&&mkHit(t,u._sx,u._sy,u._w,u._h))hit=true}
   if(hit){t.el.style.opacity=0;t._on=t._edge=false}else if(t._edge)edge++}}
+// kolizje kamery: grunt tutaj; budynki, pnie i sanktuarium w motion/camera-rig.js
+F.camRig=cameraRig(G,F);
 F.clipCamera=(cam,dt)=>{
  F.stage.view(cam,dt);bossCam(cam,dt);
  const b=F.landed||F.near;if(!b||unfinished(b)||b.cutT>0)return;
  const n=V().subVectors(cam.position,b.ctr),d=n.length();if(d>b.R*1.16)return;
  n.normalize();const low=heightAt(b,n)+3;
  if(d<low)cam.position.addScaledVector(n,low-d);
- camBuildings(cam,b,dt);F.sanct?.camera(cam,dt);if(F.landed&&!F.talk)keepHeroInFrame(cam)
+ F.sanct?.wet(cam);
+ if(F.landed||d<b.R+400){F.camRig.solve(cam,b,dt,{talk:!!F.talk||F.stage.k>0,aim:S.aimK||0});
+  n.subVectors(cam.position,b.ctr);const e=n.length();n.divideScalar(e);const lo=heightAt(b,n)+3;if(e<lo)cam.position.addScaledVector(n,lo-e)}else F.camRig.idle();
+ F.sanct?.wet(cam);if(F.landed&&!F.talk)keepHeroInFrame(cam)
 };
 // kamera podniesiona nad wzniesienie (przycięcie terenu/budynków) bez zmiany orientacji gubiła bohatera pod dolną krawędzią: pochyl w dół o brakujący kąt
 const _kf=new THREE.Vector3(),_kq=new THREE.Quaternion(),_kx=new THREE.Vector3(1,0,0);
 function keepHeroInFrame(cam){_kf.copy(H.pos).sub(cam.position).applyQuaternion(_kq.copy(cam.quaternion).invert());if(_kf.z>=-1)return;
  const ang=Math.atan2(-_kf.y,-_kf.z),lim=Math.atan(.85*Math.tan(cam.fov*Math.PI/360));if(ang>lim)cam.quaternion.multiply(_kq.setFromAxisAngle(_kx,-(ang-lim)))}
 
-// kamera a budynki: promień od piersi bohatera do kamery po prawdziwej geometrii budynków osady (house/villa/roof/tower, w obie strony,
-// bo dachy są jednostronne) i po walcach ścian b.col (r>=3) dla brył spoza osad. Ramię skraca się natychmiast, wraca płynnie;
-// gdy za plecami brak miejsca (bohater przy ścianie), ramię unosi się nad bohatera i kamera celuje w jego pierś.
-const _cp=V(),_cs=V(),_cn=V(),_cd2=V(),_ce=V(),_cq=new THREE.Quaternion(),_cm=new THREE.Matrix4(),_rc=new THREE.Raycaster(),_rh=[];
-let camArm=1,camLift=0,camBld=null,camBldRoot=null,camBldT=0;
-const BLD=/^(house|villa\d|roof\d|tower)$/;
-function camMeshes(){const z=F.life?.zone,root=z?.root;if(!root)return [];const now=performance.now();
- if(root!==camBldRoot||now-camBldT>2000){camBldRoot=root;camBldT=now;camBld=[];root.traverse(o=>{if(o.isMesh&&BLD.test(o.name)&&(!o.isInstancedMesh||o.count>0)){if(o.isInstancedMesh)o.computeBoundingSphere();camBld.push(o)}})}
- return camBld}
-function camClear(col,dir,L,ms){const N=24,m=1.5;let hit=1;
- for(let k=0;k<col.length;k+=5){const r=col[k+3],h=col[k+4];if(r<6)continue; // tylko bryły budynków (najmniejsza chata 8.9); pnie (r<=4.6) zasłania zanikanie, nie kamera
-  const bx=col[k]-_cp.x,by=col[k+1]-_cp.y,bz=col[k+2]-_cp.z;if(bx*bx+by*by+bz*bz>(L+r+h+m)**2)continue;
-  for(let s=1;s<=N;s++){const t=s/N;if(t>=hit)break;const dx=_cp.x+dir.x*L*t-col[k],dy=_cp.y+dir.y*L*t-col[k+1],dz=_cp.z+dir.z*L*t-col[k+2];
-   const dn=dx*_cn.x+dy*_cn.y+dz*_cn.z;if(dn<-2||dn>h+m)continue;const l=Math.hypot(dx-_cn.x*dn,dy-_cn.y*dn,dz-_cn.z*dn);
-   if(l<r+m){hit=(s-1)/N;break}}}
- if(ms.length){const mg=1.2;
-  _rc.set(_cp,dir);_rc.far=L*hit+mg;_rh.length=0;_rc.intersectObjects(ms,false,_rh);if(_rh.length)hit=Math.min(hit,Math.max(0,(_rh[0].distance-mg)/L));
-  _ce.copy(_cp).addScaledVector(dir,L*hit+mg);_rc.set(_ce,_cd2.copy(dir).negate());_rc.far=L*hit+mg;_rh.length=0;_rc.intersectObjects(ms,false,_rh);
-  if(_rh.length){const d=_rh[_rh.length-1].distance;hit=Math.min(hit,Math.max(0,(L*hit+mg-d-mg)/L))}}
- return hit}
-function camBuildings(cam,b,dt){
- const col=b.col||[];dt=Math.min(.1,dt||0);const ms=F.landed?camMeshes():[];
- if(!F.landed||(!col.length&&!ms.length)){camArm=1;camLift=0;return}
- _cn.subVectors(H.pos,b.ctr).normalize();const gk=heroRoot.scale.x/(G.hscale||1);
- _cp.copy(H.pos).addScaledVector(_cn,3*gk);_cs.subVectors(cam.position,_cp);const L=_cs.length();if(L<1e-3)return;_cs.divideScalar(L);
- const want=Math.min(L,12*gk),dirAt=a=>_ce.copy(_cs).multiplyScalar(1-a).addScaledVector(_cn,a).normalize().clone();
- let lift=0;if(camClear(col,_cs,L,ms)*L<want){let best=0,bl=-1;for(const a of [.3,.55,.8,1]){const c=camClear(col,dirAt(a),L,ms)*L;if(c>bl){bl=c;best=a}if(c>=want){best=a;break}}lift=best}
- camLift=lift>camLift?lift:camLift+(lift-camLift)*(1-Math.exp(-2.5*dt));
- const dir=camLift>.001?dirAt(camLift):_cs.clone();let hit=Math.max(Math.min(1,2*gk/L),camClear(col,dir,L,ms));
- camArm=hit<camArm?hit:camArm+(hit-camArm)*(1-Math.exp(-3*dt));
- if(camArm<.999||camLift>.001){cam.position.copy(_cp).addScaledVector(dir,L*camArm);
-  if(camLift>.001){_cm.lookAt(cam.position,_cp,_cn);_cq.setFromRotationMatrix(_cm);cam.quaternion.slerp(_cq,Math.min(1,camLift*1.6))}}
-}
 // PERF2: sektory rekwizytów planet (InstancedMesh w b.grp) i postawione rekwizyty nie ruszają się względem grupy planety
 // (ruch przy cięciu/pochłanianiu robi sama grupa b.grp), więc macierz lokalna liczona raz (matrixAutoUpdate=false). ?perf2=0 – jak dotąd.
 const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(location.search));
@@ -1871,7 +1840,7 @@ let wpEl=null;
   if(W.wpn!==F._wpH){F._wpH=W.wpn;F._wpT=S.t}const side=hint.start()||S.t-F._wpT<3; // sąsiednie bronie tylko przy zmianie i na początku
   const names=(side?'<span style="opacity:.5;font-size:11px">◂ '+pv+'</span>&nbsp;&nbsp;':'')+'<b style="color:#fff;font-size:17px;padding:2px 8px;border:2px solid #ffc928;background:#0008;letter-spacing:.06em">'+WN[W.wpn]+'</b>'+(side?'&nbsp;&nbsp;<span style="opacity:.5;font-size:11px">'+nx+' ▸</span>':'');
   F.tipT=Math.max(0,F.tipT-dt);const kd=KND[F.kind];
-  {const wh=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+(hint.start()?'<div style="opacity:.55;font-size:10px;margin-top:2px">kółko myszy · R</div>':'<br>')+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">[B] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [Shift+B] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');if(wp._html!==wh){wp._html=wh;wp.innerHTML=wh}};
+  {const wh=(S.aim?'<span style="color:#9fe8ff">CELOWANIE</span> · ':'')+names+(hint.start()?'<div style="opacity:.55;font-size:10px;margin-top:2px">'+(window.__PAD?'':'kółko myszy · ')+hint.key('KeyR')+'</div>':'<br>')+'<span style="color:#7affc8">MATERIA <b style="color:#fff">'+Math.floor(F.res)+'</b></span>'+(W.wpn===3?'<br><span style="opacity:.85">['+hint.key('KeyB')+'] '+kd[1]+(kd[2]?' (−'+kd[2]+')':'')+' · [Shift+'+hint.key('KeyB')+'] planeta: '+F.unl[F.pt%F.unl.length]+' (−'+PCOST+')</span>':'')+(F.tipT>0?'<br><span style="color:#ff9a8a">'+F.tip+'</span>':'');if(wp._html!==wh){wp._html=wh;wp.innerHTML=wh}};
   if(F.boss&&F.boss.state!=='dead'){$('boss').style.display='block';$('bn').textContent=F.boss.nm||'WŁADCA OTCHŁANI';$('bh').style.width=Math.max(0,F.boss.hp/F.boss.max*100)+'%'}
   let k=0,col='';if(F.jcOn&&F.jc>.2)k=clamp((F.jc-.2)/1.3,0,1);else if(W.ch&&W.mode===0&&W.cK>0)k=W.cK;else if(W.ch&&W.mode===1&&W.wpn===2)k=W.lzK;else if(W.ch&&W.mode===1&&W.wpn===1)k=W.bhK||0;
   cb.style.opacity=k>0?1:0;ci.style.width=(k*100)+'%';ci.style.backgroundColor=W.wpn===2&&W.mode===1?['#ff9928','#26dcff','#bf64ff'][W.tier]:'';ci.style.filter=k>=1?'brightness(1.8)':'none';F.shot.hud(W)}}
@@ -1893,10 +1862,14 @@ F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structur
 // COMBAT2: reakcje mas, przerwanie ataku, impuls kamery, liczby obrażeń, odłamki i ślady cieplne (motion/combat-feel.js)
 F.damage=damageSystem(G,F,{FS,beastOK:be=>be.encounter?be.state!=='dead':beastOK(be),beastRaw,beastDie});F.deaths=deaths(G,F);
 F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unfinished,heightAt,ret:$('ret')});
+F.contact=bladeContact(G,F,{FS,ships:tgtsShips,beasts,beastOK,smash:smashAhead}); // KONTAKT: klinga, krawędź i fala ciosu
+if(/[?&]bladedebug=1/.test(location.search))F.contact.debug(true);
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
 {const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt)}}
 F.vitals=vitals(G,F,{ships:tgtsShips,beasts,beastOK,FS,panel:mute});{const hud0=F.hud;F.hud=dt=>{hud0(dt);F.aim.update(dt);F.vitals.update(dt)};const post=F.post;F.post=dt=>{post(dt);F.deaths.update(dt)}}
 F.grav=gravityGrip(G,F); // GRAWITACJA: chwyt asteroid, Gwiezdny Lariat, Kradzież Pędu (motion/gravity-grip.js), opakowuje F.post i F.aureola
+F.wheel=abilityWheel(G,F); // koło zdolności pod klawiszem 5 (motion/ability-wheel.js)
+F.react=groundReact(G,F); // opakowuje F.post; ostatnie w kolejce, po ruchu i walce
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{

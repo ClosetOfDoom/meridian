@@ -99,6 +99,8 @@ export function combatFeel(G,F,X){
    for(let i=0,n=v.count(18,p,5);i<n;i++){t1.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.7).add(dir).normalize().multiplyScalar((90+Math.random()*180)*Math.sqrt(g));
     v.add.emit(p.x,p.y,p.z,t1.x,t1.y,t1.z,.22+Math.random()*.3,.24*g,.2,1,.86,.55,1,1,3.2,0,0,0,2.4)}}
  }
+ // masa celu wydłuża albo skraca zatrzymanie ostrza (motion/blade-contact.js trzyma je w widełkach klasy ciosu)
+ const weight=(kind,o)=>{if(kind==='mob')return o.heavy?1.2:o.raid?1:.88;if(kind==='manta')return .85;if(kind==='rock')return 1.1;const c=massOf(kind,o);return c==='light'?.92:c==='medium'?1.06:1.28};
  const stopFor=(kind,o,power=1)=>MASS[massOf(kind,o)].stop*(power>1.2?1.25:1);
  // ——— kamera: krótki impuls w kierunku ciosu (sprężyna tłumiona krytycznie), mnożony przez suwak wstrząsów ———
  const kp=V(),kv=V(),kr=V();let kRoll=0,kRv=0;
@@ -129,7 +131,7 @@ export function combatFeel(G,F,X){
   else if(E&&!snap.open)hit('beast',be,dmg,0,pt,via,{type:'immune'})}
  function solidHit(o,dmg,h0,p){const killed=o.hp<=0;const f=F.damage?.scale('solid',o)||1;hit('solid',o,dmg/f,Math.min(dmg,h0)/f,p,W.lz?'beam':'blade',{killed})}
  // mieszkańcy strefy i drapieżniki: bez bryły do wychylenia, tylko informacja i lekki impuls
- function mobHit(o,dmg,h0){const p=o.world;if(!p||h0<=0)return;const killed=o.hp<=0;strikeDir(p,'blade',d);if(W.swing>0)kick(d,MASS.light.kick*.7,p);
+ function mobHit(o,dmg,h0){const p=o.world;if(!p||h0<=0)return;const killed=o.hp<=0;strikeDir(p,'blade',d);const cc=F.contact?.cur;if(W.swing>0&&!(cc&&cc.n>0))kick(d,MASS.light.kick*(cc?cc.def.cls==='light'?.75:cc.def.cls==='heavy'?1.5:2.1:.7)*(o.heavy?1.25:1),p);
   if(F.vfx)for(let i=0,n=F.vfx.count(12,p,4);i<n;i++){t1.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.9).add(d).normalize().multiplyScalar(18+Math.random()*50);F.vfx.add.emit(p.x,p.y,p.z,t1.x,t1.y,t1.z,.18+Math.random()*.25,.2,.2,1,.7,.35,1,1,2.6,0,0,0,3)}
   const f=F.damage?.scale(o.wings?'manta':'mob',o)||1;read.hit(o,p,Math.min(h0,dmg)/f,{killed});F.vitals?.mark(o)}
  function report(o,{dmg=0,dealt=dmg,p,type='hit',via='blade',killed=false}={}){return hit(o.pos?'beast':'ship',o,dmg,dealt,p||o.pos||o.m.position,via,{type,killed})}
@@ -254,7 +256,7 @@ export function combatFeel(G,F,X){
    x.v.addScaledVector(t1.multiplyScalar(1/l),2080*Math.pow(Math.min(1,Rs*1.6/l),2)*dt*1.6).multiplyScalar(1-Math.min(.5,dt*.5));stats.pulled=(stats.pulled||0)+1}
  }
  function reset(){for(const r of recs.values()){const b=bodyOf(r);if(b&&r.on)restore(r,b)}recs.clear();spins.length=0;kp.setScalar(0);kv.setScalar(0);kRoll=kRv=0;rocks.clear();heat.clear();read.clear()}
- return {MASS,massOf,hit,shipHit,preBeast,beastHit,solidHit,mobHit,report,onHurt,kick,camera:cameraKick,spin,explode,pull,update,reset,stopFor,
+ return {MASS,massOf,hit,shipHit,preBeast,beastHit,solidHit,mobHit,report,onHurt,kick,camera:cameraKick,spin,explode,pull,update,reset,stopFor,weight,
   on(fn){subs.push(fn);return ()=>{const i=subs.indexOf(fn);if(i>=0)subs.splice(i,1)}},flinch:o=>recs.get(o)?.flinch||null,threat:(o,p,s)=>read.threat(o,p,s),
   rec:o=>recs.get(o)||null,get kickOffset(){return kp.length()},heat,rocks,read,stats,recs,scorch}
 }

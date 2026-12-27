@@ -16,6 +16,7 @@
 import * as T from 'three';
 import {gravityFx,PATH} from './gravity-fx.js';
 import {meteors} from './meteor-swarm.js';
+import {controls} from './controls.js';
 import {celestial,costOf as skyCost,NAMES as SKYN} from './celestial-grip.js';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 export const RULE={tap:.25,cone:.10,range:[520,640,760,760,760],mass:[3.4,8.6,80,80,80],force:[1700,4200,9500,9500,9500],shield:[2,4,6,6,6],need:[0,10,30,55,90],
@@ -371,10 +372,10 @@ export function gravity(G,F){
  function skyPath(B){const p=sky.preview(B.o,fx.pathPts,PATH);fx.setPath(p.n,.9,p.hit,p.end,p.t&&p.t.kind==='planet'?p.t.o.R:B.r,camera.position)}
  // pył wciągany z powierzchni po spirali
  function swirl(p,r,dt,k){if(!F.vfx||!(Math.random()<dt*46))return;a.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize();b.crossVectors(a,G.up).normalize();const R=r*(1.15+.35*Math.random()),gold=Math.random()<.5;F.vfx.add.emit(p.x+a.x*R,p.y+a.y*R,p.z+a.z*R,b.x*r*1.7*k,b.y*r*1.7*k,b.z*r*1.7*k,.7,Math.max(.7,r*(r>800?.022:.055)),.2,gold?1:.45,.76,gold?.35:1,.85,0,2.2,-a.x*r*1.4,-a.y*r*1.4,-a.z*r*1.4,.4)}
- let el=null,shown='';const soft=x=>'<span style="opacity:.82;font-weight:600">'+x+'</span>',HELP={small:'LPM ciśnij · puść V: uwolnij',mid:'mysz zmienia tor · LPM ciśnij',large:'lecisz do celu · puść V: uwolnij',boss:'odsłonięte miejsce związane',support:'ciągnij, aż puści'};
+ let el=null,shown='';const soft=x=>'<span style="opacity:.82;font-weight:600">'+(window.__TOUCH?x:controls.relabel(x))+'</span>',HELP={small:'LPM ciśnij · puść V: uwolnij',mid:'mysz zmienia tor · LPM ciśnij',large:'lecisz do celu · puść V: uwolnij',boss:'odsłonięte miejsce związane',support:'ciągnij, aż puści'};
  function hud(){if(!el){const h=document.getElementById('hud');if(!h)return;el=document.createElement('div');el.id='gravHud';el.setAttribute('role','status');el.style.cssText='position:absolute;left:50%;bottom:21%;transform:translateX(-50%);max-width:94vw;text-align:center;color:#ffe9ac;font:700 clamp(11px,1.05vw,15px) system-ui;letter-spacing:.06em;text-shadow:0 0 9px #ff9a2a,0 1px 3px #000;pointer-events:none;display:none;padding:5px 14px;border-radius:12px;background:#0a0a1e8c';h.append(el)}
   let t='';const add=x=>{t+=(t?'<br>':'')+x},s=held(),touch=!!window.__TOUCH;
-  if(st.noteT>0)add(st.note);else if(st.inc&&st.inc.t<2.4)add(st.inc.t<RULE.steal.window?'<span style="color:#fff3c8">'+(touch?'CHWYT':'V')+' · ZATRZYMAJ SKAŁĘ</span>':'<span style="color:#ff9a6a">SKAŁA NADLATUJE</span>');
+  if(st.noteT>0)add(st.note);else if(st.inc&&st.inc.t<2.4)add(st.inc.t<RULE.steal.window?'<span style="color:#fff3c8">'+(touch?'CHWYT':controls.label('KeyV'))+' · ZATRZYMAJ SKAŁĘ</span>':'<span style="color:#ff9a6a">SKAŁA NADLATUJE</span>');
   if(st.key&&!touch){if(planet(s))add(soft(slots[0]&&slots[1]?(sky.canSmash(slots[0].b,slots[1].b)||'PPM zderz światy · '+SKYN[sky.pred(slots[0].b,slots[1].b).kind]+' · kółko rozstaw: siła')+' · puść V: odłóż':'LPM wyrzuć z orbity · '+(level()>4?'PPM druga planeta · ':'')+'kółko dalej / bliżej · puść V: odłóż'));else if(s)add(soft(slots[0]&&slots[1]?'LPM rzut · PPM zderz obie · puść V: odłóż':'LPM rzut · PPM druga skała · kółko bliżej, do końca: pancerz · puść V: odłóż'));else if(L&&L.k>=1)add(soft(HELP[L.cls]));else if(st.ctl)add(soft('LPM rzut skałą z pancerza · Z rozpuść'))}
   if(st.charge>=8&&!s)add('<span style="color:#ffd070">PĘD '+Math.round(st.charge/5)*5+'</span> '+soft(touch?'DOPAL. zryw · ATAK cięcie · TARCZA osłona':'Shift zryw · LPM cięcie · F tarcza · F+LPM fala'));
   if(t!==shown){shown=t;el.innerHTML=t;el.style.display=t?'block':'none'}}

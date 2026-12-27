@@ -27,7 +27,7 @@ try{
    const a=pick(true);if(a){const hp=a.hp;out.dh=+face(a,10).toFixed(1);sword();out.meleeHostile=a.hp<hp}
    // 2. miecz: zwierze niewrogie reaguje (obrazenia i ucieczka)
    // (drapieżnik z kroku 1 przeżywa teraz jedno cięcie, a miecz wybiera najpierw wroga, więc schodzi z pola)
-   if(a)a.hp=0;const b=pick(false);if(b){const hp=b.hp;face(b,10);const p0=b.world.clone();sword();step(60,60);out.meleePassive=b.hp<hp;out.fled=+b.world.distanceTo(H.pos).toFixed(1)}
+   if(a)a.hp=0;const b=pick(false);if(b){const hp=b.hp;face(b,10);const p0=b.world.clone();/* spłoszone zwierzę ucieka 29 j./s, a cios sięga tyle, co widoczna fala (motion/blade-contact.js): bohater biegnie za nim i tnie w biegu */let cuts=0;const run=on=>{G.keys.KeyW=G.keys.ShiftLeft=on};run(true);for(let k=0;k<5&&b.hp>=hp;k++){const n=H.pos.clone().sub(F.landed.ctr).normalize();for(let q=0;q<45&&b.world.distanceTo(H.pos)>15;q++){F.hd.copy(b.world).sub(H.pos).projectOnPlane(n).normalize();step(1,60)}cuts++;S.aim=false;F.W.cd=0;S.lmbDown=S.lmb=true;F.duel.down();S.lmb=false;F.duel.up();for(let q=0;q<40;q++){F.hd.copy(b.world).sub(H.pos).projectOnPlane(n).normalize();step(1,60)}}run(false);out.cuts=cuts;step(60,60);out.meleePassive=b.hp<hp;out.fled=+b.world.distanceTo(H.pos).toFixed(1)}
    // 3. celownik: kamera na mobie -> lock.kind local
    const c=pick(true)||pick(false);if(c){face(c,40);step(2,60);G.camera.lookAt(c.world);G.camera.updateMatrixWorld(true);F.sightline();out.lock=G.lock.kind}
    // 4. naladowane ciecie dystansowe (Solar Cut -> fala) z 120 j.
