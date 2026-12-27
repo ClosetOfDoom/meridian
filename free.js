@@ -148,14 +148,14 @@ float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h
     fragmentShader:'uniform vec3 col;uniform float uF;varying vec3 vN,vV;void main(){float f=pow(max(0.,1.-abs(dot(normalize(vN),normalize(vV)))),3.)*uF;gl_FragColor=vec4(col*f*.9,f);}'}));
   mesh.add(atm);b.atmM=atm;
   if(b.cloud){const cl=new THREE.Mesh(new THREE.SphereGeometry(R*1.115,96,64),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{birth:{value:1},uT:{value:0},uC:{value:new THREE.Color(b.cloud)},uO:{value:o},uCut:b.cutU,uDk:DECK.k,uHole:{value:new THREE.Vector4()},uF:{value:1}},
-    vertexShader:'varying vec3 vP,vW,vN;void main(){vP=position;vN=mat3(modelMatrix)*normalize(position);vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:`uniform float uT,uO,uF,birth,uDk;uniform vec3 uC;uniform vec4 uCut,uHole;varying vec3 vP,vW,vN;
+    vertexShader:`varying vec3 vP,vW,vN,vS;void main(){vP=position;vN=mat3(modelMatrix)*normalize(position);vS=normalize(vec3(${G.sunDir.toArray().map(x=>x.toFixed(4)).join()})*mat3(modelMatrix));vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    fragmentShader:`uniform float uT,uO,uF,birth,uDk;uniform vec3 uC;uniform vec4 uCut,uHole;varying vec3 vP,vW,vN,vS;
 float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;vec3 q=normalize(vP)*3.2+vec3(uO,uT*.02,0.);float w1=vn(q*1.3+7.);float n=vn(q+w1*.6)*.53+vn(q*2.1+w1)*.28+vn(q*4.6)*.13+vn(q*11.)*.06;float a=smoothstep(.53,.74,n);if(uHole.w>0.)a*=smoothstep(uHole.w*.75,uHole.w*1.5,distance(vW,uHole.xyz)*(.8+.5*n));
+void main(){if(dot(vW,uCut.xyz)+uCut.w<0.)discard;vec3 q=normalize(vP)*3.2+vec3(uO,uT*.02,0.);float w1=vn(q*1.3+7.);float dt=vn(q*23.)*.6+vn(q*57.)*.4;float n=vn(q+w1*.6)*.53+vn(q*2.1+w1)*.28+vn(q*4.6)*.13+vn(q*11.)*.06+(dt-.5)*.07;vec3 qs=q+vS*.12;float ns=vn(qs+w1*.6)*.53+vn(qs*2.1+w1)*.28+vn(qs*4.6)*.13+vn(qs*11.)*.06,lit=clamp(.58+(n-ns)*4.2+(dt-.5)*.35,0.,1.);float a=smoothstep(.53,.74,n);if(uHole.w>0.)a*=smoothstep(uHole.w*.75,uHole.w*1.5,distance(vW,uHole.xyz)*(.8+.5*n));
 // krawędź tarczy: powłoka chmur leży 11% nad gruntem i z boku sterczała poszarpanymi łukami; strona nocna nie świeci bielą
 vec3 N=normalize(vN);float face=abs(dot(N,normalize(cameraPosition-vW))),sunL=smoothstep(-.25,.45,dot(N,vec3(${G.sunDir.toArray().map(x=>x.toFixed(4)).join()})));
-a*=smoothstep(.26,.6,face)*(1.-uDk*(1.-smoothstep(1500.,2700.,distance(vW,cameraPosition))));/* z bliska kłęby: cloud-deck.js */gl_FragColor=vec4(uC*(.22+.78*sunL)*(.82+.18*a),a*.62*uF*birth*(.45+.55*sunL));}`}));
+a*=smoothstep(.26,.6,face)*(1.-uDk*(1.-smoothstep(1500.,2700.,distance(vW,cameraPosition))));/* z bliska kłęby: cloud-deck.js */gl_FragColor=vec4(uC*mix(vec3(.55,.63,.78),vec3(1.),lit)*(.22+.72*sunL)*(.86+.14*a),a*.62*uF*birth*(.45+.55*sunL));}`}));
     cl.renderOrder=1;mesh.add(cl);b.cl=cl}
   mesh.position.set(...b.c);scene.add(mesh);b.mesh=mesh;b.ctr=V(...b.c);return b}
 defs.forEach(mkP);

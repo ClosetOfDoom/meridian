@@ -110,9 +110,12 @@ export function globe(b,G){
   const h=.092+.014*j;
   const cl=layer(new T.SphereGeometry(R*(1+h),96,64),`
    vec3 a=D*10.+vec3(uT*.012,${j*.16},0.);
-   float f=.58*vn(a)+.25*vn(a*2.51)+.12*vn(a*6.)+.05*vn(a*20.);
+   // kłęby z orbity: brzeg strzępi drobny szum, a jasność bierze się z różnicy gęstości w stronę słońca (oświetlony stok, sinawy cień za nim)
+   float d=.6*vn(a*13.)+.4*vn(a*34.),f=.58*vn(a)+.25*vn(a*2.51)+.12*vn(a*6.)+.05*vn(a*20.)+(d-.5)*.13;
    float k=smoothstep(.57-cloud*.36,.76-cloud*.32,f);
-   gl_FragColor=vec4(mix(vec3(.52,.66,.82),vec3(1.,.98,.86),k)*L*.61,k*.62*smoothstep(300.,2500.,distance(w,cameraPosition)));`,true);
+   vec3 as=a+(uSun-D*dot(uSun,D))*.21;float fs=.58*vn(as)+.25*vn(as*2.51)+.12*vn(as*6.)+.05*vn(as*20.);
+   float lit=clamp(.56+(f-fs)*3.6+(d-.5)*.35,0.,1.);
+   gl_FragColor=vec4(mix(vec3(.40,.50,.68),vec3(1.,.97,.89),lit)*L*.56,k*.62*smoothstep(300.,2500.,distance(w,cameraPosition)));`,true);
   cl.renderOrder=19+j;m.add(cl);b.bands.push(cl)
  }
  b.atmM=layer(new T.SphereGeometry(R*1.155,80,48),`
