@@ -3,8 +3,9 @@
    Klatka: stan z pól właściciela (warn, wind, low, hop, thr, stun, mind, pose) -> próbka jednego klipu -> gaśnięcie różnicy po zmianie stanu
    (inercyjnie, bez przerywania ruchu) -> warstwy proceduralne (spojrzenie, reakcje, zakręt, ogon) -> stopy: faza z przebytej drogi,
    stopa podporowa przytrzymana w miejscu, wysokość i nachylenie gruntu, dwukostkowa kinematyka odwrotna.
-   Reakcje: react(inst, rx), rx = {kind 0 bark | 1 głowa | 2 zgięcie | 3 utrata równowagi | 4 powalenie, fx, sx, amp, dur, hold};
-   fx: pchnięcie wzdłuż ciała (+ do przodu), sx: w bok (+ w lewo zwierzęcia, lokalne +X). Pole o.rx właściciela jest odczytywane samo (nowy obiekt = nowa reakcja). */
+   Reakcje: react(inst, rx), rx = {kind 0 bark | 1 głowa | 2 zgięcie | 3 utrata równowagi | 4 powalenie, fx, sx, amp, dur, hold, up, twist, side};
+   fx: pchnięcie wzdłuż ciała (+ do przodu), sx: w bok (+ w lewo zwierzęcia, lokalne +X). Pole o.rx właściciela (motion/deaths.js) jest odczytywane samo: nowy obiekt = nowa reakcja;
+   tu upływa jego czas (t, hold) i tu znika po dur, tak samo jak u postaci z motion/cast.js – hold wstrzymuje też odrzut w deaths.reel. */
 import * as T from 'three';
 export const NAME='predator_nemea';
 export const FILE='assets/forge/predator_nemea/predator_nemea.glb';
@@ -82,21 +83,24 @@ export function predator(G,gltf){
  }
  function reset(i,o,x,z,yaw){
   const r=((o.id||0)*.618034+(o.phase||0)*.37)%1,k=(o.id|0)%COATS.length;i.seed=r<0?r+1:r;i.who=o;i.fresh=true;i.st='idle';i.u=i.seed;i.t=0;i.ph=i.seed;i.k=0;i.fade=1;i.v=0;i.th=0;i.w=0;i.x=x;i.z=z;i.yaw=yaw;i.slope=i.roll=i.lift=i.drop=0;i.ly=i.lp=i.lw=0;i.dt=0;i.dead=0;i.side='';i.knock=null;i.stag=null;
-  i.landT=9;i.roarT=9;i.idleT=2+5*i.seed;i.lookT=9;i.backT=0;i.wound=false;i.stun=0;i.hitT=9;i.hit='hitF';i.rx.length=0;i.seen=o.rx||null;i.vy=0;i.hop=0;i.low=0;i.lean=0;i.al=0;i.thr=0;i.seenFight=false;i.claw=i.seed*3|0;i.tail.fill(0);
+  i.landT=9;i.roarT=9;i.idleT=2+5*i.seed;i.lookT=9;i.backT=0;i.wound=false;i.stun=0;i.hitT=9;i.hitD=.4;i.hit='hitF';i.hold=0;i.re=false;i.rx.length=0;i.seen=o.rx||null;i.vy=0;i.hop=0;i.low=0;i.lean=0;i.al=0;i.thr=0;i.seenFight=false;i.claw=i.seed*3|0;i.tail.fill(0);
   i.vs=o.heavy??((o.id|0)%2===1)?1.1:.93+.09*((o.id*.755)%1);i.mat.color.setRGB(...COATS[k]);i.glow=GLOW[k];for(const f of i.foot){f.on=false;f.ox=f.oz=0;f.st=9}
  }
  // ————— reakcje —————
  function react(i,rx){
-  if(!i?.own||!rx||i.dead)return false;const q={t:0,kind:rx.kind|0,fx:rx.fx||0,sx:rx.sx||0,amp:rx.amp??1,dur:rx.dur||.35,hold:rx.hold||0};
-  if(q.kind===4){i.knock={t:0,dur:Math.max(.6,q.dur),hold:q.hold,side:q.sx>0?'death':'deathR'};return true}
-  if(q.kind===3){i.stag={t:0,dur:Math.max(.5,q.dur),side:q.sx<=0?'stagger':'staggerR'};return true}
+  if(!i?.own||!rx||i.dead)return false;const q={t:0,kind:rx.kind|0,fx:rx.fx||0,sx:rx.sx||0,amp:rx.amp??1,dur:rx.dur||.35,up:rx.up||0,tw:rx.twist||0,side:rx.side||0};i.hold=rx.hold||0;
+  if(q.kind===4){i.knock={t:0,dur:Math.max(.9,q.dur),side:q.sx>0?'death':'deathR'};i.stag=null;i.hitT=9;i.rx.length=0;return true}
+  if(q.kind===3){i.stag={t:0,dur:Math.max(.5,q.dur),side:q.sx<=0?'stagger':'staggerR'};i.hitT=9;i.re=true;return true}
+  // słabsze: pełny klip z właściwej strony w tempie reakcji, na nim warstwa zależna od rodzaju, siły i ruchu ostrza
+  if(!(i.who?.warn>0)&&!i.knock&&!i.stag&&q.amp>.3){i.hitT=0;i.hitD=clamp(q.dur*1.15,.3,.6);i.hit=Math.abs(q.sx)>.5?(q.sx<0?'hitL':'hitR'):'hitF';i.re=true}
   if(i.rx.length>3)i.rx.shift();i.rx.push(q);return true}
  // pole wysiłku z reakcji: [pochylenie, skręt, przechył tułowia; pochylenie, skręt, przechył głowy; ugięcie; szczęka]
  const R=new Float32Array(8);
  function reactions(i,dt){
-  R.fill(0);for(let n=i.rx.length-1;n>=0;n--){const r=i.rx[n];r.t+=dt;const e=Math.min(1,r.t/.05)*(r.t<.05+r.hold?1:Math.exp(-(r.t-.05-r.hold)*5/r.dur));if(r.t>.05+r.hold+r.dur){i.rx.splice(n,1);continue}
+  R.fill(0);for(let n=i.rx.length-1;n>=0;n--){const r=i.rx[n];r.t+=dt;const e=Math.min(1,r.t/.05)*(r.t<.05?1:Math.exp(-(r.t-.05)*5/r.dur));if(r.t>.05+r.dur){i.rx.splice(n,1);continue}
    const a=e*r.amp,wob=Math.cos((r.t)*17)*.35+.65,b=r.kind===1?.25:r.kind===2?1.2:.8,h=r.kind===1?2.1:.6;
-   R[0]+=a*b*(r.fx>0?.12:-.1)*Math.abs(r.fx);R[1]+=-a*b*.2*r.sx*wob;R[2]+=-a*b*.15*r.sx;R[3]+=a*h*-.42*(-r.fx)*wob*(r.fx<0?1:-.5);R[4]+=a*h*.4*r.sx*wob;R[5]+=a*h*-.3*r.sx*wob;R[6]+=a*(r.kind===2?.62:.16);R[7]+=a*.35}
+   R[0]+=a*b*(r.fx>0?.12:-.1)*Math.abs(r.fx);R[1]+=-a*b*.2*r.sx*wob;R[2]+=-a*b*.15*r.sx;R[3]+=a*h*-.42*(-r.fx)*wob*(r.fx<0?1:-.5);R[4]+=a*h*.4*r.sx*wob;R[5]+=a*h*-.3*r.sx*wob;R[6]+=a*(r.kind===2?.62:.16);R[7]+=a*.35;
+   R[1]+=a*b*.14*r.tw;R[3]-=a*h*.3*r.up;R[4]+=a*h*(.14*r.tw+(r.kind===1?.12*r.side:0));if(r.up<0)R[6]+=a*.22}
   for(let k=0;k<8;k++)R[k]=clamp(R[k],-1.1,1.1)}
  // ————— stan —————
  let pick='idle',at=0;
@@ -104,13 +108,14 @@ export function predator(G,gltf){
   const m=o.mind,ma=m?.act||'';
   if(act==='down'){if(!i.dead){i.dead=1;i.dt=0;const d=o.dth;i.side=d?(Math.cos(i.yaw)*d.x-Math.sin(i.yaw)*d.z>0?'death':'deathR'):i.seed>.5?'death':'deathR';i.knock=i.stag=null;i.rx.length=0}i.dt=o.dth?o.dth.t:i.dt+dt;pick=i.side;at=Math.min(1,i.dt/clips.death.T);return}
   i.dead=0;
-  if(i.knock){const k=i.knock;k.t+=dt;const T0=clips.death.T,d=Math.min(k.t/T0,.8);if(k.t<Math.max(k.dur,.8*T0)+k.hold){pick=k.side;at=d;return}if(k.t<Math.max(k.dur,.8*T0)+k.hold+.45){pick='rest';at=0;return}i.knock=null}
+  if(i.knock){const k=i.knock;k.t+=dt; // powalenie mieści się w czasie wytrącenia: upadek, chwila na ziemi, zebranie się przez leżenie na brzuchu
+   if(k.t<.56*k.dur){const q=k.t/Math.min(.5,.4*k.dur);pick=k.side;at=q<1?.62*q:Math.min(.8,.62+.3*(q-1));return}if(k.t<.86*k.dur){pick='rest';at=0;return}i.knock=null}
   if(o.warn>0){const w=o.wind||.95;if(!i.wound){i.wound=true;i.claw=(i.claw+1)%3}i.stag=null;if(o.warn>LEAP){pick='wind';at=clamp((w-o.warn)/(w-LEAP),0,1)}else{pick=i.claw===0?'leap':i.claw===1?'leapclaw':'leapclawL';at=clamp(1-o.warn/LEAP,0,1)}return}
   if(i.wound){i.wound=false;i.landT=o.cool>1.2?0:9}
   if(i.stag){i.stag.t+=dt;if(i.stag.t<i.stag.dur){pick=i.stag.side;at=i.stag.t/i.stag.dur;return}i.stag=null}
   // wytrącenie (motion/deaths.js): mocne = pełny klip, słabe = warstwa reakcji; kierunek z odrzutu
-  const st=o.stun||0;if(st>i.stun+.02&&!(o.rx&&o.rx===i.seen)){const kx=o.kx||0,kz=o.kz||0,l=Math.hypot(kx,kz)||1,s=(Math.cos(i.yaw)*kx-Math.sin(i.yaw)*kz)/l,f=(Math.sin(i.yaw)*kx+Math.cos(i.yaw)*kz)/l;if(st>.3){i.hitT=0;i.hit=Math.abs(s)>.55?(s<0?'hitL':'hitR'):'hitF'}else react(i,{kind:0,fx:f,sx:s,amp:.8,dur:.32})}i.stun=st;
-  if((i.hitT+=dt)<clips.hitF.T&&v<11){pick=i.hit;at=i.hitT/clips.hitF.T;return}
+  const st=o.stun||0;if(st>i.stun+.02&&!(o.rx&&o.rx===i.seen)){const kx=o.kx||0,kz=o.kz||0,l=Math.hypot(kx,kz)||1,s=(Math.cos(i.yaw)*kx-Math.sin(i.yaw)*kz)/l,f=(Math.sin(i.yaw)*kx+Math.cos(i.yaw)*kz)/l;if(st>.3){i.hitT=0;i.hitD=clips.hitF.T;i.re=true;i.hit=Math.abs(s)>.55?(s<0?'hitL':'hitR'):'hitF'}else react(i,{kind:0,fx:f,sx:s,amp:.8,dur:.32})}i.stun=st;
+  if((i.hitT+=dt)<i.hitD&&v<11){pick=i.hit;at=i.hitT/i.hitD;return}
   if((i.landT+=dt)<clips.land.T&&(v<3||ma==='recover')&&ma!=='back'){pick='land';at=i.landT/clips.land.T;return}
   if(ma==='back'&&(v>4||i.st==='back')&&i.backT<clips.back.T){i.backT+=dt;pick='back';at=Math.min(1,i.backT/clips.back.T);return}if(ma!=='back')i.backT=0;
   if(ma==='evade'){pick=Math.cos(i.yaw)*m.ax-Math.sin(i.yaw)*m.az>0?'evadeL':'evadeR';at=clamp(1-m.at/.3,0,1)*.86;return}
@@ -136,18 +141,20 @@ export function predator(G,gltf){
   if(i.obj.parent!==parent)parent.add(i.obj);const o=i.owner||NONE;if(i.who!==o||Math.abs(x-i.x)+Math.abs(z-i.z)>8+90*dt)reset(i,o,x,z,yaw);
   sc*=i.vs;const s=sc,e=r=>1-Math.exp(-r*dt),near=!o.far||act==='down'||o.warn>0;
   if(o.rx&&o.rx!==i.seen){i.seen=o.rx;react(i,o.rx)}else if(!o.rx)i.seen=null;
-  const hop=o.hop||0,gy=y-(act==='down'?0:hop),dx=x-i.x,dz=z-i.z,go=Math.hypot(dx,dz),v=dt>0?go/dt/s:0,m=o.mind;
-  i.w+=(clamp(wrap(yaw-i.yaw)/Math.max(dt,1e-3),-6,6)-i.w)*e(9);const dyaw=wrap(yaw-i.yaw);
+  const dt1=dt,still=Math.min(i.hold,dt);i.hold-=still;dt-=still; // zastygnięcie razem z ostrzem: stoi klip, reakcja i ogon
+  if(o.rx){const r=o.rx;r.hold=Math.max(0,(r.hold||0)-dt1);r.t=(r.t||0)+dt;if(r.t>=(r.dur||.35))o.rx=i.seen=null}
+  const hop=o.hop||0,gy=y-(act==='down'?0:hop),dx=x-i.x,dz=z-i.z,go=Math.hypot(dx,dz),v=dt1>0?go/dt1/s:0,m=o.mind;
+  i.w+=(clamp(wrap(yaw-i.yaw)/Math.max(dt1,1e-3),-6,6)-i.w)*e(9);const dyaw=wrap(yaw-i.yaw);
   const acc=(v-i.v);i.v+=acc*e(8);i.lean+=(clamp(-acc*.02*(i.back>.5?-1:1),-.12,.12)-i.lean)*e(8);i.low+=((o.low||0)-i.low)*e(9);i.thr+=((o.thr||0)-i.thr)*e(14);
-  const vy=dt>0?(hop-i.hop)/dt:0;i.vy+=(vy-i.vy)*e(20);i.hop=hop;
+  const vy=dt1>0?(hop-i.hop)/dt1:0;i.vy+=(vy-i.vy)*e(20);i.hop=hop;
   // kierunek kroku względem ciała; powyżej ok. 105° krok wstecz (faza cofa się)
-  if(go>1e-4&&dt>0&&v>.3){let a=wrap(Math.atan2(dx,dz)-yaw);const back=Math.abs(a)>(i.back?1.45:1.95)?1:0;if(back)a=wrap(a+Math.PI);if(back!==i.back){i.back=back;i.th=a}else i.th+=wrap(a-i.th)*e(12);i.th=clamp(wrap(i.th),-1.95,1.95)}
+  if(go>1e-4&&dt1>0&&v>.3){let a=wrap(Math.atan2(dx,dz)-yaw);const back=Math.abs(a)>(i.back?1.45:1.95)?1:0;if(back)a=wrap(a+Math.PI);if(back!==i.back){i.back=back;i.th=a}else i.th+=wrap(a-i.th)*e(12);i.th=clamp(wrap(i.th),-1.95,1.95)}
   i.fight=!!m&&m.st>=1&&m.st!==3;
   // alarm: ryk pierwszego, który zauważył bohatera (warstwa głowy i szyi, nie wstrzymuje decyzji)
   if(i.fight&&!i.seenFight){i.seenFight=true;if(!m.told)i.roarT=0}else if(!m||m.st===0)i.seenFight=false;
   choose(i,o,act,i.v,dt);
   const c=clips[pick],G0=GAITS[pick];
-  if(pick!==i.st||i.fresh){ // zmiana stanu: różnica pozy gaśnie na tle nowego klipu
+  if(pick!==i.st||i.fresh||i.re){i.re=false; // zmiana stanu: różnica pozy gaśnie na tle nowego klipu
    const was=i.st;if(G0&&GAITS[was]&&(pick==='run')!==(was==='run'))i.ph+=.5;else if(G0&&!GAITS[was]&&!was.startsWith('turn'))i.ph=Math.sin(i.th)>.3||i.seed>.5?.02:.52;if(pick==='idle')i.u=0;
    i.st=pick;i.fade=i.fresh?1:0;i.fT=i.dead?.1:FADE[was==='death'||was==='deathR'?'rest':pick]??.2;i.t=0;i.sw=!i.fresh}
   let u=at,ks=1;

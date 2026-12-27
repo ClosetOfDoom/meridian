@@ -52,6 +52,9 @@ const CLIPS={idle:0,look:0,walk:0,trot:0,run:0,stalk:0,prowl:0,turnL:0,turnR:0,w
     let end=0;const r=go({v:0,T:7,own,mind:{st:2,act:'',told:true},end:i=>{end=i.obj.getObjectByName('Head').getWorldPosition(new G.THREE.Vector3()).distanceTo(base)}},60);return {kind,ruch:+peak.toFixed(2),biodra:+min.toFixed(2),powrot:+end.toFixed(2),st:[...st].join()}}));
   ok(rx.every(r=>r.ruch>.3&&!r.st.includes('look'))&&rx[2].biodra<rx[0].biodra&&rx[3].st.includes('stagger')&&rx[4].st.includes('death')&&rx[4].biodra<2.6,'o.rx: pięć rodzajów reakcji rusza ciałem (3 = utrata równowagi, 4 = powalenie)',rx);
   ok(rx.every(r=>r.st&&r.powrot<4),'po reakcji wraca do postawy',rx.map(r=>r.powrot));
+  // czas reakcji i zastygnięcie (hold) liczy ciało: o.rx znika po dur + hold niezależnie od liczby klatek (inaczej deaths.reel trzymałby cel w wytrąceniu)
+  const zegar=await p.evaluate(()=>[30,60,120].map(hz=>{let t0=0,t1=0;go({v:0,T:2.5,mind:{st:2,act:'',told:true},own:(o,t)=>{if(!t0&&t>=1){t0=t;o.rx={t:0,kind:3,fx:-.8,sx:.6,amp:1.2,dur:.62,hold:.072}}else if(t0&&!t1&&!o.rx)t1=t}},hz);return +(t1-t0).toFixed(3)}));
+  ok(zegar.every(t=>Math.abs(t-.692)<.05),'o.rx gaśnie po dur + hold = 0,692 s przy 30/60/120 Hz',zegar);
   // ————— prawdziwa walka —————
   const W=await p.evaluate(()=>{F.life.travel(0);step(225,30);F.life.hour(12);step(10,60);const T=G.THREE,V=(...a)=>new T.Vector3(...a),H=G.H,Z=()=>F.life.zone,put=(x,z)=>{const b=F.landed,q=V(x,0,z).applyMatrix4(Z().frame).sub(b.ctr).normalize();H.pos.copy(b.ctr).addScaledVector(q,F.heightAt(b,q)+1);H.gv.setScalar(0);H.spd=0;F.gy=undefined;F.ja=F.jv=0};
    for(const a of Z().sky.actors)a.hostile=false;put(0,170);step(2);for(const o of Z().people)if(!o.person)o.hp=0;const o=Z().people.find(o=>o.hostile&&!o.raid);Object.assign(o,{hp:3,x:-6,z:200,yaw:Math.PI,home:{x:-6,z:200},cool:0,warn:0,stun:0,scare:0,fear:0,poise:0,dth:null,mode:'rest',mt:1e9,down:0});o.mind=undefined;
@@ -59,6 +62,8 @@ const CLIPS={idle:0,look:0,walk:0,trot:0,run:0,stalk:0,prowl:0,turnL:0,turnR:0,w
    for(let i=0;i<60*22;i++){put(0,170);G.S.hp=100;step(1);if(!o.rig)continue;R.key=o.rig.key;R.st[o.rig.st]=1;for(const b of o.rig.bones)if(!(Math.abs(b.quaternion.x+b.quaternion.w)<9))nan++;
     if(o.warn>0){was=1}else if(was){was=0;R.at.push(prev);Z().root.updateMatrixWorld(true);R.head.push(+P('Head').distanceTo(H.pos).toFixed(1))}prev=o.rig.st;
     if(i%30===0){Z().root.updateMatrixWorld(true);for(const n of ['Hips','Chest','Head','Neck1'])R.kula=Math.max(R.kula,P(n).distanceTo(o.world)/(4.5*o.sc))}}
+   // trafienia prawdziwą drogą (damage -> deaths.stagger -> o.rx): strona klipu zgodna z kierunkiem ciosu, wytrącenie mija
+   R.cios=[];{const hit=(side,amount)=>{for(let i=0;i<120&&(o.warn>0||o.stun>0||o.rx);i++){put(0,170);step(1)}Object.assign(o,{hp:9,poise:0,poiseT:-9,stagT:-9,cool:3});if(o.mind)Object.assign(o.mind,{act:'',at:0});const y=o.yaw,d=(side?V(Math.cos(y)*side,0,-Math.sin(y)*side):V(-Math.sin(y),0,-Math.cos(y))).transformDirection(Z().frame);F.damage.apply(o,{amount,hp:true,type:'blade',dir:d});const k=o.rx?.kind,s0=+(o.rx?.sx||0).toFixed(2);step(2);const st=o.rig.st;let n=2;while((o.stun>0||o.rx)&&n<200){put(0,170);step(1);n++}R.cios.push([side,k,s0,st,+(n/60).toFixed(2)])};hit(1,.3);hit(-1,.3);hit(0,.3);hit(1,2);hit(-1,2)}
    F.damage.apply(o,{amount:99,type:'blade',dir:o.world.clone().sub(H.pos).normalize()});for(let i=0;i<150;i++){put(0,170);G.S.hp=100;step(1)}Z().root.updateMatrixWorld(true);R.dead=o.rig?.st;const up=V(0,1,0).transformDirection(Z().frame);R.biodra=+P('Hips').sub(o.world).dot(up).toFixed(2)+2;
    const raid=Z().people.length;R.inne={};for(const w of [1,2]){F.life.travel(w);step(225,30);step(5);const q=Z().people.filter(o=>o.hostile&&o.hp>0&&o.rig).map(o=>o.rig.key);R.inne[w]=[...new Set(q)]}return R});
   ok(W.key==='predator_nemea'&&W.at.length>=2&&W.at.every(a=>/^leap/.test(a))&&new Set(W.at).size>1,'w walce: obrażenia zawsze w ostatniej klatce skoku (ugryzienie lub pazur)',{trafienia:W.at,stany:Object.keys(W.st).join()});
@@ -66,6 +71,7 @@ const CLIPS={idle:0,look:0,walk:0,trot:0,run:0,stalk:0,prowl:0,turnL:0,turnR:0,w
   ok([...W.head].sort((a,b)=>a-b)[W.head.length>>1]<8,'głowa przy bohaterze w chwili trafienia (mediana, j.)',W.head);
   ok(['wind','land','back'].every(k=>W.st[k])&&(W.st.prowl||W.st.stalk),'zapowiedź, odskok i krążenie mają własne klipy',Object.keys(W.st));
   ok(W.kula<1.12,'głowa, szyja, tułów i biodra w kuli trafień (największa odległość / promień)',+W.kula.toFixed(2));
+  ok(JSON.stringify(W.cios.map(c=>c[3]))==='["hitR","hitL","hitF","staggerR","stagger"]'&&W.cios.every(c=>c[4]<1),'trafienia w walce: klip ze strony ciosu, mocne = utrata równowagi, wytrącenie mija [strona, rodzaj, sx, klip, czas s]',W.cios);
   ok(/^death/.test(W.dead)&&W.biodra<3.2,'śmierć: ciało leży na boku na ziemi',{klip:W.dead,biodra:+W.biodra.toFixed(2)});
   ok(Object.values(W.inne).every(k=>!k.includes('predator_nemea')),'inne planety bez zmian (dotychczasowe moby)',W.inne);
   ok(await p.evaluate(()=>nan===0),'brak NaN we wszystkich próbach');
