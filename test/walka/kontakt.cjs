@@ -45,13 +45,17 @@ const ok=(m,c,d)=>{if(!c)fail++;console.log((c?'PASS ':'FAIL ')+m+(c&&!process.e
    ok(`${hz} Hz: cios w pustkę niczego nie rani`,r.miss.drops.every(x=>!x)&&!r.miss.log.length,r.miss);
    ok(`${hz} Hz: cel wbiegający w cios z prędkością 170 j./s jest trafiony`,r.run.drops[0]>0,r.run)}
   // ściana: bohater po jednej stronie walca ściany, najeźdźca po drugiej; ten sam odstęp w otwartym terenie
-  const w=await p.evaluate(()=>{K.hz=60;const T=G.THREE,{H}=G,b=F.landed,c=b.col,keep=H.pos.clone(),out=[];const list=[];for(let k=0;k<c.length;k+=5)if(c[k+3]>=6&&c[k+3]<8.5&&c[k+4]>12)list.push({p:new T.Vector3(c[k],c[k+1],c[k+2]),r:c[k+3]});
-   for(const s of list.slice(0,6)){const n=s.p.clone().sub(b.ctr).normalize(),x=new T.Vector3(1,.3,.2).projectOnPlane(n).normalize();
-    for(let a=0;a<6&&out.length<8;a++){const d=x.clone().applyAxisAngle(n,a*1.047),R=s.r+5;const h=s.p.clone().addScaledVector(d,-R),e=s.p.clone().addScaledVector(d,s.r+7),put=()=>{const m=h.clone().sub(b.ctr).normalize();H.pos.copy(b.ctr).addScaledVector(m,(F.floorAt||F.heightAt)(b,m)+1.1);F.hd.copy(d);F.gy=undefined;H.gv.setScalar(0)};
+  const w=await p.evaluate(()=>{K.hz=60;const T=G.THREE,{H}=G,b=F.landed,c=b.col,keep=H.pos.clone(),out=[];const list=[],drzewa=(F.life.zone.las?.items?.(400,false)||[]).map(e=>new T.Vector3(e[1],e[2],e[3]).add(b.ctr)),pien=p=>drzewa.some(q=>q.distanceTo(p)<3);for(let k=0;k<c.length;k+=5)if(c[k+3]>=6&&c[k+3]<11.2&&c[k+4]>12)list.push({p:new T.Vector3(c[k],c[k+1],c[k+2]),r:c[k+3]});
+   // mury osobno, pradawne drzewa osobno: mur stoi zawsze, drzewo pada od ciosu
+   const proba=(list,ile)=>{const out=[];
+   for(const s of list){if(out.length>=ile)break;const n=s.p.clone().sub(b.ctr).normalize(),x=new T.Vector3(1,.3,.2).projectOnPlane(n).normalize();
+    for(let a=0;a<6&&out.length<ile;a++){const d=x.clone().applyAxisAngle(n,a*1.047),R=s.r+5;const h=s.p.clone().addScaledVector(d,-R),e=s.p.clone().addScaledVector(d,s.r+7),put=()=>{const m=h.clone().sub(b.ctr).normalize();H.pos.copy(b.ctr).addScaledVector(m,(F.floorAt||F.heightAt)(b,m)+1.1);F.hd.copy(d);F.gy=undefined;H.gv.setScalar(0)};
      put();step(20);put();const f=K.dir();if(f.dot(d)<.9||H.pos.distanceTo(h)>12)continue;const D=R+s.r+7;
-     const r=K.cut('Crown',(t,p0)=>{put();K.pin(K.foes[0],e);for(const o of K.foes.slice(1))K.pin(o,p0.clone().addScaledVector(d,-300))});out.push({D:+D.toFixed(1),drop:r.drops[0],log:r.log})}}
-   H.pos.copy(keep);step(30);const d=K.dir(),D=out[0]?.D||24;const open=K.cut('Crown',(t,p0)=>{K.pin(K.foes[0],p0.clone().addScaledVector(d,D));for(const o of K.foes.slice(1))K.pin(o,p0.clone().addScaledVector(d,-300))});return {out,open}});
+     const r=K.cut('Crown',(t,p0)=>{put();K.pin(K.foes[0],e);for(const o of K.foes.slice(1))K.pin(o,p0.clone().addScaledVector(d,-300))});out.push({D:+D.toFixed(1),drop:r.drops[0],log:r.log});if(ile===3)break}}return out};
+   const mury=list.filter(s=>!pien(s.p)).sort((x,y)=>x.r-y.r),pnie=list.filter(s=>pien(s.p)&&s.r<8.5),stoi=s=>{for(let k=0;k<b.col.length;k+=5)if(Math.hypot(b.col[k]-s.p.x,b.col[k+1]-s.p.y,b.col[k+2]-s.p.z)<.5)return true;return false};out.push(...proba(mury,8));const las=proba(pnie,3),powalone=pnie.filter(s=>!stoi(s)).length;
+   H.pos.copy(keep);step(30);const d=K.dir(),D=Math.max(...out.map(x=>x.D),24);const open=K.cut('Crown',(t,p0)=>{K.pin(K.foes[0],p0.clone().addScaledVector(d,D));for(const o of K.foes.slice(1))K.pin(o,p0.clone().addScaledVector(d,-300))});return {out,open,las,powalone,mury:mury.length,pnie:pnie.length}});
   ok('ściana zatrzymuje cios: '+w.out.length+' ustawień, za ścianą zero obrażeń',w.out.length>=3&&w.out.every(x=>!x.drop),w.out);
+  ok('pradawne drzewo: cios, który je ścina, nie rani celu za pniem',w.las.length>=1&&w.powalone>=1&&w.las.every(x=>!x.drop),{las:w.las,powalone:w.powalone,mury:w.mury,pnie:w.pnie});
   ok('ten sam odstęp bez ściany: trafienie',w.open.drops[0]>0,w.open);
   // bryła obrażeń = widoczna siatka: żebra fali i wierzchołki echa w tej samej chwili
   const g=await p.evaluate(()=>{K.hz=60;const T=G.THREE,out=[];for(const id of ['Dawn','East','Crown','Fall']){let worst=0,far=0,seen=0;const d=K.dir();K.rest();F.duel.start(id);
