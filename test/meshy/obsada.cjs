@@ -5,7 +5,7 @@
 'use strict';
 const {open}=require('../flota/lib.cjs');
 const fails=[];const ok=(n,c,d)=>{console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(d));if(!c)fails.push(n)};
-const NPC={NEMEA:'npc_nemea',SARGA:'npc_sarga',VELIN:'npc_velin'},TREE={NEMEA:['las0','las1'],SARGA:['tree_desert'],VELIN:['tree_ice']};
+const NPC={NEMEA:'npc_nemea',SARGA:'npc_sarga',VELIN:'npc_velin'},TREE={NEMEA:['las0','las1'],SARGA:['tree_desert'],VELIN:['las0','las1']};
 const WILD={NEMEA:['predator_nemea','herd_nemea'],SARGA:['predator_piaskowa','herd_piaskowa'],VELIN:['predator_lodowa','herd_lodowa']}; // jak ROSTER w motion/species.js
 (async()=>{
 const s=await open(process.argv[2]);const {p}=s;
@@ -31,8 +31,8 @@ try{
    const tg=['treeMeshy','treeMeshyB'].map(n=>root.children.find(o=>o.name===n)||z.las?.group.children.find(o=>o.name===n)).filter(Boolean);
    out.trees=tg.map(o=>({n:o.name,count:o.count,v:o.geometry.attributes.position.count}));
    out.treeV=Object.fromEntries(Object.entries(F.cast.trees).map(([k,v])=>[k,v.geo.attributes.position.count]));
-   // NEMEA ma własny las (motion/nemea-forest.js): bliski olbrzym i drzewo środkowej warstwy zamiast drzew z Meshy; liczą się wszystkie poziomy szczegółu
-   if(z.las){out.treeV.las0=z.las.geo.olbrzym0_l0.attributes.position.count;out.treeV.las1=z.las.geo.srodkowe0_l0.attributes.position.count;out.trees=[['treeMeshy',0],['treeMeshyB',3]].map(([n,k],i)=>({n,count:z.las.LO[k].reduce((a,o)=>a+o.count,0),v:tg[i]?.geometry.attributes.position.count}))}
+   // NEMEA i VELIN mają własny las (motion/forest.js): olbrzymy i drzewa środkowej warstwy zamiast drzew z Meshy; liczą się wszystkie gatunki warstwy i poziomy szczegółu
+   if(z.las){const [g0,g1]={NEMEA:['olbrzym0','srodkowe0'],VELIN:['skrzyp0','skrzyp1']}[b.n];out.treeV.las0=z.las.geo[g0+'_l0'].attributes.position.count;out.treeV.las1=z.las.geo[g1+'_l0'].attributes.position.count;out.trees=[['treeMeshy',0,3],['treeMeshyB',3,5]].map(([n,k,k1],i)=>({n,count:z.las.LO.slice(k,b.n==='NEMEA'?k+1:k1).reduce((a,q)=>a+q.reduce((c,o)=>c+o.count,0),0),v:tg[i]?.geometry.attributes.position.count}))}
    // animacja: idacy mieszkaniec rusza koscmi, stojacy nie
    // wszyscy mieszkancy przez 0,5 s: ten, ktory przeszedl najdalej, musi ruszac nogami
    const leg=o=>{let r=null;o.rig.obj.traverse(x=>{if(!r&&x.isBone&&/leg|thigh|knee|calf/i.test(x.name))r=x});return r||o.rig.obj.getObjectByProperty('type','Bone')};
