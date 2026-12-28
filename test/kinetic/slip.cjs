@@ -10,7 +10,7 @@ const L=require('./lib.cjs'),fs=require('node:fs');
 const LIMIT={walk:1,run:1.2,sprint:1.8,aim:1}; // maks. średni poślizg cm/klatkę przy 60 Hz (przed KINETIC: 2.6/1.7/8.6/3.9); 30 Hz x2, 120 Hz x0.5
 const args=process.argv.slice(3),jsonOut=args.includes('--json')?args[args.indexOf('--json')+1]:null,report=args.includes('--report');
 (async()=>{
- const g=await L.open(process.argv[2]);
+ const g=await L.open(process.argv[2]);await g.p.evaluate(()=>K.golyGrunt('PIASKOWA'));
  const rows=[];
  try{
   await g.p.evaluate(()=>{

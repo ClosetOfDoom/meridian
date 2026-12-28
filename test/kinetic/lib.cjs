@@ -25,6 +25,9 @@ exports.open=async function(address,opt={}){
   const K=window.K={};
   K.step=(n,hz=60)=>{for(let i=0;i<n;i++){__M.update(1/hz);if(K.each)K.each(1/hz)}};
   K.planet=name=>F.planets.find(b=>b.n===name);
+  // Goły grunt: bez drzew i skał w kolizjach planety (świat ma ich setki i przybywa). Bohater ocierający się o skałę naprawdę zmienia kierunek
+  // ruchu, więc pomiar pozy, poślizgu i zwrotów byłby pomiarem zderzenia. Zderzenia sprawdzają test/kamera/kolizje.cjs i test/wild/*.
+  K.golyGrunt=(...n)=>{for(const x of n)Object.defineProperty(K.planet(x),'col',{configurable:true,get:()=>[],set(){}})};
   K.clearKeys=()=>{for(const k of Object.keys(keys))keys[k]=false;S.aim=false;S.lmbDown=false};
   // postaw bohatera na suchym lądzie planety w kierunku d (lub najbliższym suchym miejscu)
   K.land=(name,d,hd,wet)=>{
