@@ -201,6 +201,24 @@ Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygl
 - Stan żyje w `b.karawana` tylko do końca sesji, poza zapisem gry. Drapieżniki na karawanę nie polują, tylko ją płoszą.
 - Test `walka/karawana`; kadry `--swiat PIASKOWA --only karM,karC,karSr,karL,karP,karP2,karW,karS,karO,karG,karR,karPost`.
 
+## Bossowie i strażnicy (`motion/boss-body.js`)
+
+| Kto | Sylwetka | Ruch | Zapowiedź ataku | Trafienie z kierunku | Koniec |
+|---|---|---|---|---|---|
+| dzika bestia (`free.js`) | wąż z grzywą, czytelny z daleka | 4 klipy i fala po kręgosłupie | klip Rage, puls żaru, ryk, 1,25 s | **nowe**: ugina się w trafionej kości | **nowe**: wiotczeje od ogona, rozpad w 4,2 s |
+| Władca Otchłani (`summonBoss`) | ta sama, większa i czerwona | jak wyżej | 1,6 s | jak wyżej | jak wyżej |
+| Lewiatan (`abyss.js`) | ten sam model, łuski i płyty | ciało po torze głowy | 0,75–1,6 s zależnie od ataku, znak na torze | **poprawione**: fala rusza z trafionego stawu w obie strony (dawniej zawsze od karku) | własna scena, bez zmian |
+| Apep (`game.js`) | rzeźbiona głowa, ciało z prostych segmentów | łańcuch za głową | żar biegnący po ciele, kaptur, 1,1 s | **nowe**: odrzut i obrót głowy, trafiony segment pęka | **nowe**: ciało pęka od ogona, głowa gaśnie i pęka po 1,75 s (dawniej znikała od razu) |
+| Fenrir (`game.js`) | sama głowa w masce i łańcuchach | unosi się, śledzi bohatera | żar, uszy, paszcza, 1 s; pierścień 1,1 s | **nowe**: odrzut i obrót głowy | **nowe**: łeb opada na stronę ciosu, pęka w lód po 1,9 s (dawniej znikał od razu) |
+| strażnicy gwiazdozbiorów (9, `guardian.js`) | każdy inny | postawa, oddech, wzrok, gesty, obrót krokami | nie walczą | nie walczą | nie walczą |
+
+- Strażnicy są postaciami do rozmowy: kod nie daje im HP, ataków ani śmierci, więc tych kolumn nie ma czego uzupełniać.
+- Bestia rusza ciałem także w wytrąceniu; dawniej zastygała. Ugięcie słabnie w szarży, żeby głowa została na torze ataku i kapsułach kontaktu.
+- Śmierć Apepa i Fenrira mieści się przed wybuchem planety (odliczanie 2,6 s bez zmian). Pocisk trafiający martwego Apepa dalej ginie na głowie, ale nie odejmuje HP i nie gra fanfary wygranej drugi raz. Nagród, zabić ani zapisu to nie zmienia.
+- Test `walka/bossy`; kadry `node tools/qa/bossy-kadry.cjs <url> <katalog> <przedrostek> [--only fenrir,apep,bestia,lewiatan]`.
+
+Braki, których nie ruszano: ciało Apepa to nadal proste bryły bez wspólnej skóry; Fenrir nie ma tułowia; dzika bestia i Lewiatan mają jeden model; martwa głowa nie jest przeszkodą dla bohatera; po śmierci Apepa w miejscu jego głowy zostaje niewidoczny punkt zatrzymujący pociski (stary błąd, do decyzji razem z logiką kampanii).
+
 ### Nowy gatunek
 
 1. Skopiuj najbliższy `tools/blender/species/*.py`, zmień stawy i mięśnie, oglądaj szkice: `node tools/qa/stwor-arkusz.cjs`.

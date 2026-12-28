@@ -24,7 +24,7 @@ const url=new URL(url0);if(!['127.0.0.1','localhost'].includes(url.hostname))thr
     foto();for(const s of [1,-1]){strzal(s);krok(5);foto();krok(4);foto();krok(80)}
     if(f)B.hp=1;else B.hpHead=1;strzal(1);krok(4);e0=oko();B.k0=c().clone();for(const k of [2,22,30,36,22,12,20]){krok(k);foto()}}
    else if(kto==='bestia'){const be=F.beasts[0],P=(i)=>be.spine[i].getWorldPosition(V());const R=be.bh.Rs;H.pos.copy(be.bh.ctr).addScaledVector(be.bh.u,R*6);trzymaj=()=>{H.gv.setScalar(0);H.spd=0;H.pos.copy(be.bh.ctr).addScaledVector(be.bh.ax,R*6.5);be.rest=99};krok(330);
-    const up=()=>be.bh.ax,foto=()=>zdj(be.pos.clone().addScaledVector(be.bh.ax,be.L*1.5).addScaledVector(be.bh.u,be.L*.2),be.pos,46,be.fwdv.clone());foto();
+    const up=()=>be.bh.ax,foto=()=>zdj(be.pos.clone().addScaledVector(be.bh.ax,be.L*2.6).addScaledVector(be.bh.u,be.L*.3),be.pos,40,be.fwdv.clone());foto();
     for(const s of [1,-1]){const at=P(9),bok=V().copy(be.fwdv).cross(be.bh.ax).normalize();trzymaj=()=>{H.gv.setScalar(0);H.spd=0;H.pos.copy(be.pos).addScaledVector(bok,s*be.L*1.4);be.rest=99;if(be.state!=='dead')be.state='circle'};krok(2);F.hitBeast(be,1.2,P(9));krok(5);foto();krok(8);foto();krok(80)}
     F.hitBeast(be,99,P(9));for(const k of [10,25,30,35,35,35]){krok(k);foto()}}
    else{const key=c=>dispatchEvent(new KeyboardEvent('keydown',{code:c}));key('Digit8');krok(60);S.aim=true;S.lmbDown=S.lmb=true;krok(130);S.lmb=false;S.lmbUp=true;krok(1);S.aim=false;let i=0;while(!(F.boss?.encounter?.open&&F.boss.state==='circle')&&i++<4000)krok(1);const be=F.boss;if(!be)return r;

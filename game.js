@@ -655,7 +655,7 @@ function update(dt){transitLine.start.copy(H.pos);
     if(!hit)for(let k=0;k<(S.mode==="free"?A.length:AN);k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+s.r){astBreak(k,0);hit=true;break}}
     if(!hit&&fen.active&&p.distanceTo(fen.hd)<(S.seals<S.sealsTotal?108:64)+s.r){if(S.seals<S.sealsTotal){burst(p,10,120,.4,3,0x9fe8ff);SFX.hit()}else{fen.hp--;burst(p,20,160,.6,6,0x9fe8ff);fen.cialo.cios(s.v||T1.copy(fen.hd).sub(H.pos));SFX.hit();S.shake=Math.max(S.shake,.25);if(fen.hp<=0)fenDie()}hit=true}
     if(!hit&&apep.active&&apep.state!=='sleep'){for(let k=1;k<APN;k++){if(apep.alive[k]&&p.distanceTo(apep.pos[k])<apep.radius[k]+s.r){apepKillSeg(k);if(k>1&&apep.alive[k-1]&&Math.random()<.55)apepKillSeg(k-1);if(k<APN-1&&apep.alive[k+1]&&Math.random()<.55)apepKillSeg(k+1);hit=true;break}}
-      if(!hit&&p.distanceTo(apep.pos[0])<56+s.r&&apep.state!=='rise'&&apep.state!=='dead'){apep.hpHead-=1;apep.cialo.cios(s.v||T1.copy(apep.pos[0]).sub(H.pos));SFX.hit();burst(p,20,160,.6,6,0xff5a2e);S.shake=Math.max(S.shake,.25);hit=true;if(apep.hpHead<=0){SFX.win();apepDie()}}}
+      if(!hit&&p.distanceTo(apep.pos[0])<56+s.r&&apep.state!=='rise'){const zyje=apep.state!=='dead';SFX.hit();burst(p,20,160,.6,6,0xff5a2e);S.shake=Math.max(S.shake,.25);hit=true;if(zyje){apep.hpHead-=1;apep.cialo.cios(s.v||T1.copy(apep.pos[0]).sub(H.pos));if(apep.hpHead<=0){SFX.win();apepDie()}}}}
     if(!hit&&planet.visible&&p.length()<R0+3){burst(p,18,140,.7,5,0xffd070);planetImpact(p);hit=true}
     if(hit||s.life<=0){scene.remove(s.m);shots.splice(i,1)}}
   // plwające pociski Apepa
@@ -767,7 +767,7 @@ function igniteShatter(){S.phase='ignite';let t=0;const sh=setInterval(()=>{t+=.
 function apepDie(){if(apep.state==='dead')return;apep.state='dead';window.F?.memory?.record('boss_defeated',{id:'apep'});boss(false);msg('Apep pokonany','Zapłon…');let i=0;const iv=setInterval(()=>{for(let k=0;k<3&&i<APN;k++,i++)apepKillSeg(APN-1-i);burst(apep.pos[Math.max(0,APN-1-i)],20,200,.8,8,0xffc060);S.shake=.4;if(i>=APN){clearInterval(iv)}},60);
   burst(apep.pos[0],50,260,1,9,0xff5a1a,.9);apep.dt=0;flash(.35,'#ffd070');igniteShatter()}
 // ciało rozpada się od ogona, głowa miota się, traci żar i pęka ostatnia (planeta wybucha po 2,6 s)
-function apepFall(dt){if(!headG.visible)return;const t=apep.dt+=dt;apep.vel.multiplyScalar(Math.exp(-1.6*dt));apep.pos[0].addScaledVector(apep.vel,dt);apepGlow(Math.max(0,1-t/1.5)*(.5+.5*Math.sin(t*31)));apep.cialo.bezwlad(apep.model,t/1.5,.22*Math.exp(-1.8*t)*Math.sin(t*17));if(t>1.75){headG.visible=false;burst(apep.pos[0],160,400,1.6,14,0xff5a1a,.9);burst(apep.pos[0],40,240,1.2,10,0xffc928,1.2);flash(.35,'#ffd070');S.shake=Math.max(S.shake,.8)}}
+function apepFall(dt){if(!headG.visible)return;const t=apep.dt+=dt;apep.vel.multiplyScalar(Math.exp(-1.6*dt));apep.pos[0].addScaledVector(apep.vel,dt);apepGlow(.5*Math.max(0,1-t/1.5)*(.5+.5*Math.sin(t*31)));apep.cialo.bezwlad(apep.model,t/1.5,.22*Math.exp(-1.8*t)*Math.sin(t*17));if(t>1.75){headG.visible=false;burst(apep.pos[0],160,400,1.6,14,0xff5a1a,.9);burst(apep.pos[0],40,240,1.2,10,0xffc928,1.2);flash(.35,'#ffd070');S.shake=Math.max(S.shake,.8)}}
 function nextLevel(){LVI++;
   if(LVI>=LV.length){S.phase='end';msg('Koniec prototypu','Dwie planety rozbite — Pierwotni czekają dalej');return}
   const lv=LV[LVI];
@@ -817,7 +817,7 @@ function fenUpdate(dt){if(!fen.active){if(fen.dt>=0)fenFall(dt);return}fen.t+=dt
 }
 function fenDie(){if(!fen.active)return;fen.active=false;window.F?.memory?.record('boss_defeated',{id:'fenrir'});boss(false);msg('Fenrir pokonany','Zapłon…');burst(fen.hd,60,260,1,9,0x9fe8ff,.9);flash(.35,'#bfe8ff');fen.dt=0;fenBubble.visible=false;fenRing.visible=false;for(const c of chains)c.visible=false;SFX.win();igniteShatter()}
 // śmierć: głowa opada na stronę ostatniego ciosu, żar w szczelinach miga i gaśnie, łeb osuwa się ku planecie i pęka w lód
-function fenFall(dt){const t=fen.dt+=dt,k=t/1.7;fen.hd.addScaledVector(T1.copy(fen.hd).normalize(),-46*k*dt);fenG.position.copy(fen.hd);fen.actor?.boss(dt,'idle',0,1);fen.cialo.krok(dt,fenG,fen.model);fen.cialo.bezwlad(fen.model,k,.16*Math.exp(-2*t)*Math.sin(t*15));fenGlow(t<1.2?Math.max(0,.9-t*.75)*(.55+.45*Math.sin(t*27)):(t-1.2)*3);
+function fenFall(dt){const t=fen.dt+=dt,k=t/1.7;fen.hd.addScaledVector(T1.copy(fen.hd).normalize(),-46*k*dt);fenG.position.copy(fen.hd);fen.actor?.boss(dt,'idle',0,1);fen.cialo.krok(dt,fenG,fen.model);fen.cialo.bezwlad(fen.model,k,.16*Math.exp(-2*t)*Math.sin(t*15));fenGlow(t<1.2?Math.max(0,.5-t*.42)*(.55+.45*Math.sin(t*27)):(t-1.2)*1.3);
   if(Math.random()<dt*50)emit(fen.hd.x+rnd(-45,45),fen.hd.y+rnd(-45,45),fen.hd.z+rnd(-45,45),rnd(-20,20),rnd(-20,20),rnd(-20,20),.9,4,0xbfefff,.5);
   if(t>1.9){fen.dt=-1;fenG.visible=false;fenGlow(0);burst(fen.hd,200,420,1.8,14,0x9fe8ff,.9);burst(fen.hd,60,220,1.4,11,0xffffff,1.2);flash(.4,'#bfe8ff');S.shake=Math.max(S.shake,.8)}}
 
