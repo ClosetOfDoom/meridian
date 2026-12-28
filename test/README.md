@@ -41,6 +41,9 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 - `wild/reakcje`, `wild/odciski`: reakcje otoczenia i ślady.
 - `walka/kontakt`, `walka/wejscie`, `walka/wrogowie`, `walka/drapieznik`: zasięg klingi, kolejka ciosów, decyzje wrogów, ciało drapieżnika.
 - `walka/stwory`: gatunki studia stworzeń (`motion/species.js`) i obsada sześciu światów: modele, klipy, poślizg stóp przy 30/60/120 Hz (także młode), stok, LOD, reakcje, różnice osobników, walka i stado w grze (ok. 1 min). Jeden gatunek: `node test/walka/stwory.cjs <url> herd_zielona`.
+- `walka/latacze`: rodzina latająca (`motion/flyer.js`, `motion/aerie.js`) na sześciu światach: klipy, liczba i wrogość, zapowiedź 0,92 s i 8 obrażeń, trafienia, śmierć, lądowanie i zrywanie się.
+- `walka/strumieniec`: wąż wodny NEMEI i ZIELONEJ (`motion/serpent.js`): trzyma się koryta, grozi, nurkuje przed bohaterem, nie jest celem, to samo przy 30/60/120 Hz.
+- `walka/postoj`: zwierzęta nie zatrzymują się w kępach roślin, w przeszkodach ani w strumieniu, sześć światów.
 - `kamera/kolizje`: kamera wokół przeszkód. `gfx/lab`, `gfx/grade`, `gfx/swiatlo`, `gfx/material`, `gfx/pogoda`: grafika i pogoda. `dzwiek/kroki`, `dzwiek/walka`, `dzwiek/probki`: dźwięk z rzeczywistego styku.
 
 ## Flota (test/flota)

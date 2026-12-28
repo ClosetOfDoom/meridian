@@ -2,31 +2,32 @@
 
 ## Kto gdzie żyje i co nim steruje
 
-Stan po kroku 1. Dziki wróg i stado: 16 miejsc z ziarna w `motion/habitat.js` (5 drapieżników na światach z piaskiem, 2 na zielonych, 3 na pozostałych; reszta to stado). Które miejsce zamienia się w który gatunek, mówi wyłącznie tabela `ROSTER` w `motion/species.js`.
+Stan po kroku 2. Dziki wróg i stado: 16 miejsc z ziarna w `motion/habitat.js` (5 drapieżników na światach z piaskiem, 2 na zielonych, 3 na pozostałych; reszta to stado). Które miejsce zamienia się w który gatunek, mówi wyłącznie tabela `ROSTER` w `motion/species.js`.
 
 | świat | dziki drapieżnik | stado | uwagi |
 |---|---|---|---|
-| ZIELONA | `predator_nemea` | **`herd_zielona`** | |
-| NEMEA | `predator_nemea` | `animal_herd` (stare) | stado do zrobienia |
+| ZIELONA | **`predator_zielona`** (wilczur) | **`herd_zielona`** | strumieniec przy wodospadach |
+| NEMEA | `predator_nemea` | **`herd_nemea`** | strumieniec w strumieniu osady |
 | LODOWA | **`predator_lodowa`** | **`herd_lodowa`** | |
-| VELIN | **`predator_lodowa`**, odmiana mroczna z fioletem | **`herd_lodowa`**, odmiana szaroniebieska | |
-| PIASKOWA | **`predator_piaskowa`** | `animal_herd` (stare) | stado do zrobienia |
-| SARGA | **`predator_piaskowa`**, odmiana popielata | `animal_herd` (stare) | stado do zrobienia |
+| VELIN | **`predator_lodowa`**, wyższy, z żaglem, rogami jak kosa i długim ogonem | **`herd_lodowa`**, na wyższych nogach, z kryształowym porożem i żaglem na kłębie | te same pliki co LODOWA, inne części (`varA`, `varB`) |
+| PIASKOWA | **`predator_piaskowa`** | **`herd_piaskowa`** | |
+| SARGA | **`predator_piaskowa`**, odmiana popielata | **`herd_piaskowa`**, inne rogi, garb i barwa popiołu | |
 
 | stworzenie | gdzie | rola w kodzie | rodzina szkieletu | stan |
 |---|---|---|---|---|
-| dziki drapieżnik | wszystkie światy | `foe-mind.js`, rola `predator` (zapowiedź 0,95 s, skok 0,27 s); poza zasięgiem bohatera `herd.js` (patrol, polowanie, posiłek) | duży czworonóg | studio, 3 gatunki |
+| dziki drapieżnik | wszystkie światy | `foe-mind.js`, rola `predator` (zapowiedź 0,95 s, skok 0,27 s); poza zasięgiem bohatera `herd.js` (patrol, polowanie, posiłek) | duży czworonóg | studio, 4 gatunki |
 | najeźdźcy `mob_raider`, `mob_brute` | rajdy na osady NEMEI, SARGI, VELINA | `foe-mind.js`, role `raider` i `heavy`; wybór w `castKind` (`o.raid`) | dwunożny | bez zmian (zlecenie), brutal ma najgorszą skórę w grze |
-| stado | wszystkie światy | `herd.js`: stada po ok. 5, pastwiska, wodopój, noc na leżu, ucieczka | duży czworonóg | studio na 3 światach, na 3 stary `animal_herd` |
-| płaszczki nieba | światy z osadami i dzikie strefy | `motion/aerie.js` (`sky.actors`), pole `hostile` | latające | proceduralne, bez szkieletu |
+| stado | wszystkie światy | `herd.js`: stada po ok. 5, pastwiska, wodopój, noc na leżu, ucieczka | duży czworonóg | studio na 6 światach, 4 gatunki |
+| płaszczki nieba | światy z osadami i dzikie strefy | `motion/aerie.js` (`sky.actors`), pole `hostile` | latające | studio, 3 formy po dwie odmiany (`motion/flyer.js`); bez GLB wraca wersja z kodu |
 | Lewiatan | kosmos (`F.beasts`) i spotkanie Otchłani | `free.js`, `motion/pantheon-serpent.js`, `motion/abyss.js` | wężowe | własny model i ciało |
 | Apep | poziom fabularny PIASKOWEJ | `game.js` | wężowe | głowa z modelu, człony z kodu |
 | Fenrir | poziom fabularny LODOWEJ | `game.js` | duży czworonóg | głowa z modelu, bez szkieletu |
 | strażnicy (9) | sanktuaria | `motion/guardian*.js` | różne | stoją albo siedzą, bez LOD |
 | Duch Słońca | towarzysz w locie | `motion/sun-spirit.js` | latające | własny shader |
 | mieszkańcy, strażnik osady | osady | `motion/cast.js`, `habitat.js` | dwunożny | bez zmian |
+| strumieniec | strumienie NEMEI i ZIELONEJ | `motion/serpent.js`; spokojny, nie jest celem | wężowe, wodne | studio, 1 gatunek |
 
-Rodziny, których w grze jeszcze nie ma: małe czworonogi i wodne. Pancernik jest budowany na szkielecie dużego czworonoga: ma te same 41 kości, a ciężki pancerz to płyty przypięte do kości tułowia i ogona.
+Rodzina, której w grze jeszcze nie ma: małe czworonogi. Pancernik jest budowany na szkielecie dużego czworonoga: ma te same 41 kości, a ciężki pancerz to płyty przypięte do kości tułowia i ogona.
 
 Liczby: `tools/assets/asset-inspect.mjs` i `tools/blender/inspect_skinning.py`. Oceny sylwetki i materiału: z arkuszy `tools/assets/contact-sheet.cjs` (przód, bok, tył 3/4) i kadrów z gry. „Nie zmierzono” oznacza, że raport skóry nie czyta danego formatu (siatki kwantyzowane meshopt).
 
@@ -126,6 +127,31 @@ Po scaleniu grafiki 2 i światła dziennego (6032eae, dwa przebiegi, mediana): a
 | stado, VELIN | 2,5 / 3,9 → 2,6 / 4,2 ms | 5,38 / 5,9 → 5,52 / 6,0 ms |
 
 Pierwsza klatka, w której zwierzęta się pojawiają: 15–17 ms, najdłuższa z następnych 119: 22–38 ms (bez zwierząt w tym samym miejscu 35–74 ms). `herd_zielona` nie była mierzona osobno.
+
+### Krok 2: nowe gatunki
+
+| | `predator_zielona` | `herd_nemea` | `herd_piaskowa` |
+|---|---|---|---|
+| plik | 1149 KB | 868 KB | 937 KB |
+| barwy | `WOLF` | `TAPIR` | `CAMEL`, `CAMEL_SARGA` |
+
+Faza kroku liczy się w podkrokach 1/120 s (`motion/creature.js`), więc 30, 60 i 120 Hz dają te same pozy.
+
+## Rodzina latająca (`motion/flyer.js`, `motion/aerie.js`)
+
+- `sh tools/assets/flyer-build.sh <las|pustynia|lod> <katalog roboczy>` buduje jedną z trzech form z `tools/blender/flyer_build.py`: 32 kości (ramię, przedramię, cztery palce skrzydła, nogi, osiem członów ogona, szczęka), 13 klipów, trzy LOD, ok. 0,5 MB. Dwa światy na formę, każdy z własną barwą.
+- Klipy: `fly glide hover flee warn dive land perch rise hitL hitR death lie`. Zapowiedź 0,92 s, nurkowanie 102 j./s i 8 obrażeń pozostały z wersji proceduralnej.
+- Spokojne płaszczki siadają na wolnym, równym gruncie (osiem punktów pod ciałem i ogonem), zgodnie ze spadkiem, i zrywają się, gdy bohater jest bliżej niż 54 j. Zabita leży zgodnie ze spadkiem.
+
+## Rodzina wężowa: strumieniec (`motion/serpent.js`)
+
+- `sh tools/assets/serpent-build.sh` (`tools/blender/serpent_build.py`): 23 kości, 10 klipów (`swim glide flee rise look down warn dive surface feed`), 4256 trójkątów w LOD 0, 439 KB.
+- Jeden na grę, bo strumień pod bohaterem jest jeden. Głowę prowadzi środek nurtu, a kręgosłup dostaje skręt po śladzie głowy, dodany do klipu.
+- Bliżej niż 26 j. podnosi się i grozi, bliżej niż 15 j. nurkuje. Nie jest celem ani przeszkodą, nie ma go w zapisie, dlatego nie ma klipów trafienia i śmierci.
+
+## Postój poza kępami
+
+`habitat.js kepa(x,z,r)` liczy wysokie rośliny i kamienie wokół punktu (siatka z narysowanych roślin, las z `forest.js gaszcz`), a `koryto(x,z,r)` strumień. `herd.js` staje tylko tam, gdzie obie liczby są zerowe; gdy w zasięgu 20 j. nie ma luki, zwierzę staje w gąszczu. Wodopój przy stawie bez zmian.
 
 ### Nowy gatunek
 
