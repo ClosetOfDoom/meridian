@@ -31,9 +31,27 @@ def _licz(f, P):   # porcjami, bez zapychania pamieci
     return np.concatenate(d), np.concatenate(m).astype(int)
 def _grad(f, p, e=.12): return nrm(np.stack([_licz(f, p + v)[0] - _licz(f, p - v)[0] for v in np.eye(3) * e], -1))
 
-def siatka_pola(g, f, lo, hi, h, MAT, dno=-9.):
+def rozdziel(S):
+    """usuwa uklady szachownicowe (dwa naroza w srodku po przekatnej), z ktorych powstaja krawedzie o czterech scianach: dopelnia je bryla"""
+    S = S.copy()
+    for _ in range(60):
+        zm = 0
+        for a, b in ((0, 1), (0, 2), (1, 2)):
+            def w(i, j): q = [slice(None)] * 3; q[a] = slice(i, S.shape[a] - 1 + i); q[b] = slice(j, S.shape[b] - 1 + j); return tuple(q)
+            for (p, r, u, v) in ((w(0, 0), w(1, 1), w(0, 1), w(1, 0)), (w(0, 1), w(1, 0), w(0, 0), w(1, 1))):
+                k = (S[p] < 0) & (S[r] < 0) & (S[u] >= 0) & (S[v] >= 0)
+                if k.any(): zm += int(k.sum()); x = S[u]; x[k] = -.05; S[u] = x
+        c = lambda i, j, k: S[i:S.shape[0] - 1 + i, j:S.shape[1] - 1 + j, k:S.shape[2] - 1 + k]; suma = sum((c(i, j, k) < 0).astype(int) for i in (0, 1) for j in (0, 1) for k in (0, 1))
+        for i, j, k in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)):
+            A_, B_ = c(i, j, k), c(1 - i, 1 - j, 1 - k); m = (A_ < 0) & (B_ < 0) & (suma == 2)
+            if m.any(): zm += int(m.sum()); x = c(1 - i, j, k); x[m] = -.05
+            m = (A_ >= 0) & (B_ >= 0) & (suma == 6)
+            if m.any(): zm += int(m.sum()); A_[m] = -.05
+        if not zm: break
+    return S
+def siatka_pola(g, f, lo, hi, h, MAT, dno=-9., szczelna=False):
     """MAT[material] = (kafel kolumnowy, barwa, j. na szerokosc kolumny, j. na wysokosc, swiecenie[, 1 = warstwy skaly na tej samej wysokosci na wszystkich scianach, material na wierzchu polek])"""
-    ax = [np.arange(a, b + h, h) for a, b in zip(lo, hi)]; n = tuple(len(a) for a in ax); P = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); S = _licz(f, P)[0].reshape(n); ins = S < 0
+    ax = [np.arange(a, b + h, h) for a, b in zip(lo, hi)]; n = tuple(len(a) for a in ax); P = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); S = _licz(f, P)[0].reshape(n); S = rozdziel(S) if szczelna else S; ins = S < 0
     acc = np.zeros(tuple(k - 1 for k in n) + (3,)); cnt = np.zeros(tuple(k - 1 for k in n)); E = np.eye(3, dtype=int); kr = []
     for a in range(3):
         b, c = (a + 1) % 3, (a + 2) % 3; s0 = [slice(None)] * 3; s1 = list(s0); s0[a] = slice(0, -1); s1[a] = slice(1, None); A, B = S[tuple(s0)], S[tuple(s1)]; cr = (A < 0) != (B < 0); idx = np.argwhere(cr); t = (A[cr] / (A[cr] - B[cr])); q = idx.astype(float); q[:, a] += t; kr.append((idx, A[cr] < 0))
