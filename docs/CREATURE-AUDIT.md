@@ -16,7 +16,7 @@ Stan po kroku 2. Dziki wróg i stado: 16 miejsc z ziarna w `motion/habitat.js` (
 | stworzenie | gdzie | rola w kodzie | rodzina szkieletu | stan |
 |---|---|---|---|---|
 | dziki drapieżnik | wszystkie światy | `foe-mind.js`, rola `predator` (zapowiedź 0,95 s, skok 0,27 s); poza zasięgiem bohatera `herd.js` (patrol, polowanie, posiłek) | duży czworonóg | studio, 4 gatunki |
-| najeźdźcy `mob_raider`, `mob_brute` | rajdy na osady NEMEI, SARGI, VELINA | `foe-mind.js`, role `raider` i `heavy`; wybór w `castKind` (`o.raid`) | dwunożny | bez zmian (zlecenie), brutal ma najgorszą skórę w grze |
+| najeźdźcy `mob_raider`, `mob_brute` | rajdy na osady NEMEI, SARGI, VELINA | `foe-mind.js`, role `raider` i `heavy`; wybór w `castKind` (`o.raid`) | dwunożny, ciężko opancerzony | gotowe: własny szkielet, pancerz i klipy (`motion/trooper.js`, opis niżej) |
 | stado | wszystkie światy | `herd.js`: stada po ok. 5, pastwiska, wodopój, noc na leżu, ucieczka | duży czworonóg | studio na 6 światach, 4 gatunki |
 | płaszczki nieba | światy z osadami i dzikie strefy | `motion/aerie.js` (`sky.actors`), pole `hostile` | latające | studio, 3 formy po dwie odmiany (`motion/flyer.js`); bez GLB wraca wersja z kodu |
 | Lewiatan | kosmos (`F.beasts`) i spotkanie Otchłani | `free.js`, `motion/pantheon-serpent.js`, `motion/abyss.js` | wężowe | własny model i ciało |
@@ -36,7 +36,7 @@ Liczby: `tools/assets/asset-inspect.mjs` i `tools/blender/inspect_skinning.py`. 
 | stworzenie | siatka (trójkąty) | szkielet, klipy | deformacja | stopy | sylwetka | materiały | LOD | ocena |
 |---|---|---|---|---|---|---|---|---|
 | **drapieżnik** (modele `mob_raider`, `mob_brute`) | 9 000 / 10 000 | 24 kości, `walk` i `run` | rozciągnięcie krawędzi w biegu 26,6 / 64,6 cm, 1059 wierzchołków brutala trzymanych przez obie nogi | faza z drogi; bez dopasowania do gruntu | człowiek w szacie i rogaty wojownik: nie czytają się jako zwierzę | kolor | brak | **najsłabszy: ciało nie pasuje do roli** |
-| najeźdźcy (te same modele w rajdach) | jw. | jw. | jw.; brutal ma najgorszą skórę w grze | jw. | do roli najeźdźcy pasują | kolor | brak | słaba skóra brutala |
+| najeźdźcy (te same modele w rajdach) | jw. | jw. | jw.; brutal ma najgorszą skórę w grze | jw. | do roli najeźdźcy pasują | kolor | brak | słaba skóra brutala (zastąpione: rodzina dwunożna niżej) |
 | stado (`animal_herd`, 3 sylwetki) | 7 000 (młode i przywódca osobno, plik 24 275) | 25 kości, `idle` `walk` `run` | nie zmierzono | faza z drogi, pochylenie całego ciała do stoku | czytelna, trzy wielkości | kolor | **w pliku stada brak** (LOD1 3 500 ma tylko pojedynczy `animal_grazer`) | dobra, brakuje LOD i klipów jedzenia i leżenia (są gestami z kodu) |
 | Lewiatan | 30 000 | 26 kości, 4 klipy | wygięcie w shaderze | nie dotyczy | bardzo czytelna | 3 mapy, 3,3 MB | brak | dobra, kosztowna |
 | Duch Słońca | 9 800 | 31 kości | nie zmierzono | nie dotyczy | czytelna w locie | własny shader | brak | dobra |
@@ -52,7 +52,7 @@ Duży, niski kot-łowca z lasu deszczowego: grzywa z liściastych ostrzy od czo�
 
 | | przed | po |
 |---|---|---|
-| plik | `assets/meshy/mob_raider.glb`, `mob_brute.glb` (785 i 964 KB; zostają dla najazdów i innych planet) | `assets/forge/predator_nemea/predator_nemea.glb` (1197 KB) |
+| plik | `assets/meshy/mob_raider.glb`, `mob_brute.glb` (785 i 964 KB; zostają jako zapas, gdy brak pliku z `assets/forge`) | `assets/forge/predator_nemea/predator_nemea.glb` (1197 KB) |
 | trójkąty LOD 0 / 1 / 2 | 9 000–10 000 zawsze | 17 746 / 5 194 / 1 560 (progi 46 i 120 j. od kamery) |
 | kości | 24 | 41 (ogon 6, szczęka, szyja 2, łopatki, po dwa promienie palców, uszy, grzywa 2) |
 | klipy | 2 + gesty człowieka | 30 |
@@ -143,6 +143,8 @@ Faza kroku liczy się w podkrokach 1/120 s (`motion/creature.js`), więc 30, 60 
 - Klipy: `fly glide hover flee warn dive land perch rise hitL hitR death lie`. Zapowiedź 0,92 s, nurkowanie 102 j./s i 8 obrażeń pozostały z wersji proceduralnej.
 - Spokojne płaszczki siadają na wolnym, równym gruncie (osiem punktów pod ciałem i ogonem), zgodnie ze spadkiem, i zrywają się, gdy bohater jest bliżej niż 54 j. Zabita leży zgodnie ze spadkiem.
 
+- Wrogość widać na skraju skrzydeł, grzebieniu, oczach i znakach, ciało zostaje w barwach gatunku. W zapowiedzi świecący skraj poszerza się i pulsuje.
+
 ## Rodzina wężowa: strumieniec (`motion/serpent.js`)
 
 - `sh tools/assets/serpent-build.sh` (`tools/blender/serpent_build.py`): 23 kości, 10 klipów (`swim glide flee rise look down warn dive surface feed`), 4256 trójkątów w LOD 0, 439 KB.
@@ -168,6 +170,18 @@ Pierwsza klatka ze stadem 21–27 ms, najdłuższa z następnych 119: 30–38 ms
 ## Odstęp drapieżników
 
 `herd.js`: legowiska z ziarna świata (`o.home`) dostają rozsunięte odpowiedniki `o.den` (przesunięcie do 50 j.), spokojny drapieżnik ustępuje innemu bliżej niż 36 j., a ofiary jednego nie bierze drugi. `foe-mind.js`: drapieżniki czekające na żeton ataku odsuwają się od siebie do 18 j. Żetony, zasięg, HP, obrażenia i czasy bez zmian.
+
+## Rodzina dwunożna i ciężko opancerzona (`motion/trooper.js`)
+
+- `sh tools/assets/trooper-build.sh <zbir|brutal> <katalog roboczy>` (`tools/blender/trooper_build.py`, `trooper_moves.py`): bryła z modeli Meshy, reszta nowa. Własny szkielet (32 i 43 kości), skóra od zera (rogi, skrzydła, ogon i płaszcz mają własne kości), płyty i ostrze dopasowane do bryły, mapy normalnych, szorstkości i świecenia, trzy LOD (9542 / 3808 / 1152 i 13709 / 5473 / 1568 trójkątów), 1,3 i 1,8 MB. Najdłuższe rozciągnięcie krawędzi brutala w biegu: 3,0 → 0,8 j.
+- Klipy: `idle walk run turn wind strike feint block alert evade evadeR`, po cztery kierunki `hit stag fall`, u zbira także `riseB riseF`. Trafienie klipu `strike` wypada w chwili obrażeń; długość zapowiedzi (0,74 i 1 s), 7 obrażeń, zasięg i 4 HP bez zmian.
+- Silnik ten sam co u czworonogów (`creature.js`, `SP.biped`): faza z drogi, stopy trzymane na gruncie, reakcje z `motion/deaths.js`. Litera klipu mówi, dokąd ciało leci.
+- Pancerz: płyty brutala wiszą na twardych sprężynach i drgają najmocniej od strony ciosu, ciało ugina się ok. trzy razy słabiej niż u zbira. Przy 60% życia odpada naramiennik od strony ciosu, przy 35% hełm (sam obraz). Płyty mają pulę (`F.cast.spare`, `F.cast.bodies`), po 9,8 s znikają, przy zmianie strefy zbiera je `F.cast.debris(true)`.
+- Koszt (1080p, RTX 5060 Laptop, maszyna zajęta; sześciu najeźdźców pokazanych i ukrytych, mediana / p95): CPU 5,2 / 7,0 → 6,0 / 8,0 ms, GPU 6,96 / 7,38 → 7,24 / 7,66 ms; dawne modele w tym samym układzie: CPU 5,7 / 7,0 → 6,2 / 8,0, GPU 6,89 / 7,69 → 7,06 / 7,81 ms. Pierwsza klatka najazdu 38 ms (dawniej 26), najdłuższa z następnych 59: 36 ms (dawniej 38).
+
+### Spokojne stado
+
+Zwierzę, które zostaje w tyle, dogania stado najwyżej kłusem: `klus(o, v)` w `motion/herd.js` ogranicza prędkość do 75% progu galopu, liczonego w długościach ciała (młode i małe osobniki wchodzą w galop przy mniejszej prędkości). Pilnuje tego `walka/stwory`.
 
 ### Nowy gatunek
 

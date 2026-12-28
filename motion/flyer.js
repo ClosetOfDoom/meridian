@@ -16,7 +16,7 @@ export const FLOCK={
 const LOOPS=new Set(['fly','glide','hover','flee','dive','perch','lie']),DIST=[75,190],clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function flyer(G,gltf,form){
  const src=gltf.scene,clips=Object.fromEntries(gltf.animations.map(a=>[a.name,a])),free=[];let made=0,mat0=null;
- src.traverse(o=>{if(o.isMesh){mat0??=o.material;o.frustumCulled=false;o.castShadow=false;o.visible=o.name==='body0'}});
+ src.traverse(o=>{if(o.isMesh){mat0??=o.material;o.geometry.computeBoundingSphere();o.boundingSphere=o.geometry.boundingSphere.clone();o.frustumCulled=false;o.castShadow=false;o.visible=o.name==='body0'}});
  for(const k of ['map','normalMap','emissiveMap'])mat0[k].anisotropy=4;
  function skin(){
   const m=new T.MeshToonMaterial({map:mat0.map,normalMap:mat0.normalMap,emissiveMap:mat0.emissiveMap,emissive:0xffffff,gradientMap:G.toonGrad,side:T.DoubleSide,alphaHash:true}),
@@ -25,10 +25,14 @@ export function flyer(G,gltf,form){
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
    s.fragmentShader='uniform mat3 uMix;uniform vec3 uGlow;uniform float uFoe,uWarn;\n'+s.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
- {vec3 q=uMix*diffuseColor.rgb;float l=dot(q,vec3(.35,.5,.15));diffuseColor.rgb=mix(q,l*vec3(2.25,.42,.3)+vec3(.03,.002,0.),uFoe*.78);}`)
+ diffuseColor.rgb=uMix*diffuseColor.rgb;
+ // wrogość: ciało zostaje w barwach gatunku; czerwienią się tylko skraj błony, przednia krawędź skrzydła, grzebień, oczy i znaki (w zapowiedzi pas skraju się poszerza i pulsuje) (podział atlasu: RECT w flyer_build.py)
+ float sv=(.996-vMapUv.y)/.5,skraj=vMapUv.y>.497?smoothstep(.9-.34*uWarn,.985,sv+.03*sin(vMapUv.x*70.)):0.,oko=step(.612,vMapUv.x)*step(vMapUv.x,.782)*step(.318,vMapUv.y)*step(vMapUv.y,.488);
+ if(vMapUv.x>.612&&vMapUv.x<.772&&vMapUv.y<.3)skraj=smoothstep(.2-.06*uWarn,.09,vMapUv.y);skraj*=uFoe;oko*=uFoe;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.035,.02),max(skraj*.92,oko*.8));`)
     .replace('#include <emissivemap_fragment>',`
  vec3 zn=texture2D(emissiveMap,vEmissiveMapUv).rgb;float znak=max(zn.r,max(zn.g,zn.b)),skos=1.-saturate(abs(dot(normal,normalize(vViewPosition))));
- float jas=dot(diffuseColor.rgb,vec3(.3,.5,.2));totalEmissiveRadiance=diffuseColor.rgb*(.3+.35*smoothstep(.55,.95,skos))*(1.-.72*smoothstep(.25,.75,jas))+mix(uGlow,vec3(1.5,.2,.05),uFoe)*znak*(1.+2.2*uWarn)+vec3(.9,.1,.03)*uWarn*(.12+.6*skos*skos);`)
+ float jas=dot(diffuseColor.rgb,vec3(.3,.5,.2));totalEmissiveRadiance=diffuseColor.rgb*(.3+.35*smoothstep(.55,.95,skos))*(1.-.72*smoothstep(.25,.75,jas))+mix(uGlow,vec3(1.5,.2,.05),uFoe)*znak*(1.+2.6*uWarn)+vec3(1.,.09,.03)*(skraj*(.22+1.5*uWarn)+oko*(1.1+1.4*uWarn)+uWarn*.4*skos*skos*skos);`)
     // błona pod słońce: światło przechodzi przez skrzydło i niesie jego barwę
     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
  #if NUM_DIR_LIGHTS>0

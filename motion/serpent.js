@@ -11,7 +11,7 @@ const COAT={ZIELONA:{mix:[1,0,0, 0,1,0, 0,0,1],glow:[.25,1,.7]},NEMEA:{mix:[.25,
 const LOOPS=new Set(['swim','glide','flee','look','feed']),DIST=[70,170],SC=.8,STEP=.5,LEN=48,SEG=1.3*SC,F0=.615,F1=.95,Z0=-107,ZL=240,CALM=60,NEAR=26,DIVE=15;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function serpent(G,gltf){
- const src=gltf.scene,clips=Object.fromEntries(gltf.animations.map(a=>[a.name,a]));let mat0=null;src.traverse(o=>{if(o.isMesh){mat0??=o.material;o.frustumCulled=false;o.castShadow=false}});
+ const src=gltf.scene,clips=Object.fromEntries(gltf.animations.map(a=>[a.name,a]));let mat0=null;src.traverse(o=>{if(o.isMesh){mat0??=o.material;o.geometry.computeBoundingSphere();o.boundingSphere=o.geometry.boundingSphere.clone();o.frustumCulled=false;o.castShadow=false}});
  for(const k of ['map','normalMap','emissiveMap'])mat0[k].anisotropy=4;
  const m=new T.MeshToonMaterial({map:mat0.map,normalMap:mat0.normalMap,emissiveMap:mat0.emissiveMap,emissive:0xffffff,gradientMap:G.toonGrad,side:T.DoubleSide}),u={uMix:{value:new T.Matrix3()},uGlow:{value:new T.Vector3()}};
  m.customProgramCacheKey=()=>'strumieniec';

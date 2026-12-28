@@ -24,7 +24,16 @@ const CAMEL=[[[1,1,1],[1,1,1]],[[.86,.7,.62],[1.02,.86,.74]],[[1.1,1.06,.92],[1.
 const age=o=>o.id===0?'lead':o.id>5&&o.id%4===2?'young':'adult',cow=(o,s)=>rnd(s,31)<.55;
 // który gatunek żyje na którym świecie; brak wpisu = dotychczasowe moby i zwierzęta
 export const ROSTER={ZIELONA:{wild:'predator_zielona',herd:'herd_zielona'},NEMEA:{wild:'predator_nemea',herd:'herd_nemea'},LODOWA:{wild:'predator_lodowa',herd:'herd_lodowa'},VELIN:{wild:'predator_lodowa',herd:'herd_lodowa'},PIASKOWA:{wild:'predator_piaskowa',herd:'herd_piaskowa'},SARGA:{wild:'predator_piaskowa',herd:'herd_piaskowa'}};
+// najeźdźcy: [ciemne partie, jasne partie]; żar w szczelinach i wizjerze zawsze w barwie Dominium, żeby wróg był czytelny na każdym świecie
+const ZBIR=[[[1,1,1],[1,1,1]],[[.8,.86,1.1],[.92,.96,1.05]],[[1.2,.8,.86],[1.06,.94,.9]],[[.72,.72,.78],[1.1,1.06,1]]],BRUTAL=[[[1,1,1],[1,1,1]],[[1.2,.86,.7],[1.08,.98,.88]],[[.76,.86,1.02],[.94,.98,1.04]]];
 export const SPECIES={
+ // Dominium (motion/trooper.js): zbir – lekki, w płaszczu, ostrze na przedramieniu; brutal – ciężki, płyty na sprężynach, odpadają w walce
+ mob_raider:{name:'mob_raider',file:'assets/forge/mob_raider/mob_raider.glb',role:'raider',biped:true,lods:[44,110],eye:6.6,marks:1,anger:[2,.3,.12],look:{ink:.2,self:.3,rim:.55},run:7.2,strike:.17,recover:.6,
+  gaits:{walk:{L:5.4,v:5},run:{L:11,v:15}},groups:{head:['Head'],mane:['NaramL','NaramR'],horn:['Ostrze']},
+  traits(o,s){const c=ZBIR[(o.id|0)%ZBIR.length];return {vs:between(s,1,.96,1.05),dark:jitter(c[0],s,2,.08),light:jitter(c[1],s,3,.06),spot:[s*40,between(s,4,.7,1.5),between(s,5,0,.25),between(s,6,0,.15)],glow:[1.05,.12,.85],bold:between(s,7,.8,1.2),head:between(s,8,.96,1.05),mane:between(s,9,.85,1.25),horn:between(s,10,.92,1.12)}}},
+ mob_brute:{name:'mob_brute',file:'assets/forge/mob_brute/mob_brute.glb',role:'raider',biped:true,armour:true,lods:[48,120],eye:7.2,marks:1,anger:[2.1,.34,.06],look:{ink:.2,self:.28,rim:.5},run:5.2,strike:.2,recover:1.25,
+  gaits:{walk:{L:4.6,v:3.8},run:{L:8.4,v:10.5}},groups:{head:['Head'],mane:['NaramL','NaramR'],tail:['Ogon1','Ogon2','Ogon3','Ogon4','Ogon5','Ogon6']},
+  traits(o,s){const c=BRUTAL[(o.id|0)%BRUTAL.length];return {vs:between(s,1,.98,1.06),dark:jitter(c[0],s,2,.08),light:jitter(c[1],s,3,.06),spot:[s*40,between(s,4,.6,1.3),between(s,5,0,.25),between(s,6,0,.15)],glow:[1.05,.1,.7],bold:1.2,head:between(s,8,.97,1.05),mane:between(s,9,.92,1.14),tail:between(s,10,.95,1.04)}}},
  predator_nemea:{name:'predator_nemea',file:'assets/forge/predator_nemea/predator_nemea.glb',role:'predator',lods:[46,120],
   gaits:{walk:{L:4.6,v:5},stalk:{L:4.6,v:5.75},trot:{L:6,v:9.4},prowl:{L:6,v:9.6},run:{L:10.4,v:20}},
   attacks:{far:['leap','leapclaw','leapclawL'],near:['bite','claw']},
