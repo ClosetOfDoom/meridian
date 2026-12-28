@@ -153,6 +153,10 @@ Faza kroku liczy się w podkrokach 1/120 s (`motion/creature.js`), więc 30, 60 
 
 `habitat.js kepa(x,z,r)` liczy wysokie rośliny i kamienie wokół punktu (siatka z narysowanych roślin, las z `forest.js gaszcz`), a `koryto(x,z,r)` strumień. `herd.js` staje tylko tam, gdzie obie liczby są zerowe; gdy w zasięgu 20 j. nie ma luki, zwierzę staje w gąszczu. Wodopój przy stawie bez zmian.
 
+## Odstęp drapieżników
+
+`herd.js`: legowiska z ziarna świata (`o.home`) dostają rozsunięte odpowiedniki `o.den` (przesunięcie do 50 j.), spokojny drapieżnik ustępuje innemu bliżej niż 36 j., a ofiary jednego nie bierze drugi. `foe-mind.js`: drapieżniki czekające na żeton ataku odsuwają się od siebie do 18 j. Żetony, zasięg, HP, obrażenia i czasy bez zmian.
+
 ### Nowy gatunek
 
 1. Skopiuj najbliższy `tools/blender/species/*.py`, zmień stawy i mięśnie, oglądaj szkice: `node tools/qa/stwor-arkusz.cjs`.

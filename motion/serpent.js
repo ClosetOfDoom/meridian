@@ -85,4 +85,4 @@ export function serpent(G,gltf){
   s.wake-=dt*(s.mode==='nurkuje'||s.mode==='wynurza'?5:Math.min(1.4,s.v*.25));if(s.wake<=0&&D<130){s.wake=.42;splash(1)}
  }
  function nurkuj(){s.count.nurkowania++;mode('nurkuje','dive',.12);splash(8)}
- return {update,root,state:s,clips,act,lod,trail,material:m,bones:bone,scare(q,r){if(env&&root.visible&&s.mode!=='nurkuje'&&s.mode!=='pod'&&q.distanceTo(root.getWorldPosition(p))<r+12)nurkuj()},off:detach,get env(){return env}}}
+ return {update,scene:src,root,state:s,clips,act,lod,trail,material:m,bones:bone,scare(q,r){if(env&&root.visible&&s.mode!=='nurkuje'&&s.mode!=='pod'&&q.distanceTo(root.getWorldPosition(p))<r+12)nurkuj()},off:detach,get env(){return env}}}

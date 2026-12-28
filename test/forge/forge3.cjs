@@ -38,7 +38,7 @@ try{
  }
  ok('0 bledow strony',s.errors.length===0,s.errors.slice(0,3));s.errors.length=0;
  // brak nowych plikow: stare modele, jedna sylwetka, gra dziala
- await p.route(/assets\/forge\/(npc_|animal_herd|predator_|herd_|freighter|satellite|miner|sun_spirit|leviathan)/,r=>r.fulfill({status:404,body:''}));
+ await p.route(/assets\/forge\/(npc_|animal_herd|predator_|herd_|flyer_|strumieniec|freighter|satellite|miner|sun_spirit|leviathan)/,r=>r.fulfill({status:404,body:''}));
  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);await p.evaluate(()=>window.__M.startFree());
  await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free'&&F.cosmos?.protos?._ready&&F.shipSrc?.()&&F.fleet&&F.ships.length>0,null,{timeout:120000});await wait();
  await p.evaluate(()=>{window.step=(n,hz=60)=>{for(let i=0;i<n;i++)__M.update(1/hz)};step(6)});

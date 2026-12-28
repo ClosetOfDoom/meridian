@@ -73,5 +73,5 @@ export function flyer(G,gltf,form){
   i.acc+=dt;if(D>260&&++i.skip%3)return;i.mixer.update(i.acc);i.acc=0}
  function hit(i,left){i.busy=.42;i.st==='hitL'||i.st==='hitR'?i.act[i.st].reset().play():0;i.play(left?'hitL':'hitR',.06)}
  const once=(i,n,fade)=>{i.busy=clips[n].duration-.08;i.play(n,fade)};
- return {take,give,step,hit,once,clips,get made(){return made},get free(){return free.length},stock(n){if(made<n)free.push(make())}}
+ return {scene:gltf.scene,take,give,step,hit,once,clips,get made(){return made},get free(){return free.length},stock(n){if(made<n)free.push(make())}}
 }
