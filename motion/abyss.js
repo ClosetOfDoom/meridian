@@ -262,8 +262,8 @@ export function breach(G,F,b,source,animate,finish){
   const k=b.state==='recover'||(q&&!q.hp)?2:1;
   b.hp=Math.max(0,b.hp-Math.min(8,n)*k);
   pulse=.15;
-  // reakcja ciała: zaburzenie biegnie od karku, przy trafieniach kończących okno większe
-  if(rig&&kickT<=0){kickT=.35;rig.kick(tmp.subVectors(b.pos,H.pos).normalize(),k>1?75:38)}
+  // reakcja ciała: zaburzenie rozchodzi się w obie strony od trafionego miejsca, w kierunku ciosu; przy trafieniach kończących okno większe
+  if(rig&&kickT<=0){kickT=.35;p?rig.kick(tmp.subVectors(p,H.pos).normalize(),k>1?75:38,rig.gdzie(p)):rig.kick(tmp.subVectors(b.pos,H.pos).normalize(),k>1?75:38)}
   if(phase===2&&lastHp-b.hp>=5){lastHp=b.hp;shedScutes(0)}
   burst(p||b.pos,14,140,.43,5,k>1?0xffe08a:0xffbb60);SFX.hit?.();
   if(!b.hp)enter('fall');

@@ -2,6 +2,7 @@
    Mob: wytrącenie i odrzut w kierunku ciosu, upadek od ciosu, ciało leży BODY s, zapada się i wraca do puli (limit MAX_BODIES).
    Płaszczka: spada na grunt i rozpada się w światło. Bestia (energetyczna): bezwład, przeciążenie, rozpad.
    Obrażeń tu nie ma; liczy je motion/damage.js. */
+import {zwiotczenie} from './boss-body.js';
 export const BODY=14,SINK=2.4,MAX_BODIES=12,MANTA=9,BEAST=4.2;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function deaths(G,F){
@@ -68,7 +69,7 @@ export function deaths(G,F){
  function beastsUpdate(dt){
   for(let i=beasts.length-1;i>=0;i--){const x=beasts[i],be=x.be,g=be.g;x.t+=dt;
    const end=x.t>=BEAST;if(end||be.state!=='dead'){if(x.gone)scene.remove(g);if(be.state==='dead')g.visible=false;beasts.splice(i,1);continue}
-   x.v.multiplyScalar(Math.exp(-dt*.5));be.pos.addScaledVector(x.v,dt);q.setFromAxisAngle(x.ax,dt*.55);g.quaternion.premultiply(q);g.position.copy(be.pos);
+   x.v.multiplyScalar(Math.exp(-dt*.5));be.pos.addScaledVector(x.v,dt);q.setFromAxisAngle(x.ax,dt*.55);g.quaternion.premultiply(q);g.position.copy(be.pos);zwiotczenie(x,F.combat?.flinch(be));
    const k=x.t/BEAST,over=clamp((k-.35)/.4,0,1),out=clamp((k-.62)/.38,0,1);
    for(const mt of be.mats)mt.emissiveIntensity=.15+(k<.35?.5*Math.abs(Math.sin(x.t*21))*(1-k/.35):over*over*3.2);
    const sc=be.L*Math.max(.001,be.sc)*(1+over*.06*Math.sin(x.t*38)*(1-out));g.scale.set(sc*(1-out*out),sc*(1-out*out),sc*(1-out*.55));
