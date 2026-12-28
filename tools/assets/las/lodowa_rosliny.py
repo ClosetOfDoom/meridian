@@ -149,5 +149,11 @@ ROD = {
  'galazki': (karty, 1, [dict(seed=161, jak='plask', n=4, r=1.5, z=2.6, kafel='galazki')]),
  'grota': (grota, 3, [dict(seed=1)]), 'lodospad': (lodospad, 3, [dict(seed=1)]), 'zebra': (zebra, 3, [dict(seed=1)]),
 }
-PLIK = {'olbrzym': ['swierk', 'limba'], 'srednie': ['modrzew', 'suchar'], 'podszyt': ['mlode', 'kloda', 'glaz', 'zaspa', 'borowka', 'lodek', 'trawa', 'szron', 'kwiat', 'porost', 'galazki'], 'miejsca': ['grota', 'lodospad', 'zebra']}
+# rekwizyty calej planety (tools/assets/las/ostance_lib.py): gnejsowy glaz, seraki, ostaniec z lodu i skaly, pradawna limba
+import ostance_lib as O
+_SK = {0: ('kora_b', (1.05, 1.04, 1.02), 14., 56., 0.)}; _LD = {0: ('lod', (1, 1, 1), 15., 60., 0.)}
+ROD.update(oboulder=(O.ostaniec(O.pole_glazu, _SK, 1.25), 2, [dict(seed=5)]), ocrystal=(O.ostaniec(O.pole_igiel, _LD, 2.0), 2, [dict(seed=11)]), opillar=(O.ostaniec(O.pole_slupa, _SK, 1.35), 2, [dict(seed=3)]),
+ otree=(lambda s, lod: iglaste(s, lod * 2), 2, [dict(ROD['limba'][2][0], seed=47, H=62, r=5.0, zasieg=23, korona=.20, nabiegi=9, guzy=11)]))
+OST = ['oboulder', 'ocrystal', 'opillar', 'otree']
+PLIK = {'ostance': OST, 'olbrzym': ['swierk', 'limba'], 'srednie': ['modrzew', 'suchar'], 'podszyt': ['mlode', 'kloda', 'glaz', 'zaspa', 'borowka', 'lodek', 'trawa', 'szron', 'kwiat', 'porost', 'galazki'], 'miejsca': ['grota', 'lodospad', 'zebra']}
 main('lodowa', ROD, PLIK)
