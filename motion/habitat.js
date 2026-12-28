@@ -442,7 +442,7 @@ export function habitat(b,G,F,ground){
  // model z Meshy dla postaci: mieszkancy wedlug klimatu, straznik, moby (na przemian), zwierzeta
  function castKind(o){
   if(o.person)return o===chief||o.guard?'npc_guard':F.cast.key(['npc_nemea','npc_sarga','npc_velin'][(visual.eco||1)-1]||'npc_nemea',[0,1,2,0,1][o.id%5]); // sylwetki: zwykly, tragarz, starszyzna
-  if(o.hostile&&!o.raid&&visual.eco===1&&F.cast.lib.predator_nemea)return 'predator_nemea'; // dzikie drapieżniki Nemei (motion/predator.js)
+  if(o.hostile&&!o.raid){const k=['','predator_nemea','','predator_lodowa'][visual.eco||0];if(k&&F.cast.lib[k]){o.velin=!!b.eco;return k}} // dzikie drapieżniki świata (motion/species.js)
   if(o.hostile)return brute(o)?'mob_brute':'mob_raider'; // najazd: brutale z przodu i na końcu, między nimi zbiry
   return F.cast.key('animal_grazer',o.id===0?2:o.id>5&&o.id%4===2?1:0) // stado: jeden przywodca, trzy mlode, reszta dorosla
  }
