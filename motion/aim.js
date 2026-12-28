@@ -107,7 +107,7 @@ export function aiming(G,F,X){
   m0.copy(S.muzzle);aimP.copy(camera.position).addScaledVector(camera.getWorldDirection(d0),D);md.copy(aimP).sub(m0);const L=md.length();if(L<6)return;md.divideScalar(L);
   const h=cast(m0,md,L-Math.max(4,L*.03),0,lock.o);api.blocked=!!h&&h.kind!=='hole'}
  /* ——— 5. lock-on ——— */
- const L={o:null,kind:'',lost:0,user:0};
+ const L={o:null,kind:'',lost:0,user:0},alive={o:null,p:V()}; // alive: ostatnie położenie żywego celu; wrak bywa od razu przeniesiony
  const posOf=(k,o)=>k==='ship'?o.m.position:k==='beast'?o.pos:o.world;
  const good=(k,o)=>k==='ship'?X.FS.available(o)&&!o.noLock:k==='beast'?X.beastOK(o)||!!o.encounter?.open:o.hp>0&&(k!=='manta'||o.hostile);
  const cam=V();
@@ -117,10 +117,10 @@ export function aiming(G,F,X){
   const z=F.life?.zone;if(z?.root.visible){for(const o of z.sky.actors)if(o.hostile&&o.hp>0)fn('manta',o,-.03);for(const o of z.people)if(!o.person&&o.hp>0&&o.world&&o.hostile)fn('mob',o,-.05)}}
  // kąt od celownika (w radianach) albo -1, gdy cel za kamerą
  function angle(p){cam.subVectors(p,camera.position);const l=cam.length();const a=cam.dot(d0)/l;return a<=0?-1:Math.acos(Math.min(1,a))}
- function acquire(side=0){
+ function acquire(side=0,kin=null){
   camera.getWorldDirection(d0);let best=Infinity,bk='',bo=null,base=0;
   if(side&&L.o){cam.copy(posOf(L.kind,L.o)).applyMatrix4(camera.matrixWorldInverse);base=Math.atan2(cam.x,-cam.z)}
-  each((k,o,bias)=>{if(o===L.o)return;const p=posOf(k,o),D=p.distanceTo(H.pos);if(D>LOCK.range)return;const a=angle(p);if(a<0)return;
+  each((k,o,bias)=>{if(o===L.o||kin&&!kin(k,o))return;const p=posOf(k,o),D=p.distanceTo(H.pos);if(D>LOCK.range)return;const a=angle(p);if(a<0)return;
    let s;if(side){cam.copy(p).applyMatrix4(camera.matrixWorldInverse);const x=Math.atan2(cam.x,-cam.z)-base;if(a>.75||x*side<=0)return;s=Math.abs(x)+Math.max(0,bias)}
    else{if(a>LOCK.angle)return;s=a+D/LOCK.range*.12+bias}
    if(s<best&&clear(camera.position,p,o,Math.max(3,radius(k,o)))){best=s;bk=k;bo=o}});
@@ -133,14 +133,37 @@ export function aiming(G,F,X){
  addEventListener('mousedown',e=>{if(e.button!==1)return;if(S.mode!=='free'||!S.running)return;e.preventDefault();if(S.over||F.talk||window.__PAUSE||F.dock)return;toggle()});
  addEventListener('auxclick',e=>{if(e.button===1&&S.mode==='free')e.preventDefault()});
  let losT=0;
+ // po śmierci celu blokada przechodzi tylko na wroga z tej samej walki: ta sama frakcja albo rodzaj, blisko poległego, albo ktoś, kto właśnie atakuje
+ const hostile=(k,o)=>k==='ship'?o.ai?.s==='counter'||o.ai?.s==='chase':k==='beast'?o.angry||o.boss||o.state==='tele'||o.state==='lunge':!!o.hostile;
+ function related(k,o,at){return (k2,o2)=>{const near=posOf(k2,o2).distanceTo(at)<1500;return near&&(hostile(k2,o2)||k2===k&&(k==='ship'?o2.faction===o.faction&&S.t-(o2.ai?.plT??-1e9)<20:k!=='beast'))}}
+ /* ——— 6. cel miecza w locie (F.aim.focus): jeden wybór dla doskoku, mrugnięcia, szarży i znacznika na ekranie ———
+    Wynik = kąt od środka ekranu do krawędzi celu + odległość + zagrożenie + przewidywany ruch + przywiązanie do obecnego celu, a na końcu
+    linia wzroku. Lock-on ma zawsze pierwszeństwo. Zmiana celu wymaga wyraźnej przewagi (KEEP), więc wybór nie skacze między statkami. */
+ const FO={o:null,kind:'',v:V(),p:V(),n:0,t:0,score:0},FOCUS={angle:.3,range:3200,keep:.085,every:.07},f1=V(),f2=V(),flist=[];let focT=0,focOut=null;
+ const fwdAng=(p,r)=>{cam.subVectors(p,camera.position);const l=cam.length(),c=cam.dot(d0)/l;return c<=.2?9:Math.max(0,Math.acos(Math.min(1,c))-Math.asin(Math.min(1,r/l))*.8)};
+ function choose(){
+  camera.getWorldDirection(d0);flist.length=0;const side=(G.keys.KeyA?1:0)-(G.keys.KeyD?1:0);
+  each((k,o,bias)=>{const p=posOf(k,o),r=radius(k,o),D=p.distanceTo(H.pos)-r;if(D>FOCUS.range)return;const a=fwdAng(p,r);if(a>FOCUS.angle)return;
+   let s=a+Math.max(0,D)/FOCUS.range*.16+bias-(hostile(k,o)?.07:0);
+   const v=k==='ship'?o.vl:null;if(v&&v.lengthSq()>900)s+=Math.max(-.05,Math.min(.05,(fwdAng(f1.copy(p).addScaledVector(v,.4),r)-a)*.5)); // leci ku środkowi ekranu: łatwiejszy cel
+   if(side){cam.copy(p).applyMatrix4(camera.matrixWorldInverse);if(cam.x*-side>r*.5)s-=.03}
+   if(o===FO.o)s-=FOCUS.keep;flist.push([s,k,o,r])});
+  flist.sort((a,b)=>a[0]-b[0]);for(let i=0;i<Math.min(4,flist.length);i++){const [s,k,o,r]=flist[i];if(clear(camera.position,posOf(k,o),o,Math.max(4,r*1.15))){FO.score=s;return set(k,o)}}set('',null)}
+ function set(k,o){if(FO.o===o)return;FO.o=o;FO.kind=k;FO.n=0;FO.v.set(0,0,0)}
+ function focusTick(dt){
+  const on=S.mode==='free'&&!F.landed&&!F.dock&&!S.over&&W.wpn===0&&!S.aim;focOut=null;if(!on){set('',null);return}
+  if(L.o)set(L.kind,L.o);else if((focT-=dt)<=0||FO.o&&!good(FO.kind,FO.o)){focT=FOCUS.every;choose()}
+  if(!FO.o||!good(FO.kind,FO.o)){set('',null);return}
+  const p=posOf(FO.kind,FO.o);if(FO.n&&dt>0){f2.subVectors(p,FO.p).divideScalar(dt);if(f2.lengthSq()<9e6){if(FO.n>1)FO.v.lerp(f2,1-Math.exp(-dt*22));else FO.v.copy(f2);FO.n=2}else FO.n=1}else FO.n=1;FO.p.copy(p);
+  FO.locked=!!L.o;focOut=FO}
  function steer(dt){
   if(!L.o)return;const k=L.kind,o=L.o;
-  if(!good(k,o)||S.over||F.dock||F.talk||F.life?.trip||posOf(k,o).distanceTo(H.pos)>LOCK.lose){const dead=!good(k,o);release();if(dead&&!S.over&&!F.talk)acquire();return}
-  const p=posOf(k,o);if((losT-=dt)<=0){losT=.12;if(clear(camera.position,p,o,Math.max(3,radius(k,o))))L.lost=0;else L.lost+=.12;if(L.lost>LOCK.grace){release();return}}
+  if(!good(k,o)||S.over||F.dock||F.talk||F.life?.trip||posOf(k,o).distanceTo(H.pos)>LOCK.lose){const dead=!good(k,o),at=alive.o===o?alive.p.clone():posOf(k,o)?.clone();release();if(dead&&at&&!S.over&&!F.talk)acquire(0,related(k,o,at));return}
+  const p=posOf(k,o);alive.o=o;alive.p.copy(p);if((losT-=dt)<=0){losT=.12;if(clear(camera.position,p,o,Math.max(3,radius(k,o))))L.lost=0;else L.lost+=.12;if(L.lost>LOCK.grace){release();return}}
   L.user=Math.max(0,L.user-dt);
   cam.copy(p).applyMatrix4(camera.matrixWorldInverse);const yaw=Math.atan2(cam.x,-cam.z),pit=Math.atan2(cam.y,Math.hypot(cam.x,cam.z));
   if(Math.abs(yaw)>1.2){release();return}
   const g=(L.user>0?0:1)*LOCK.gain,lim=LOCK.rate,sens=.0021*(S.aim?.55:1),dead=.004,f=x=>Math.abs(x)<dead?0:Math.max(-lim,Math.min(lim,x*g));
   if(!g)return;S.dx+=f(yaw)*dt/sens;S.dy-=f(pit)*dt/sens*(S.invY?-1:1)}
- function update(dt){steer(dt);muzzleCheck(dt);const el=X.ret;if(el&&S.mode==='free'){if(el._b!==api.blocked){el._b=api.blocked}el.classList.toggle('blocked',api.blocked)}}
- return Object.assign(api,{boltSpeed,reach,solve,dir,cast,clear,update,acquire,release,toggle,wheel,lock:L,LOCK,vel,posOf,radius,get hit(){return hit}})}
+ function update(dt){steer(dt);focusTick(dt);muzzleCheck(dt);const el=X.ret;if(el&&S.mode==='free'){if(el._b!==api.blocked){el._b=api.blocked}el.classList.toggle('blocked',api.blocked)}}
+ return Object.assign(api,{boltSpeed,reach,solve,dir,cast,clear,update,acquire,release,toggle,wheel,good,focus:()=>focOut&&good(FO.kind,FO.o)?focOut:null,FOCUS,lock:L,LOCK,vel,posOf,radius,get hit(){return hit}})}

@@ -28,6 +28,7 @@ import {masonry,thin} from './relief.js';
 import {stage,village,SCAP,CALM,RUINED,ABANDONED} from './settlement.js';
 import {herds} from './herd.js';
 import {foeMind,brute} from './foe-mind.js';
+import {ROSTER} from './species.js';
 import {plantKind,plantBend} from './ground-react.js';
 import {undergrowth,clearing,patch,landmarks,glen,EXTRA,VCAP,VSWAY,hashKey} from './verdure.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
@@ -115,7 +116,7 @@ export function habitat(b,G,F,ground){
  const sky=aerie(G,F,visual,root,frame);
  function batch(name,count,anim=0){
   const glow=['flame','lights','gem','beacon','lantern','rune','blaze'].includes(name);
-  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade'||name==='smoke',depthWrite:name!=='shadow'&&name!=='shade'&&name!=='smoke',opacity:name==='shade'?.25:name==='smoke'?.62:.34});
+  const mat=new T.MeshBasicMaterial({vertexColors:true,transparent:name==='shadow'||name==='shade'||name==='smoke',depthWrite:name!=='shadow'&&name!=='shade'&&name!=='smoke',opacity:name==='shade'?.25:name==='smoke'?.62:.5});
   if(/^(grass|leaves|fern|bush|bluet)/.test(name))mat.side=T.DoubleSide;
   if(name==='skyline'||name.startsWith('treeFar')){
    mat.map=grove.tex;mat.alphaTest=.29;mat.vertexColors=false;mat.side=T.DoubleSide
@@ -126,6 +127,8 @@ export function habitat(b,G,F,ground){
    if(lod){sh.uniforms.lodR=LODR;sh.vertexShader='uniform vec4 lodR;varying vec2 vLod;\n'+sh.vertexShader;
     sh.fragmentShader='varying vec2 vLod;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
     {float lg=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(lg<1.-vLod.x||lg>=1.-vLod.y)discard;}`)}
+   // cień pod postacią i zwierzęciem gaśnie ku brzegowi (był dwunastokątem z ostrą krawędzią)
+   if(name==='shadow'){sh.vertexShader='varying vec2 vKrag;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vKrag=position.xz;');sh.fragmentShader='varying vec2 vKrag;\n'+sh.fragmentShader.replace('#include <opaque_fragment>','diffuseColor.a*=1.-smoothstep(.15,.94,length(vKrag));\n#include <opaque_fragment>')}
    // daleki las tonie w tej samej mgle przyziemnej co grunt (frontier.js), inaczej z góry był jaskrawą kropką na szarym stoku
    if(mist)sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',`{float hd=1./gl_FragCoord.w;outgoingLight=mix(outgoingLight,vec3(.27,.42,.44)*diffuse,.68*smoothstep(340.,1700.,hd)*(1.-smoothstep(4800.,15600.,hd)));}
    #include <opaque_fragment>`);
@@ -152,7 +155,7 @@ export function habitat(b,G,F,ground){
   // PERF2: klucz programu = wariant kodu wstrzykniętego wyżej (trawa/paproć z odpychaniem + amplituda wiatru), nie nazwa partii:
   // te same shadery dzieliły dotąd ok. 70 programów na strefę (x2 z przebiegiem cieni) kompilowanych w klatce wejścia w strefę.
   // Parametry materiału (mapa, alphaTest, strona, przezroczystość, instancing) three.js i tak dokłada do klucza sam.
-  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'')+(rise?'r':'')+(mist?'m':'')+(plant?'g'+plant.k+(plant.cut?'c':''):'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
+  const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'')+(rise?'r':'')+(mist?'m':'')+(name==='shadow'?'k':'')+(plant?'g'+plant.k+(plant.cut?'c':''):'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
   if(/^(house|villa|roof|tower|cliff|stone|paver|ruin|wreck|scaffold|plank|crate|chimney|stool|log|scree)/.test(name))masonry(mat);if(name==='ruin'&&Zw&&b.n==='ZIELONA'&&new URLSearchParams(location.search).get('las')!=='0')mossy(mat);
   if(/^(leaves|fern|bush|palm|grass|bluet|tuft|reed|treeFar)/.test(name))thin(mat,/^(leaves|palm|fern)/.test(name)?1:.7,b.eco===3?'both':'leaf');
   if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft|bush|bluet|stone|lamp|flame)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:/^(fern|bush)/.test(name)?7:/^(lamp|flame)/.test(name)?11:0,/^(lamp|flame|stone)/.test(name)?18:/^(tree|leaves|palm|bush|fern)/.test(name)?14:0);
@@ -442,10 +445,11 @@ export function habitat(b,G,F,ground){
  const _yf=new T.Matrix4(),_yv=V();
  function yawIn(f){_yv.set(0,0,1).transformDirection(_yf.multiplyMatrices(inv,f));return Math.atan2(_yv.x,_yv.z)}
  const used=new Set(),live=new Set();
+ const kin=ROSTER[b.n]||ROSTER[['','NEMEA','SARGA','VELIN'][visual.eco]]||{};
  // model z Meshy dla postaci: mieszkancy wedlug klimatu, straznik, moby (na przemian), zwierzeta
  function castKind(o){
   if(o.person)return o===chief||o.guard?'npc_guard':F.cast.key(['npc_nemea','npc_sarga','npc_velin'][(visual.eco||1)-1]||'npc_nemea',[0,1,2,0,1][o.id%5]); // sylwetki: zwykly, tragarz, starszyzna
-  if(o.hostile&&!o.raid&&visual.eco===1&&F.cast.lib.predator_nemea)return 'predator_nemea'; // dzikie drapieżniki Nemei (motion/predator.js)
+  if(!o.raid){const k=kin[o.hostile?'wild':'herd'];if(k&&F.cast.lib[k]){o.land=b.n;return k}} // własne gatunki świata (motion/species.js); bez nich dotychczasowe moby i zwierzęta
   if(o.hostile)return brute(o)?'mob_brute':'mob_raider'; // najazd: brutale z przodu i na końcu, między nimi zbiry
   return F.cast.key('animal_grazer',o.id===0?2:o.id>5&&o.id%4===2?1:0) // stado: jeden przywodca, trzy mlode, reszta dorosla
  }
@@ -661,7 +665,7 @@ export function habitat(b,G,F,ground){
  // silny atak w pobliżu (fala, lądowanie, wybuch): panika ludzi i stad
  function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
  // F.forest (frontier.js): las dla modułu łamania
- const forestApi={fell(p,rad,n){const out=las.fell(p,rad,n);if(out.length){b.col=las.bezKol(b.col);leafCols=las.bezKol(leafCols)}return out},gone:GONE,fallMaterial:g=>las.fallMaterial(g),restore(){las.restore();job=null;again=true}};
+ const forestApi={fell(p,rad,n){const out=las.fell(p,rad,n);if(out.length){b.col=las.bezKol(b.col);leafCols=las.bezKol(leafCols)}return out},gone:GONE,rodzaje:()=>las.rodzaje(),fallMaterial:g=>las.fallMaterial(g),restore(){las.restore();job=null;again=true}};
  return {get las(){return las},mgla:()=>mgla,get forest(){return las&&root.visible?forestApi:null},update,hit,strike,foes,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,get rozstawianie(){return {...stats,trwa:!!job}},LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
   for(const s of glints)s.material.dispose();grove.tex.dispose();las?.dispose();mgla?.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}

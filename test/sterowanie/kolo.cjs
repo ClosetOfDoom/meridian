@@ -22,7 +22,7 @@ const {start,report}=require('../godlike/grawitacja/lib.cjs');
  const o=await p.evaluate(()=>{const e=document.getElementById('wheel'),r=e.getBoundingClientRect();return {n:e.querySelectorAll('.c').length,vis:getComputedStyle(e).display!=='none',r:[Math.round(r.left+r.width/2),Math.round(r.top+r.height/2),Math.round(r.height)],pe:getComputedStyle(e).pointerEvents,keys:[...e.querySelectorAll('.c')].map(c=>c.dataset.id+':'+c.querySelector('kbd').textContent),z:e.querySelector('[data-id=zejscie] i').textContent}});
  ok(late>=170&&o.n===8&&o.vis&&o.r[0]===CX&&o.r[1]===CY&&o.r[2]<=720*.66&&o.pe==='none','przytrzymane 5 otwiera koło po chwili, na środku, do 66% wysokości',[late,o.r]);
  ok(['duch:Q','wznies:G','krok:X','zejscie:Z','mrug:TAB','chwyt:V','kopula:F + Q','rzut:F + PPM'].every((k,i)=>o.keys[i]===k),'każda pozycja pokazuje swój skrót',o.keys);
- ok(o.z==='tylko na planecie','niedostępne: powód na miejscu',o.z);
+ ok(o.z==='namierz cel albo zejdź niżej','niedostępne: powód na miejscu',o.z);
  // ————— nic przypadkowego przy otwartym kole —————
  const A=await p.evaluate(()=>{window.q0=G.H.q.clone();return {t:G.S.t}});
  await p.mouse.move(CX+300,CY+120,{steps:6});await p.mouse.move(CX,CY);await run(.2);
@@ -37,7 +37,7 @@ const {start,report}=require('../godlike/grawitacja/lib.cjs');
  let v=await pick('duch');await run(.3);let e=await p.evaluate(()=>F.spWant);ok(e&&v.id==='duch','Duch Słońca: włączony',[v,e]);
  await p.keyboard.press('Digit5');await run(.3);e=await p.evaluate(()=>F.spWant);ok(!e,'krótkie 5 powtarza ostatnią zdolność (Duch wyłączony)',e);
  v=await pick('zejscie');await run(.3);e=await p.evaluate(()=>({d:F.style.active,cap:document.querySelector('#wheel .cap').textContent,last:F.wheel.st.last}));
- ok(v.off==='true'&&!e.d&&/tylko na planecie/.test(e.cap)&&e.last==='duch','niedostępna pozycja: nic się nie dzieje, widać powód',e);
+ ok(v.off==='true'&&!e.d&&/namierz cel albo zejdź niżej/.test(e.cap)&&e.last==='duch','niedostępna pozycja: nic się nie dzieje, widać powód',e);
  await setup();const s0=await p.evaluate(()=>F.style.st.count.step);v=await pick('krok');await run(.4);e=await p.evaluate(()=>({n:F.style.st.count.step,cd:F.style.st.stepCd}));ok(e.n===s0+1&&e.cd>0,'Krok słoneczny: wykonany, liczy się odnowienie',e);
  await open();v=await aim('krok');ok(/odnowienie/.test(v.why)&&v.off==='true','w trakcie odnowienia koło pokazuje sekundy',v.why);await p.keyboard.press('Escape');await p.keyboard.up('Digit5');
  await setup();await p.evaluate(()=>{const b=F.planets[0];Q.aim(()=>b.ctr,2);window.p0=G.H.pos.clone()});v=await pick('mrug');await run(.2);

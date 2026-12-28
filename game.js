@@ -25,7 +25,7 @@ import {inertia,motionState,groundClips} from './motion/kinetic-blend.js';
 import {moves,loadMoves} from './motion/kinetic-moves.js';
 import {upperBody} from './motion/motion.js';
 import {makeBowContact,drawProgress} from './motion/bow-contact.js';
-import {spatial} from './motion/spatial.js';
+import {spatial} from './motion/spatial.js';import {acoustics} from './motion/acoustics.js';
 import {bodyAudio} from './motion/step-audio.js';
 import {buses,limiter,guard} from './motion/music/buses.js';
 import {cameraFeel} from './motion/camera.js';
@@ -624,7 +624,7 @@ function update(dt){transitLine.start.copy(H.pos);
   const thr=lk&&!gndNow?((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)):0,str=lk&&!gndNow?((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)):0;
   // walk() i dockUpdate() same przesuwają po powierzchni — nie całkować lotu przed nimi
   if(gndNow){F.stellar?.reset();H.spd=0;H.boost=0}
-  else if(!(S.mode==='free'&&F.hover?.drive(dt,{thr,str,boosting,lk}))){
+  else if(!(S.mode==='free'&&(F.aerial?.drive(dt,{thr,str,boosting})||F.hover?.drive(dt,{thr,str,boosting,lk})))){
     let tgt=S.hover&&!boosting?0:(boosting?560:130*(thr>0?1.45:thr<0?.4:1))*(S.spdMul||1);if(S.mode==='free'&&!boosting&&thr>=0&&tgt>0&&!F.landed&&F.near&&F.alt>0){const c=F.near.ctr,dx=H.pos.x-c.x,dy=H.pos.y-c.y,dz=H.pos.z-c.z,rr=Math.hypot(dx,dy,dz)||1,ss=x=>x*x*(3-2*x),u=ss(Math.min(1,Math.max(0,(F.alt/F.near.R-.012)/.05))),ra=ss(Math.min(1,Math.max(0,((fwd.x*dx+fwd.y*dy+fwd.z*dz)/rr-.25)/.5)));tgt*=1+9*u*ra}if(S.mode==='free'&&F.stellar)tgt=F.stellar.advance(dt,boosting,tgt);
     H.spd=lerp(H.spd,tgt,clamp(dt*(boosting?2.2:(tgt===0?2.6:1.4)),0,1));if(tgt===0&&H.spd<1)H.spd=0;H.boost=lerp(H.boost,boosting?1:0,clamp(dt*3,0,1));
     H.pos.addScaledVector(fwd,H.spd*dt*S.slow);if(str)H.pos.addScaledVector(right,-str*95*dt*S.slow);
@@ -678,7 +678,7 @@ function update(dt){transitLine.start.copy(H.pos);
   for(const m of planets2)m.rotation.y+=m.userData.spin*dt;planet.rotation.y+=dt*.01;
   // bohater: poza
   S.grow=lerp(S.grow||1,S.growT||1,clamp(dt*1.6,0,1));heroRoot.scale.setScalar(hscale*S.grow);heroRoot.position.copy(H.pos);heroRoot.quaternion.copy(H.q);
-  tmpQ.setFromAxisAngle(T1.set(0,0,1),H.bank);heroRoot.quaternion.multiply(tmpQ);
+  tmpQ.setFromAxisAngle(T1.set(0,0,1),H.bank+(S.mode==='free'&&window.F?.aerial?.roll||0));heroRoot.quaternion.multiply(tmpQ);
   const gndB=S.mode==='free'&&!!(F.landed||F.dock);const flyNow=!gndB&&!S.clip&&H.punch<=0&&!S.over;const gMS=gndB&&MS.ok&&!S.clip&&H.punch<=0&&!S.over;
   // KINETIC: zmiana stanu ruchu (klip ataku, lot, ziemia, woda, skok) = nowa poza od razu, różnica wygasa bezwładnie (motion/kinetic-blend.js)
   let snap=false;if(mixer&&MS.ok&&window.F){MS.inert??=inertia(window.G);MS.state??=motionState(window.G,window.F);const d=MS.state.step();MS.key=MS.state.key;
@@ -744,7 +744,7 @@ function update(dt){transitLine.start.copy(H.pos);
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
   const msLens=MS.ok?66+4*pushIn*(1-S.aimK)+cf.fov+cv.fov*cvK:66+H.boost*48+Math.max(0,(H.spd-130)/60);
   camera.fov=lerp(camera.fov,msLens,MS.ok?1-Math.exp(-8*dt):clamp(dt*3.5,0,1));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  findLock();placeRet();if(!MS.ok)updDust();auUpdate();(MS.spatial??=(AU.tone=tone,AU.nz=nz,spatial(window.G))).update(dt);
+  findLock();placeRet();if(!MS.ok)updDust();auUpdate();(MS.spatial??=(AU.tone=tone,AU.nz=nz,spatial(window.G))).update(dt);if(window.F?.planets)(MS.room??=acoustics(window.G,window.F)).update(dt);
   if(mixer){const gnd=S.mode==='free'&&(F.landed||F.dock);mixer.timeScale=S.clip?S.clip.ts:H.punch>0?2.7:gnd?F.ts:H.spd<8?.4:clamp(.6+H.spd/260,.6,1.5);
     if(MS.ok&&((MS.fw>.02&&!gnd)||MS.gw>.02)&&!S.clip&&H.punch<=0)mixer.timeScale=1;
     if(!MS.ok&&gnd&&!S.clip&&H.punch<=0&&F.act==='Walking'&&Math.abs(F.ts)<.1&&acts.Walking){const a=acts.Walking,d=a.getClip().duration,ph=((a.time%d)+d)%d,df=(.732-ph+d)%d;if(df<.07||df>d-.07){a.time=.732;mixer.timeScale=0}else mixer.timeScale=1.5}}

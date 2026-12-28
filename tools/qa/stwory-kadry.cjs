@@ -1,0 +1,64 @@
+'use strict';
+/* Kadry zwierząt i drapieżników w prawdziwej grze na dowolnym świecie (composer, światło i pogoda planety).
+   node tools/qa/stwory-kadry.cjs http://127.0.0.1:4173/ <katalog> <przedrostek> --swiat LODOWA|ZIELONA|PIASKOWA|NEMEA|SARGA|VELIN [--godz 11] [--only ...] [--wys 1080]
+   Drapieżnik: bok, przod, tyl34, 34, glowa, d30, d60, noc, zapowiedz, skok, cios, zblizenie (atak z bliska), seria (klatki walki co 0,1 s), smierc, bieg, lezy.
+   Stado: stado (pięć sztuk, kamera na wysokości oczu), staz (widok z góry), pasie, pije, nasluch, ucieczka, lezace, mlode, stadoNoc.
+   Każde ujęcie powstaje z zachowania gry (herd.js, foe-mind.js); ustawiane są tylko miejsce, godzina i kamera. */
+const {chromium}=require('playwright'),path=require('node:path'),fs=require('node:fs');
+const [url0,out,pre='k']=process.argv.slice(2),opt=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
+const url=new URL(url0);if(!['127.0.0.1','localhost'].includes(url.hostname))throw Error('tylko lokalny serwer');url.searchParams.set('test','1');
+const only=opt('--only')?.split(','),WORLD=opt('--swiat','LODOWA'),HOUR=+opt('--godz',11),H=+opt('--wys',720);
+(async()=>{
+ const b=await chromium.launch({headless:true,executablePath:process.env.MERIDIAN_CHROME||undefined,args:['--ignore-gpu-blocklist','--use-angle=d3d11']});let bad=0;
+ try{
+  const p=await b.newPage({viewport:{width:Math.round(H*16/9),height:H}});p.setDefaultTimeout(240000);
+  p.on('pageerror',e=>{bad++;console.error('pageerror',e.stack)});p.on('console',m=>{if(m.type()==='error'&&!/404|403/.test(m.text())){bad++;console.error(m.text().slice(0,900))}});
+  if(process.env.MERIDIAN_THREE)await p.route('https://cdn.jsdelivr.net/npm/three@0.160.0/**',r=>{const f=r.request().url().split('@0.160.0/')[1].split('?')[0];return r.fulfill({path:path.join(process.env.MERIDIAN_THREE,f),headers:{'Access-Control-Allow-Origin':'*','content-type':'application/javascript'}})});
+  await p.addInitScript(()=>{let a=7;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};window.__NORAF=true;window.__MUSOFF=true;try{localStorage.clear()}catch(e){}});
+  await p.goto(url.href);await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
+  await p.evaluate(()=>window.__M.startFree());await p.waitForFunction(()=>window.F?.W&&G.S.running&&F.cosmos?.protos?._ready&&F.shipSrc?.()&&F.cast?.ready&&F.vistaTree?.map);
+  console.log(await p.evaluate(([w,hour])=>{
+   document.body.insertAdjacentHTML('beforeend','<style>body.nohud>*:not(canvas){visibility:hidden!important}</style>');document.body.classList.add('nohud');
+   const T=G.THREE,V=(...a)=>new T.Vector3(...a),H=G.H,Z=()=>F.life.zone;window.V3=V;window.Z=Z;
+   window.stepG=(n,hz=60)=>{for(let i=0;i<n;i++){G.S.hp=100;H.inv=1e9;__M.update(1/hz)}};
+   window.snap=cam=>{const c=G.camera,R=G.renderer,p0=c.position.clone(),q0=c.quaternion.clone(),f0=c.fov,hv=G.heroRoot.visible;if(cam){c.position.copy(cam.p);c.up.copy(cam.up);c.lookAt(cam.t);if(cam.fov){c.fov=cam.fov;c.updateProjectionMatrix()}c.updateMatrixWorld(true);if(cam.solo)G.heroRoot.visible=false;for(const o of Z().people)if(o.rig?.lod&&o.world){const L=o.rig.eng.SP.lods,d=o.world.distanceTo(cam.p),k=d<L[0]?0:d<L[1]?1:2;o.rig.lod.forEach((m,j)=>m.visible=j===k)}}
+    G.composer.render();const img=R.domElement.toDataURL('image/jpeg',.92);if(cam){c.position.copy(p0);c.quaternion.copy(q0);c.fov=f0;c.updateProjectionMatrix();G.heroRoot.visible=hv}return img};
+   // lądowanie: świat z osadami przez podróż, świat dziki przez zapisane położenie nad lądem
+   const k=['NEMEA','SARGA','VELIN'].indexOf(w),W=F.planets;
+   if(k>=0)F.life.travel(k);else{const bd=W.find(q=>q.n===w);let n=null;const night=hour>20||hour<5;/* świat bez obrotu: porę wybiera miejsce */for(let i=0;i<6000&&!n;i++){const y=.86-1.2*((i*.618034)%1),a=i*2.4,r=Math.sqrt(1-y*y),v=V(r*Math.cos(a),y,r*Math.sin(a)),sl=v.dot(bd.sun||G.sunDir);if(night?sl>-.35:sl<.55||sl>.85)continue;const h=F.heightAt(bd,v);let flat=true;for(const e of [V(1,0,0),V(0,1,0),V(0,0,1)]){const q=v.clone().addScaledVector(e,34/bd.R).normalize();if(Math.abs(F.heightAt(bd,q)-h)>5)flat=false}if(flat&&h>bd.R*(1.004)&&(!bd.sea||h>bd.sea+12))n=v}
+    if(!n)return 'brak miejsca';F.landed=null;H.pos.copy(bd.ctr).addScaledVector(n,F.heightAt(bd,n)+60);H.gv?.setScalar(0);H.spd=0;const q=H.pos.clone().sub(bd.ctr).normalize();H.pos.copy(bd.ctr).addScaledVector(q,F.heightAt(bd,q)+1);F.landed=bd;F.gy=undefined;F.lb=1;F.lp=H.pos.clone();F.lq=H.q.clone();F.hd=V(1,0,0).projectOnPlane(q).normalize();F.ja=F.jv=0;F.jcOn=false;F.swim=0}
+   stepG(260,30);F.life.hour?.(hour);stepG(40,30);
+   window.put=(x,z)=>{const b=F.landed,q=V(x,0,z).applyMatrix4(Z().frame).sub(b.ctr).normalize();H.pos.copy(b.ctr).addScaledVector(q,F.heightAt(b,q)+1);H.gv.setScalar(0);H.spd=0;F.gy=undefined;F.ja=F.jv=0};
+   window.loc=()=>H.pos.clone().applyMatrix4(Z().frame.clone().invert());const L=loc();window.BX=k>=0?0:L.x;window.BZ=k>=0?100:L.z;window.keep=()=>put(BX,BZ);
+   window.hush=()=>{for(const a of Z().sky?.actors||[])a.hostile=false};
+   window.only=(q)=>{for(const o of Z().people)if(!o.person&&!q.includes(o)){o.hp=0;o.dth=null}hush()};
+   window.foe=(at)=>{const o=Z().people.find(o=>o.hostile&&!o.raid);only([o]);keep();stepG(1);Object.assign(o,{hp:3,x:BX+at[0],z:BZ+at[1],yaw:at[2]??Math.atan2(-at[0],-at[1]),cool:0,warn:0,stun:0,scare:0,fear:0,poise:0,dth:null,mode:'rest',mt:1e9,down:0});o.home={x:o.x,z:o.z};o.mind=undefined;return o};
+   window.camAt=(o,d,az,el,h=0,fov)=>{const z=Z(),R=new T.Matrix4().extractRotation(z.frame),up=V(0,1,0).applyMatrix4(R),a=o.yaw+az,f=V(Math.sin(a)*Math.cos(el),Math.sin(el),Math.cos(a)*Math.cos(el)).applyMatrix4(R),hb=h>2&&o.rig?.own&&(o.rig.obj.updateMatrixWorld(true),o.rig.obj.getObjectByName('Head').getWorldPosition(V())),c=hb||o.world.clone().addScaledVector(up,h);return {p:c.clone().addScaledVector(f,d),t:c,up,fov,solo:true}};
+   // miejsce, kąt: kamera w układzie strefy patrząca na punkt stada
+   window.camOn=(x,z,h,d,az,el,fov)=>{const zf=Z().frame,g=Z().people.find(o=>o.gy!==undefined)?.gy||0,b=F.landed,q=V(x,0,z).applyMatrix4(zf).sub(b.ctr).normalize(),t=b.ctr.clone().addScaledVector(q,F.heightAt(b,q)+h),R=new T.Matrix4().extractRotation(zf),up=V(0,1,0).applyMatrix4(R),f=V(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).applyMatrix4(R);const pos=t.clone().addScaledVector(f,d),n=pos.clone().sub(b.ctr).normalize(),gh=F.heightAt(b,n)+2;if(pos.distanceTo(b.ctr)<gh)pos.copy(b.ctr).addScaledVector(n,gh);return {p:pos,t,up,fov,solo:true}};
+   const kinds={};for(const o of Z().people)if(!o.person)kinds[o.rig?.key||'-']=(kinds[o.rig?.key||'-']||0)+1;return JSON.stringify({swiat:F.landed?.n,kinds})
+  },[WORLD,HOUR]));
+  if(opt('--sonda'))console.log(JSON.stringify(await p.evaluate(opt('--sonda')),null,1)); // wyrażenie liczone w grze po lądowaniu
+  const calm=(n,d,az,el,h,fov)=>p.evaluate(([n,d,az,el,h,fov])=>{const o=foe([24,42,.6]);if(n)Object.defineProperty(o,'pose',{get:()=>null,set(){},configurable:true});for(let i=0;i<90;i++){put(BX,BZ-60);o.fear=0;stepG(1);o.x=BX+24;o.z=BZ+42;o.yaw=.6}stepG(1);const r=snap(camAt(o,d,az,el,h,fov));if(n){delete o.pose;o.pose=null}return r},[n,d,az,el,h,fov]);
+  const fight=(want,d=+opt('--d',20),az=1.2,el=.14,at=[4,26])=>p.evaluate(([want,az,el,d,at])=>{const o=foe(at);for(let i=0;i<60*25;i++){keep();if(want==='blisko'&&!o.warn&&o.mind?.act!=='recover'){const l=Math.hypot(o.x-BX,o.z-BZ);if(l>12.5){o.x=BX+(o.x-BX)/l*12;o.z=BZ+(o.z-BZ)/l*12}}stepG(1);const u=o.warn>0?1-o.warn/(o.wind||.95):-1,a=o.mind?.act;if(want==='zapowiedz'?u>.6&&u<.68:want==='skok'?u>.84:want==='cios'?a==='recover':want==='blisko'?u>.93:false)break}return snap(camAt(o,d,az,el))},[want,az,el,d,at]);
+  const herd=(act,o={})=>p.evaluate(([act,o])=>{const P=Z().people.filter(q=>!q.person&&!q.hostile&&q.pack),pk=(o.young?P.find(q=>q.id>5&&q.id%4===2):P[0]).pack,m=pk.m;only(m);const cx=BX+(o.x??0),cz=BZ+(o.z??62);pk.x=pk.hx=cx;pk.z=pk.hz=cz;pk.flee=0;m.forEach((q,k)=>Object.assign(q,{hp:3,down:0,fear:0,scare:0,dth:null,x:cx+q.ox*1.1,z:cz+q.oz*1.1,yaw:k*1.9+.5}));
+    const far=()=>put(BX,BZ-60);far();if(act==='rest')F.life.hour(o.hour??21);
+    const want={graze:'graze',rest:'rest',look:'look'}[act];if(want)for(const q of m)Object.defineProperty(q,'pose',{get:()=>q.stoi?want:null,set(v){q.stoi=v!=null},configurable:true});
+    if(act==='drink')for(const q of m)Object.defineProperty(q,'sip',{get:()=>1,set(){},configurable:true}),Object.defineProperty(q,'pose',{get:()=>'graze',set(){},configurable:true});
+    for(let i=0;i<(o.n||260);i++){far();if(act==='flee'&&i===200)for(const q of m){q.fear=3;q.fx=cx-30;q.fz=cz-10}pk.x=pk.hx=cx;pk.z=pk.hz=cz;stepG(1)}
+    let sx=0,sz=0;for(const q of m){sx+=q.x/m.length;sz+=q.z/m.length}const y=o.young&&m.find(q=>q.id>5&&q.id%4===2);const img=o.solo||y?snap(camAt(y||m[0],o.d||16,o.az||1.1,o.el??.1,0,o.fov)):snap(camOn(sx,sz,2.4,o.d||40,o.az??.4,o.el??.1,o.fov));for(const q of m){delete q.pose;delete q.sip;q.pose=null;q.sip=0}return img},[act,o]);
+  const shots={
+   bok:()=>calm(1,16,Math.PI/2,.06,0),przod:()=>calm(1,14,.32,.05,0),'34':()=>calm(1,15,.8,.12,0),tyl34:()=>calm(1,17,2.5,.3,0),glowa:()=>calm(1,8,.7,.1,2.4),d30:()=>calm(1,30,1.1,.12,0),d60:()=>calm(1,60,1.1,.12,0),lezy:()=>calm(0,16,1.2,.14,0),
+   zapowiedz:()=>fight('zapowiedz'),skok:()=>fight('skok'),cios:()=>fight('cios'),zblizenie:()=>fight('blisko'),
+   gracz:()=>p.evaluate(()=>{const o=foe([3,24]);for(let i=0;i<60*20;i++){keep();stepG(1);if(o.warn>0&&o.warn<.5)break}return snap(null)}),
+   bieg:()=>p.evaluate(()=>{const o=foe([8,30]);for(let i=0;i<50;i++){keep();o.fear=2;o.fx=BX;o.fz=BZ;stepG(1)}return snap(camAt(o,21,1.4,.12,0))}),
+   smierc:()=>p.evaluate(()=>{const o=foe([5,15]);keep();stepG(20);F.damage.apply(o,{amount:99,type:'blade',dir:o.world.clone().sub(G.H.pos).normalize()});for(let i=0;i<150;i++){keep();stepG(1)}return snap(camAt(o,16,1.1,.3,-2))}),
+   noc:()=>p.evaluate(h=>{F.life.hour(23);stepG(20);const o=foe([24,42,.6]);for(let i=0;i<60;i++){put(BX,BZ-60);stepG(1);o.x=BX+24;o.z=BZ+42;o.yaw=.6}stepG(1);const r=snap(camAt(o,18,1.1,.1,0));F.life.hour(h);stepG(20);return r},HOUR),
+   stado:()=>herd('zwykle'),pasie:()=>herd('graze',{d:24,az:.9}),pije:()=>herd('drink',{d:20,az:.9}),nasluch:()=>herd('look',{d:22,az:.7}),ucieczka:()=>herd('flee',{n:236,d:44,az:1.3}),lezace:()=>herd('rest',{d:26,az:.8,hour:18.4}),mlode:()=>herd('zwykle',{young:1,d:16}),jeden:()=>herd('look',{solo:1,d:16}),zdaleka:()=>herd('zwykle',{d:95,el:.2}),stadoNoc:()=>herd('rest',{d:34,hour:23}),
+  };
+  const serie=async()=>{const imgs=await p.evaluate(()=>{const o=foe([-4,32]),r=[];let go=0;for(let i=0;i<60*30&&r.length<24;i++){keep();stepG(1);if(!go&&o.warn>0)go=i;if(go&&(i-go)%5===0){r.push(snap({...camOn(BX,BZ+11,4,38,-Math.PI/2,.14,40),solo:false}))}}return r});imgs.forEach((s,i)=>fs.writeFileSync(path.join(out,pre+'-seria'+String(i).padStart(2,'0')+'.jpg'),Buffer.from(s.split(',')[1],'base64')));console.log('seria',imgs.length)};
+  fs.mkdirSync(out,{recursive:true});if(only?.includes('seria'))await serie();
+  for(const [n,f] of Object.entries(shots)){if(only&&!only.includes(n))continue;try{fs.writeFileSync(path.join(out,pre+'-'+n+'.jpg'),Buffer.from((await f()).split(',')[1],'base64'));console.log(n)}catch(e){bad++;console.error('BLAD',n,e.message.slice(0,500))}}
+ }finally{await b.close()}
+ process.exit(bad?1:0)
+})().catch(e=>{console.error(e);process.exit(1)});

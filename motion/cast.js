@@ -6,7 +6,8 @@ import {relief,alive} from './relief.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
-import {predator,NAME as PREDATOR,FILE as PREDATOR_FILE} from './predator.js';
+import {creature} from './creature.js';
+import {SPECIES} from './species.js';
 // wysokosc w jednostkach gry przy sc=1 (proceduralny mieszkaniec ma ok. 7 j., zwierze ok. 6 j.)
 export const CAST={npc_nemea:7.4,npc_sarga:7.4,npc_velin:7.4,npc_guard:8.2,mob_raider:7.6,mob_brute:8.4,animal_grazer:6.2};
 export const TREES=['tree_jungle','tree_broad','tree_desert','tree_ice'];
@@ -59,9 +60,10 @@ export function cast(G){
   if(v)loader.load('assets/forge/'+v.file+'/'+v.file+'.glb',g=>{const names=new Set();g.scene.traverse(o=>{if(o.isMesh)names.add(o.name)});if(v.vs.every((k,i)=>names.has('body'+i)))set(g,v.vs);else old()},undefined,old);
   else old();
  }
- // drapieżnik Nemei: własne ciało, klipy i LOD (motion/predator.js); bez pliku zostają dotychczasowe moby
- let beast=null;pending++;
- loader.load(PREDATOR_FILE,g=>{try{beast=predator(G,g);lib[PREDATOR]=beast.lib;for(let i=0;i<STOCK;i++)later(()=>stock(PREDATOR))}catch(e){console.error('[cast] drapieżnik',e);beast=lib[PREDATOR]=null}pending--},undefined,e=>{console.error('[cast] nie wczytano '+PREDATOR,e);pending--;lib[PREDATOR]=null});
+ // studio stworzeń: gatunki z własnym ciałem, klipami i LOD (motion/creature.js, motion/species.js); bez pliku zostają dotychczasowe moby i zwierzęta
+ const beasts={};
+ for(const [n,SP] of Object.entries(SPECIES)){pending++;
+  loader.load(SP.file,g=>{try{beasts[n]=creature(G,g,SP);lib[n]=beasts[n].lib;for(let i=0;i<STOCK;i++)later(()=>stock(n))}catch(e){console.error('[cast] '+n,e);beasts[n]=lib[n]=null}pending--},undefined,e=>{console.error('[cast] nie wczytano '+n,e);pending--;lib[n]=null})}
  function firstMesh(g){let mesh=null;g.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(mesh)mesh.updateWorldMatrix(true,false);return mesh}
  for(const n of TREES){
   pending++;
@@ -89,7 +91,7 @@ export function cast(G){
   const free=pool[k]||(pool[k]=[]);return free.length?free.pop():make(k)
  }
  function make(k){
-  const [n,v]=k.split('#'),L=v?alt[n]?.[v]:lib[n];if(!L)return null;made[k]=(made[k]||0)+1;if(n===PREDATOR)return beast.make(skClone);
+  const [n,v]=k.split('#'),L=v?alt[n]?.[v]:lib[n];if(!L)return null;made[k]=(made[k]||0)+1;if(beasts[n])return beasts[n].make(skClone);
   const obj=skClone(L.scene),mixer=new T.AnimationMixer(obj),inst={n,key:k,vs:L.vs,obj,mixer,norm:L.norm,base:L.base,act:{}};
   for(const c of ['walk','run','idle','stand'])if(L.clips[c]){const a=mixer.clipAction(L.clips[c]);a.play();a.setEffectiveWeight(0);a.setEffectiveTimeScale(0);inst.act[c]=a}
   obj.name='cast_'+n;return inst
@@ -99,7 +101,7 @@ export function cast(G){
  // Faza kroku jest wspólna dla chodu i biegu i liczy się z przebytej drogi, więc stopa nie ślizga się także między nimi.
  // Właściciel (inst.owner: gaze, warn, cool, stun, slope, far, quiet) steruje warstwą życia: oddech, ciężar ciała, spojrzenie, atak, trafienie.
  function drive(inst,parent,x,y,z,yaw,sc,speed,dt,lean=0,act=null){
-  if(inst.own)return beast.drive(inst,parent,x,y,z,yaw,sc,speed,dt,lean,act);
+  if(inst.own)return inst.eng.drive(inst,parent,x,y,z,yaw,sc,speed,dt,lean,act);
   if(inst.obj.parent!==parent)parent.add(inst.obj);sc*=inst.vs;
   const o=inst.owner||NONE,down=act==='down',{walk,run,idle,stand}=inst.act;
   if(inst.who!==o){inst.who=o;const r=((o.id||0)*.618034+(o.phase||0)*.37)%1;inst.seed=(r<0?r+1:r)*TAU;inst.t=inst.seed*7;inst.ph=inst.seed/TAU;inst.m=inst.v=inst.w=0;inst.yaw=yaw;inst.hitT=9;inst.wound=false;inst.lo=inst.bl=inst.th=0} // inna postać = inna faza, żadna grupa nie idzie w takt
@@ -218,6 +220,6 @@ export function cast(G){
  }
  const LIE=1.75;
  // reakcja na trafienie {kind,fx,sx,amp,dur,hold}; false = ten model nie ma własnych reakcji
- const react=(inst,rx)=>!!(inst?.own&&beast.react(inst,rx));
- return {take,give,drive,react,key,alt,lib,trees,get beast(){return beast},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
+ const react=(inst,rx)=>!!(inst?.own&&inst.eng.react(inst,rx));
+ return {take,give,drive,react,key,alt,lib,trees,beasts,get beast(){return beasts.predator_nemea},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
 }

@@ -2,10 +2,10 @@
 // render(nazwa, wariant, sr) -> Float32Array, zawsze ten sam wynik dla tych samych argumentów. Budowa: krótkie ziarna szumu
 // (grain), zestrojone rezonanse uderzonej bryły (modes) i przesuwane tony (sweep). Głośność wyrównana w render().
 export const STEP=['stone','sand','soil','foliage','metal','ice','water','wood'];
-export const HIT=['flesh','metal','shield','rock','armor'];
-const MISC=['thud','splash','flap','clink','dodge','jump','takeoff','boost','summon','dismiss','raise','block','perfect','parry'];
+export const HIT=['flesh','metal','shield','rock','armor','hull','wood','ice'];
+const MISC=['thud','splash','flap','clink','dodge','jump','takeoff','boost','summon','dismiss','raise','block','perfect','parry','trzask','upadek','glaz','krysztal','miekko'];
 /* liczba wariantów: kroki i trafienia powtarzają się najczęściej */
-const VARIANTS={flap:3,clink:4};
+const VARIANTS={flap:3,clink:4,trzask:3,upadek:3,glaz:3,krysztal:3};
 export const NAMES=[...STEP.map(n=>'step:'+n),...HIT.map(n=>'hit:'+n),...MISC];
 export const variantsOf=n=>n.startsWith('step:')?4:n.startsWith('hit:')?3:VARIANTS[n]||1;
 const TAU=Math.PI*2;
@@ -53,6 +53,15 @@ const RECIPE={
  'hit:shield':[1.05,(k,d)=>{k.grain(0,.55,'bp',900*d,.7,.004,.110,3400);k.sweep(0,620*d,310*d,.22,.42,.003,.200,.3);k.sweep(.004,933*d,466*d,.30,.28,.004,.240,.15);k.modes(.01,[[466,.18,.30],[698,.15,.26],[1397,.09,.2]],d,.02)}],
  'hit:rock':[.75,(k,d)=>{k.sweep(0,104*d,46,.10,.42,.001,.070);k.grain(0,1.6,'lp',1900*d,.7,.0008,.055,500);k.modes(0,[[268,.32,.030],[447,.28,.022],[790,.2,.014]],d);k.crumbs(.03,.42,26,.42,'bp',1100,4200,1.5,.009)}],
  'hit:armor':[.50,(k,d)=>{k.grain(0,.9,'bp',2600*d,.8,.0004,.006);k.modes(0,[[236,.62,.075],[412,.5,.085],[688,.38,.070],[1127,.24,.048],[1890,.12,.030]],d);k.sweep(0,120*d,52,.08,.62,.001,.055)}],
+ 'hit:hull':[1.1,(k,d)=>{k.grain(0,1.2,'hp',3600*d,.7,.0003,.007);k.modes(0,[[212,.42,.16],[391,.40,.22],[742,.30,.18],[1290,.20,.12],[2310,.10,.07]],d);k.sweep(0,138*d,58,.07,.5,.001,.05);k.grain(.02,.42,'bp',3100*d,.8,.03,.20,1500);k.crumbs(.05,.35,14,.18,'bp',2400,6800,3,.006)}],
+ 'hit:wood':[.55,(k,d)=>{k.grain(0,1.1,'bp',1500*d,.8,.0005,.010);k.modes(0,[[146,.62,.055],[263,.55,.050],[518,.34,.032],[911,.2,.018]],d);k.sweep(0,130*d,64,.05,.4,.001,.035);k.crumbs(.012,.20,16,.46,'bp',1300,4600,1.8,.005)}],
+ 'hit:ice':[.95,(k,d)=>{k.grain(0,1.1,'hp',5200*d,.7,.0003,.006);k.modes(0,[[1210,.26,.05],[2140,.3,.07],[3320,.26,.06],[4870,.18,.04]],d);k.sweep(0,190*d,88,.05,.32,.001,.03);k.crumbs(.015,.5,34,.34,'hp',4200,8600,1.2,.004)}],
+ // łamanie świata (motion/breakage.js): pęknięcie pnia, upadek drzewa, rozpad skały, kryształu i grzyba
+ trzask:[1.5,(k,d)=>{k.grain(0,1.3,'bp',1300*d,.7,.0004,.016);k.modes(0,[[118,.6,.08],[231,.5,.07],[474,.3,.04]],d);k.sweep(0,96*d,40,.12,.5,.002,.09);k.crumbs(.03,.9,46,.62,'bp',700,3600,2.2,.008);for(let i=0;i<5;i++){const t=.12+.8*k.R();k.grain(t,.55,'bp',(900+900*k.R())*d,1.4,.0005,.02);k.modes(t,[[(190+160*k.R()),.22,.05]],d)}k.sweep(.1,210*d,120,.9,.10,.2,.25,.5)}],
+ upadek:[2.6,(k,d)=>{k.sweep(0,74*d,30,.22,.95,.004,.20);k.grain(0,1.3,'lp',420*d,.7,.004,.16,130);k.grain(.01,.8,'bp',2300*d,.5,.02,.34,900);k.crumbs(.02,1.1,60,.34,'bp',1200,5600,1.3,.010);k.modes(.01,[[92,.4,.14],[171,.3,.10]],d);k.sweep(.24,58*d,34,.12,.34,.006,.12);k.grain(.26,.4,'bp',1700*d,.5,.05,.5,700)}],
+ glaz:[1.9,(k,d)=>{k.sweep(0,88*d,34,.16,.8,.002,.12);k.grain(0,1.7,'lp',1500*d,.7,.0008,.10,300);k.modes(0,[[204,.36,.05],[371,.3,.04]],d);k.crumbs(.04,1.2,58,.6,'bp',420,2600,1.5,.014);for(let i=0;i<5;i++)k.sweep(.15+.9*k.R(),(120+60*k.R())*d,60,.05,.26,.002,.04)}],
+ krysztal:[2.0,(k,d)=>{k.grain(0,1.2,'hp',5600*d,.7,.0003,.010);k.modes(0,[[1318,.26,.4],[1975,.26,.46],[2960,.2,.36],[4186,.14,.25]],d,.001);k.crumbs(.02,1.0,52,.4,'hp',3800,9000,1.4,.006);for(let i=0;i<7;i++)k.modes(.05+.9*k.R(),[[(1500+2800*k.R()),.12,.12]],d);k.sweep(0,140*d,60,.08,.34,.001,.06)}],
+ miekko:[.9,(k,d)=>{k.sweep(0,96*d,40,.14,.7,.004,.11);k.grain(0,1.1,'bp',520*d,.6,.006,.08,240);k.crumbs(.03,.4,20,.26,'bp',600,1800,1.2,.014)}],
  // ciało i przejścia
  thud:[.5,(k,d)=>{k.sweep(0,112*d,44,.10,.60,.002,.070);k.grain(0,1.2,'bp',260*d,.6,.002,.050,140);k.grain(0,.35,'bp',800*d,.7,.003,.030)}],
  splash:[1.1,(k,d)=>{k.sweep(0,140*d,48,.12,.5,.004,.09);k.grain(0,1.1,'bp',900*d,.5,.012,.17,480);k.grain(.05,.55,'bp',2600*d,.6,.05,.17,1300);for(let i=0;i<14;i++){const f=350+700*k.R();k.sweep(.1+.6*k.R(),f,f*1.6,.04,.1*(.4+k.R()),.004,.016)}}],

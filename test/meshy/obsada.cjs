@@ -6,12 +6,13 @@
 const {open}=require('../flota/lib.cjs');
 const fails=[];const ok=(n,c,d)=>{console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(d));if(!c)fails.push(n)};
 const NPC={NEMEA:'npc_nemea',SARGA:'npc_sarga',VELIN:'npc_velin'},TREE={NEMEA:['las0','las1'],SARGA:['tree_desert'],VELIN:['tree_ice']};
+const WILD={NEMEA:['predator_nemea','animal_grazer'],SARGA:['predator_piaskowa','animal_grazer'],VELIN:['predator_lodowa','herd_lodowa']}; // jak ROSTER w motion/species.js
 (async()=>{
 const s=await open(process.argv[2]);const {p}=s;
 try{
  await p.waitForFunction(()=>F.cast?.ready,null,{timeout:120000});
- const L=await p.evaluate(()=>({loaded:F.cast.loaded,trees:Object.keys(F.cast.trees).filter(k=>F.cast.trees[k]).length}));
- ok('wczytane 8 postaci (z drapieżnikiem Nemei) i 4 drzewa',L.loaded===8&&L.trees===4,L);
+ const L=await p.evaluate(()=>({loaded:F.cast.loaded,studio:Object.keys(F.cast.beasts).filter(k=>F.cast.beasts[k]),trees:Object.keys(F.cast.trees).filter(k=>F.cast.trees[k]).length}));
+ ok('wczytane 7 postaci, 5 gatunków studia i 4 drzewa',L.loaded===12&&L.trees===4&&['predator_nemea','predator_lodowa','predator_piaskowa','herd_zielona','herd_lodowa'].every(k=>L.studio.includes(k)),L);
  for(const w of [0,1,2]){
   const R=await p.evaluate(w=>{const {H,THREE:T}=G;
    F.life.travel(w);step(225,30);F.life.hour(11);step(30,60);
@@ -45,7 +46,7 @@ try{
    if(mob){const inst=mob.rig;mob.hp=1;H.pos.copy(mob.world);z.hit(mob.world,4,5);step(2,60);out.mobDead=mob.hp<=0;/* GODLIKE §3: ciało leży 14 s i dopiero potem znika */out.mobBody=!!inst.obj.parent;step(17*30,30);out.mobFreed=!inst.obj.parent&&mob.rig==null}
    return out},w);
   console.log(JSON.stringify(R));
-  ok(R.world+': mieszkancy planety, straznik, moby i zwierzeta z Meshy',R.kinds.includes(NPC[R.world])&&R.kinds.includes('npc_guard')&&(R.world==='NEMEA'?R.kinds.includes('predator_nemea'):R.kinds.some(k=>k.startsWith('mob_'))&&!R.kinds.includes('predator_nemea'))&&R.kinds.includes('animal_grazer')&&!Object.values(NPC).some(n=>n!==NPC[R.world]&&R.kinds.includes(n)),R.kinds);
+  ok(R.world+': mieszkancy planety, straznik, dziki drapieznik i stado wlasciwe dla swiata',R.kinds.includes(NPC[R.world])&&R.kinds.includes('npc_guard')&&R.kinds.includes(WILD[R.world][0])&&!R.kinds.some(k=>/^(predator|mob)_/.test(k)&&k!==WILD[R.world][0])&&R.kinds.some(k=>k.split('#')[0]===WILD[R.world][1])&&!Object.values(NPC).some(n=>n!==NPC[R.world]&&R.kinds.includes(n)),R.kinds);
   ok(R.world+': kazda zywa postac ma model, straznik ma model straznika',R.rigged===R.alive&&R.alive>10&&R.chief===1,R);
   ok(R.world+': proceduralne ciala i bestie nie sa rysowane',R.proc.every(c=>c===0),R.proc);
   ok(R.world+': wysokosc mieszkanca jak proceduralnego (+-15%)',Math.abs(R.h-R.hWant)<R.hWant*.15,{h:R.h,want:R.hWant});
@@ -57,7 +58,7 @@ try{
  }
  ok('0 bledow strony (takze przy zmianie planety)',s.errors.length===0,s.errors.slice(0,3));
  // bez plikow Meshy: postacie proceduralne
- await p.route(/assets\/(meshy|forge\/(npc_|animal_|predator_nemea))/,r=>r.abort());
+ await p.route(/assets\/(meshy|forge\/(npc_|animal_|predator_|herd_))/,r=>r.abort());
  await p.reload({waitUntil:'domcontentloaded'});
  await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);await p.evaluate(()=>window.__M.startFree());
  await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free'&&F.cast?.ready,null,{timeout:120000});

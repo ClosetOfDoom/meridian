@@ -135,8 +135,8 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
    if(pred){
     if(o.warn>LEAP){o.low=1;m.ax=NaN;const v=cl>POUNCE-2?-9:0;return give(o,m,sd,ux*v,uz*v,10,hero.x,hero.z)}
     if(m.ax!==m.ax){ // odbicie: miejsce lądowania ustalone teraz, więc krok w bok po odbiciu daje unik
-     m.lx0=o.x;m.ax=hero.x+ux*NEAR;m.az=hero.z+uz*NEAR;let x=m.ax-o.x,z=m.az-o.z;const d=len(x,z),q=Math.min(d,52*LEAP)/Math.max(d,.01)/o.warn;m.vx=x*q;m.vz=z*q;m.lt=o.warn;st.leaps++}
-    const u=1-o.warn/m.lt;o.hop=(o.heavy?1.7:2.6)*4*u*(1-u);return give(o,m,sd,m.vx,m.vz,1e3,hero.x,hero.z)}
+     m.lx0=o.x;m.ax=hero.x+ux*NEAR;m.az=hero.z+uz*NEAR;let x=m.ax-o.x,z=m.az-o.z;const d=len(x,z),q=Math.min(d,52*LEAP)/Math.max(d,.01)/o.warn;m.vx=x*q;m.vz=z*q;m.lt=o.warn;m.far=d>8;m.arc=Math.min(1,d/7);st.leaps++} // arc: krótki wypad idzie nisko; droga, czas i zasięg bez zmian
+    const u=1-o.warn/m.lt;o.hop=(o.heavy?1.7:2.6)*(pred?m.arc:1)*4*u*(1-u);return give(o,m,sd,m.vx,m.vz,1e3,hero.x,hero.z)}
    const v=cl>NEAR+.3?(o.heavy?-4.5:-5):0;return give(o,m,sd,ux*v,uz*v,9,hero.x,hero.z) // dostawia krok w zamachu
   }
   if(m.act==='wind'){free(o,m);act(o,m,'back',.35)} // cios przerwany wytrąceniem
@@ -151,7 +151,7 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
    case 'feint':{o.thr=Math.min(1,o.thr+sd*4);const v=cl>NEAR+3?-13:0;return give(o,m,sd,ux*v+uz*m.orb*2.5,uz*v-ux*m.orb*2.5,9,hero.x,hero.z)}}
   // ——— natarcie z żetonem ———
   if(m.tok>0&&!S.over){
-   if(!o.cool&&!(o.stun>0)&&(pred?cl<POUNCE&&lane(o,ux,uz,cl):L<14)){o.wind=o.warn=k.wind;m.tok=k.wind+.5;m.ax=NaN;return give(o,m,sd,0,0,12,hero.x,hero.z)}
+   if(!o.cool&&!(o.stun>0)&&(pred?cl<POUNCE&&lane(o,ux,uz,cl):L<14)){o.wind=o.warn=k.wind;m.close=cl<NEAR+4.5;m.far=false;m.tok=k.wind+.5;m.ax=NaN;return give(o,m,sd,0,0,12,hero.x,hero.z)}
    o.low=pred?.7:0;const v=-Math.min(k.run*m.slow,Math.max(6,(cl-NEAR)*6)),q=spread(o,m,ux,uz)*(cl>16?4:9);return give(o,m,sd,ux*v+uz*q,uz*v-ux*q,8,hero.x,hero.z)}
   // ——— czekanie: krążenie, zmiana strony, markowanie ———
   const alone=g.n<2;

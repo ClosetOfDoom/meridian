@@ -108,8 +108,12 @@ try{
  }
  tick(91,60);check(all.every(e=>!e.m.visible),'visible');
  for(const e of all)e.dead=.02;
- tick(4,60);check(all.every(e=>e.m.visible&&!e.dying&&!e.suck&&e.hp===undefined),'restore '+JSON.stringify(all.filter(e=>!(e.m.visible&&!e.dying&&!e.suck&&e.hp===undefined)).map(e=>[e.type,e.m.visible,e.dying,e.suck,e.hp,e.lastSrc,e.dead,e.cos?.kind])));
- const cnt={};for(const t of row)cnt[t]=(cnt[t]||0)+1;return [all.length,cnt,F.kills-n]
+ tick(4,60);
+ /* Konwoje płyną dalej: po klatkach testu część bywa za LOD_SIM i słusznie się nie rysuje (zmierzone 90 656 j. przy granicy 90 000).
+    Taki statek musi być wskrzeszony i widoczny z bliska, więc bohater do niego dolatuje; statek w zasięgu ma być widoczny od razu. */
+ let flown=0;for(const e of all){if(e.m.visible||e.m.position.distanceTo(start)<F.fleet.LOD_SIM)continue;flown++;G.H.pos.copy(e.m.position).add({x:0,y:F.fleet.rad(e)*3+900,z:0});G.H.gv.set(0,0,0);tick(1,60);e.near=e.m.visible;G.H.pos.copy(start);G.H.gv.set(0,0,0);check(e.near,'niewidoczny z bliska po odrodzeniu: '+e.type)}
+ check(all.every(e=>(e.m.visible||e.near)&&!e.dying&&!e.suck&&!(e.dead>0)&&e.hp===undefined),'restore '+JSON.stringify(all.filter(e=>!(e.m.visible&&!e.dying&&!e.suck&&e.hp===undefined)).map(e=>[e.type,e.m.visible,e.dying,e.suck,e.hp,e.lastSrc,e.dead,e.cos?.kind])));
+ const cnt={};for(const t of row)cnt[t]=(cnt[t]||0)+1;return [all.length,cnt,F.kills-n,'sprawdzone z dolotu',flown]
  });
  if(errors.length)throw Error(errors.join(','));console.log('PASS')
 }finally{await browser.close()}})()

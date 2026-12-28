@@ -41,5 +41,5 @@ export function spatial(G){
   // rozpalenie Ducha Słońca
   if(F.slOn&&!wasSl&&ign&&AU.on){const s=c.createBufferSource(),g=c.createGain();s.buffer=ign;g.gain.setValueAtTime(.3,t);g.gain.setTargetAtTime(0,t+1.6,.4);s.connect(g).connect(AU.fx);s.start();s.stop(t+3.4);s.onended=()=>g.disconnect()}wasSl=!!F.slOn}
  const api={at,voice,update,place,get steps(){return AU.body?.steps||0},get hole(){return hole?hole.g.gain.value:null},get ready(){return !!buf}};
- AU.at=at;return api
+ AU.at=at;AU.place=place;return api
 }

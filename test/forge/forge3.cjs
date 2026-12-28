@@ -29,16 +29,16 @@ try{
  for(const w of [0,1,2]){
   const R=await p.evaluate(w=>{F.life.travel(w);step(225,30);F.life.hour(11);step(30,60);const z=F.life.zone,al=z.people.filter(o=>o.hp===undefined||o.hp>0),cnt=f=>al.filter(f).reduce((m,o)=>(m[o.rig?.key]=(m[o.rig?.key]||0)+1,m),{});
    const k0=al.map(o=>o.rig?.obj.uuid).join();step(40,60);
-   return {world:F.landed.n,ludzie:cnt(o=>o.person&&!o.guard&&o!==z.people[0]),stado:cnt(o=>!o.person&&!o.hostile),stale:k0===al.map(o=>o.rig?.obj.uuid).join(),sc:[...new Set(al.filter(o=>!o.person&&!o.hostile).map(o=>o.sc))],visual:al.filter(o=>o.rig?.key==='animal_grazer#1').map(o=>+(o.rig.obj.scale.x/o.rig.norm).toFixed(2))}},w);
+   return {world:F.landed.n,ludzie:cnt(o=>o.person&&!o.guard&&o!==z.people[0]),stado:cnt(o=>!o.person&&!o.hostile),wiek:al.filter(o=>!o.person&&!o.hostile).reduce((m,o)=>(m[o.id===0?'przywodca':o.id>5&&o.id%4===2?'mlode':'dorosle']++,m),{przywodca:0,mlode:0,dorosle:0}),stale:k0===al.map(o=>o.rig?.obj.uuid).join(),sc:[...new Set(al.filter(o=>!o.person&&!o.hostile).map(o=>o.sc))],visual:al.filter(o=>!o.person&&!o.hostile&&o.id>5&&o.id%4===2).map(o=>+(o.rig.obj.scale.x/o.rig.norm).toFixed(2))}},w);
   console.log(JSON.stringify(R));
   ok(R.world+': 3 sylwetki osadnikow naraz',Object.keys(R.ludzie).length===3,R.ludzie);
-  ok(R.world+': stado z przywodca (najwyzej 1), mlodymi i doroslymi',(R.stado['animal_grazer#2']||0)<=1&&R.stado['animal_grazer#1']>=1&&R.stado.animal_grazer>=1,R.stado);
+  ok(R.world+': stado z przywodca (najwyzej 1), mlodymi i doroslymi',R.wiek.przywodca<=1&&R.wiek.mlode>=1&&R.wiek.dorosle>=1&&(R.world==='VELIN'?R.stado.herd_lodowa>=3:(R.stado['animal_grazer#1']||0)===R.wiek.mlode&&(R.stado['animal_grazer#2']||0)===R.wiek.przywodca),{stado:R.stado,wiek:R.wiek});
   ok(R.world+': egzemplarze nie sa wymieniane co klatke',R.stale,R.stale);
-  ok(R.world+': mlode mniejsze tylko wizualnie (o.sc=1)',R.sc.join()==='1'&&R.visual.length>0&&R.visual.every(x=>x===.62),R);
+  ok(R.world+': mlode mniejsze tylko wizualnie (o.sc=1)',R.sc.join()==='1'&&R.visual.length>0&&R.visual.every(x=>R.world==='VELIN'?x>=.45&&x<=.66:x===.62),R);
  }
  ok('0 bledow strony',s.errors.length===0,s.errors.slice(0,3));s.errors.length=0;
  // brak nowych plikow: stare modele, jedna sylwetka, gra dziala
- await p.route(/assets\/forge\/(npc_|animal_herd|predator_nemea|freighter|satellite|miner|sun_spirit|leviathan)/,r=>r.fulfill({status:404,body:''}));
+ await p.route(/assets\/forge\/(npc_|animal_herd|predator_|herd_|freighter|satellite|miner|sun_spirit|leviathan)/,r=>r.fulfill({status:404,body:''}));
  await p.reload({waitUntil:'domcontentloaded'});await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);await p.evaluate(()=>window.__M.startFree());
  await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free'&&F.cosmos?.protos?._ready&&F.shipSrc?.()&&F.fleet&&F.ships.length>0,null,{timeout:120000});await wait();
  await p.evaluate(()=>{window.step=(n,hz=60)=>{for(let i=0;i<n;i++)__M.update(1/hz)};step(6)});

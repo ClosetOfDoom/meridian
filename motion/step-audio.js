@@ -11,7 +11,8 @@ import {render,NAMES,variantsOf} from './body-synth.js';
 import {surfaceMaterial} from './nova-blade.js';
 import {clearing} from './verdure.js';
 import {moves} from './duel.js';
-export const CAP={step:6,hit:8,misc:8,clink:3};
+import {materialOf} from './matter.js';
+export const CAP={step:6,hit:8,misc:8,clink:3,swiat:6};
 /* posadzki sanktuariów: '' = reszta podłóg danego sanktuarium */
 const FLOOR={orion:{'':'stone'},polaris:{'':'ice',p1:'stone',p2:'stone',p3:'stone',p4:'stone',grand:'stone',lower:'stone',gang:'wood',gangLip:'wood'},
  leo:{'':'stone',arena:'sand',blade:'metal'},cassio:{'':'stone',sea:'water'},cygnus:{'':'foliage',landing:'sand'},ursa:{'':'wood'},
@@ -21,7 +22,7 @@ const GREENERY=/^(grass|fern|leaves|bush|bluet|tuft)/;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function bodyAudio(G){
  const {AU,SFX,S,H,camera}=G,MS=window.__MS,V=()=>new T.Vector3();
- const bank=new Map(),lastV={},lastR={},live={step:0,hit:0,misc:0,clink:0,flow:0},stats={steps:0,played:0,dropped:0,peak:0};
+ const bank=new Map(),lastV={},lastR={},live={swiat:0,step:0,hit:0,misc:0,clink:0,flow:0},stats={steps:0,played:0,dropped:0,peak:0};
  const p1=V(),p2=V(),p3=V(),dir=V(),up=V(),hero=V(),tip=V(),tip0=V(),hero0=V(),inv=new T.Matrix4();
  let worker=null,hooked=null,frame=0;
  // ——— próbki ———
@@ -161,13 +162,13 @@ export function bodyAudio(G){
  // ——— trafienia ———
  const struck=[],owed=[];let nStruck=0,beamT=-9;
  function impact(mat,p,vol,rate,ref=460){if(nStruck>=3)return null;struck[nStruck]=(struck[nStruck]||V()).copy(p);nStruck++;return play('hit','hit:'+mat,vol,{p,ref,rate})}
- const matOf=r=>r.kind==='beast'?(r.type==='armor'||r.type==='break'||r.type==='immune'?'armor':'flesh'):r.kind==='solid'?'metal':r.type==='shield'||r.o?.type==='mother'?'shield':r.cls==='heavy'||r.type==='resist'||r.type==='armor'||r.type==='immune'?'armor':'metal';
+ const matOf=r=>materialOf(r.kind,r.o,r); // ten sam materiał, z którego lecą iskry (motion/matter.js)
  function onHit(r){
   if(!r.p)return;const W=window.F.W;
   if(W.lz){if(S.t-beamT<.11){struck[nStruck]=(struck[nStruck]||V()).copy(r.p);nStruck=Math.min(3,nStruck+1);return}beamT=S.t}
   const heavy=r.cls==='heavy'||r.cls==='boss',k=(W.lz?.45:1)*(r.type==='immune'?.5:1);
   const e=impact(matOf(r),r.p,clamp(.42+.34*r.power+(r.killed?.12:0),0,1)*k,heavy?.84:r.cls==='light'?1.08:1);if(e)e.kind=r.kind}
- function hook(F){const C=F.combat;if(!C||hooked===C)return;hooked=C;C.on(onHit);
+ function hook(F){const C=F.combat;if(!C||hooked===C)return;hooked=C;C.on(onHit);F.sfxBreak=(n,p,v=.7,rate=1)=>play('swiat',n,v,{p,ref:300,rate}); // łamanie drzew i skał (motion/breakage.js)
   const mob=C.mobHit;C.mobHit=function(o,dmg,h0){mob.apply(C,arguments);if(o?.world&&h0>0){const e=impact('flesh',o.world,.62+(o.hp<=0?.15:0),1.05,220);if(e)e.kind='mob'}};
   // asteroida rozbita klingą (wszystkie cięcia skały przechodzą przez G.astBreak)
   const br=G.astBreak;G.astBreak=function(i){const a=G.A[i];if(a?.alive&&F.W.swing>0&&a.p.distanceTo(H.pos)<400+a.s){const e=impact('rock',a.p,.85,.95);if(e)e.kind='rock'}return br.apply(this,arguments)}}

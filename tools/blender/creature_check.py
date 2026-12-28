@@ -1,7 +1,7 @@
-"""Skóra drapieżnika w skrajnych pozach: objętość ciała, zapadanie barków i bioder, rozciągnięcie krawędzi we wszystkich klipach.
-blender -b plik.blend --factory-startup --python tools/blender/predator_check.py -- [LOD]"""
+"""Skóra stworzenia w skrajnych pozach: objętość ciała, zapadanie barków i bioder, rozciągnięcie krawędzi we wszystkich klipach.
+blender -b plik.blend --factory-startup --python tools/blender/creature_check.py -- [LOD]"""
 import bpy, sys, numpy as np
-a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; o = bpy.data.objects['body' + (a[0] if a else '0')]; arm = bpy.data.objects['PredatorRig']; me = o.data
+a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []; o = bpy.data.objects['body' + (a[0] if a else '0')]; arm = o.parent; me = o.data
 n = len(me.vertices); ed = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get('vertices', ed); ed = ed.reshape(-1, 2)
 # spójne części: ciało to największa wyspa, reszta (ostrza, zęby, pazury) osobno
 lab = np.arange(n)

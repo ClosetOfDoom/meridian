@@ -155,6 +155,54 @@ CL = {
  'Fly': (0, {0: g(H=(0, 0, 0, 0, 0, 0), S=(0, -4, 0), G=(-.42, -.54, -.04), B=(-.30, -.62, -.62), FL=(0, 0, 0, 0, 0), FR=(0, 0, 0, 0, 0), P=(-.6, 0, -.8)),
   1.4: dict(G=(-.425, -.53, -.05), B=(-.31, -.58, -.66)), 2.8: g(H=(0, 0, 0, 0, 0, 0), S=(0, -4, 0), G=(-.42, -.54, -.04), B=(-.30, -.62, -.62), P=(-.6, 0, -.8))})}
 AIR = ['Dawn', 'Zenith', 'Crown', 'Fall', 'West', 'East', 'Arc', 'Focus', 'Nova', 'Parry', 'Counter', 'Rising', 'Dodge']  # wersje z nogami w powietrzu: Air_*
+# Walka w powietrzu (motion/aerial.js -> motion/sword-air.glb): cięcia kierunkowe w czasie Świtu (trafienie .31 s), pchnięcie z doskoku, beczka i szarża.
+# Kierunek czyta się z całego ciała: przechył bioder idzie w stronę cięcia, bo w locie nie ma podłoża, od którego można się odepchnąć.
+# A = nogi w powietrzu: 0..1 podkurczone, 0..-1 wyciągnięte za ciałem. Klipy tylko powietrzne: --only Left,Right,Up,Down,Thrust,Roll,Charge --out motion/sword-air.glb
+SKY = {
+ 'Left': (.31, {0: g(H=(-3, -2, 0, 0, -18, 3), S=(-2, -18, 3), G=(-.42, .02, .14), B=(-.74, .50, -.25), L=(.26, -.24, .28), A=(0,)),
+  .15: dict(H=(-6, -2, -3, 4, -38, 10), S=(2, -38, 6), G=(-.42, .10, .02), B=(-.62, .42, -.66), L=(.20, -.16, .36), A=(.35,)),
+  .235: dict(H=(1, -2, 2, 6, -8, -4), S=(5, -22, 0), G=(-.40, -.04, .22), B=(-.95, .16, .16), L=(.30, -.24, .20)),
+  .31: dict(H=(6, -3, 5, 8, 20, -14), S=(8, 8, -6), G=(-.12, -.13, .48), B=(-.32, -.02, .95), L=(.36, -.34, .02), A=(.1,)),
+  .385: dict(H=(9, -3, 5, 7, 38, -21), S=(7, 28, -9), G=(.12, -.22, .42), B=(.78, -.26, .56), L=(.38, -.40, -.16)),
+  .47: dict(H=(10, -3, 4, 6, 44, -23), S=(6, 35, -10), G=(.17, -.24, .33), B=(.94, -.34, .02), L=(.38, -.42, -.16)),
+  .62: dict(H=(5, -2, 2, 3, 20, -9), S=(4, 18, -4), G=(.08, -.32, .36), B=(.84, -.46, .28), L=(.35, -.50, -.04), A=(0,))}),
+ 'Right': (.31, {0: g(H=(1, -2, 1, 2, 6, -2), S=(2, 10, -2), G=(-.08, 0, .40), B=(.46, .68, .48), L=(.30, -.26, .24), A=(0,)),
+  .15: dict(H=(5, -2, -2, 5, 38, -10), S=(5, 40, -6), G=(.14, -.10, .32), B=(.92, .18, -.34), L=(.28, -.40, .04), A=(.35,)),
+  .235: dict(H=(0, -2, 2, 6, 10, 4), S=(5, 18, 0), G=(.07, -.10, .44), B=(.93, .06, .34), L=(.30, -.28, .18)),
+  .31: dict(H=(-6, -3, 5, 6, -18, 14), S=(3, -8, 6), G=(-.18, -.08, .50), B=(.24, .02, .97), L=(.28, -.20, .24), A=(.1,)),
+  .385: dict(P=(-.35, -.85, -.35), H=(-10, -3, 5, 4, -36, 21), S=(0, -28, 9), G=(-.44, -.04, .34), B=(-.76, .04, .64), L=(.24, -.18, .30)),
+  .47: dict(P=(-.35, -.85, -.35), H=(-11, -3, 4, 3, -42, 23), S=(-2, -34, 10), G=(-.49, .02, .22), B=(-.97, .16, .04), L=(.24, -.22, .28)),
+  .62: dict(P=(-.35, -.85, -.35), H=(-6, -2, 2, 2, -24, 9), S=(0, -14, 4), G=(-.45, -.28, .20), B=(-.74, -.24, .56), L=(.30, -.42, .14), A=(0,))}),
+ # w górę: z podkurczenia, ciało prostuje się i wygina za ostrzem
+ 'Up': (.31, {0: g(H=(-2, -3, 0, 6, -10, 0), S=(6, -10, 0), G=(-.36, -.44, .14), B=(-.42, -.55, -.30), L=(.28, -.34, .24), A=(.2,)),
+  .15: dict(H=(-2, -7, -4, 24, -18, 0), S=(18, -20, 2), D=(-8, 0, 0), G=(-.30, -.50, .14), B=(-.30, -.60, -.70), L=(.24, -.28, .36), A=(1,)),
+  .235: dict(H=(0, -4, 4, 12, -6, 0), S=(8, -8, 0), G=(-.24, -.44, .36), B=(-.14, -.86, .42), L=(.28, -.32, .20), A=(.6,)),
+  .31: dict(H=(1, 1, 8, -4, 6, 0), S=(-4, 6, 0), D=(-6, 0, 0), G=(-.14, -.10, .50), B=(.04, .02, 1), L=(.32, -.40, .02), A=(.15,)),
+  .385: dict(H=(0, 5, 7, -18, 8, 0), S=(-16, 8, 0), D=(-12, 0, 0), G=(-.16, .32, .36), B=(.02, .90, .42), L=(.34, -.46, -.12), A=(0,)),
+  .47: dict(H=(0, 6, 5, -22, 6, 0), S=(-19, 6, 0), G=(-.18, .40, .24), B=(-.02, .98, .05), L=(.34, -.46, -.16)),
+  .62: dict(H=(0, 0, 2, -5, -6, 0), S=(-6, -6, 0), D=(-2, 0, 0), G=(-.30, .14, .26), B=(-.30, .88, .30), L=(.33, -.50, -.02), A=(.1,))}),
+ # w dół: oburącz znad głowy, ciało składa się nad klingą
+ 'Down': (.31, {0: g(H=(-2, 0, 0, -3, -14, 0), S=(-5, -14, 0), G=(-.30, .16, .26), B=(-.36, .90, .16), L=(.16, -.05, .34), T=0, A=(0,)),
+  .16: dict(H=(0, 4, -6, -20, -4, 0), S=(-20, -4, 0), D=(8, 0, 0), G=(-.05, .40, .10), B=(-.06, .30, -.95), T=1, A=(.5,)),
+  .245: dict(H=(0, 0, 3, 4, 0, 0), S=(0, 0, 0), D=(4, 0, 0), G=(-.05, .36, .30), B=(-.02, .92, .30), T=1),
+  .31: dict(H=(0, -4, 9, 24, 3, 0), S=(17, 2, 0), G=(-.05, -.04, .47), B=(0, .22, .97), T=1, A=(.2,)),
+  .375: dict(H=(0, -7, 10, 36, 4, 0), S=(27, 3, 0), D=(-14, 0, 0), G=(-.04, -.38, .38), B=(.02, -.50, .86), T=1, A=(.55,)),
+  .48: dict(H=(0, -7, 9, 38, 4, 0), S=(27, 3, 0), G=(-.04, -.42, .35), B=(.02, -.58, .81), T=1),
+  .62: dict(H=(-1, -3, 4, 14, -4, 0), S=(11, 0, 0), D=(0, 0, 0), G=(-.22, -.46, .30), B=(-.18, -.52, .83), L=(.18, -.46, .28), T=0, A=(.1,))}),
+ # doskok: ciało w jednej linii z klingą, pchnięcie prosto w cel i przejście barkiem
+ 'Thrust': (.31, {0: g(H=(-2, 0, 0, 14, -20, 0), S=(2, -20, 1), D=(-4, 0, 0), G=(-.42, -.24, .02), B=(-.30, .10, .90), L=(.24, -.24, .32), A=(0,)),
+  .15: dict(P=(-.7, -.2, -.7), H=(-2, 0, -6, 30, -36, 0), S=(4, -34, 1), D=(-14, 0, 0), G=(-.40, -.20, -.02), B=(-.05, .06, 1), L=(.16, -.06, .48), A=(.1,)),
+  .245: dict(H=(0, 0, 4, 36, -8, 0), S=(6, -8, 0), D=(-16, 0, 0), G=(-.26, -.10, .34), B=(.02, -.02, 1), L=(.30, -.20, .10), A=(-.8,)),
+  .31: dict(H=(1, 0, 12, 34, 14, 0), S=(8, 22, 0), D=(-14, 0, 0), G=(-.10, -.04, .56), B=(-.34, .10, .94), L=(.38, -.30, -.26)),
+  .40: dict(H=(1, 0, 13, 28, 20, 0), S=(9, 26, 0), G=(-.08, -.06, .57), B=(.14, -.04, .99), L=(.38, -.32, -.28), A=(-.8,)),
+  .62: dict(H=(0, 0, 4, 8, -4, 0), S=(3, -4, 0), D=(0, 0, 0), G=(-.34, -.34, .32), B=(-.30, -.28, .90), L=(.33, -.46, .04), P=(-.75, -.35, -.55), A=(.05,))}),
+ # beczka (unik): sam obrót wokół osi lotu robi gra, klip zwija ciało i trzyma klingę przy boku
+ 'Roll': (0, {0: g(A=(0,)), .10: dict(H=(0, 3, -2, 16, -10, 0), S=(20, -10, 0), D=(6, 0, 0), G=(-.24, -.34, .28), B=(-.36, .62, -.70), L=(.10, -.26, .36), A=(1,)),
+  .30: dict(H=(0, 3, -2, 18, -14, 0), S=(22, -12, 0), D=(6, 0, 0), G=(-.24, -.34, .28), B=(-.38, .60, -.70), L=(.10, -.26, .36), A=(1,)), .50: g(H=(0, 0, 0, 2, -8, 0), S=(2, -4, 0), A=(0,))}),
+ # szarża i mrugnięcie bojowe: grot przed sobą, lewa ręka z tyłu, nogi w linii; pętla
+ 'Charge': (0, {0: g(H=(0, 0, 0, 42, -14, 0), S=(4, -16, 0), D=(-22, 0, 0), G=(-.22, .02, .46), B=(.02, .05, 1), L=(.40, -.40, -.26), A=(-1,)),
+  .5: dict(H=(0, .6, 0, 43, -15, .8), S=(4.5, -17, 0), G=(-.222, .024, .455), B=(.025, .06, 1)), 1.0: g(H=(0, 0, 0, 42, -14, 0), S=(4, -16, 0), D=(-22, 0, 0), G=(-.22, .02, .46), B=(.02, .05, 1), L=(.40, -.40, -.26), A=(-1,))})}
+CL.update(SKY)
 
 def tracks(keys):
     out = {}
@@ -191,7 +239,7 @@ def body(tr, t, air):
     for sd, k in (('Left', 'FL'), ('Right', 'FR')):
         f = v(k); sg = 1 if sd == 'Left' else -1; ay = h[4]*.35 if air else 0; q = eul(0, f[3], 0)
         if air:  # w powietrzu: jedna noga podkurczona z przodu, druga ciągnie się z tyłu, reagują na skręt bioder
-            lead = sd == 'Left'; tw = math.sin(math.radians(h[4])); base = Vector((sg*.10, (-.16 if lead else .24)-sg*.10*tw, (-.74 if lead else -.80)+h[1]*.0022)); hp = hero.wm('Hips').translation; ank = hp+eul(0, ay, 0) @ base; rot = eul(38 if lead else 58, ay+sg*4, 0).to_matrix() @ S0[sd+'Foot'].to_3x3(); toe = 0
+            lead = sd == 'Left'; tw = math.sin(math.radians(h[4])); a_ = sample(tr['A'], t)[0] if 'A' in tr else 0; tk = max(0, a_); st = max(0, -a_); base = Vector((sg*.10, (-.16 if lead else .24)-sg*.10*tw-tk*(.16 if lead else .30)+st*(.70 if lead else .36), (-.74 if lead else -.80)+h[1]*.0022+tk*(.34 if lead else .26)+st*(.18 if lead else .22))); hp = hero.wm('Hips').translation; ank = hp+eul(0, ay, 0) @ base; rot = eul(38 if lead else 58, ay+sg*4, 0).to_matrix() @ S0[sd+'Foot'].to_3x3(); toe = 0
         else:
             pivot = S0[sd+'ToeBase'].translation; r = eul(f[4], 0, 0); a0 = ANK[sd]; heel = pivot+r @ (a0-pivot) if f[4] > 0 else a0+Vector((0, 0, 0)); ank = Vector((a0.x, a0.y, 0))+q @ (heel-Vector((a0.x, a0.y, 0)))+W((f[0]/100, f[2]/100, f[1]/100)); rot = q.to_matrix() @ r.to_matrix() @ S0[sd+'Foot'].to_3x3(); toe = -max(0, f[4])*.8
         knee = eul(0, (h[4]*.35 if not air else ay)+f[3]*.6, 0) @ Vector((sg*.22, -1, .12)); hero.leg(sd, ank, rot, toe, knee)
@@ -280,7 +328,7 @@ def pose(tr, t, f, phi, air):
 # naturalny skręt przedramienia w pozie MS_Stand: odniesienie do limitu
 _u = S0['RightForeArm'].translation-S0['RightArm'].translation; _f = (S0['RightHand'].translation-S0['RightForeArm'].translation).normalized(); _h = _u.cross(_f).normalized(); _y = S0['RightHand'].to_3x3().col[0]; _y = _y-_f*_y.dot(_f); hero.TW0 = math.degrees(math.atan2(_f.dot(_h.cross(_y)), _h.dot(_y)))
 KEEP = [k for k in PB if 'Toe_End' not in k and 'HeadTop' not in k]
-only = opt('--only').split(',') if opt('--only') else list(CL); jobs = [(n, a) for n in only for a in ([False, True] if n in AIR and ('--air' in argv or not opt('--only')) else [False])]
+only = opt('--only').split(',') if opt('--only') else [n for n in CL if n not in SKY]; jobs = [(n, a) for n in only for a in ([True] if n in SKY else [False, True] if n in AIR and ('--air' in argv or not opt('--only')) else [False])]
 SHEET = opt('--sheet'); made = []; sword = None
 if SHEET:
     os.makedirs(SHEET, exist_ok=True); before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=opt('--miecz') or os.path.join(R.ROOT, 'assets', 'forge', 'sol_invictus', 'sol_invictus.glb')); sword = [o for o in bpy.data.objects if o not in before and o.type == 'MESH'][0]; sword.rotation_mode = 'QUATERNION'
