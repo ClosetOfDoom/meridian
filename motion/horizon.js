@@ -30,7 +30,7 @@ export function* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell=(g,a
    // dalekie gaje przerzedzane z odlegloscia (sylwetki, Wilderness II), zasieg 4500 j. zostaje
    if(!grass&&dist>1950&&r()<Math.min(.8,(dist-1950)*.00031))continue;
    if(las&&!grass&&las.plan.glade(dir)>.62)continue;
-   const h=heightAtCell(grass,ax,sign,x,y,dir);if(h<tide+.7)continue;
+   const h=heightAtCell(grass,ax,sign,x,y,dir);if(h<tide+.7&&!(b.bagno?.waga(dir)>.4))continue; // zalany las stoi w wodzie: korony widać z daleka
    pos.copy(dir).multiplyScalar(h).add(b.ctr).applyMatrix4(inv);
    const s=Math.min(1,min<0?1:(dist-min)/(grass?30:90),(R-dist)/(grass?120:900));
    const tree=!grass&&(r()<(D?.51:J?.91:.75)||!!las); // NEMEA: głazy stawia forest-plan.js

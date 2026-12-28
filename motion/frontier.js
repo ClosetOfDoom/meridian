@@ -11,6 +11,8 @@ import {FIELD,groundPath} from './forest-plan.js';
 import {syncPits} from './verdure.js';
 import {gruntVelina} from './biome-velin.js';
 import {gruntSargi} from './biome-sarga.js';
+import {bagno} from './bagno.js';
+import {retessellate} from './terra.js';
 const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 // światło dnia planet fabularnych: słońce stałe, więc pora dnia = miejsce na planecie. haze .. perspektywa powietrzna (0..1), dens .. gęstość smug i mgły,
 // sky / night .. światło nieba w cieniu / nocą (mnożnik), gain .. jasność całości; mała haze na LODOWEJ i PIASKOWEJ, żeby dal miała kontrast
@@ -52,7 +54,7 @@ export function elevation(b,d,fbm){
    h=T.MathUtils.lerp(.013,h,sm(1480,2820,radius))+massif
   }
  }
- return h
+ return b.bagno?b.bagno.wys(d,b.R*(1+h))/b.R-1:h
 }
 const noise=`
 float hash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
@@ -127,6 +129,7 @@ export function globe(b,G){
  float rim=pow(max(0.,1.-abs(dot(normalize(cameraPosition-w),D))),3.3);
  gl_FragColor=vec4(vec3(${sarga?'.66,.40,.44':'.31,.62,.94'})*L,rim*.62);`,true);
  b.atmM.material.side=T.FrontSide;m.add(b.atmM);m.position.copy(b.ctr);G.scene.add(m);
+ b.bagno=bagno(b);if(b.bagno){b.reference=m.geometry;retessellate(b)} // zalany las: drobna siatka gruntu tylko w niecce (motion/bagno.js)
  return b
 }
 export function frontierLife(G,F,ground,land,box){

@@ -10,7 +10,7 @@ import * as T from 'three';
 import {ROSTER} from './species.js';
 const {clamp,lerp,smoothstep}=T.MathUtils,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 // gatunki, których korony szumią na wietrze (motion/biome-*.js); głazy, iglice, kłody, kaktusy i suche pnie tylko odbijają dźwięk
-const LISCIE=/^(dab|buk|lipa|brzoza|klon|jarzab|olbrzym|srodkowe|swierk|limba|modrzew|skrzyp|smok|cyprys|palma|miedziak)/;
+const LISCIE=/^(dab|buk|lipa|brzoza|klon|jarzab|olbrzym|srodkowe|swierk|limba|modrzew|skrzyp|smok|cyprys|palma|miedziak|bagienne)/;
 export const RULE={probe:[90,230],wall:.95,wet:.5,woods:.26,water:560,vacuum:3600,call:190,every:[7,19],falls:900};
 export function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // odpowiedź pomieszczenia: rzadkie wczesne odbicia, potem gęstniejący ogon, który ciemnieje z czasem
