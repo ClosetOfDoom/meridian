@@ -1,31 +1,38 @@
 'use strict';
 /* Wspólny test świata z opisem biomu i odkrywalnymi miejscami (motion/miejsca.js). Nie jest testem: uruchamiają go las-lodowa.cjs itd.
-   swiat({planeta,biom,opis,rodzaje(m,N) -> {nazwa: pole(d) 0..1},ocena(ok,charakter)})
-   LAS: determinizm, kolizje, 24 biegi, bez wyskakiwania, LOD, koszt, krater, ścinanie (las-wspolne.cjs).
+   swiat({planeta,biom,opis,rodzaje(m,N) -> {nazwa: pole(d) 0..1},ocena(ok,charakter),dodatki?(ok,p)})
+   Cztery niezależne części (SWIAT_CZESC), każda z własną przeglądarką; bez zmiennej wszystkie po kolei:
+   staly: determinizm, skład krajobrazów, kolizje; biegi: 24 biegi, bez wyskakiwania; obraz: LOD, koszt, krater, ścinanie (las-wspolne.cjs).
    MIEJSCA: co najmniej trzy, daleko od siebie, na równym i suchym gruncie, bez roślin w bryle; ściana zatrzymuje, wnętrze jest przechodnie,
    na wierzchu można stanąć, cave() rośnie w głąb groty, komunikat pojawia się raz, znacznik gaśnie przy bliskim podejściu. */
 const L=require('./las-wspolne.cjs');
-exports.swiat=async o=>{let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++},czesc=process.env.SWIAT_CZESC||'';
+exports.swiat=async o=>{let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)fail++},czesc=process.env.SWIAT_CZESC||'',LAS=['staly','biegi','obraz'],robi=k=>!czesc||czesc===k||czesc==='las'&&LAS.includes(k);
+ if(czesc&&czesc!=='las'&&czesc!=='miejsca'&&!LAS.includes(czesc))throw Error('SWIAT_CZESC: staly | biegi | obraz | las | miejsca');
  const {p,errors,browser}=await L.start(process.argv[2]);
  try{
   await L.pomoc(p,{planeta:o.planeta,biom:o.biom,opis:o.opis});
   const M=await p.evaluate(async({biom,rodzaje})=>{const m=await import(new URL('motion/'+biom,document.baseURI).href),R=(0,eval)('('+rodzaje+')')(m,N,VD),best={},s=G.sunDir,tide=N.sea===undefined?-1e9:N.R*(1+N.sea);
-   for(let i=0;i<14000;i++){const y=1-2*((i*.754877)%1),a=i*2.399963,q=Math.sqrt(1-y*y),n=V(q*Math.cos(a),y,q*Math.sin(a)),h=F.heightAt(N,n);if(Math.abs(y)>.92||h-tide<18||F.miejsca.blocked(N,n,620)||N.dolina&&n.dot(N.dolina.n)>N.dolina.near-.05)continue;
+   for(let i=0;i<14000;i++){const y=1-2*((i*.754877)%1),a=i*2.399963,q=Math.sqrt(1-y*y),n=V(q*Math.cos(a),y,q*Math.sin(a)),h=F.heightAt(N,n);if(Math.abs(y)>.92||h-tide<18||F.miejsca.blocked(N,n,620)||N.dolina&&n.dot(N.dolina.n)>N.dolina.near-.05||(N.sites||[]).some(s=>s.axis&&s.axis.distanceTo(n)*N.R<900))continue;
     let st=0;const P=[[0,0],[70,0],[-70,0],[0,70],[0,-70]].map(([x,z])=>dokad(n,x,z));for(const d of P)st=Math.max(st,Math.abs(F.heightAt(N,d)-h));for(const k in R){const v=P.reduce((a,d)=>a+R[k](d)/5,0)-st*.012;if(!best[k]||v>best[k][0])best[k]=[v,n]}}
    const u={};for(const k in best)u[k]=best[k][1].toArray();return u},{biom:o.biom,rodzaje:o.rodzaje.toString()});
   const nazwy=Object.keys(M);
-  if(czesc!=='miejsca'){
+  const las=nazwy.slice(0,2).map(k=>M[k]);
+  if(robi('staly')){
    for(const k of nazwy){const r=await L.determinizm(p,M[k]);console.log(k,JSON.stringify(r));ok(r.away&&r.n>(o.minRoslin??150)&&r.plan===0&&r.powrot===0&&r.pieszo===0,k+': '+r.n+' roślin; różnic wobec planu '+r.plan+', po powrocie '+r.powrot+', z innej strony '+r.pieszo)}
-   const ch=await p.evaluate(M=>{const o={};for(const k in M){const q=o[k]={};for(const e of scratch(V(...M[k]),300)){if(e[5]>(BIO.K[e[0]]<BIO.runo?300:110))continue;const n=e[0].replace(/\d+$/,'');q[n]=(q[n]||0)+1}}return o},M);console.log('charakter',JSON.stringify(ch));o.ocena(ok,ch);
-   const las=nazwy.slice(0,2).map(k=>M[k]),kol=await L.kolizje(p,las);console.log('kolizje',JSON.stringify(kol));
+   const ch=await p.evaluate(M=>{const o={};for(const k in M){const q=o[k]={};for(const e of scratch(V(...M[k]),300)){if(e[5]>(BIO.K[e[0]]<BIO.runo?300:110))continue;const n=e[0].replace(/\d+$/,'');q[n]=(q[n]||0)+1}}return o},M);console.log('charakter',JSON.stringify(ch));o.ocena(ok,ch);await o.dodatki?.(ok,p);
+   const kol=await L.kolizje(p,las);console.log('kolizje',JSON.stringify(kol));
    ok(kol.pnie>(o.minPni??40)&&kol.bez===0,kol.pnie+' pni, kłód i głazów: bez koła w b.col '+kol.bez);ok(kol.wystaje===0,'koła obejmują widoczne drewno (wystaje '+kol.wystaje+')');ok(kol.widmo===0&&kol.zlyR===0,'kół bez przedmiotu '+kol.widmo+' z '+kol.kola+', ścian '+kol.zlyR);
+   }
+  if(robi('biegi')){
    const bieg=await L.biegi(p,las);console.log('biegi',JSON.stringify(bieg));ok(bieg.stoi.length<=1&&bieg.droga>200,bieg.biegi+' biegów, średnio '+bieg.droga+' j.: utknął '+bieg.stoi.length+' razy (granica 1)');ok(bieg.kloda<=6&&bieg.skok===bieg.kloda,'zatrzymań przed kłodą '+bieg.kloda+', skok przeniósł '+bieg.skok);
    for(const [k,q] of Object.entries(await L.wyskakiwanie(p,las[0]))){console.log(k,JSON.stringify(q));ok(q.n>(o.minKadr??300)&&q.brak===0,k+': '+q.n+' roślin w kadrze, brakujących w swoim poziomie '+q.brak)}
+   }
+  if(robi('obraz')){
    const lod=await L.lod(p,las[0]);console.log('lod',JSON.stringify(lod));ok(lod.med>0&&lod.skok<2,'najazd 400 → 30 j.: największa zmiana obrazu ×'+lod.skok+' (próg ×2)');
    const koszt=await L.koszt(p,nazwy.map(k=>[k,M[k]]));console.log('koszt',JSON.stringify(koszt));for(const [n,q] of Object.entries(koszt))ok(q.siatek<=58&&q.trojkatow<2.6e6&&q.cien<6e5,n+': '+q.siatek+' wywołań lasu (≤ 58), '+(q.trojkatow/1e6).toFixed(2)+' mln trójkątów (< 2,6), cień '+(q.cien/1e6).toFixed(2)+' mln (< 0,6)');
    const kr=await L.krater(p,[[las[0],.18],[las[0],1]]);console.log('krater',JSON.stringify(kr));ok(kr.o.every(q=>q.roznic===0)&&kr.zasypane===0,'krater: różnic wobec planu '+kr.o.map(q=>q.roznic).join(' i ')+', po zasypaniu '+kr.zasypane);
    const sc=await L.scinanie(p,las[0]);console.log('ścinanie',JSON.stringify(sc));L.ocenScinanie(ok,sc)}
-  if(czesc!=='las'){
+  if(robi('miejsca')){
    const m=await p.evaluate(()=>{const {H,S}=G,o=[],msgs=[],old=G.msg;G.msg=(a,b)=>{msgs.push(a);return old?.(a,b)};const Q=F.miejsca,l=V();
     for(const m of Q.of(N)){const w=(x,z)=>m.n.clone().multiplyScalar(N.R).addScaledVector(m.X,x).addScaledVector(m.Z,z).normalize(),q={geo:m.geo,name:m.name},g=m.dane.siatka,J=m.dane.jaskinia||[],inn=Q.of(N).filter(x=>x!==m).map(x=>x.n.distanceTo(m.n)*N.R);if(N.dolina)inn.push(N.dolina.n.distanceTo(m.n)*N.R);q.dal=Math.round(Math.min(...inn));
      q.sucho=+(F.heightAt(N,m.n)-(N.sea===undefined?0:N.R*(1+N.sea))).toFixed(1);
