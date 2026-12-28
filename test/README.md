@@ -37,7 +37,8 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 - `wild/niski-lot`, `wild/stany-lotu`, `wild/walka-w-locie`: niski lot nad wodą i zboczami, stany i pozy lotu względem wzorca `stany-lotu-wzor.json`, celowanie w locie; każdy przy 30, 60 i 120 Hz.
 - `wild/doliny`: kanion PIASKOWEJ i dolina lodowca LODOWEJ: powtarzalność, przejście przy 30, 60 i 120 Hz, biegi w ściany, wloty, łuki, kamera, miecz, zwalnianie zasobów (ok. 3,5 min). Miejsca: `tools/qa/doliny-miejsce.cjs`.
 - `wild/las-nemea`: rozmieszczenie, 24 biegi przez las, brak wyskakiwania roślin, przejścia szczegółu, koszt, ścinanie drzew (`F.forest`).
-- `wild/las-zielona`: to samo dla starodrzewu, gęstwiny, polany i doliny wodospadu ZIELONEJ oraz `?las=0`. Wspólne sprawdziany obu lasów: `wild/las-wspolne.cjs` (nie jest testem).
+- `wild/las-zielona`: to samo dla starodrzewu, gęstwiny, polany i doliny wodospadu ZIELONEJ oraz `?las=0`. Wspólne sprawdziany lasów: `wild/las-wspolne.cjs` (nie jest testem).
+- `wild/las-lodowa`: tajga, śnieżne pole i lodowiec LODOWEJ oraz trzy odkrywalne miejsca (odstępy, znacznik, ściany, przejście przez grotę, `cave()`, stanie na wierzchu). `SWIAT_CZESC=las|miejsca` puszcza połowę. Wspólne sprawdziany światów: `wild/swiat-wspolne.cjs`.
 - `wild/reakcje`, `wild/odciski`: reakcje otoczenia i ślady.
 - `walka/kontakt`, `walka/wejscie`, `walka/wrogowie`, `walka/drapieznik`: zasięg klingi, kolejka ciosów, decyzje wrogów, ciało drapieżnika.
 - `walka/stwory`: gatunki studia stworzeń (`motion/species.js`) i obsada sześciu światów: modele, klipy, poślizg stóp przy 30/60/120 Hz (także młode), stok, LOD, reakcje, różnice osobników, walka i stado w grze (ok. 1 min). Jeden gatunek: `node test/walka/stwory.cjs <url> herd_zielona`.
@@ -80,7 +81,7 @@ Uruchamianie: `node test/kinetic/<test>.cjs http://127.0.0.1:4173/` (zmienne jak
 
 ## Środowisko i żywy świat (test/glade/las.cjs, test/osada)
 Adres serwera jako argument, zmienne jak wyżej; każdy test: jawne PASS/FAIL i kod wyjścia.
-- `glade/las.cjs`: drzewa, głazy i poszycie ZIELONEJ po odlocie na inną planetę, powrocie i dojściu z innej strony stoją w identycznych miejscach; marsz 320 j. bez egzemplarza, który pojawia się lub znika skokiem (waga wg zasięgów wygaszania shaderów); bohater widoczny w gęstwinie i nigdzie się nie blokuje.
+- `glade/las.cjs` (części osobno: `glade/las-staly.cjs`, `glade/las-marsz.cjs`, `glade/las-gestwina.cjs`): drzewa, głazy i poszycie ZIELONEJ po odlocie na inną planetę, powrocie i dojściu z innej strony stoją w identycznych miejscach; marsz 320 j. bez egzemplarza, który pojawia się lub znika skokiem (waga wg zasięgów wygaszania shaderów); bohater widoczny w gęstwinie i nigdzie się nie blokuje.
 - `osada/stany.cjs`: maszyna stanów osad (SPOKÓJ, ALARM, ATAK, EWAKUACJA, ZNISZCZONA, ODBUDOWA, OPUSZCZONA) także z prawdziwym Dominium, plan dnia mieszkańców, panika, ewakuacja, powrót, naprawa, reputacja, zapis v4 (ze starym zapisem bez pola `osady`).
 - `osada/zwierzeta.cjs`: stada (wypas, wędrówka, noc, wspólna ucieczka), drapieżniki (terytorium, polowanie, posiłek), reakcja na potężny atak, tańszy krok dalekich osobników.
 - `audit/props.cjs` działa dwa razy: `?proplod=0` (dawny próg odrzucania trójkątów) i z LOD rekwizytów (obraz bez zmian, suma nie większa niż w pełnej siatce).

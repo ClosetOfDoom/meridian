@@ -65,6 +65,7 @@ function miejsca(b,ground,tide,wspolne){
 }
 export const ZIELONA={id:'zielona',grupa:'lasZielonej',horyzont:0x9cc3c0,kinds:KINDS,K,opis:KINDS.map(opis),
  mech:{polnoc:'.62',gora:'.46',nasada:'.42'},
+ dziura:['4.8','4.3','.84,.96','1.,1.07'], // krzewy są tu przechodnie: liście, w które wszedł bohater, rozpływają się także tuż przy nim, a kłoda pod nogami zostaje
  mlode:K.mlode0,klody:K.kloda0,glazy:K.glaz0,runo:K.paproc0,trawa:K.trawa0,ciche:[K.sciolka0],pasmoRuna:k=>k>=K.trawa0&&k<=K.grzyby0,
  zasieg:(i,I)=>i<K.paproc0?I.zasieg+2:Math.max(4.2,I.H*1.1),cap:{big:[28,70,260],small:[60,120,300],floor:[420,1400],tiny:[520,1700]},cien:i=>i<3?50:150,
  // kolizje: pień < 6 (fala miecza i kamera przechodzą obok), pradawny dąb (skala ≥ 1,3) jest ścianą ≥ 6
@@ -76,7 +77,7 @@ export const ZIELONA={id:'zielona',grupa:'lasZielonej',horyzont:0x9cc3c0,kinds:K
  warstwy:[{step:30,r:40,c:0,salt:11},{step:10,r:11.5,c:1,salt:23},{step:9,r:7,c:2,salt:37},{step:46,r:34,c:3,salt:53},{step:24,r:13,c:3,salt:71}],
  zostaje(l,g,w,p){const st=1-w,skraj=S(g,.12,.45)*(1-S(g,.6,.95));
   return l===0?(g>.82?p<.10:g<.42&&p<.10+.88*S(st,.35,.75)):l===1?p<(.93-.80*st)*(1-S(g,.30,.72))+.20*skraj:l===2?p<.10+.40*w*(1-g)+.42*skraj:l===3?p<(.22+.50*st)*(1-S(g,.4,.8)):p<.20+.26*st+.08*g},
- odReki:l=>l===0?62:l===1?26:12,odOlbrzyma:[0,17,10,14,10],odsun:[0,19,13,0,14],nadWoda:[9,3,2,3,1.6],spadek:[.42,.66,.72,.26,.85],klodaOd:[13,6],
+ odReki:l=>l===0?62:l===1?26:12,odOlbrzyma:[0,17,10,14,10],odsun:[0,19,13,0,14],nadWoda:[9,3,2,3,1.6],spadek:[.50,1.0,1.15,.26,1.0],klodaOd:[13,6],
  gatunek(l,o,r,sl,h,b){const R=b.R;
   if(l===0){const z=gatunki(o.d,R)+(o.t-.5)*.16,k=o.g>.6?K.dab0:z<.44?K.buk0:z<.58?K.dab0:K.lipa0;return [k,r-.7-sl*3.4,(o.g>.6?.92:.82)+.30*o.s,(o.t-.5)*.05]}
   if(l===1){const z=gatunki(o.d,R*1.9),k=h<16||o.g>.35?(o.t<.62?K.brzoza0:K.jarzab0):z+(o.t-.5)*.35<.5?K.klon0:o.t<.80?K.brzoza0:K.jarzab0;return [k,r-.35-sl,.74+.42*o.s,(o.t-.5)*.10]}

@@ -17,16 +17,17 @@ exports.start=async adres=>{
  await p.evaluate(()=>__M.startFree());await p.waitForFunction(()=>window.F?.W&&G.S.running&&G.S.mode==='free'&&F.cast?.ready&&F.mkProp);
  return {browser,p,errors}};
 exports.pomoc=(p,cfg)=>p.evaluate(async({planeta,biom,opis})=>{
- const {THREE:T,H,S}=G,V=(...a)=>new T.Vector3(...a),mod=n=>import(new URL('motion/'+n,document.baseURI).href);window.V=V;window.N=F.planets.find(b=>b.n===planeta&&!b.made);window.OBCA=F.planets.find(b=>b.n==='LODOWA');
+ const {THREE:T,H,S}=G,V=(...a)=>new T.Vector3(...a),mod=n=>import(new URL('motion/'+n,document.baseURI).href);window.V=V;window.N=F.planets.find(b=>b.n===planeta&&!b.made);window.OBCA=F.planets.find(b=>b.n===(planeta==='LODOWA'?'ZIELONA':'LODOWA'));
  window.PL=await mod('forest-plan.js');window.GR=await mod('grid.js');window.BIO=(await mod(biom))[opis];window.VD=await mod('verdure.js');const Zw=!N.eco&&planeta==='ZIELONA';
  window.fr=(n=1,dt=1/30)=>{for(let i=0;i<n;i++){S.hp=100;H.inv=1e9;__M.update(dt);G.scene.updateMatrixWorld()}};
  window.dokad=(d,x,z)=>{const e=V(0,1,0).cross(d).normalize(),s=e.clone().cross(d);return d.clone().addScaledVector(e,x/N.R).addScaledVector(s,z/N.R).normalize()};
- window.land=(b,d,to)=>{F.landed=b;F.gy=undefined;F.lb=1;H.pos.copy(b.ctr).addScaledVector(d,F.heightAt(b,d)+1);H.gv.setScalar(0);H.spd=0;F.ja=F.jv=0;F.jcOn=false;F.swim=0;F.hd=(to?to.clone():Math.abs(d.y)<.9?V(0,1,0):V(1,0,0)).projectOnPlane(d).normalize()};
+ window.land=(b,d,to)=>{if(b===N)window.SRODEK=d.clone();F.landed=b;F.gy=undefined;F.lb=1;H.pos.copy(b.ctr).addScaledVector(d,F.heightAt(b,d)+1);H.gv.setScalar(0);H.spd=0;F.ja=F.jv=0;F.jcOn=false;F.swim=0;F.hd=(to?to.clone():Math.abs(d.y)<.9?V(0,1,0):V(1,0,0)).projectOnPlane(d).normalize()};
  window.noweLm=()=>Zw?VD.landmarks(N,F.heightAt):null;
  // wszystkie rośliny w promieniu r policzone od zera; na końcu wiersza numer egzemplarza
  window.scratch=(d,r)=>{const q=PL.forestPlan(N,F.heightAt,BIO,noweLm()),out=[],c=V().copy(d).multiplyScalar(F.heightAt(N,d)+1);
   for(const [size,fn] of [[PL.TREE,'trees'],[PL.FLOOR,'floor']]){const M=N.R/size,R=size===PL.TREE?r:Math.min(r,110);for(const f of GR.faces(d,R+size,N.R,M).reverse())for(let y=f.y1;y>=f.y0;y--)for(let x=f.x1;x>=f.x0;x--){const a=q[fn](q.faces[f.ax*2+(f.sign<0?1:0)],x,y);for(let i=0;i<a.length;i+=q.W){const D=Math.hypot(a[i+1]-c.x,a[i+2]-c.y,a[i+3]-c.z);if(D<R)out.push([BIO.kinds[a[i]],a[i+1],a[i+2],a[i+3],a[i+4],D,a[i+5],a.ids?.[i/q.W]])}}}return out};
- window.inGame=r=>{const L=F.life.zone.las;return L.items(r,false).concat(L.items(Math.min(r,110)).filter(e=>BIO.K[e[0]]>=BIO.runo))};
+ // koło wokół punktu lądowania, nie wokół bohatera: pień potrafi go odsunąć o krok, a po ścięciu już nie
+ window.inGame=r=>{const L=F.life.zone.las,c=SRODEK.clone().multiplyScalar(F.heightAt(N,SRODEK)+1),kolo=(a,R)=>a.map(e=>(e[5]=Math.hypot(e[1]-c.x,e[2]-c.y,e[3]-c.z),e)).filter(e=>e[5]<R);return kolo(L.items(r+12,false),r).concat(kolo(L.items(Math.min(r,110)+12).filter(e=>BIO.K[e[0]]>=BIO.runo),Math.min(r,110)))};
  window.klucz=e=>e[0]+'|'+e.slice(1,5).map(v=>v.toFixed(3)).join('|');
  // różnica zbiorów z pominięciem samej krawędzi promienia
  window.differ=(A,B,r)=>{const b=new Set(B.map(klucz)),a=new Set(A.map(klucz)),edge=e=>Math.abs(e[5]-r)<.3||Math.abs(e[5]-110)<.3;return A.filter(e=>!b.has(klucz(e))&&!edge(e)).length+B.filter(e=>!a.has(klucz(e))&&!edge(e)).length};
@@ -93,7 +94,7 @@ exports.scinanie=(p,d)=>p.evaluate(async d=>{const T=G.THREE,L=()=>F.life.zone.l
  // numer jest stały: świeży plan nadaje te same numery tym samym egzemplarzom
  const S0=new Map(scratch(d,300).filter(e=>e[7]).map(e=>[klucz(e),e[7]]));o.numery=padly.filter(([k,id])=>S0.get(k)!==id).length;o.powtorek=S0.size-new Set(S0.values()).size;
  fr(40);o.poPrzeliczeniu=cele.map(kola);
- const id=F.life.zone.root.uuid;land(OBCA,V(0,0,1));fr(8);o.odlot=F.life.zone.root.uuid!==id&&F.forest===null;land(N,d);fr(12);o.powrot=differ(bez,inGame(300),300);o.kolaPowrot=cele.map(kola);
+ const id=F.life.zone.root.uuid;land(OBCA,V(0,0,1));fr(8);o.odlot=F.life.zone.root.uuid!==id&&F.life.zone.las?.bio.id!==BIO.id;land(N,d);fr(12);o.powrot=differ(bez,inGame(300),300);o.kolaPowrot=cele.map(kola);
  for(const D of [900,300,60]){land(N,dokad(d,D,0));fr(4)}land(N,d);fr(6);o.pieszo=differ(bez,inGame(300),300);
  // duża kula ze zwykłym limitem
  o.limit=F.forest.fell(G.H.pos.clone(),60).length;o.ms=Math.max(o.ms,L().stats.scinka);

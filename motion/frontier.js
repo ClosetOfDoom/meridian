@@ -84,13 +84,14 @@ export function globe(b,G){
   mat.forceSinglePass=true;return new T.Mesh(geo,mat)
  }
  const m=b.mesh=layer(g,`
+ ${las?'vec3 gr0=zarost(c,v,(length(v)/LASR-1.-('+sea.toFixed(7)+'))*LASR,lasSciezka(D).y);':'vec3 gr0=c;'}
  float a=vn(v*.027),s=vn(v*.28+a);
  float blades=vn(v*1.12+vec3(uT*.05,0.,0.));
- vec3 col=c*(.49+.58*a+.31*s+blades*.19)*L;
- if(distance(w,cameraPosition)<900.){float nr=1.-smoothstep(530.,900.,distance(w,cameraPosition));${las?'col=mix(col,poszycie(runo(c,v),c,v,D,ca)*(.62+.5*a+.22*s)*1.35*L,nr);':''}col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),nr*day);}
+ vec3 col=gr0*(.49+.58*a+.31*s+blades*.19)*L;
+ if(distance(w,cameraPosition)<900.){float nr=1.-smoothstep(530.,900.,distance(w,cameraPosition));${las?'col=mix(col,poszycie(runo(gr0,v),gr0,v,D,ca)*(.62+.5*a+.22*s)*1.35*L,nr);':''}col=mix(col,soil(col,v,N,normalize(cameraPosition-w)),nr*day);}
  col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
  ${eco===2?'{float q=dot(col,vec3(.3,.59,.11));col*=mix(1.,.66/(1.+.9*max(0.,q-.42)),skK*(1.-smoothstep(1400.,4200.,distance(w,cameraPosition))));}':''}
- ${las?'col=korony(col,c,v,D,distance(w,cameraPosition),L);':''}
+ ${las?'col=korony(col,gr0,v,D,distance(w,cameraPosition),L);':''}
  col=terra(col,v,N,uSun,normalize(cameraPosition-w),distance(w,cameraPosition),day,${eco-1});
  // GAIA: miękkie ramię jasności gruntu w południe (trawa nie przechodzi w bladą limonkę; rano/wieczorem bez zmian)
  col*=1./(1.+.55*max(0.,dot(col,vec3(.3,.59,.11))-.62));
@@ -127,7 +128,7 @@ export function globe(b,G){
 export function frontierLife(G,F,ground,land,box){
  zonePrep.trees=()=>F.cast?.trees;
  // lasy NEMEI i ZIELONEJ: pliki w tle od startu; F.cast.ready (na to czekają prekompilacja i testy) obejmuje także je
- if(new URLSearchParams(location.search).get('las')!=='0'){const st=Promise.all(['nemea','zielona'].map(k=>loadForest(G.renderer,k)));let done=false;st.then(()=>done=true);
+ if(new URLSearchParams(location.search).get('las')!=='0'){const st=Promise.all(['nemea','zielona','lodowa'].map(k=>loadForest(G.renderer,k)));let done=false;st.then(()=>done=true);
   queueMicrotask(()=>{const cast=F.cast,own=cast&&Object.getOwnPropertyDescriptor(cast,'ready');if(own?.get&&own.configurable)Object.defineProperty(cast,'ready',{configurable:true,enumerable:true,get:()=>own.get.call(cast)&&done})})}
  Object.defineProperty(F,'forest',{configurable:true,get:()=>zone?.forest||null}); // las pod nogami (motion/forest.js): fell, gone, restore, fallMaterial; null, gdy go nie ma
  const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);

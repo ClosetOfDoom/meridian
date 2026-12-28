@@ -6,6 +6,8 @@
       wygaszony przez shader (waga wg zone.fadeOf / zone.LODR ≤ 0,06). Zasięg sprawdzania 600 j. od bohatera.
    3. GĘSTWINA: 6 najgęstszych miejsc, 4 kierunki marszu; bohater widoczny co najmniej w połowie swoich pikseli (miara jak walk360.cjs)
       i nigdy nie blokuje się na dłużej niż 1,5 s (gęstwina jest przechodnia). */
+/* Części osobno: LAS_CZESC=staly|marsz|gestwina albo pliki las-staly.cjs, las-marsz.cjs, las-gestwina.cjs; bez zmiennej wszystkie po kolei. */
+const CZESC=process.env.LAS_CZESC||'',czesc=n=>!CZESC||CZESC===n;if(CZESC&&!['staly','marsz','gestwina'].includes(CZESC))throw Error('nieznana część '+CZESC);
 const {chromium}=require('playwright'),path=require('node:path');
 (async()=>{
  const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');url.searchParams.set('test','1');let fail=0;
@@ -57,7 +59,7 @@ const {chromium}=require('playwright'),path=require('node:path');
    c.sort((a,b)=>a[0]-b[0]);window.dense=[0,1,2,3,4,5].map(i=>c[Math.floor(i*c.length*.04)][1]);window.spots=[c[3][1],c[c.length>>1][1],c[Math.floor(c.length*.8)][1]];
   });
   // 1. determinizm
-  for(let i=0;i<3;i++){
+  if(czesc('staly'))for(let i=0;i<3;i++){
    const r=await p.evaluate(i=>{const N=F.planets.find(b=>b.n==='NEMEA'),d=spots[i];
     land(Z,d);fr(12);const A=items(120),id=F.life.zone.root.uuid;
     // odlot: inna planeta z własną strefą, potem powrót inną drogą (lądowanie 330 j. obok i dojście)
@@ -73,7 +75,7 @@ const {chromium}=require('playwright'),path=require('node:path');
    ok(r.walk[0]===0&&r.walk[1]===0,'miejsce '+i+': po dojściu z innej strony ten sam las (różnic '+r.walk[0]+'+'+r.walk[1]+')');
   }
   // 2. nic nie wyskakuje
-  const pop=await p.evaluate(()=>{land(Z,spots[1]);fr(20);let A=items(640);const seen={new:0,gone:0},bad=[];let dist=0,sc=0;const last=G.H.pos.clone(),t=G.H.pos.clone().sub(Z.ctr).normalize();let dir=V(1,0,0).projectOnPlane(t).normalize();
+  if(czesc('marsz')){const pop=await p.evaluate(()=>{land(Z,spots[1]);fr(20);let A=items(640);const seen={new:0,gone:0},bad=[];let dist=0,sc=0;const last=G.H.pos.clone(),t=G.H.pos.clone().sub(Z.ctr).normalize();let dir=V(1,0,0).projectOnPlane(t).normalize();
    for(let k=0;k<160;k++){// krok 2 j. na klatkę (szybszy niż bieg)
     const n=G.H.pos.clone().sub(Z.ctr).normalize().addScaledVector(dir,2/Z.R).normalize();if(dry(n)<20)dir.negate();land(Z,n);F.hd.copy(dir);fr(1);dist+=G.H.pos.distanceTo(last);last.copy(G.H.pos);
     const B=items(640),I=l=>l.filter(e=>e[5]<600),x=match(I(B),A,.3).lost,y=match(I(A),B,.3).lost;if(x.length+y.length)sc++;seen.new+=x.length;seen.gone+=y.length;
@@ -84,9 +86,9 @@ const {chromium}=require('playwright'),path=require('node:path');
    return {dist:Math.round(dist),seen,kinds,over,frames:sc,bad:bad.length,ex:bad.slice(0,8)}});
   console.log('marsz',JSON.stringify(pop));
   ok(pop.dist>=300&&pop.seen.new>200&&pop.seen.gone>200,'marsz '+pop.dist+' j.: las rozstawiany na nowo ('+pop.seen.new+' nowych, '+pop.seen.gone+' usuniętych egzemplarzy)');
-  ok(pop.bad===0,'żaden widoczny egzemplarz nie pojawił się ani nie zniknął skokiem ('+pop.bad+')');
+  ok(pop.bad===0,'żaden widoczny egzemplarz nie pojawił się ani nie zniknął skokiem ('+pop.bad+')')}
   // 3. gęstwina
-  const all=[];let stuck=0;
+  if(czesc('gestwina')){const all=[];let stuck=0;
   for(let i=0;i<6;i++){const r=await p.evaluate(i=>{const out=[],K=G.keys;let stuck=0,cl=F.life.zone.clearing(dense[i]);
     for(let a=0;a<4;a++){land(Z,dense[i]);const n=dense[i],u=F.hd.clone(),v=V().crossVectors(n,u);F.hd.copy(u.multiplyScalar(Math.cos(a*Math.PI/2)).addScaledVector(v,Math.sin(a*Math.PI/2)));for(const o of F.life.zone?.people||[])if(o.hostile)o.hp=0;fr(6);K.KeyW=true;let still=0;const q=G.H.pos.clone();
      for(let k=0;k<5;k++){for(let j=0;j<12;j++){fr(1);still=G.H.pos.distanceTo(q)<.08?still+1:0;stuck=Math.max(stuck,still/30);q.copy(G.H.pos)}const w=visible();out.push(w===null?null:+w.toFixed(2))}K.KeyW=false;fr(2)}
@@ -95,7 +97,7 @@ const {chromium}=require('playwright'),path=require('node:path');
   const v=all.filter(x=>x!==null),min=Math.min(...v),mean=v.reduce((a,b)=>a+b,0)/v.length;
   ok(v.length===all.length,'bohater w kadrze we wszystkich '+all.length+' próbkach (poza kadrem '+(all.length-v.length)+')');
   ok(min>=.5,'bohater widoczny w gęstwinie: minimum '+min+', średnio '+mean.toFixed(2)+' (próg 0,5)');
-  ok(stuck<=1.5,'gęstwina przechodnia: najdłuższy postój przy wciśniętym W '+stuck+' s');
+  ok(stuck<=1.5,'gęstwina przechodnia: najdłuższy postój przy wciśniętym W '+stuck+' s')}
   ok(!errors.length,'bez błędów strony '+errors.slice(0,2).join(' | '));
  }finally{await browser.close()}
  console.log(fail?'FAIL '+fail:'PASS');process.exit(fail?1:0)
