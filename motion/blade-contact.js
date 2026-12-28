@@ -47,11 +47,11 @@ export function bladeContact(G,F,X){
  // poprzednie położenie celu: ruch względny w klatce
  function was(o,part,p,out){let m=seen.get(o);if(!m)seen.set(o,m=new Map());let r=m.get(part);if(!r)m.set(part,r={p:p.clone(),q:p.clone(),f:frame});if(r.f!==frame){r.q.copy(r.f===frame-1?r.p:p);r.p.copy(p);r.f=frame}return out.copy(r.q)}
  // nic stałego między piersią bohatera a miejscem kontaktu
- function open(p,o,slack){return !F.aim?.clear||F.aim.clear(chest,p,o,slack)}
+ function open(p,o,slack,s){return !F.aim?.clear||F.aim.clear(chest,p,o,slack,s?.b&&s.b===F.landed?s.col:null)}
  /* ——— cios ——— */
  function begin(q){
   const id=q.move,d=STRIKES[id]||STRIKES.Dawn,air=!F.landed&&!F.dock;
-  cur={id:F.damage.newId(),move:id,def:d,air,k:q.k,dmg:(q.k>1.2?3:2)*(F.style?.mul()||1),hit:new Set(),n:0,wave:null,path:[],stopped:false,fired:false,event:false,dir:V(),counted:false,blocked:new Set()};
+  cur={id:F.damage.newId(),move:id,def:d,air,k:q.k,dmg:(q.k>1.2?3:2)*(F.style?.mul()||1),hit:new Set(),n:0,wave:null,path:[],stopped:false,fired:false,event:false,dir:V(),counted:false,blocked:new Set(),b:F.landed,col:F.landed?.col||null};
   rel=-q.t;stats.strikes++;seen.clear();return cur}
  // chwila trafienia (duel.js): ustala kierunek; zwraca bieżący cios
  function strike(dir,k,move){
@@ -66,7 +66,7 @@ export function bladeContact(G,F,X){
   if(s.hit.has(o))return;
   // przeszkoda: najpierw odległość do powierzchni, potem linia wzroku
   const slack=kind==='ship'||kind==='solid'||kind==='beast'||kind==='rock'?4:3.2;
-  if(!open(p,o,slack)){if(!s.blocked.has(o)){s.blocked.add(o);stats.blocked++;log.push({t:S.t,move:s.move,kind,how:'blocked'});if(log.length>200)log.shift()}return}
+  if(!open(p,o,slack,s)){if(!s.blocked.has(o)){s.blocked.add(o);stats.blocked++;log.push({t:S.t,move:s.move,kind,how:'blocked'});if(log.length>200)log.shift()}return}
   let ok=true;wd.subVectors(p,H.pos);if(wd.lengthSq()<1e-4)wd.copy(s.dir);wd.normalize();
   if(kind==='rock'){if(!o.alive)return;G.astBreak(part,0)}
   else ok=!!F.damage.apply(o,{amount:s.dmg,type:'blade',point:p.clone(),dir:s.dir.lengthSq()?s.dir:wd,id:s.id});

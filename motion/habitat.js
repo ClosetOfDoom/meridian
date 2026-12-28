@@ -19,9 +19,11 @@ import {mglaDolin} from './mgla-dolin.js';
 import {NEMEA} from './biome-nemea.js';
 import {ZIELONA} from './biome-zielona.js';
 import {LODOWA} from './biome-lodowa.js';
+import {VELIN} from './biome-velin.js';
+import {mokro} from './weather-cycle.js';
 import {widokMiejsc} from './miejsca.js';
 import {zorza} from './zorza.js';
-const BIOMY={ZIELONA,LODOWA};
+const BIOMY={ZIELONA,LODOWA,VELIN};
 import {forestStores,mossy} from './forest-assets.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
@@ -108,7 +110,7 @@ export function habitat(b,G,F,ground){
  const GRASS_LIM=46,fadeOf=n=>/^(grass|bluet)/.test(n)?[96,127]:/^(bush|shroom|log)/.test(n)?[112,146]:n.startsWith('fern')&&!D?[138,176]:n==='shade'?[104,135]:n==='tuft'?[-122,-92]:/^stone/.test(n)?[400,441]:null;
  // GAIA2: mgiełka wodospadu, poświata, dym z kominów (motion/nemea-atmo.js); ?atmo=0 wyłącza (porównania wydajności)
  const atmo=J&&parts&&new URLSearchParams(location.search).get('atmo')!=='0'?atmosphere(G,root):null;
- const grove=pre.grove,climate=weather(root,b,visual.eco);
+ const grove=pre.grove,climate=weather(root,b,mokro(b)?1:visual.eco);
  // zapowiedź ciosu: błysk nad głową rośnie do chwili uderzenia (dawniej bryła światła z latarni, czyli żółta kostka)
  const glints=[];glints.n=0;const glintTex=glintMap(G.renderer);
  function glint(x,y,z,k){
@@ -528,7 +530,7 @@ export function habitat(b,G,F,ground){
    if(o.userData.glow)o.material.color.setScalar(o.name==='lights'&&vill?vill.windows(b.hour??12,day):1.37+1.6*(1-day));else o.material.color.copy(light.value)
   }
   if(las){las.light.copy(light.value);las.update(dt,S.t,day,n,alt,grow.value,pitKey())}
-  miejsca?.update(light.value);swit?.update(S.t,G.camera.position.clone().applyMatrix4(inv),day,F.weather?.on(b));
+  miejsca?.update(light.value,S.t,day);swit?.update(S.t,G.camera.position.clone().applyMatrix4(inv),day,F.weather?.on(b));
   mgla?.update(S.t,n,n.dot(G.sunDir),day,alt,F.weather?.on(b));
   vill?.scene(S.t,dt,day,b.hour??12);
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site&&!vill?.dark?8:0;

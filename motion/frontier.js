@@ -8,6 +8,7 @@ import {habitat,zonePrep} from './habitat.js';
 import {loadForest,MIST,AIR} from './forest-assets.js';
 import {FIELD,groundPath} from './forest-plan.js';
 import {syncPits} from './verdure.js';
+import {gruntVelina} from './biome-velin.js';
 const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 // światło dnia planet fabularnych: słońce stałe, więc pora dnia = miejsce na planecie. haze .. perspektywa powietrzna (0..1), dens .. gęstość smug i mgły,
 // sky / night .. światło nieba w cieniu / nocą (mnożnik), gain .. jasność całości; mała haze na LODOWEJ i PIASKOWEJ, żeby dal miała kontrast
@@ -20,7 +21,7 @@ export function frontier(){
  return [
  ['NEMEA',8800,[8300,1100,36400],147,96,420,0x55b9d1,0x78beb9,0x11818d,0x073850,0xe68833,[0xcaad72,0x6ea63d,0x307651,0x185140,0x424443],.38,.29,.26],
  ['SARGA',7400,[-34500,5300,20900],829,72,296,0xf28d54,0xefa772,0x358c99,0x153753,0xff5541,[0xf4c082,0xd99050,0xbc6538,0x9d4535,0x573135],.085,.43,.35],
- ['VELIN',9600,[38200,-2700,-3200],403,81,565,0x91bde7,0x94b9d6,0x4777ac,0x142947,0x69daff,[0x97b1af,0x86a795,0x446670,0x575778,0xe8edfa],.25,.34,.31]
+ ['VELIN',9600,[38200,-2700,-3200],403,81,565,0x91bde7,0x94b9d6,0x4777ac,0x142947,0x69daff,[0x4a4f52,0x66734f,0x75607a,0x4e5660,0x8f979c],.25,.34,.31]
  ].map(([n,R,c,seed,g,period,atm,horizon,water,deep,core,pal,cover,crust,inner],i)=>{
   R*=5.25;c=c.map(x=>x*4.5);const sites=[];
   for(let j=0;j<6;j++){
@@ -76,7 +77,7 @@ export function globe(b,G){
    ${surface}
    ${TERRA}
    ${undergrowth}
-   ${las?FIELD(b)+groundPath(b)+MIST+forestFloor:''}
+   ${las?FIELD(b)+groundPath(b)+MIST+forestFloor:b.n==='VELIN'?gruntVelina(b):''}
    void main(){if(dot(uCut.xyz,w)+uCut.w<0.)discard;
    vec3 N=normalize(n),D=normalize(v);float day=smoothstep(-.17,.23,dot(D,uSun));
    vec3 L=mix(vec3(.073,.10,.19),vec3(.52,.56,.63)+max(0.,dot(N,uSun))*vec3(.91,.84,.64),day);
@@ -84,7 +85,7 @@ export function globe(b,G){
   mat.forceSinglePass=true;return new T.Mesh(geo,mat)
  }
  const m=b.mesh=layer(g,`
- ${las?'vec3 gr0=zarost(c,v,(length(v)/LASR-1.-('+sea.toFixed(7)+'))*LASR,lasSciezka(D).y);':'vec3 gr0=c;'}
+ ${las?'vec3 gr0=zarost(c,v,(length(v)/LASR-1.-('+sea.toFixed(7)+'))*LASR,lasSciezka(D).y);':b.n==='VELIN'?'vec3 gr0=velin(c,D,N,length(v));':'vec3 gr0=c;'}
  float a=vn(v*.027),s=vn(v*.28+a);
  float blades=vn(v*1.12+vec3(uT*.05,0.,0.));
  vec3 col=gr0*(.49+.58*a+.31*s+blades*.19)*L;
@@ -128,7 +129,7 @@ export function globe(b,G){
 export function frontierLife(G,F,ground,land,box){
  zonePrep.trees=()=>F.cast?.trees;
  // lasy NEMEI i ZIELONEJ: pliki w tle od startu; F.cast.ready (na to czekają prekompilacja i testy) obejmuje także je
- if(new URLSearchParams(location.search).get('las')!=='0'){const st=Promise.all(['nemea','zielona','lodowa'].map(k=>loadForest(G.renderer,k)));let done=false;st.then(()=>done=true);
+ if(new URLSearchParams(location.search).get('las')!=='0'){const st=Promise.all(['nemea','zielona','lodowa','velin'].map(k=>loadForest(G.renderer,k)));let done=false;st.then(()=>done=true);
   queueMicrotask(()=>{const cast=F.cast,own=cast&&Object.getOwnPropertyDescriptor(cast,'ready');if(own?.get&&own.configurable)Object.defineProperty(cast,'ready',{configurable:true,enumerable:true,get:()=>own.get.call(cast)&&done})})}
  Object.defineProperty(F,'forest',{configurable:true,get:()=>zone?.forest||null}); // las pod nogami (motion/forest.js): fell, gone, restore, fallMaterial; null, gdy go nie ma
  const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);

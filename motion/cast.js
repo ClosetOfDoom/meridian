@@ -233,5 +233,6 @@ export function cast(G){
  const react=(inst,rx)=>!!(inst?.own&&inst.eng.react(inst,rx));
  // odłamane płyty pancerza żyją dłużej niż ich właściciel; off = strefa znika
  const debris=off=>{for(const k in beasts)beasts[k]?.trooper?.debris(off)};
- return {take,give,drive,react,debris,key,flyers,flock,get serpent(){return waz},alt,lib,trees,beasts,get beast(){return beasts.predator_nemea},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
+ const plates=()=>Object.values(beasts).flatMap(b=>Object.values(b?.trooper?.pool||{}));
+ return {/* ciała odłożone do pul (poza sceną) i liczba wszystkich zrobionych: test wycieków */get spare(){return [...Object.values(pool).flat().map(i=>i.obj),...Object.values(flyers).flatMap(f=>f?.spare||[]),...plates().flatMap(x=>x.free.map(p=>p.g))]},get bodies(){return Object.values(made).reduce((a,x)=>a+x,0)+Object.values(flyers).reduce((a,f)=>a+(f?.made||0),0)+plates().reduce((a,x)=>a+x.made,0)},take,give,drive,react,debris,key,flyers,flock,get serpent(){return waz},alt,lib,trees,beasts,get beast(){return beasts.predator_nemea},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
 }

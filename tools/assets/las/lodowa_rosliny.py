@@ -54,7 +54,7 @@ def karty(s, lod):
     return g, dict(H=round(s.get('h', .3) * 1.1 + (s['z'] if s['jak'] == 'pion' else 0), 1), r=.2, zasieg=round(s['r'] + s['z'] * .5, 1), korona=0)
 
 # ------------------------------------------------------------------------------------------------- MIEJSCA
-MAT = {0: ('lod', (1, 1, 1), 15., 60., .10), 1: ('kora_b', (.92, .95, 1), 13., 52., 0.), 2: ('snieg', (1, 1, 1), 40., 40., 0.), 3: ('kora_b', (1.95, 1.72, 1.36), 7., 21., 0.)}
+MAT = {0: ('lod', (1, 1, 1), 15., 60., .10), 1: ('kora_b', (.92, .95, 1), 13., 52., 0.), 2: ('snieg', (1, 1, 1), 40., 40., 0.), 3: ('kora_b', (1.90, 1.70, 1.36), 8., 62., 0.)}
 szum = B.szum
 def miejsce(g, f, lo, hi, h, lod, extra=None):
     V, N, t = B.siatka_pola(g, f, lo, hi, (h, h * 1.75, h * 3)[lod], MAT); st = dict(H=round(float(V[:, 1].max()), 1), r=1., zasieg=round(float(np.hypot(V[:, 0], V[:, 2]).max()), 1), korona=0, cokol=1.)
@@ -78,17 +78,32 @@ def grota(s, lod):
             a = lerp(.25, 2.89, k / (8, 3)[lod]); rr = 11.6; g0 = 47.5 - 1.5 * abs(math.cos(a)); p = np.array([1.2 + rr * math.cos(a), 5 + rr * 1.2 * math.sin(a), g0]); q = np.array([1.2 + rr * math.cos(a + .32), 5 + rr * 1.2 * math.sin(a + .32), g0]); B.sople(g, [p, q], 5.5 * math.sin(a) + 1, 6, ph=k * .3)
     return miejsce(g, pole_groty, lo, hi, 1.55, lod, dict(jaskinia=[[4, 8, -6, 26], [7, 6, 14, 15], [9, 6, 28, 13], [6, 6, 42, 11]]))
 
-KOL = [(math.sin(a) * 31, -math.cos(a) * 26 + 2, a) for a in np.linspace(-1.25, 1.25, 27)]
+KOL = [(math.sin(a) * 31, -math.cos(a) * 26 + 2, a) for a in list(np.linspace(-.56, .50, 15)) + [-1.02, -.95, .86, 1.10, 1.17]]   # glowny lodospad i dwie boczne struzki, miedzy nimi goly gnejs
+def _rumosz():
+    """glazy, ktore odpadly ze sciany: najwieksze pod nia, drobne dalej; zaspy nawiane miedzy nimi"""
+    c = np.random.default_rng(404); G_, Z_ = [], []
+    for i in range(34):
+        s = -1 if i % 2 else 1; t = c.random(); x = s * (15 + 44 * c.random()); z = 6 + 24 * t - .20 * abs(x) + c.uniform(-3, 3); k = (6.2 - 3.6 * t) * c.uniform(.55, 1.05); G_.append(((x, .25 * k, z), k * np.array([1.15, .85, 1.0]) * c.uniform(.8, 1.2, 3), c.uniform(0, 3.14), c.uniform(-.5, .5)))
+    for i in range(11): s = -1 if i % 2 else 1; Z_.append(((s * (9 + 5.2 * i * .9), -1.2, 10 + 9 * c.random() - .16 * i * 5), (c.uniform(9, 15), c.uniform(3.2, 6.0), c.uniform(6, 10))))
+    return G_, Z_
+RUM, ZAS = _rumosz()
 def pole_lodospadu(P):
-    """amfiteatr z gnejsu, z ktorego krawedzi splywa zamarznieta rzeka: kolumny lodu, narosla, lustro w kotle"""
-    x, y, z = P[..., 0], P[..., 1], P[..., 2]; W = szum(P / 17., 11); w2 = szum(P / 5., 12); r = np.hypot(x * .84, z - 2); warstwa = np.floor((y + 2.2 * W + .05 * x) / 6.3); pol = 2.6 * (B._h(warstwa.astype(np.int64), 0 * warstwa.astype(np.int64), np.floor((np.arctan2(z, x) * 30 + 3 * W) / 7).astype(np.int64), 3) - .3); wys = 52 + 5 * W - .10 * np.abs(x)
-    wal = np.maximum(29 + pol + .10 * y - r + 1.0 * w2, np.maximum(np.maximum(r - 56 - 4 * W + .30 * y, y - wys), z - 14 - 10 * W + .25 * y)); wal = np.maximum(wal, -9e9)
+    """zbocze z gnejsu urwane kotlem: z nierownej krawedzi, przez nawis, splywa zamarznieta rzeka; z tylu i po bokach stok schodzi do rowniny, pod sciana rumowisko i zaspy"""
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]; W = szum(P / 17., 11); w2 = szum(P / 5., 12); K = np.stack([x, 0 * x, z], -1); g1 = szum(K / 24., 14); g2 = szum(K / 9., 15); g3 = szum(K / 3.7, 16); r = np.hypot(x * .84, z - 2)
+    ro = np.hypot(x / (78 + 8 * g1), np.where(z < -20, (z + 20) / 60, (z + 20) / (54 + 9 * g1))); hb = 60 * (1 - smooth(.22, 1.0, ro)) - 9 * ro ** 4 + (7.5 * g1 + 4.2 * g2 + 1.3 * g3) * (1 - .5 * ro) - 5 + 15 * np.exp(-((x + 36) / 15.) ** 2 - ((z + 25) / 17.) ** 2) + 9 * np.exp(-((x - 35) / 12.) ** 2 - ((z + 20) / 14.) ** 2); hb = hb - 6.5 * np.exp(-(x / 13.) ** 2) * (z < 0)   # koryto rzeki w krawedzi
+    warstwa = np.floor((y + 2.2 * W + .05 * x) / 6.3); pol = 3.0 * (B._h(warstwa.astype(np.int64), 0 * warstwa.astype(np.int64), np.floor((np.arctan2(z, x) * 30 + 3 * W) / 7).astype(np.int64), 3) - .3); sto = np.floor(hb / 5.5 + .8 * g2) * 5.5; hb = np.where(ro > .30, lerp(hb, sto + 2.2, .35 * (1 - smooth(.75, 1., ro))), hb)
+    kociol = 28.5 + pol + .10 * y + 1.2 * w2 - 5.5 * smooth(33, 45, y + 3 * g2) - r; wal = B.smax((y - hb) * .72, kociol, 1.2)
+    for c, q, a, n in RUM:
+        u = P - np.array(c); X = u[..., 0] * math.cos(a) + u[..., 2] * math.sin(a); Zz = -u[..., 0] * math.sin(a) + u[..., 2] * math.cos(a); Y = u[..., 1] + n * X; e = np.stack([np.abs(X) / q[0], np.abs(Y) / q[1], np.abs(Zz) / q[2]]); wal = np.minimum(wal, (np.maximum(e.max(0), e.sum(0) * .56) - 1) * q.min() + .5 * w2)
     lod = np.full(x.shape, 1e3)
     for i, (cx, cz, a) in enumerate(KOL):
-        k = abs(i - 13) / 13; top = 53 - 6 * k * k + 2 * math.sin(i * 2.1); r0 = 1.25 + 1.9 * abs(math.sin(i * 1.7)); dol = 0 if i % 5 != 2 else 17 + 9 * math.sin(i); d = np.hypot(x - cx + .5 * np.sin(y * .23 + i), z - cz + .4 * np.cos(y * .19 + i * 2)); rr = r0 * (1 + .55 * np.exp(-np.maximum(y - dol, 0) / 5) * (dol == 0) - (0 if dol == 0 else .9 * np.exp(-np.maximum(y - dol, 0) / 9))) + .30 * np.sin(y * .9 + i) * np.sin(y * .37 + i * 3); lod = B.smin(lod, np.maximum(d - rr, np.maximum(y - top, dol - y)), .7)
-    zeb = .42 * np.sin(np.arctan2(x, -(z - 2)) * 46 + 1.2 * w2) + .35 * w2; lod = lod + zeb; prog = np.maximum(np.abs(x) - 13 - 3 * W, np.maximum(np.abs(z + 36) - 15, np.abs(y - 51) - 3.2 - W)); lod = B.smin(lod, prog, 3); kociol = np.maximum(np.hypot(x, z + 3) - 21 - 2 * W, np.abs(y + 1) - 1.7 - .25 * w2); kopce = np.minimum(B.elipsoida(P, (-9, -2, -15), (9, 7.5, 7)), B.elipsoida(P, (11, -2, -13), (8, 6, 7))) + .6 * w2; lod = B.smin(B.smin(lod, kopce, 3), kociol, 1.5)
-    d, m = B.suma((wal, 1), (lod, 0)); return d, m
-def lodospad(s, lod): return miejsce(G(), pole_lodospadu, (-66, -12, -62), (66, 62, 30), 1.5, lod, dict(jaskinia=[]))
+        k = 1.0 if i > 14 else abs(i - 7) / 9; top = hb + .6 + .9 * math.sin(i * 2.1); r0 = (1.25 + 1.9 * abs(math.sin(i * 1.7))) * (1 if i < 15 else .75); dol = 0 if i % 5 != 2 else 17 + 9 * math.sin(i); d = np.hypot(x - cx + .5 * np.sin(y * .23 + i), z - cz + .4 * np.cos(y * .19 + i * 2) - 2.6 * math.cos(a) * smooth(30, 46, y)); rr = r0 * (1 + .55 * np.exp(-np.maximum(y - dol, 0) / 5) * (dol == 0) - (0 if dol == 0 else .9 * np.exp(-np.maximum(y - dol, 0) / 9))) + .30 * np.sin(y * .9 + i) * np.sin(y * .37 + i * 3); lod = B.smin(lod, np.maximum(d - rr, np.maximum(y - top, dol - y)), .7)
+    zeb = .42 * np.sin(np.arctan2(x, -(z - 2)) * 46 + 1.2 * w2) + .35 * w2; lod = lod + zeb; prog = np.maximum(np.abs(x) - 11 - 4 * g2, np.maximum(np.abs(z + 38) - 17, np.abs(y - hb - .4) - 2.2)); lod = B.smin(lod, prog, 3); lustro = np.maximum(np.hypot(x, z + 3) - 21 - 2 * W, np.abs(y + 1) - 1.7 - .25 * w2); kopce = np.minimum(B.elipsoida(P, (-9, -2, -15), (9, 7.5, 7)), B.elipsoida(P, (11, -2, -13), (8, 6, 7))) + .6 * w2; lod = B.smin(B.smin(lod, kopce, 3), lustro, 1.5)
+    sn = np.full(x.shape, 1e3)
+    for c, q in ZAS: sn = B.smin(sn, B.elipsoida(P, c, q), 2.5)
+    return B.suma((wal, 1), (lod, 0), (sn + .3 * g2, 2))
+def lodospad(s, lod): return miejsce(G(), pole_lodospadu, (-86, -12, -84), (86, 78, 42), 1.65, lod, dict(jaskinia=[]))
+
 
 def _zebra():
     out = []; kr = [np.array([4 * math.sin(i * .33), 25 + 5 * math.sin(i * .30 + .3) - .10 * (i - 6) ** 2, -46 + i * 7.6]) for i in range(13)]
@@ -111,12 +126,14 @@ def pole_zeber(P):
     for k in range(7):
         for sg in (-1, 1): cz = np.minimum(cz, B.kapsula(q, (sg * (7.4 - .35 * k), -6, 6 + 4.2 * k), (sg * (7.9 - .35 * k), -12.5, 7 + 4.2 * k), 1.0, .2))
     d = np.minimum(d, cz) + .16 * w2; W = szum(P / 15., 22); r = np.hypot(P[..., 0] / 34, (P[..., 2] - 8) / 72); lod = np.maximum(P[..., 1] - (.9 + .7 * W - 4 * np.clip(r - .8, 0, 1)), (r - 1) * 34); return B.suma((d, 3), (lod, 0))
-def zebra(s, lod): return miejsce(G(), pole_zeber, (-42, -12, -70), (42, 44, 108), 1.05, lod, dict(jaskinia=[]))
+KZ = 1.22   # szkielet lezy bokiem do przychodzacego: z daleka widac grzbiet, nawe zeber i czaszke, a nie samo czolo
+def zebra_bokiem(P): x, z = P[..., 0], P[..., 2]; return pole_zeber(np.stack([x * math.cos(KZ) - z * math.sin(KZ), P[..., 1], x * math.sin(KZ) + z * math.cos(KZ) + 19], -1))
+def zebra(s, lod): return miejsce(G(), zebra_bokiem, (-92, -12, -66), (92, 44, 66), 1.1, lod, dict(jaskinia=[]))
 
 SW = dict(kafel=('gal1', 'gal1', 'gal2'), kora=(.95, .92, .9), nabiegi=7)
 ROD = {
  'swierk': (iglaste, 3, [dict(SW, seed=11, H=80, r=2.9, zasieg=17, korona=.085, okolek=2.5, ile=9, stopa=1.1, opad=.62, dol=-.18, szer=.42), dict(SW, seed=23, H=94, r=2.5, zasieg=10.5, korona=.07, okolek=2.3, ile=8, opad=.70, dol=-.30, gora=.6, profil=.62, szer=.46, bok=6), dict(SW, seed=31, H=33, r=.95, zasieg=8.6, korona=.07, okolek=1.7, ile=8, opad=.55, dol=-.10, szer=.44, bok=4.5, nabiegi=5)]),
- 'limba': (lisciaste, 3, [dict(seed=43, H=58, r=3.4, zasieg=25, korona=.34, rozwidlenie=.36, przewodnik=.80, konary=8, konar_od=.55, wznos=(.10, .95), uklon=.55, krety=.26, gie=2.0, lean=.06, la=1.2, kolumna='kora_s', obrys=kopula(.80, .30), cele=560, masa=8.2, mas=36, krok=2.7, kill=3.6, trop=.05, nabiegi=8, stopa=1.2, guzy=8, kora=(1.0, .92, .86), kafel=('limbaG',), odstep=3.1, kart=3, lodi=(3, 2, 1), lodk=(1, 1.35, 1.95), lodn=(1, 1.22, 1.75), karta=6.3, plaskie=.55, odcien=(1, 1, 1), zweza=.82)]),
+ 'limba': (iglaste, 3, [dict(seed=43, H=60, r=3.1, zasieg=21, korona=.26, okolek=4.4, ile=7, opad=.42, dol=.0, gora=.75, profil=.55, szer=.52, bok=8, braki=.16, zlom=.93, rtop=.30, kafel=('gal1', 'gal1', 'gal2'), kora=(1.0, .92, .86), nabiegi=8, stopa=1.2, guzy=8, lean=.05, la=1.2)]),
  'modrzew': (iglaste, 3, [dict(seed=53, H=46, r=1.25, zasieg=11, korona=.20, okolek=2.7, ile=5, opad=.35, dol=.05, gora=.95, profil=.9, szer=.95, bok=99, zgiecie=.12, gesciej=.3, min=0, kafel=('modrzew',), kora=(1.15, 1.0, .9), nabiegi=5, lean=.05)]),
  'suchar': (iglaste, 3, [dict(seed=61, H=38, r=1.6, zasieg=7.5, korona=.25, okolek=4.2, ile=4, opad=.25, dol=-.1, gora=.5, profil=.5, szer=.80, bok=99, zgiecie=.05, gesciej=.2, min=0, braki=.35, zlom=.74, rtop=.62, kafel=('modrzew',), kora=(1.35, 1.32, 1.30), odcien=(.85, .85, .85), nabiegi=6, stopa=1.2, guzy=4, lean=.08, la=2.2)]),
  'mlode': (lambda s, lod: krzak(s, lod) if 'L' in s else iglaste(s, lod), 3, [dict(seed=71, rk=1.5, H=5.2, L=4.4, n=11, karta=2.5, kafel='limba', odcien=(1, 1, 1)), dict(SW, seed=72, H=11.5, r=.34, zasieg=3.7, korona=.03, okolek=.95, ile=7, opad=.6, dol=-.25, szer=.50, bok=99, nabiegi=3), dict(seed=73, H=5.4, L=5.0, n=9, witki=True, kafel='wierzba', odcien=(1.1, 1, 1))]),

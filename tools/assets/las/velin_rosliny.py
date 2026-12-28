@@ -93,7 +93,7 @@ def pole_organow(P):
     x, y, z = P[..., 0], P[..., 1], P[..., 2]; R = 2.9; ug = 5 * np.sin(z * .035) ; dx, dz, i, j, cx, cz = heks(x + .9 * np.sin(y * .07), z + .6 * np.cos(y * .06), R); I, J = i.astype(np.int64), j.astype(np.int64); h1 = B._h(I, J, 0 * I, 5); h2 = B._h(I, J, 0 * I, 9)
     r = np.hypot(cx / 54, (cz + 6) / 46); W = szum(np.stack([cx / 22, 0 * cx, cz / 22], -1), 6); front = smooth(4, 44, cz)   # przod schodzi stopniami do gruntu
     wys = (50 + 7 * W + 5 * (h1 - .5)) * (1 - front) + (3 + 13 * h1 * h1 + 4 * W) * front; wys = np.where(r > 1 + .10 * W, np.where(h2 > .72, 2 + 9 * h1 * np.maximum(0, 1.35 - r) * 2.4, -9), wys * np.clip(1.25 - .45 * r * r, .4, 1))
-    luz = heksd(dx, dz, R - .13); d = np.maximum(luz, (y - wys) * .8)
+    luz = heksd(dx, dz, R - .13); d = np.minimum(np.maximum(luz, (y - wys) * .8), (y - wys + 2.4) * .8)   # szczeliny miedzy slupami plytkie, bez niewidocznych scian w glebi
     osx = 6 * np.sin((z + 40) * .045) - 2; t = np.hypot((x - osx) / 1.0, (y - 4) * np.where(y > 4, .56, 1)) - (11.0 + 1.5 * np.sin(z * .09)); t = np.maximum(t, -(z + 58)); str_ = 2.4 * (h1 - .5)   # sklepienie urwane slupami na roznych wysokosciach
     t = np.maximum(t, y - 22 - str_ * 1.6); d = np.maximum(d, -t); return d, 0 * d
 def pole_latarni(P):
@@ -101,12 +101,14 @@ def pole_latarni(P):
     x, y, z = P[..., 0], P[..., 1], P[..., 2]; W = szum(P / 13., 31); w2 = szum(P / 2.6, 32); dx, dz, i, j, cx, cz = heks(x, z, 2.7); I, J = i.astype(np.int64), j.astype(np.int64); h1 = B._h(I, J, 0 * I, 15); r = np.hypot(cx, cz); wys = np.where(r < 19, 8.5, np.where(r < 34, (11 - r * .29) + 3 * (h1 - .5), np.where((h1 > .7) & (r < 46), 3 * h1, -9))); baz = np.maximum(heksd(dx, dz, 2.6), (y - wys) * .85)
     def osmio(R, y0, y1, px=0, pz=0): return B.slup(P, px, pz, R, y1, 8, .39, y0)
     tz = np.clip((y - 8) / 62, 0, 1); a = np.arctan2(z, x); X = np.abs((a + .39 + math.pi / 8) % (math.pi / 4) - math.pi / 8); ro = np.hypot(x, z) * np.cos(X); Rw = 10.6 - 4.6 * tz ** .8; wieza = np.maximum(np.maximum(ro - Rw, y - 72), 4 - y); gz = .35 * smooth(.8, .97, np.cos(y * 2 * math.pi / 15.5)); wieza = wieza - gz
-    wnetrze = np.maximum(ro - (Rw - 2.6), np.maximum(y - 70, 8.7 - y)); drzwi = np.maximum(np.abs(x) - 2.6, np.maximum(np.maximum(y - 16.5 + .28 * x * x, 8.6 - y), -z)); okna = 1e3 + 0 * x
+    wnetrze = np.maximum(ro - (Rw - 2.6), np.maximum(y - 70, -9 - y)); drzwi = np.maximum(np.abs(x) - 4.2, np.maximum(y - 12.5 + .24 * x * x, -z)); baz = np.maximum(baz, -np.minimum(wnetrze, drzwi));   # wejscie sklepionym korytarzem na poziomie gruntu
+    okna = 1e3 + 0 * x
     for k in range(7): aa = k * 1.25 + .4; oy = 22 + k * 7; ux = x * math.cos(aa) + z * math.sin(aa); vx = -x * math.sin(aa) + z * math.cos(aa); okna = np.minimum(okna, np.maximum(np.abs(vx) - 1.1, np.maximum(np.abs(y - oy) - 2.2, -ux)))
     wylom = B.elipsoida(P, (9, 50, -6), (8, 12, 8)) + 1.6 * W + .7 * w2; wieza = np.maximum(wieza, -np.minimum(np.minimum(wnetrze, drzwi), np.minimum(okna, wylom)))   # wieza peknieta u gory, otwarta drzwiami
     gal = np.maximum(np.maximum(ro - 9.4, y - 73.6), 71 - y); bal = np.maximum(np.abs(ro - 9.0) - .35, np.maximum(y - 76.6, 73 - y)); bal = np.maximum(bal, -(np.maximum(np.abs((a * 16 / math.pi) % 1 - .5) * 1.7 - .55, np.maximum(74.2 - y, y - 75.9)))); lat = np.maximum(np.abs(ro - 4.6) - .4, np.maximum(y - 85, 73 - y)); lat = np.maximum(lat, -np.maximum(X * 4.6 - 1.35, np.maximum(75 - y, y - 83))); dach = np.maximum(ro - (6.4 - .62 * np.maximum(0, y - 85)), np.maximum(84.6 - y, y - 95)); dach = np.minimum(dach, B.kapsula(P, (0, 94, 0), (0, 99, 0), .5, .25)); lampa = B.elipsoida(P, (0, 79, 0), (2.5, 3.4, 2.5))
-    sch = 1e3 + 0 * x   # schody od bramy na cokol (przod, +z)
-    for k in range(8): sch = np.minimum(sch, B.pudlo(P, (0, (k + 1) * 1.06 - 8, 38 - 2.3 * k), (5.2, 8, 2.0)))
+    sch = 1e3 + 0 * x   # schody po obu stronach wejscia, na wierzch cokolu
+    for sx in (-1, 1):
+        for k in range(8): sch = np.minimum(sch, B.pudlo(P, (sx * 8.6, (k + 1) * 1.06 - 8, 38 - 2.3 * k), (3.2, 8, 2.0)))
     ang = (a - 1.9) % (2 * math.pi); mur = np.maximum(np.abs(np.hypot(x, z) - 40) - 1.5, y - (7.5 + 3.5 * W + 2.5 * np.sin(ang * 3))); mur = np.maximum(mur, -(np.abs(x) - 6.5 + np.where(z < 0, 99, 0))); mur = np.maximum(mur, 2.6 - ang * 1.0 + 0 * mur - 99 * (ang > 0))
     brama = np.minimum(B.pudlo(P, (-8.2, 6, 41), (2.0, 13, 2.2)), B.pudlo(P, (8.2, 5, 41), (2.0, 12, 2.2))); luk = np.maximum(np.maximum(np.abs(np.hypot(x, (y - 14.5)) - 8.3) - 1.5, np.abs(z - 41) - 1.9), np.maximum(14 - y, x - 3.5)); brama = np.minimum(brama, luk)
     kr = .10 * w2 + .20 * np.maximum(0, W); m1 = np.minimum(np.minimum(np.minimum(wieza, gal), np.minimum(bal, lat)), np.minimum(np.minimum(sch, mur), brama)) + kr
@@ -124,8 +126,8 @@ def pole_tarasow(P):
     for mx, my, mz, mr in MISY:
         q = np.hypot(x - mx, z - mz); ring = q - mr * (1 + .06 * np.sin(np.arctan2(z - mz, x - mx) * 5 + mx)); misa = np.maximum(ring - .16 * (y - my) + .25 * np.sin(y * 3.1) * .4, np.maximum(y - my, my - 9 - y)); d = B.smin(d, misa, 1.0); d = np.maximum(d, -np.maximum(ring + .75, np.maximum(my - 1.5 - y, y - my - 6))); woda = np.minimum(woda, np.maximum(ring + .55, np.abs(y - my + 1.0) - .35))
     st = B.smax(B.kapsula(P, (0, 30, -26), (0, 47, -27), 9, 3.4), -B.kapsula(P, (0, 38, -27), (0, 60, -27), 1.6, 2.4), .8) + .35 * np.sin(y * 2.2 + 2 * W); d = B.smin(d, st, 3); d = d + .10 * w2 + .12 * np.sin(y * 5 + 3 * W); return B.suma((d, np.where(szum(P / 9., 44) + .5 * W > .28, 5, 2)), (woda, 3))
-def organy(s, lod): return miejsce(pole_organow, (-66, -12, -62), (66, 66, 62), 1.45, lod, dict(jaskinia=[[-3, 8, -10, 24], [4, 7, 14, 17], [3, 7, -36, 17]]))
-def latarnia(s, lod): return miejsce(pole_latarni, (-49, -12, -49), (49, 101, 49), 1.15, lod, dict(jaskinia=[[0, 14, 0, 9]], lampa=[0, 79, 0]))
+def organy(s, lod): return miejsce(pole_organow, (-66, -12, -62), (66, 66, 62), 1.6, lod, dict(jaskinia=[[-3, 8, -10, 24], [4, 7, 14, 17], [3, 7, -36, 17]]))
+def latarnia(s, lod): return miejsce(pole_latarni, (-49, -12, -49), (49, 101, 49), 1.15, lod, dict(jaskinia=[[0, 4, 0, 10], [0, 4, 27, 5]], lampa=[0, 79, 0]))
 def tarasy(s, lod): return miejsce(pole_tarasow, (-60, -12, -64), (60, 58, 42), 1.35, lod, dict(jaskinia=[], gejzer=[0, 47, -27], para=[[round(a, 1), round(b, 1), round(c, 1)] for a, b, c, _ in MISY[::3]]))
 
 plaska = lambda u: .96 * min(1, .35 + u * 2.4) if u < .55 else math.sqrt(max(0, 1 - ((u - .55) / .45) ** 2.0))
@@ -133,7 +135,7 @@ SK = dict(kafel=('skrzyp',), kora=(.62, .80, .70), nabiegi=6, stopa=.7, guzy=0, 
 CY = dict(kolumna='kora_s', kafel=('cyprys',), krety=.24, uklon=.35, nabiegi=7, stopa=1.2, guzy=7, lodi=(3, 2, 1), lodk=(1, 1.35, 1.95), lodn=(1, 1.22, 1.75), kart=3, trop=.02)
 ROD = {
  'skrzyp': (iglaste, 3, [dict(SK, seed=11, H=66, r=1.9, zasieg=11.5, korona=.16, okolek=3.3, ile=11, szer=.36, lean=.03), dict(SK, seed=12, H=30, r=.85, zasieg=7.0, korona=.10, okolek=2.2, ile=9, szer=.40, lean=.05)]),
- 'smok': (lisciaste, 3, [dict(seed=23, H=44, r=3.3, zasieg=27, korona=.60, rozwidlenie=.40, przewodnik=.74, konary=9, konar_od=.86, wznos=(.80, 1.25), uklon=.45, krety=.14, gie=.9, lean=.05, la=WIATR, obrys=plaska, cele=560, masa=6.6, mas=40, krok=2.5, kill=3.3, trop=.10, nabiegi=8, stopa=.8, guzy=5, kora=(1.12, 1.05, .98), kafel=('rozeta',), odstep=2.7, kart=2, lodi=(2, 2, 1), lodk=(1, 1.3, 1.8), lodn=(1, 1.2, 1.7), karta=5.2, plaskie=.75, odcien=(1, 1, 1), zweza=.85)]),
+ 'smok': (lisciaste, 3, [dict(kolumna='kora_s', seed=23, H=44, r=3.3, zasieg=27, korona=.60, rozwidlenie=.40, przewodnik=.74, konary=9, konar_od=.86, wznos=(.80, 1.25), uklon=.45, krety=.14, gie=.9, lean=.05, la=WIATR, obrys=plaska, cele=560, masa=6.6, mas=40, krok=2.5, kill=3.3, trop=.10, nabiegi=8, stopa=.8, guzy=5, kora=(1.12, 1.05, .98), kafel=('rozeta',), odstep=2.7, kart=2, lodi=(2, 2, 1), lodk=(1, 1.3, 1.8), lodn=(1, 1.2, 1.7), karta=5.2, plaskie=.75, odcien=(1, 1, 1), zweza=.85)]),
  'cyprys': (lisciaste, 3, [dict(CY, seed=37, H=38, r=2.7, zasieg=21, korona=.42, rozwidlenie=.34, przewodnik=.80, konary=8, konar_od=.70, wznos=(.35, .95), gie=2.2, lean=.42, la=WIATR, obrys=plaska, cele=520, masa=6.4, mas=30, krok=2.5, kill=3.3, kora=(1, .95, .90), odstep=2.7, karta=5.2, plaskie=.62, odcien=(1, 1, .95), zweza=.8),
    dict(CY, seed=38, H=21, r=1.1, zasieg=10.5, korona=.38, rozwidlenie=.30, przewodnik=.82, konary=6, konar_od=.70, wznos=(.35, .95), gie=1.4, lean=.46, la=WIATR, obrys=plaska, cele=170, masa=3.8, mas=15, krok=1.8, kill=2.4, kora=(1.05, 1, .95), odstep=1.7, karta=3.3, plaskie=.60, odcien=(1.08, 1.06, .92), prog=(.10, .24, .45), zweza=.74)]),
  'paproc': (paprotnik, 3, [dict(seed=51, H=13, r=.62, n=17, L=8.2, szer=2.9)]),
