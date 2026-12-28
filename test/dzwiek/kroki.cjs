@@ -10,7 +10,11 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
  await p.waitForFunction(()=>G.AU.body.ready===G.AU.body.total);ok('wszystkie próbki policzone w Workerze',true,await ev(()=>G.AU.body.ready));
  // ——— 1. chwila kontaktu ———
  const T=await ev(async()=>{const m=await import('./motion/sole.js'),P=m.soleProbe(G,F),B=G.AU.body,o={};
-  const run=async(planet,keys,hz,sec,turn=0)=>{K.land(planet,[0,1,.3],[1,0,0]);P.reset?.();for(const k of keys)G.keys[k]=true;K.step(hz,hz);const vb=F.stepInfo.v;
+  // kierunek bez pni, kłód i głazów: otarcie o przeszkodę zatrzymuje bohatera w pół kroku i nie mówi nic o dźwięku
+  const wolna=()=>{const b=F.landed,{THREE:T}=G,p=G.H.pos.clone(),n=p.clone().sub(b.ctr).normalize(),e=F.hd.clone().projectOnPlane(n).normalize();let naj=-1,h0=e;
+   for(let i=0;i<48;i++){const h=e.clone().applyAxisAngle(n,(i&1?1:-1)*Math.ceil(i/2)*Math.PI/24);let m=260;for(let j=0;j<(b.col?.length||0);j+=5){const q=new T.Vector3(b.col[j],b.col[j+1],b.col[j+2]).sub(p).projectOnPlane(n),a=q.dot(h);if(a>0&&q.addScaledVector(h,-a).length()<b.col[j+3]+3)m=Math.min(m,a)}if(m>naj+1){naj=m;h0=h}}
+   F.hd.copy(h0);return Math.round(naj)};
+  const run=async(planet,keys,hz,sec,turn=0,start=[0,1,.3])=>{K.land(planet,start,[1,0,0]);if(planet==='ZIELONA')o.droga=wolna();P.reset?.();for(const k of keys)G.keys[k]=true;K.step(hz,hz);const vb=F.stepInfo.v;
    const low=[[],[]],slip=[[],[]],e=[[],[]];for(let i=0;i<sec*hz;i++){if(i%60===0)await new Promise(r=>setTimeout(r));if(turn)G.S.fdx=turn*60/hz;B.trace=[];__M.update(1/hz);const q=P.measure(1/hz);low[0].push(q.L.low);low[1].push(q.R.low);slip[0].push(q.L.slip);slip[1].push(q.R.slip);for(const x of B.trace)if(x.foot)e[x.foot==='R'?1:0].push(i)}
    K.clearKeys();B.trace=null;const r={n:0,late:[],brak:0,nadmiar:0};
    // kontakt = pierwsza klatka, od której podeszwa zostaje najwyżej .03 j. (0,65 cm) nad gruntem przez co najmniej 50 ms, po uniesieniu ponad .08 j.,
@@ -22,7 +26,8 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
   o['chód 60 Hz']=await run('PIASKOWA',['KeyW','ControlLeft'],60,6);o['bieg 60 Hz']=await run('PIASKOWA',['KeyW'],60,6);o['sprint 60 Hz']=await run('PIASKOWA',['KeyW','ShiftLeft'],60,6);
   o['bieg 120 Hz']=await run('PIASKOWA',['KeyW'],120,5);o['sprint 120 Hz']=await run('PIASKOWA',['KeyW','ShiftLeft'],120,5);
   o['bieg w bok 60 Hz']=await run('PIASKOWA',['KeyD'],60,5);o['bieg tyłem 60 Hz']=await run('PIASKOWA',['KeyS'],60,5);o['bieg po łuku 60 Hz']=await run('PIASKOWA',['KeyW'],60,5,6);
-  o['bieg LODOWA 60 Hz']=await run('LODOWA',['KeyW'],60,5);o['bieg ZIELONA 60 Hz']=await run('ZIELONA',['KeyW'],60,5);return o});
+  o['bieg LODOWA 60 Hz']=await run('LODOWA',['KeyW'],60,5);o['bieg ZIELONA 60 Hz']=await run('ZIELONA',['KeyW'],60,5,0,[-.83,.54,-.15]);return o});
+ ok('ZIELONA: wolna droga na cały bieg (ok. 226 j.)',T.droga>=230,T.droga);delete T.droga;
  for(const k in T){const r=T[k];ok(`${k}: dźwięk najwyżej 1 klatkę (1/60 s) od kontaktu, żadnego kroku nie brakuje i żaden nie jest zbędny`,r.n>=6&&r.late===r.n&&r.max<=1.001&&!r.brak&&!r.nadmiar,r)}
  const L=await ev(()=>{const B=G.AU.body;K.land('PIASKOWA',[0,1,.3],[1,0,0]);K.step(90);B.trace=[];K.step(180);const stoi=B.trace.filter(e=>e.foot).length;B.trace=[];G.keys.KeyW=true;K.step(240);K.clearKeys();const f=B.trace.filter(e=>e.foot).map(e=>e.foot).join('');B.trace=null;return {stoi,f}});
  ok('bohater stoi: cisza; w biegu lewa i prawa na przemian',L.stoi===0&&L.f.length>=10&&!/LL|RR/.test(L.f),L);
@@ -69,7 +74,7 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
  // ——— 4. limit głosów, tłumienie, suwaki (czas rzeczywisty, poziom z AnalyserNode) ———
  const D=await ev(async()=>{const {AU,THREE:T,camera:c}=G,B=AU.body,an=AU.ctx.createAnalyser();an.fftSize=2048;AU.m.connect(an);const buf=new Float32Array(2048),wait=t=>new Promise(r=>setTimeout(r,t)),o={};
   const peak=async ms=>{let m=0;const t0=performance.now();while(performance.now()-t0<ms){an.getFloatTimeDomainData(buf);for(const v of buf)m=Math.max(m,Math.abs(v));await wait(8)}return +m.toFixed(5)};
-  for(const k of ['engG','shG','wind','padG'])AU[k]?.disconnect();F.life.sound?.stop?.();AU.room.st.wild=false;K.land('PIASKOWA',[0,1,.3],[1,0,0]);const c0=AU.ctx.currentTime;await wait(700);o.zegar=+(AU.ctx.currentTime-c0).toFixed(2);window.__PAUSE=true;o.tlo=await peak(400);
+  for(const k of ['engG','shG','wind','padG'])AU[k]?.disconnect();F.life.sound?.stop?.();AU.room.st.wild=false;K.land('PIASKOWA',[0,1,.3],[1,0,0]);const c0=AU.ctx.currentTime;for(let i=0;i<90;i++){__M.update(1/60);await wait(16)}F.life.sound?.stop?.();/* podkład planety rusza po lądowaniu */await wait(900);o.zegar=+(AU.ctx.currentTime-c0).toFixed(2);window.__PAUSE=true;o.tlo=await peak(400);
   const d0=B.stats.dropped;for(let i=0;i<60;i++)B.play('step','step:stone',.5);o.naraz=B.live.step;o.odrzucone=B.stats.dropped-d0;await wait(900);o.potem=B.live.step;
   const f=new T.Vector3(0,0,-1).applyQuaternion(c.quaternion),at=k=>c.position.clone().addScaledVector(f,k),go=async L=>{let m=0;for(let i=0;i<4;i++){B.play('step','step:stone',.7,{p:at(L),ref:120});m=Math.max(m,await peak(330))}return m};
   o.d20=await go(20);o.d120=await go(120);o.d400=await go(400);o.d6000=await go(6000);
