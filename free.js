@@ -1820,7 +1820,7 @@ for(const b of defs){
   // w pradawnym lesie dawne rekwizyty przygasają do barw kory, mchu i kapeluszy (te same miejsca, rozmiary i kolizje); ?las=0 = dawny blask
   ZIELONA:new URLSearchParams(location.search).get('las')==='0'?[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]]:[['tree',0xb9c98a,.05,95,70],['mushroom',0xe0a878,.06,46,45],['boulder',0xa9b890,.02,30,55],['crystal',0xd8ffe8,.30,40,18]],
   LODOWA:[['crystal',0xa8e4ff,.55,90,60],['boulder',0xdff2ff,.12,34,50],['pillar',0xcfeaff,.2,70,25],['tree',0x9ad0ff,.5,80,12]],
-  PIASKOWA:[['pillar',0xe8b078,.25,95,45],['boulder',0xe0a070,.05,38,70],['crystal',0xffb060,.45,60,22],['mushroom',0xffa860,.4,40,10]]};
+  PIASKOWA:new URLSearchParams(location.search).get('las')==='0'?[['pillar',0xe8b078,.25,95,45],['boulder',0xe0a070,.05,38,70],['crystal',0xffb060,.45,60,22],['mushroom',0xffa860,.4,40,10]]:[['pillar',0xc98a5c,.02,95,45],['boulder',0xc08458,.01,38,70],['crystal',0xe0a468,.14,60,22],['mushroom',0xb98460,.05,40,10]]};
  for(const b of defs){if(b.made||b.eco)continue;let seed=b.seed*977;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
   const grp=b.grp;b.ci=[];
   b.propLod=propLod(b,scene);
