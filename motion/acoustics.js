@@ -63,10 +63,11 @@ export function acoustics(G,F){
   st.under=deep?1:0;st.air=F.landed?1:F.air?clamp((F.air.here??1)/.6,0,1):b?1-smoothstep(alt,b.R*1.05,b.R*1.3):0;
   const cut=deep?RULE.water:lerp(RULE.vacuum,19000,Math.sqrt(st.air));G0(AU.medium.frequency,cut,t,deep?.05:.22);
   if(b&&st.air>.2&&(probeT-=step)<=0){probeT=.6;wall=alt<b.R*1.12?enclosure(b):0}if(!b||st.air<=.2)wall=0;
-  if((woodT-=step)<=0){woodT=1;const l=F.landed===b&&z?.las;trees=l?Math.min(1,l.items(75,false).length/26):0}
+  if(b&&st.air>.2&&F.life?.zone?.cave)wall=Math.max(wall,st.cave=F.life.zone.cave(camera.position));else st.cave=0; // jaskinia: pełny pogłos ścian niezależnie od horyzontu
+  if((woodT-=step)<=0){woodT=1;const l=F.landed===b&&z?.las;trees=l?Math.min(1,l.items(75,false).length/26):0}const las=trees*(1-(st.cave||0));
   st.walls=wall;st.woods=trees;const talk=F.talk?1:0,fight=/^(COMBAT|BOSS)/.test(globalThis.MUS?.state?.()||'')?1:0;st.duck=(talk?.45:1)*(fight?.6:1);
-  G0(L.walls,stop?0:deep?.22:RULE.wet*wall*st.air,t,.5);G0(L.woods,stop||deep?0:RULE.woods*trees*(1-.5*wall),t,.5);G0(AU.duck.gain,st.duck,t,.35);
-  const w=F.weather?.now?.wind??.6,gust=.7+.3*Math.sin(S.t*.43)+.18*Math.sin(S.t*1.31+2);G0(L.leaves,stop||!trees?0:.05*trees*gust*(.5+.7*w)*st.air,t,.4);G0(L.leavesF,2100+900*gust,t,.6);
+  G0(L.walls,stop?0:deep?.22:RULE.wet*wall*st.air,t,.5);G0(L.woods,stop||deep?0:RULE.woods*las*(1-.5*wall),t,.5);G0(AU.duck.gain,st.duck,t,.35);
+  const w=F.weather?.now?.wind??.6,gust=.7+.3*Math.sin(S.t*.43)+.18*Math.sin(S.t*1.31+2);G0(L.leaves,stop||!las?0:.05*las*gust*(.5+.7*w)*st.air,t,.4);G0(L.leavesF,2100+900*gust,t,.6);
   if(stop){for(const l of L.falls)G0(l.g,0,t,.1);return}
   if(z&&b&&F.landed===b){falls(z,b,t);wildlife({people:z.people,name:b.n},step)}else for(const l of L.falls)G0(l.g,0,t,.3);
   heart(step)}
