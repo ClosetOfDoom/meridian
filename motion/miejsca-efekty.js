@@ -43,6 +43,17 @@ function para(P,G){
    vec4 q=modelViewMatrix*vec4(c,1.);q.xy+=rog*z;vr=rog;va=a*smoothstep(3.,16.,-q.z);vs=faza.x*13.;gl_Position=projectionMatrix*q;}`,
   fragmentShader:`uniform vec3 barwa;uniform float t;varying vec2 vr;varying float va,vs;void main(){float d=length(vr),w=.75+.25*sin(vr.x*4.+vs+t*.5)*sin(vr.y*5.-vs);float a=va*smoothstep(1.,.15,d)*w;if(a<.004)discard;gl_FragColor=vec4(barwa,a);}`}));
  m.name='miejscePara';m.renderOrder=3;return {o:m,update(t,dzien){u.t.value=t%4096;const k=.16+.80*dzien;u.barwa.value.setRGB(k*.96,k,k*1.03)}}}
+// ognisko [x,y,z]: języki ognia ku kamerze i krąg blasku na ziemi (w dzień ledwo widoczny)
+function ogien([x,y,z]){const p=[],o=[],q=[],ix=[];let n=0;for(let k=0;k<15;k++){for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){p.push(x,y,z);o.push(a,b);q.push(k/14,0)}ix.push(n,n+1,n+2,n,n+2,n+3);n+=4}
+ for(const [a,b] of [[-1,-1],[-1,1],[1,1],[1,-1]]){p.push(x,.55,z);o.push(a,b);q.push(0,1)}ix.push(n,n+1,n+2,n,n+2,n+3);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('rog',new T.Float32BufferAttribute(o,2));g.setAttribute('faza',new T.Float32BufferAttribute(q,2));g.setIndex(ix);const u={t:{value:0},noc:{value:0}};
+ const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+  vertexShader:`attribute vec2 rog,faza;uniform float t;varying vec2 vr;varying float vf,vg;float h(float x){return fract(sin(x*91.7)*43758.5);}
+  void main(){vr=rog;vg=faza.y;vec3 c=position;if(vg>.5){c.xz+=rog*19.;vf=.8+.2*sin(t*9.)*sin(t*5.3);gl_Position=projectionMatrix*modelViewMatrix*vec4(c,1.);return;}
+   float f=fract(t*(.75+.5*h(faza.x))+h(faza.x*3.1)),a=h(faza.x*7.)*6.283,r=1.3*sqrt(h(faza.x*5.))*(1.-f);c+=vec3(cos(a)*r,4.6*f,sin(a)*r)+vec3(.35*f*sin(t*3.+a),0.,.35*f*cos(t*2.6+a));vf=f;vec4 q=modelViewMatrix*vec4(c,1.);q.xy+=rog*vec2(.95,1.35)*(1.15-.8*f);gl_Position=projectionMatrix*q;}`,
+  fragmentShader:`uniform float noc;varying vec2 vr;varying float vf,vg;void main(){if(vg>.5){float d=length(vr);gl_FragColor=vec4(vec3(1.,.42,.12)*vf*.42*noc*pow(max(0.,1.-d),2.2),1.);return;}
+   float d=length(vr*vec2(1.+.6*max(0.,vr.y),1.)),k=smoothstep(1.,.1,d)*(1.-vf)*smoothstep(0.,.12,vf);gl_FragColor=vec4(mix(vec3(1.,.34,.05),vec3(1.,.78,.32),k)*k*.62,1.);}`}));
+ m.name='miejsceOgien';m.renderOrder=4;return {o:m,update(t,dzien){u.t.value=t%4096;u.noc.value=.10+.90*(1-dzien)}}}
 // latarnia: dwa snopy obracające się nad mgłą, od zmierzchu; w dzień zostaje złoty blask soczewki z modelu
 function snop(L){
  const n=20,D=420,p=[],a=[],ix=[];for(let s=0;s<2;s++)for(let i=0;i<=n;i++)for(const k of [0,1]){const f=i/n*Math.PI*2,r=k?30:1.6;p.push((s?-1:1)*(k?D:2),Math.cos(f)*r*(k?.55:1),Math.sin(f)*r);a.push(k);if(i<n&&!k){const o=(s*(n+1)+i)*2;ix.push(o,o+1,o+2,o+2,o+1,o+3)}}
@@ -51,6 +62,6 @@ function snop(L){
   vertexShader:`attribute float dal;varying float vd;varying vec3 vq;void main(){vd=dal;vec4 q=modelViewMatrix*vec4(position,1.);vq=q.xyz;gl_Position=projectionMatrix*q;}`,
   fragmentShader:`uniform float sila;varying float vd;varying vec3 vq;void main(){vec3 n=normalize(cross(dFdx(vq),dFdy(vq)));float k=abs(dot(n,normalize(vq)));gl_FragColor=vec4(vec3(1.,.80,.46)*sila*pow(1.-vd,1.6)*smoothstep(0.,.55,k)*smoothstep(2.,30.,length(vq)),1.);}`}));
  m.name='miejsceSnop';m.position.set(...L);m.renderOrder=3;return {o:m,update(t,dzien){m.rotation.y=t*.42%6.2832;u.sila.value=.34*T.MathUtils.smoothstep(1-dzien,.35,.85);m.visible=u.sila.value>.004}}}
-export function efektyMiejsca(m,root,light={value:new T.Color(1,1,1)}){const d=m.dane;if(!d||!d.para&&!d.lampa&&!d.woda&&!d.tafla)return null;const sun=m.b.sun||globalThis.G.sunDir;const g=new T.Group(),E=[];g.name='miejsceEfekty-'+m.geo;g.matrixAutoUpdate=false;
- if(d.para)E.push(para(d.para,d.gejzer));if(d.lampa)E.push(snop(d.lampa));if(d.woda)E.push(wodospady(d.woda,light,sun));if(d.tafla)E.push(tafla(d.tafla,d.woda,light,sun));for(const e of E){e.o.frustumCulled=false;g.add(e.o)}root.add(g);
+export function efektyMiejsca(m,root,light={value:new T.Color(1,1,1)}){const d=m.dane;if(!d||!d.para&&!d.lampa&&!d.woda&&!d.tafla&&!d.ogien)return null;const sun=m.b.sun||globalThis.G.sunDir;const g=new T.Group(),E=[];g.name='miejsceEfekty-'+m.geo;g.matrixAutoUpdate=false;
+ if(d.para)E.push(para(d.para,d.gejzer));if(d.lampa)E.push(snop(d.lampa));if(d.ogien)E.push(ogien(d.ogien));if(d.woda)E.push(wodospady(d.woda,light,sun));if(d.tafla)E.push(tafla(d.tafla,d.woda,light,sun));for(const e of E){e.o.frustumCulled=false;g.add(e.o)}root.add(g);
  return {g,update(t,dzien,on){g.visible=on;if(on)for(const e of E)e.update(t,dzien)},dispose(){g.removeFromParent();for(const e of E)for(const o of e.siatki||[e.o]){o.geometry.dispose();o.material.dispose()}}}}

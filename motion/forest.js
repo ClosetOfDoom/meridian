@@ -13,7 +13,7 @@ const SHADE=212,COLR=204;
 // GONE: planeta (nazwa) -> zbiór numerów egzemplarzy zwalonych przez gracza; żyje dłużej niż strefa, więc drzewo nie wraca po odlocie. Nie trafia do zapisu gry.
 export const GONE=new Map();
 export function forest(G,b,root,ground,{frame,inv,bio,lm}){
- const KINDS=bio.kinds,K=bio.K,OP=bio.opis,YOUNG=bio.mlode,LOG=bio.klody,STONE=bio.glazy,RUNO=bio.runo,GRASS=bio.trawa;
+ const SKALA=bio.skaly||/^gla/,KINDS=bio.kinds,K=bio.K,OP=bio.opis,YOUNG=bio.mlode,LOG=bio.klody,STONE=bio.glazy,RUNO=bio.runo,GRASS=bio.trawa;
  // bestia, z którą trwa walka: najbliższa do 46 j., zmiana dopiero po wygaśnięciu poprzedniej
  let foe=null;const see=new T.Vector3();
  function focus(dt){const w=globalThis.F,H=G.H,u=U.lasFoe.value,ok=(o,d)=>o.hostile&&!o.person&&o.hp>0&&o.world&&o.world.distanceTo(H.pos)<d;
@@ -148,7 +148,7 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
     const gr=log||skala?r0:r0*(1-.72*t/L),d=kul.distanceTo(bp.addScaledVector(os,t))-gr;if(d<=rad)hit.push([Math.max(0,d)+t*1e-4,c,i])}}
   hit.sort((x,y)=>x[0]-y[0]);if(hit.length>maxN)hit.length=maxN;const out=[],kafle=new Map();let set=GONE.get(b.n);if(!set)GONE.set(b.n,set=new Set());
   for(const [,c,i] of hit){const a=c.a,k=a[i*W],s=a[i*W+4],I=info[k],base=V(),q=new T.Quaternion();wm.fromArray(c.m,i*16).premultiply(frame).decompose(base,q,sc);
-   out.push({id:a.ids[i],kind:KINDS[k],solid:/^gla/.test(KINDS[k])?'rock':'wood',geo:st.geo[KINDS[k]+'_l0'],base,q,s,h:I.H*s,r:I.r*s,L:I.L?I.L*s:0});
+   out.push({id:a.ids[i],kind:KINDS[k],solid:SKALA.test(KINDS[k])?'rock':'wood',geo:st.geo[KINDS[k]+'_l0'],base,q,s,h:I.H*s,r:I.r*s,L:I.L?I.L*s:0});
    kola(c,i,cut);set.add(a.ids[i]);if(!kafle.has(c))kafle.set(c,new Set());kafle.get(c).add(i)}
   for(const [c,z] of kafle){const n=c.n-z.size,src=new Float64Array(n*W),m=new Float32Array(n*16),top=new Float32Array(n);src.ids=[];let j=0;for(let i=0;i<c.n;i++)if(!z.has(i)){src.set(c.a.subarray(i*W,i*W+W),j*W);m.set(c.m.subarray(i*16,i*16+16),j*16);top[j]=c.top[i];src.ids.push(c.a.ids[i]);j++}
    c.a=byKind(src);c.off=c.a.off;c.m=m;c.top=top;c.n=n} // kolejność rodzajów w kaflu się nie zmienia, więc macierze zostają na swoich miejscach
@@ -174,6 +174,6 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  function gaszcz(x,z,r,wys){let n=0;for(const map of [floors,trees])for(const c of map.values()){if(!c.n)continue;const e=c.c.x-x,f=c.c.z-z,R=c.R+r+4;if(e*e+f*f>R*R)continue;const L=wysokie(c,map===trees,wys);for(let i=0;i<L.length;i+=3){const u=L[i]-x,v=L[i+1]-z,q=r+L[i+2];if(u*u+v*v<q*q)n++}}return n}
  function near(p,r){let n=0;for(const c of floors.values()){if(Math.hypot(c.c.x-p.x,c.c.z-p.z)>c.R+r)continue;for(let i=0;i<c.n;i++){const k=c.a[i*W],o=i*16+12;if(!bio.ciche.includes(k)&&Math.hypot(c.m[o]-p.x,c.m[o+2]-p.z)<r)n++}}return n}
  // rodzaje do łamania: siatka najbliższego poziomu, wysokość modelu, budulec (motion/breakage.js przygotowuje bryły zawczasu)
- const rodzaje=()=>KINDS.slice(0,RUNO).map((k,i)=>({kind:k,geo:st.geo[k+'_l0'],H:info[i].H,solid:i>=LOG&&i<STONE?'log':/^gla/.test(k)?'rock':'wood'}));
+ const rodzaje=()=>KINDS.slice(0,RUNO).map((k,i)=>({kind:k,geo:st.geo[k+'_l0'],H:info[i].H,solid:i>=LOG&&i<STONE?'log':SKALA.test(k)?'rock':'wood'}));
  return {rodzaje,fell,bezKol,restore,fallMaterial,cut,plan,geo:st.geo,update,cols,bio,get grass(){return LO[GRASS]},reframe,items,weight,near,gaszcz,stats,light,skyMat,skyGeo:q,uniforms:U,group,BAND,SH,LO,IMP,trees,floors,rebuildLists(){lists=true},dispose(){for(const o of meshes)o.dispose();for(const o of proba)o.geometry.dispose();for(const g of Object.values(st.geo))g.dispose();for(const k of ['map','nm','dal','dalN'])st[k].dispose();q.dispose();qi.dispose();group.removeFromParent();setTimeout(()=>{for(const m of mats)m.dispose()},0)}}
 }

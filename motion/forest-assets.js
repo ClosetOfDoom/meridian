@@ -12,7 +12,7 @@ const DIR='assets/forge/',ATLAS=DIR+'nemea_atlas/',N3=n=>`${DIR}nemea_${n}/nemea
 // biom -> pliki: siatki, opis gatunków, opis impostorów, atlas (barwa, normalne + prześwit), impostory (barwa, normalne)
 const PLIKI={nemea:{glb:['olbrzym','srodkowe','podszyt'].map(N3),info:ATLAS+'nemea.json',imp:ATLAS+'nemea_dal.json',tex:['nemea_kolor','nemea_nm','nemea_dal','nemea_dal_n'].map(n=>ATLAS+n+'.webp')},
  zielona:{glb:['olbrzym.glb','srednie.glb','podszyt.glb','miejsca.glb'].map(Z),info:Z('zielona.json'),imp:Z('dal.json'),tex:['kolor','nm','dal','dal_n'].map(n=>Z(n+'.webp'))},
- lodowa:biomu('lodowa'),velin:biomu('velin')};
+ lodowa:biomu('lodowa'),velin:biomu('velin'),piaskowa:biomu('piaskowa')};
 export const forestStores=Object.fromEntries(Object.keys(PLIKI).map(k=>[k,{geo:{},info:null,imp:null,map:null,nm:null,dal:null,dalN:null,ready:false,failed:false}]));const started={};
 const image=url=>fetch(url).then(r=>{if(!r.ok)throw Error(url+' '+r.status);return r.blob()}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'}));
 function texture(img,srgb,aniso,repeat){const t=new T.Texture(img);t.flipY=false;t.premultiplyAlpha=false;if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapT=repeat?T.RepeatWrapping:T.ClampToEdgeWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=aniso;t.needsUpdate=true;return t}
@@ -20,11 +20,13 @@ function texture(img,srgb,aniso,repeat){const t=new T.Texture(img);t.flipY=false
 function unpack(o){o.updateWorldMatrix(true,false);const s=o.geometry,g=new T.BufferGeometry(),p=s.attributes.position,a=new Float32Array(p.count*3),v=new T.Vector3();
  for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);a[i*3]=v.x;a[i*3+1]=v.y;a[i*3+2]=v.z}
  g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('normal',s.attributes.normal);g.setAttribute('uv',s.attributes.uv);g.setAttribute('laW',s.attributes.uv1);g.setAttribute('laL',s.attributes.uv2);g.setAttribute('laC',s.attributes.color);g.setIndex(s.index);g.computeBoundingSphere();return g}
+// atlas barwy biomu, wspólny dla lasu i rekwizytów planety (motion/ostance.js): jedna tekstura w pamięci karty
+const kolory={};export const forestColor=(renderer,biom)=>kolory[biom]??=image(PLIKI[biom].tex[0]).then(i=>texture(i,true,Math.min(8,renderer?.capabilities.getMaxAnisotropy()||4),true));
 export function loadForest(renderer,biom='nemea'){
  if(started[biom])return started[biom];const store=forestStores[biom],P=PLIKI[biom],L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),an=Math.min(8,renderer?.capabilities.getMaxAnisotropy()||4),json=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return r.json()});
- started[biom]=Promise.all([...P.glb.map(u=>L.loadAsync(u)),json(P.info),json(P.imp),...P.tex.map(image)])
+ started[biom]=Promise.all([...P.glb.map(u=>L.loadAsync(u)),json(P.info),json(P.imp),forestColor(renderer,biom),...P.tex.slice(1).map(image)])
  .then(all=>{const glb=all.slice(0,P.glb.length),[info,imp,k,n,d,dn]=all.slice(P.glb.length);for(const f of glb)f.scene.traverse(o=>{if(o.isMesh)store.geo[o.name]=unpack(o)});
-  Object.assign(store,{info,imp,map:texture(k,true,an,true),nm:texture(n,false,2,true),dal:texture(d,true,2),dalN:texture(dn,false,1),ready:true})})
+  Object.assign(store,{info,imp,map:k,nm:texture(n,false,2,true),dal:texture(d,true,2),dalN:texture(dn,false,1),ready:true})})
  .catch(e=>{console.error('[las] nie wczytano',biom,e);store.failed=true}).then(()=>store);
  return started[biom]}
 const forestStore=forestStores.nemea;export {forestStore};

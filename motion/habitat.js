@@ -20,10 +20,11 @@ import {NEMEA} from './biome-nemea.js';
 import {ZIELONA} from './biome-zielona.js';
 import {LODOWA} from './biome-lodowa.js';
 import {VELIN} from './biome-velin.js';
+import {PIASKOWA} from './biome-piaskowa.js';
 import {mokro} from './weather-cycle.js';
 import {widokMiejsc} from './miejsca.js';
 import {zorza} from './zorza.js';
-const BIOMY={ZIELONA,LODOWA,VELIN};
+const BIOMY={ZIELONA,LODOWA,VELIN,PIASKOWA};
 import {forestStores,mossy} from './forest-assets.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
@@ -290,10 +291,11 @@ export function habitat(b,G,F,ground){
    if(!D)fall=waterfall(add,solid,height,b);
    const chimneys=parts?furnish({add,solid,height,fall,homes,seed:s.seed,parts,mesh:k=>groups[k]}):null;
    atmo?.place({fall,height,chimneys});vill?.settle(s,homes,chimneys)
-  }else{atmo?.place(null);vill?.settle(null,[],null)}
+  }else{atmo?.place(null);vill?.settle(null,[],null);for(const o of F.miejsca?.mieszkancy(b,n,inv)||[])people.push(o)}
+  const grod=!s&&people.length>0; // leśny gród: drapieżniki trzymają się z dala
   for(let i=0;i<16;i++){
    const a=tau*i/16,d=s?125+rand()*92:42+rand()*124;
-   const x=d*Math.sin(a),z=d*Math.cos(a),hostile=i>0&&i<=(D?5:J?2:3);
+   const x=d*Math.sin(a),z=d*Math.cos(a),hostile=!grod&&i>0&&i<=(D?5:J?2:3);
    if((s||wild).defeated.has(i)||(!s&&ground(b,V(x,b.R,z).transformDirection(frame))<=tide+.65))continue;
    people.push({x,z,id:i,home:{x,z},hostile,phase:a,yaw:a,sc:hostile?1.4:1,walk:0,hp:3,cool:0,warn:0})
   }
@@ -557,6 +559,7 @@ export function habitat(b,G,F,ground){
     if(near&&!(o.fear>0)&&!o.inside&&!o.guard){o.fear=1.4;o.fx=near.x;o.fz=near.z}
     const p=vill.think(o,t,sd,people,local,L,day);tx=p[0];tz=p[1];speed=p[2]
    }else if(!o.person&&!o.raid){const p=herd.think(o,t,sd,night);tx=p[0];tz=p[1];speed=p[2];if(o.pose&&!o.hostile&&L<54&&F.landed===b)o.pose='look'} // czujność: przestaje się paść i patrzy na bohatera, zanim ucieknie
+   if(o.osada){const p=F.miejsca.krok(o,t,sd,people);tx=p[0];tz=p[1];speed=p[2]}
    if(o.raid){tx=0;tz=21;speed=8.5}
    if(o===chief){tx=0;tz=21;o.activity=raid?'alarm':'watch'}
    if(o.scare>0)o.scare-=sd;

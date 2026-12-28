@@ -98,7 +98,7 @@ def pien(g, s, lod, axis, top, bark, rtop):
     ys = np.append(np.sort(ys[ys < top - .8]), top); th = np.linspace(0, 2 * np.pi, sides + 1); 
     if lod == 0 and dz:   # gestosc wierzcholkow rosnie przy dziuplach
         q = np.linspace(0, 2 * np.pi, 721); den = 1 + sum(2.6 * np.exp(-(((q - a0 + np.pi) % (2 * np.pi) - np.pi) / (.8 * wd / r0 + .12)) ** 2) for _, a0, _, wd in dz); cu = np.concatenate([[0], np.cumsum((den[1:] + den[:-1]) / 2)]); th = np.interp(np.linspace(0, cu[-1], sides + 1), cu, q)
-    prof = lambda y: lerp(r0, rtop, np.clip(y / top, 0, 1) ** .85) * (1 + .12 * np.exp(-np.maximum(y, 0) / 4)); dif = lambda t, a: (t - a + np.pi) % (2 * np.pi) - np.pi
+    prof = lambda y: lerp(r0, rtop, np.clip(y / top, 0, 1) ** .85) * (1 + .12 * np.exp(-np.maximum(y, 0) / 4)) * (1 + s.get('butla', 0) * np.exp(-((np.clip(y / top, 0, 1) - .36) / .27) ** 2)); dif = lambda t, a: (t - a + np.pi) % (2 * np.pi) - np.pi
     yy, tt = np.meshgrid(ys, th, indexing='ij'); R = prof(yy) * (1 + .035 * np.sin(3 * tt + yy * .16 + sd) + .025 * np.sin(5 * tt - yy * .1)); H0 = 0 * R
     for a, q, h in zip(fa, fA, fh): w = lerp(.40, .26, np.exp(-np.maximum(yy, 0) / 4)); R += q * np.maximum(0, 1 - np.maximum(0, yy) / h) ** 2.0 * np.maximum(0, 1 - np.abs(dif(tt, a)) / w) ** 1.4 * (1.25 if s.get('stopa', 1) > 1 else 1)
     for y, a, q, w in guz: R += q * np.exp(-((yy - y) / w) ** 2 - (dif(tt, a) * r0 / w) ** 2)
