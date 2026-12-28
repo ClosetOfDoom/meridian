@@ -25,7 +25,7 @@ import {inertia,motionState,groundClips} from './motion/kinetic-blend.js';
 import {moves,loadMoves} from './motion/kinetic-moves.js';
 import {upperBody} from './motion/motion.js';
 import {makeBowContact,drawProgress} from './motion/bow-contact.js';
-import {spatial} from './motion/spatial.js';
+import {spatial} from './motion/spatial.js';import {acoustics} from './motion/acoustics.js';
 import {bodyAudio} from './motion/step-audio.js';
 import {buses,limiter,guard} from './motion/music/buses.js';
 import {cameraFeel} from './motion/camera.js';
@@ -744,7 +744,7 @@ function update(dt){transitLine.start.copy(H.pos);
   {const ac=(H.spd-(S._ps||0))/Math.max(dt,1e-3);S._ps=H.spd;S.aK=Math.max((S.aK||0)*Math.exp(-dt*1.1),clamp(ac/500,0,1)*(S.aK>0?1:1));const fly2=!(window.F&&S.mode==='free'&&(F.landed||F.dock));S._bk=lerp(S._bk||0,fly2?H.boost:0,1-Math.exp(-dt*2.2));S.strK=fly2?clamp(S._bk*.75+S.aK*.7+clamp((H.spd-250)/1500,0,.25),0,1):0}
   const msLens=MS.ok?66+4*pushIn*(1-S.aimK)+cf.fov+cv.fov*cvK:66+H.boost*48+Math.max(0,(H.spd-130)/60);
   camera.fov=lerp(camera.fov,msLens,MS.ok?1-Math.exp(-8*dt):clamp(dt*3.5,0,1));camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
-  findLock();placeRet();if(!MS.ok)updDust();auUpdate();(MS.spatial??=(AU.tone=tone,AU.nz=nz,spatial(window.G))).update(dt);
+  findLock();placeRet();if(!MS.ok)updDust();auUpdate();(MS.spatial??=(AU.tone=tone,AU.nz=nz,spatial(window.G))).update(dt);if(window.F?.planets)(MS.room??=acoustics(window.G,window.F)).update(dt);
   if(mixer){const gnd=S.mode==='free'&&(F.landed||F.dock);mixer.timeScale=S.clip?S.clip.ts:H.punch>0?2.7:gnd?F.ts:H.spd<8?.4:clamp(.6+H.spd/260,.6,1.5);
     if(MS.ok&&((MS.fw>.02&&!gnd)||MS.gw>.02)&&!S.clip&&H.punch<=0)mixer.timeScale=1;
     if(!MS.ok&&gnd&&!S.clip&&H.punch<=0&&F.act==='Walking'&&Math.abs(F.ts)<.1&&acts.Walking){const a=acts.Walking,d=a.getClip().duration,ph=((a.time%d)+d)%d,df=(.732-ph+d)%d;if(df<.07||df>d-.07){a.time=.732;mixer.timeScale=0}else mixer.timeScale=1.5}}

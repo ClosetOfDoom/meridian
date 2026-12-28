@@ -1639,7 +1639,7 @@ function applyVol(){
  const a=G.AU;
  if(a.fx)a.fx.gain.value=F.vol.s;
  if(a.music)a.music.gain.value=F.vol.m;
- if(a.amb)a.amb.gain.value=F.vol.a??1;if(a.ui)a.ui.gain.value=F.vol.u??1;
+ if(a.amb)a.amb.gain.value=F.vol.a??1;if(a.ui)a.ui.gain.value=(F.vol.u??1)*F.vol.s;
  for(const v of Object.values(vAud)){v.muted=!a.on;v.volume=F.vol.v}
  mute.textContent=a.on?'F8   •   Wycisz wszystko':'F8   •   Włącz dźwięk';
 }
