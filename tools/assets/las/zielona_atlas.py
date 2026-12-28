@@ -12,7 +12,7 @@ TILES = {'kora_d': (0, 0, .125, 1), 'kora_b': (.125, 0, .25, 1), 'kora_w': (.25,
  'glog': (c, .25, d, .3125), 'klos': (d, .25, 1, .3125), 'bluszcz': (c, .125, 1, .25), 'zdzblo': (c, 0, d, .125), 'sloje': (d, .0625, 1, .125), 'huba': (d, 0, 1, .0625)}
 start(arg['--out'], TILES, int(arg.get('--size', 2048)), 11); rng = A.rng
 DAB = pal(0x33521c, 0x5d8427, 0x96ae3a, 0xccd267); LIP = pal(0x2f5a22, 0x57923a, 0x93c350, 0xd0e07e); KLON = pal(0x566a1c, 0x8f9a2b, 0xcab33a, 0xecd36a); BRZ = pal(0x436a24, 0x74993a, 0xb3c95a, 0xe0e48a); JAR = pal(0x23482c, 0x3f7540, 0x74a552, 0xb4cb74)
-PAP = pal(0x265522, 0x4a8a30, 0x8bbb45, 0xc3da70); ORL = pal(0x3c5f1f, 0x6f9130, 0xaab948, 0xd8d478); BLU = pal(0x16351f, 0x2a5a30, 0x4d8043, 0xa9bf86); SUCHE = [pal(0x5b3416, 0x8f5a26, 0xc08a3c, 0xd9b468), pal(0x6a2f14, 0xa04d1f, 0xc97a35, 0xe0a860), pal(0x4a3820, 0x7b6238, 0xa98f58, 0xc9b684)]
+PAP = pal(0x265522, 0x4a8a30, 0x8bbb45, 0xc3da70); ORL = pal(0x3c5f1f, 0x6f9130, 0xaab948, 0xd8d478); BLU = pal(0x16351f, 0x2a5a30, 0x4d8043, 0xa9bf86); SUCHE = [pal(0x3f2c1a, 0x64482c, 0x876843, 0xa98d63), pal(0x472a1a, 0x6e412a, 0x8f5f3e, 0xae8560), pal(0x3a3022, 0x5e5038, 0x837252, 0xa59572)]
 KORA = hexc(0x5f4a38); ZOL = hexc(0xe9b52c)
 
 def tone(p, t=.5): return p if t > .15 else [p[1], p[2], p[3], p[3]]
@@ -148,7 +148,7 @@ kafel('bluszcz', bluszcz())
 def sciolka():
     mb = MB(); i = 0
     for q in [Vector((math.sqrt(rng.random()) * .43 * math.cos(a_), 0, 0)) + Vector((0, math.sqrt(rng.random()) * .43 * math.sin(a_), 0)) for a_ in [rng.uniform(0, 6.283) for _ in range(150)]]:
-        i += 1; an = rng.uniform(0, 6.283); l = rng.uniform(.085, .14); k = rng.random(); p = SUCHE[int(rng.random() * 3)] if k < .86 else DAB
+        i += 1; an = rng.uniform(0, 6.283); l = rng.uniform(.085, .14); k = rng.random(); p = SUCHE[int(rng.random() * 3)] if k < .94 else DAB
         leaf(mb, (q.x - .5 * l * math.cos(an), q.y - .5 * l * math.sin(an), i * .0012), (math.cos(an), math.sin(an), .03), (0, 0, 1), l, l * (.58 if k < .5 else .8), p, rng.uniform(.6, 1.0), .22, rng.uniform(-.4, .5), p_dab if k < .5 else p_serce, 18 if k < .5 else 8, .3)
     for i in range(9): an = rng.uniform(0, 6.28); q = Vector((rng.uniform(-.28, .28), rng.uniform(-.28, .28), .19)); v = Vector((math.cos(an), math.sin(an), 0)) * rng.uniform(.06, .13); twig(mb, q - v, q + v, .006, mul(KORA, rng.uniform(.6, 1)))
     for i in range(6): q = (rng.uniform(-.3, .3), rng.uniform(-.3, .3), .2); ball(mb, q, .017, hexc(0x8a6a2c), 1.6, 8, 1.3)
