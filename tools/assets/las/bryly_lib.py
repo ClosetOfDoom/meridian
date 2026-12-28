@@ -72,7 +72,7 @@ def siatka_pola(g, f, lo, hi, h, MAT, dno=-9., szczelna=False):
         g.add(p, N[vi], np.stack([u0 + .004 + (u1 - u0 - .008) * U, Wv], -1), (0, 0), np.stack([0 * U, 0 * U + gl], -1), C, inv.reshape(-1, 3)); 
     return V, N, len(T_)
 
-def mapa(f, lo, hi, krok=2., cialo=(1.5, 6.5), maks=14.):
+def mapa(f, lo, hi, krok=2., cialo=(1.5, 6.5), maks=14., pc=25):
     """kola kolizji [x, z, r, wysokosc], siatka wierzchu i stropu (co `krok` j., 0 = brak bryly / brak pustki)"""
     X = np.arange(lo[0], hi[0] + .5, 1.); Zz = np.arange(lo[2], hi[2] + .5, 1.); Y = np.arange(0, hi[1] + 1, 1.); P = np.stack(np.meshgrid(X, Y, Zz, indexing='ij'), -1); S = _licz(f, P.reshape(-1, 3))[0].reshape(P.shape[:3]) < 0
     top = np.where(S.any(1), Y[len(Y) - 1 - S[:, ::-1].argmax(1)] + .5, 0); w = (Y >= cialo[0]) & (Y <= cialo[1]); C = S[:, w].any(1); C[[0, -1]] = False; C[:, [0, -1]] = False
@@ -83,7 +83,7 @@ def mapa(f, lo, hi, krok=2., cialo=(1.5, 6.5), maks=14.):
     while len(kola) < 400:
         i, j = np.unravel_index(L.argmax(), L.shape); r = L[i, j]
         if r < .6: break
-        r = min(float(D[i, j]), maks); q = np.hypot(II - i, JJ - j); s = (q <= r) & C; kola.append([round(float(X[i]), 1), round(float(Zz[j]), 1), round(r, 1), round(float(np.percentile(top[s], 25)), 1)]); L[q < max(1.4, r * .92)] = 0
+        r = min(float(D[i, j]), maks); q = np.hypot(II - i, JJ - j); s = (q <= r) & C; kola.append([round(float(X[i]), 1), round(float(Zz[j]), 1), round(r, 1), round(float(np.percentile(top[s], pc)), 1)]); L[q < max(1.4, r * .92)] = 0
     k = int(krok); nx, nz = (len(X) + k - 1) // k, (len(Zz) + k - 1) // k
     return dict(kola=kola, siatka=dict(x0=float(X[0]), z0=float(Zz[0]), krok=krok, nx=nx, nz=nz, top=[int(round(v)) for v in top[::k, ::k].ravel()], strop=[int(round(v)) for v in strop[::k, ::k].ravel()]))
 def sople(g, P, L, w, kafel='sople', ph=0., gl=.06):

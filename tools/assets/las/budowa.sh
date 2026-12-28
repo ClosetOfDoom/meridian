@@ -8,6 +8,7 @@ K=("$@"); [ $# -eq 0 ] && K=(atlas siatki impostory)
 has(){ local x; for x in "${K[@]}"; do [ "$x" = "$1" ] && return 0; done; return 1; }
 bl(){ timeout 1500 "$BL" -b --factory-startup --python "$@" 2>&1 | grep -E "^(KROK|ZAPIS)|Error|Traceback|line [0-9]" || true; }
 if has atlas; then bl "tools/assets/las/${B}_atlas.py" -- --out "$W/atlas" --tylko "${TYLKO:-}"; node tools/assets/las/tekstury.mjs "$W/atlas" "$O" "$B"; fi
+export PYTHONDONTWRITEBYTECODE=1
 if has siatki; then
  bl "tools/assets/las/${B}_rosliny.py" -- --out "$W/raw" --blend "$W/las-$B.blend" --atlas "$W/atlas/${B}_kolor.png"
  for f in "$W"/raw/*_raw.glb; do n="$(basename "$f" _raw.glb)"; node tools/assets/asset-optimize.mjs "$f" "$O/$n.glb" --keep-attrs --quantize --report "$W/raw/${n}_opt.json" | grep '^LOD' || true; done

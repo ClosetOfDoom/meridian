@@ -10,6 +10,7 @@ import {loadOsady} from './osady.js';
 import {FIELD,groundPath} from './forest-plan.js';
 import {syncPits} from './verdure.js';
 import {gruntVelina} from './biome-velin.js';
+import {gruntSargi} from './biome-sarga.js';
 const V=(...a)=>new T.Vector3(...a),tau=2*Math.PI,sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 // światło dnia planet fabularnych: słońce stałe, więc pora dnia = miejsce na planecie. haze .. perspektywa powietrzna (0..1), dens .. gęstość smug i mgły,
 // sky / night .. światło nieba w cieniu / nocą (mnożnik), gain .. jasność całości; mała haze na LODOWEJ i PIASKOWEJ, żeby dal miała kontrast
@@ -21,7 +22,7 @@ const DAY={
 export function frontier(){
  return [
  ['NEMEA',8800,[8300,1100,36400],147,96,420,0x55b9d1,0x78beb9,0x11818d,0x073850,0xe68833,[0xcaad72,0x6ea63d,0x307651,0x185140,0x424443],.38,.29,.26],
- ['SARGA',7400,[-34500,5300,20900],829,72,296,0xf28d54,0xefa772,0x358c99,0x153753,0xff5541,[0xf4c082,0xd99050,0xbc6538,0x9d4535,0x573135],.085,.43,.35],
+ ['SARGA',7400,[-34500,5300,20900],829,72,296,0x7f6672,0xbb9588,0x358c99,0x153753,0xff5541,[0x8f7a6c,0x74503f,0x5a3530,0x3d2a2a,0x241d20],.085,.43,.35],
  ['VELIN',9600,[38200,-2700,-3200],403,81,565,0x91bde7,0x94b9d6,0x4777ac,0x142947,0x69daff,[0x4a4f52,0x66734f,0x75607a,0x4e5660,0x8f979c],.25,.34,.31]
  ].map(([n,R,c,seed,g,period,atm,horizon,water,deep,core,pal,cover,crust,inner],i)=>{
   R*=5.25;c=c.map(x=>x*4.5);const sites=[];
@@ -32,7 +33,7 @@ export function frontier(){
    const east=V(0,1,0).cross(axis).normalize(),north=axis.clone().cross(east);
    sites.push({axis,east,north,id:j,seed:seed*239+j*101,quest:0,taken:0,defeated:new Set()})
   }
-  return {n,R,c,g,seed,atm,horizon,water,deep,core,pal,cover,inner,crust,period,sites,eco:i+1,sun:V(),sea:0,seg:[512,320],density:[1.1,.48,.92][i]}
+  return {n,R,c,g,seed,atm,horizon,water,deep,core,pal,cover,inner,crust,period,sites,eco:i+1,sun:V(),sea:0,seg:[512,320],density:[1.1,.48,.92][i],...(n==='SARGA'?{haze:.42,sky:[.47,.46,.53]}:{})}
  })
 }
 export function elevation(b,d,fbm){
@@ -59,7 +60,7 @@ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec3 e=vec3(1.,0.,0.
 return mix(mix(mix(hash(i),hash(i+e),f.x),mix(hash(i+e.yxz),hash(i+e+e.yxz),f.x),f.y),
 mix(mix(hash(i+e.zyx),hash(i+e.zyx+e),f.x),mix(hash(i+e.zyx+e.yxz),hash(i+1.),f.x),f.y),f.z);}`;
 export function globe(b,G){
- const {R,sea,eco}=b,las=eco===1;b.ctr=V(...b.c);b.cutU={value:new T.Vector4(0,0,0,1)};
+ const {R,sea,eco}=b,las=eco===1,sarga=b.n==='SARGA'&&new URLSearchParams(location.search).get('las')!=='0';b.ctr=V(...b.c);b.cutU={value:new T.Vector4(0,0,0,1)};
  const g=new T.SphereGeometry(R,...b.seg),p=g.attributes.position,q=V(),colors=[],pal=b.pal.map(x=>new T.Color(x));
  for(let j=0;j<p.count;j++){
   q.fromBufferAttribute(p,j).normalize();const h=elevation(b,q,G.fbm);
@@ -78,7 +79,7 @@ export function globe(b,G){
    ${surface}
    ${TERRA}
    ${undergrowth}
-   ${las?FIELD(b)+groundPath(b)+MIST+forestFloor:b.n==='VELIN'?gruntVelina(b):''}
+   ${las?FIELD(b)+groundPath(b)+MIST+forestFloor:b.n==='VELIN'?gruntVelina(b):sarga?gruntSargi(b):''}
    void main(){if(dot(uCut.xyz,w)+uCut.w<0.)discard;
    vec3 N=normalize(n),D=normalize(v);float day=smoothstep(-.17,.23,dot(D,uSun));
    vec3 L=mix(vec3(.073,.10,.19),vec3(.52,.56,.63)+max(0.,dot(N,uSun))*vec3(.91,.84,.64),day);
@@ -86,7 +87,7 @@ export function globe(b,G){
   mat.forceSinglePass=true;return new T.Mesh(geo,mat)
  }
  const m=b.mesh=layer(g,`
- ${las?'vec3 gr0=zarost(c,v,(length(v)/LASR-1.-('+sea.toFixed(7)+'))*LASR,lasSciezka(D).y);':b.n==='VELIN'?'vec3 gr0=velin(c,D,N,length(v));':'vec3 gr0=c;'}
+ ${las?'vec3 gr0=zarost(c,v,(length(v)/LASR-1.-('+sea.toFixed(7)+'))*LASR,lasSciezka(D).y);':b.n==='VELIN'?'vec3 gr0=velin(c,D,N,length(v));':sarga?'vec3 zar,gr0=sarga(c,D,N,length(v),distance(w,cameraPosition),zar);':'vec3 gr0=c;'}
  float a=vn(v*.027),s=vn(v*.28+a);
  float blades=vn(v*1.12+vec3(uT*.05,0.,0.));
  vec3 col=gr0*(.49+.58*a+.31*s+blades*.19)*L;
@@ -94,12 +95,13 @@ export function globe(b,G){
  col*=1.-.16*smoothstep(.54,.74,vn(v*.005+uT*.023));
  ${eco===2?'{float q=dot(col,vec3(.3,.59,.11));col*=mix(1.,.66/(1.+.9*max(0.,q-.42)),skK*(1.-smoothstep(1400.,4200.,distance(w,cameraPosition))));}':''}
  ${las?'col=korony(col,gr0,v,D,distance(w,cameraPosition),L);':''}
- col=terra(col,v,N,uSun,normalize(cameraPosition-w),distance(w,cameraPosition),day,${eco-1});
+ col=terra(col,v,N,uSun,normalize(cameraPosition-w),distance(w,cameraPosition),day,${sarga?0:eco-1});
+ ${sarga?'col+=zar*(1.15-.45*day);':''}
  // GAIA: miękkie ramię jasności gruntu w południe (trawa nie przechodzi w bladą limonkę; rano/wieczorem bez zmian)
  col*=1./(1.+.55*max(0.,dot(col,vec3(.3,.59,.11))-.62));
  // mgła przyziemna: przy wysokiej kamerze (zejście J) gaśnie, żeby ziemia pod bohaterem nie tonęła w bieli
  float fog=smoothstep(340.,1400.,length(cameraPosition-w))*(1.-smoothstep(4800.,15600.,length(cameraPosition-w)))*(1.-smoothstep(900.,3200.,ca));
- gl_FragColor=vec4(mix(col,${eco===2?'mix(vec3(.24,.38,.45),vec3(.50,.31,.20),skK)':las?'lasAir/L':'vec3(.24,.38,.45)'}*L,${las?'lasMist(length(cameraPosition-w))*(1.-smoothstep(900.,3200.,ca))':'fog*'+(eco===2?'mix(.86,.62,skK)':'.86')}),1.);`);
+ gl_FragColor=vec4(mix(col,${sarga?'vec3(.31,.235,.235)':eco===2?'mix(vec3(.24,.38,.45),vec3(.50,.31,.20),skK)':las?'lasAir/L':'vec3(.24,.38,.45)'}*L,${las?'lasMist(length(cameraPosition-w))*(1.-smoothstep(900.,3200.,ca))':'fog*'+(sarga?'.40':eco===2?'mix(.86,.62,skK)':'.86')}),1.);`);
  b.wm=layer(new T.SphereGeometry(R*(1+sea),288,192),`
  float rip=vn(v*.06+uT*.42)+.47*vn(v*.23-uT*.52);
  vec3 E=normalize(cameraPosition-w);
@@ -107,7 +109,7 @@ export function globe(b,G){
  float surf=pow(max(0.,1.-abs(dot(E,D))),3.);
  float glint=pow(max(0.,dot(reflect(-E,normalize(D+vec3(rip-.7,.0,rip-.69)*.15)),uSun)),90.);
  gl_FragColor=vec4(mix(deep,tint,clamp(.27+.5*rip+surf*.4,0.,1.))*L+day*glint*.81,.91);`,true);
- b.wm.renderOrder=2;m.add(b.wm);
+ b.wm.renderOrder=2;m.add(b.wm);if(sarga)b.wm.visible=false; // najniższa niecka leży 390 j. nad poziomem morza: tafla tylko migotała błękitem przez grunt widziany z orbity
  b.bands=[];
  for(let j=0;j<3;j++){
   const h=.092+.014*j;
@@ -118,19 +120,19 @@ export function globe(b,G){
    float k=smoothstep(.57-cloud*.36,.76-cloud*.32,f);
    vec3 as=a+(uSun-D*dot(uSun,D))*.21;float fs=.58*vn(as)+.25*vn(as*2.51)+.12*vn(as*6.)+.05*vn(as*20.);
    float lit=clamp(.56+(f-fs)*3.6+(d-.5)*.35,0.,1.);
-   gl_FragColor=vec4(mix(vec3(.40,.50,.68),vec3(1.,.97,.89),lit)*L*.56,k*.62*smoothstep(300.,2500.,distance(w,cameraPosition)));`,true);
+   gl_FragColor=vec4(mix(${sarga?'vec3(.27,.22,.27),vec3(.80,.68,.63)':'vec3(.40,.50,.68),vec3(1.,.97,.89)'},lit)*L*.56,k*${sarga?'.50':'.62'}*smoothstep(300.,2500.,distance(w,cameraPosition)));`,true);
   cl.renderOrder=19+j;m.add(cl);b.bands.push(cl)
  }
  b.atmM=layer(new T.SphereGeometry(R*1.155,80,48),`
  float rim=pow(max(0.,1.-abs(dot(normalize(cameraPosition-w),D))),3.3);
- gl_FragColor=vec4(vec3(.31,.62,.94)*L,rim*.62);`,true);
+ gl_FragColor=vec4(vec3(${sarga?'.66,.40,.44':'.31,.62,.94'})*L,rim*.62);`,true);
  b.atmM.material.side=T.FrontSide;m.add(b.atmM);m.position.copy(b.ctr);G.scene.add(m);
  return b
 }
 export function frontierLife(G,F,ground,land,box){
  zonePrep.trees=()=>F.cast?.trees;
  // lasy NEMEI i ZIELONEJ: pliki w tle od startu; F.cast.ready (na to czekają prekompilacja i testy) obejmuje także je
- if(new URLSearchParams(location.search).get('las')!=='0'){const st=Promise.all([...['nemea','zielona','lodowa','velin','piaskowa'].map(k=>loadForest(G.renderer,k)),loadOsady(G.renderer)]);let done=false;st.then(()=>done=true);
+ if(new URLSearchParams(location.search).get('las')!=='0'){const st=Promise.all([...['nemea','zielona','lodowa','velin','piaskowa','sarga'].map(k=>loadForest(G.renderer,k)),loadOsady(G.renderer)]);let done=false;st.then(()=>done=true);
   queueMicrotask(()=>{const cast=F.cast,own=cast&&Object.getOwnPropertyDescriptor(cast,'ready');if(own?.get&&own.configurable)Object.defineProperty(cast,'ready',{configurable:true,enumerable:true,get:()=>own.get.call(cast)&&done})})}
  Object.defineProperty(F,'forest',{configurable:true,get:()=>zone?.forest||null}); // las pod nogami (motion/forest.js): fell, gone, restore, fallMaterial; null, gdy go nie ma
  const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);

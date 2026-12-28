@@ -10,6 +10,7 @@ import * as T from 'three';
 import {render,NAMES,variantsOf} from './body-synth.js';
 import {surfaceMaterial} from './nova-blade.js';
 import {clearing} from './verdure.js';
+import {lawa} from './biome-sarga.js';
 import {moves} from './duel.js';
 import {materialOf} from './matter.js';
 export const CAP={step:6,hit:8,misc:8,clink:3,swiat:6};
@@ -86,6 +87,7 @@ export function bodyAudio(G){
   const slope=n?1-n.dot(dir):0;
   if(b.n==='VELIN')return slope>.14||h<9?'stone':site&&near(z,GREENERY,p,1.7,1.7)?'foliage':'soil'; // bazalt i żwir, wyżej torf i mech
   if(b.eco===1||b.eco===3){if(slope>.14)return 'stone';if(site&&near(z,GREENERY,p,1.7,1.7))return 'foliage';return b.eco===1?'soil':h<5?'ice':'snow'} // brzeg zamarzniętej wody to lód, wyżej śnieg
+  if(b.n==='SARGA')return slope>.14||lawa(b,dir)>.4?'stone':'soil'; // skrzepła lawa i popiół, nie piasek
   if(b.eco===2||b.n==='PIASKOWA')return slope>.2?'stone':'sand';
   // ZIELONA: te same progi co skóra gruntu w motion/verdure.js (piasek przy brzegu, skała na stoku, polana albo ściółka lasu)
   if(b.n==='ZIELONA')return h<10?'sand':slope>.08?'stone':site&&near(z,GREENERY,p,1.7,1.7)||clearing(b,dir)>.5?'foliage':'soil';

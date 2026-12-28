@@ -1,4 +1,4 @@
-import {weatherCycle,mokro} from './weather-cycle.js';
+import {weatherCycle,mokro,klimat} from './weather-cycle.js';
 import {motes} from './motes.js';
 import {mineral} from './mineral.js';
 import {RL} from './relief.js';
@@ -86,7 +86,7 @@ void main(){
  vec3 c=clean(sceneTex,uv0,pixel);
  vec3 v=surfaceAt();float len=length(v);
  vec3 ray=mat3(toWorld)*normalize(v);
- vec3 result=c;
+ vec3 result=c,c0=c;
  // postać gracza (hero = punkt gruntu pod stopami, siła): w śniegu i mgle musi odcinać się od tła i stać na ziemi, a nie wisieć w bieli
  float body=0.,spot=0.;
  if(hero.w>0.&&len<160.){vec3 h=mat3(toWorld)*v-hero.xyz;float hy=dot(h,axis),hr=length(h-axis*hy);
@@ -207,6 +207,8 @@ void main(){
     result+=lit*vec3(1.,.40,.085)*(.25+a)*pow(max(0.,1.-l/21.),2.)*(.46+2.6*c);
    }
   }
+  // przejście w daleki plan (gałąź niżej) stopniowo: z lotu nie widać już kręgu o promieniu 850 j. z inną barwą światła ani krawędzi osadu i mokrego gruntu (c0 = barwa sprzed pogody)
+  if(haze>0.)result=mix(result,c0*mix(vec3(1.),mix(vec3(.79,.91,1.08),vec3(1.12,1.08,1.),day),min(1.,haze*4.)),smoothstep(560.,850.,len));
   float fog=(1.-exp(-density*max(0.,len-16.)*.00126))*(1.-smoothstep(530.,850.,len));
   result=mix(result,air,(haze>0.?max(fog,haze*(1.-exp(-max(0.,len-60.)*.00062))):fog)*kL.w);
  }else if(haze>0.&&len<9000.){
@@ -251,7 +253,7 @@ export function daylight(G,F){
  const {composer,scene,camera,H,S}=G;
  const index=composer.passes.findIndex(x=>x.scene===scene&&x.camera===camera);
  if(index<0||!G.renderer.capabilities.isWebGL2)return ()=>{};
- const dust=motes(G),wea=F.weather=weatherCycle(G,F),COVER={2:[.37,.155,.058],3:[.60,.655,.70]};
+ const dust=motes(G),wea=F.weather=weatherCycle(G,F),COVER={2:[.37,.155,.058],3:[.60,.655,.70],5:[.155,.138,.132]};
  const ibl=skylight(G);
  const base=composer.passes[index],color=target(1,true),map=target(SHADOW[gfx.shadows]||4,true),map2=target(gfx.fine>1?2048:4,true),vol=target(1,false);
  const ortho=new T.OrthographicCamera(-191,191,191,-191,1,950);
@@ -370,9 +372,9 @@ export function daylight(G,F){
   u.day.value=day;u.dusk.value=dusk;u.density.value=b.dens??(b.wild?.66:[0,1.03,.82,.96][b.eco]);
   u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);
   // pogoda: przygaszone, chłodniejsze powietrze, gęstsza mgła, mokro albo pokrywa
-  if(wk){const a=u.air.value,l=a.r*.3+a.g*.5+a.b*.2;if(b.eco===2)a.lerp(temp.setRGB(.60,.31,.125).multiplyScalar(.25+.75*day),.75*W.cloud);else a.lerp(temp.setRGB(l*.80,l*.87,l*.95),.72*W.cloud);
-   u.density.value*=1+1.9*W.fog;u.haze.value=Math.min(.88,u.haze.value+(.8-.5*u.haze.value)*W.fog*.75);u.wx.value.set(W.wet,W.cloud*(b.eco===2?.8:1),mokro(b)?W.precip:0,W.flash);const c=mokro(b)?null:COVER[b.eco];u.wc.value.set(...(c||[0,0,0]),c?W.cover:0);u.mist.value.set(mokro(b)?W.fog:W.fog*.8,alt);
-   {const m=u.mistC.value.copy(u.air.value),q=(m.r*.3+m.g*.55+m.b*.15)*1.04;if(b.eco===2)m.multiply(temp.setRGB(1.06,.88,.70));else m.lerp(temp.setRGB(q*.98,q,q*1.02),.45);m.multiplyScalar(1+.16*day);
+  if(wk){const a=u.air.value,l=a.r*.3+a.g*.5+a.b*.2;if(b.eco===2)a.lerp((b.n==='SARGA'?temp.setRGB(.34,.235,.205):temp.setRGB(.60,.31,.125)).multiplyScalar(.25+.75*day),.75*W.cloud);else a.lerp(temp.setRGB(l*.80,l*.87,l*.95),.72*W.cloud);
+   u.density.value*=1+1.9*W.fog;u.haze.value=Math.min(.88,u.haze.value+(.8-.5*u.haze.value)*W.fog*.75);u.wx.value.set(W.wet,W.cloud*(b.eco===2?.8:1),mokro(b)?W.precip:0,W.flash);const c=mokro(b)?null:COVER[klimat(b)];u.wc.value.set(...(c||[0,0,0]),c?W.cover:0);u.mist.value.set(mokro(b)?W.fog:W.fog*.8,alt);
+   {const m=u.mistC.value.copy(u.air.value),q=(m.r*.3+m.g*.55+m.b*.15)*1.04;if(b.eco===2)m.multiply(b.n==='SARGA'?temp.setRGB(1.02,.90,.86):temp.setRGB(1.06,.88,.70));else m.lerp(temp.setRGB(q*.98,q,q*1.02),.45);m.multiplyScalar(1+.16*day);
    // świt i zmierzch: mgła przyziemna łapie niskie słońce
    if(b.eco!==2)m.lerp(temp.setRGB(1.18,.76,.42).multiplyScalar(q*1.3),.7*u.dusk.value)}}
   else{u.wx.value.setScalar(0);u.wc.value.setScalar(0);u.mist.value.set(0,0)}

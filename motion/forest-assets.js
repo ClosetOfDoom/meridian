@@ -12,7 +12,7 @@ const DIR='assets/forge/',ATLAS=DIR+'nemea_atlas/',N3=n=>`${DIR}nemea_${n}/nemea
 // biom -> pliki: siatki, opis gatunków, opis impostorów, atlas (barwa, normalne + prześwit), impostory (barwa, normalne)
 const PLIKI={nemea:{glb:['olbrzym','srodkowe','podszyt'].map(N3),info:ATLAS+'nemea.json',imp:ATLAS+'nemea_dal.json',tex:['nemea_kolor','nemea_nm','nemea_dal','nemea_dal_n'].map(n=>ATLAS+n+'.webp')},
  zielona:{glb:['olbrzym.glb','srednie.glb','podszyt.glb','miejsca.glb'].map(Z),info:Z('zielona.json'),imp:Z('dal.json'),tex:['kolor','nm','dal','dal_n'].map(n=>Z(n+'.webp'))},
- lodowa:biomu('lodowa'),velin:biomu('velin'),piaskowa:biomu('piaskowa')};
+ lodowa:biomu('lodowa'),velin:biomu('velin'),piaskowa:biomu('piaskowa'),sarga:biomu('sarga')};
 export const forestStores=Object.fromEntries(Object.keys(PLIKI).map(k=>[k,{geo:{},info:null,imp:null,map:null,nm:null,dal:null,dalN:null,ready:false,failed:false}]));const started={};
 const image=url=>fetch(url).then(r=>{if(!r.ok)throw Error(url+' '+r.status);return r.blob()}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'}));
 function texture(img,srgb,aniso,repeat){const t=new T.Texture(img);t.flipY=false;t.premultiplyAlpha=false;if(srgb)t.colorSpace=T.SRGBColorSpace;t.wrapT=repeat?T.RepeatWrapping:T.ClampToEdgeWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.anisotropy=aniso;t.needsUpdate=true;return t}
@@ -65,9 +65,10 @@ export const forestUniforms=(st=forestStore)=>({lasCam:{value:new T.Vector3()},l
 // mech: porost na korze z cienia północy, od góry konarów i u nasady (kierunek północy lasPn w układzie świata), liście ustawione kantem do kamery rozpływają się
 // dziura: [promień przy kamerze, promień przy bohaterze]; dalej początek i koniec zaniku na linii kamera (0) -> bohater (1): drewna i kamienia, potem liści drzew i krzewów
 export const DZIURA=['4.6','3.4','.84,.96','.84,.96'];
+// polysk: dopisek GLSL po oświetleniu (tylko 'drzewo'; n .. normalna w świecie, vLe .. położenie w oku), np. szkło SARGI
 // poswiata: barwa świecenia (laL.y wierzchołka); domyślnie turkus grzybów i pnączy
 const GLOW='vec3(.03,.62,.50)',mechKey=m=>m?'-mech'+(m.snieg?'S':'')+m.polnoc+m.gora+m.nasada:'';
-export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null,dziura=DZIURA,poswiata=GLOW}){
+export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null,dziura=DZIURA,poswiata=GLOW,polysk=''}){
  const m=new T.MeshBasicMaterial({map:st.map,alphaTest:.5,side:T.DoubleSide}),own={lasR:{value:fade},lasH:{value:H}};m.userData.fade=fade;const niski=H<1.3,caly=typ==='drzewo'&&H>=6&&H<46; // caly: gdy linia widoku tnie sam pień, znika całe drzewo, bo korona bez pnia wisiałaby w powietrzu; niski: zaspa i ściółka nie zasłaniają bohatera: bez dziury widoku
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,own);sh.uniforms.rlTr=RL.tr;
   const react=typ==='drzewo'?treeBend(sh):plantBend(sh,typ==='runo'?{k:.85,cut:true}:{k:.5});
@@ -101,10 +102,10 @@ export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null,dziura=DZIU
    // liście znikają całymi kartami (każda ma własną fazę), wzór zostaje tylko na wąskim brzegu; ziarno na całej gałęzi wyglądało jak zepsuta alfa
    float zn=${niski?'0.':caly?'max(max(near,hole),vPd)*1.03':'max(near,hole*1.03)'};if(vLc.a>.5){float kf=.62*(1.-smoothstep(16.,30.,length(vLa)));zn=clamp((zn-kf*fract(vFz*7.31))/(1.-kf),0.,1.)*1.03;} // z daleka od bohatera zwykły wzór: ziarna i tak nie widać, a całe karty dawały skok obrazu
    if(zn>g)discard;}`).replace('#include <alphatest_fragment>',`{vec2 q=vMapUv*2048.;float lv=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));if(vLc.a>.5&&lv>.15)diffuseColor.a=texture2D(map,vMapUv,min(lv*.8,.9)).a;diffuseColor.a*=1.+.20*min(lv,4.);} // mipmapy zjadają pokrycie liści; alfa z gładszego poziomu: igły cieńsze od piksela nie rozsypują się w ziarno
-  #include <alphatest_fragment>`).replace('#include <opaque_fragment>',`{vec3 n=normalize(vLn);${mech&&typ==='drzewo'?MECH(mech):''}outgoingLight=diffuseColor.rgb*vLc.rgb*lasTone(n,lasSun,lasUp)+vLg*${poswiata}*(.30+1.5*lasNight);}
+  #include <alphatest_fragment>`).replace('#include <opaque_fragment>',`{vec3 n=normalize(vLn);${mech&&typ==='drzewo'?MECH(mech):''}outgoingLight=diffuseColor.rgb*vLc.rgb*lasTone(n,lasSun,lasUp)+vLg*${poswiata}*(.30+1.5*lasNight);${typ==='drzewo'?polysk:''}}
   #include <opaque_fragment>
   if(rlTr>0.&&vLc.a>.5)gl_FragColor.a=mix(gl_FragColor.a,-.92*texture2D(lasNm,vMapUv).b,rlTr);`)};
- m.customProgramCacheKey=()=>'las-'+typ+(niski?'-n':caly?'-c':'')+(dziura===DZIURA?'':'-dz'+dziura)+mechKey(mech)+(poswiata===GLOW?'':poswiata);return m}
+ m.customProgramCacheKey=()=>'las-'+typ+(polysk?'-polysk':'')+(niski?'-n':caly?'-c':'')+(dziura===DZIURA?'':'-dz'+dziura)+mechKey(mech)+(poswiata===GLOW?'':poswiata);return m}
 // ŁAMANIE (motion/breakage.js): ten sam wygląd co LOD0, ale dla zwykłej siatki: bez instancji, wiatru, przejść LOD i dziury widoku.
 //  u.uCut  wysokość przełomu w jednostkach geometrii (kłoda: wzdłuż osi x), u.uSide +1 zostaje część nad linią, -1 pod nią, u.uFade 0..1 znikanie wzorem
 //  Linia jest poszarpana szumem kąta wokół pnia. Gdy cięcie leży pod koroną, wszystko, co odstaje od pnia (zwisające gałęzie i liście), należy do góry.

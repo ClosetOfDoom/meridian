@@ -7,16 +7,17 @@ import {gfx} from './gfx.js';
 const SLOT=110,BLEND=16,sm=T.MathUtils.smoothstep,clamp=T.MathUtils.clamp;
 const KEYS=['precip','cloud','fog','wind','storm'];
 //            opad chmury mgła wiatr burza
-// klimat: VELIN ma eco 3 (chłodny), ale to świat mgieł i mżawki od morza, nie śniegu; mokro = opad jest deszczem
-export const klimat=b=>b.n==='VELIN'?4:b.eco,mokro=b=>{const k=klimat(b);return k===1||k===4};
+// klimat: VELIN ma eco 3 (chłodny), ale to świat mgieł i mżawki od morza, nie śniegu; SARGA ma eco 2 (suchy), ale sypie popiół z żarem, nie piasek; mokro = opad jest deszczem
+export const klimat=b=>b.n==='VELIN'?4:b.n==='SARGA'?5:b.eco,mokro=b=>{const k=klimat(b);return k===1||k===4};
 const TABLE={
  1:{clear:[0,.06,0,.6,0],cloudy:[0,.62,.10,.9,0],mist:[0,.34,.85,.25,0],rain:[.72,.84,.30,1,0],storm:[1,1,.42,1.9,1]},
  2:{clear:[0,0,0,.7,0],breeze:[.42,.05,.10,1.25,0],heat:[0,0,.12,.3,0],sandstorm:[1,.80,1.05,2.3,0]},
  3:{clear:[0,.05,0,.7,0],frost:[.12,0,.10,.35,0],snow:[.68,.70,.28,.8,0],blizzard:[1,.95,1.35,2.1,0]},
- 4:{clear:[0,.26,.14,.8,0],haar:[0,.42,1.0,.35,0],drizzle:[.36,.70,.50,.8,0],rain:[.78,.88,.34,1.3,0],storm:[1,1,.46,2.0,1]}
+ 4:{clear:[0,.26,.14,.8,0],haar:[0,.42,1.0,.35,0],drizzle:[.36,.70,.50,.8,0],rain:[.78,.88,.34,1.3,0],storm:[1,1,.46,2.0,1]},
+ 5:{clear:[0,.10,.04,.7,0],embers:[.30,.16,.08,1.35,0],ash:[.55,.48,.30,.75,0],heat:[0,0,.12,.3,0],ashstorm:[1,.95,.95,2.1,.75]}
 };
-const ODDS={1:[['clear',.30],['cloudy',.20],['mist',.14],['rain',.22],['storm',.14]],2:[['clear',.36],['breeze',.30],['heat',.18],['sandstorm',.16]],3:[['clear',.32],['frost',.20],['snow',.30],['blizzard',.18]],4:[['clear',.30],['haar',.22],['drizzle',.20],['rain',.17],['storm',.11]]};
-export const NAMES={clear:'Pogodnie',cloudy:'Pochmurno',mist:'Mgła',rain:'Deszcz',storm:'Burza',breeze:'Wiatr z pyłem',heat:'Upał',sandstorm:'Burza piaskowa',frost:'Mróz',snow:'Śnieg',blizzard:'Zamieć',haar:'Mgła od morza',drizzle:'Mżawka'};
+const ODDS={1:[['clear',.30],['cloudy',.20],['mist',.14],['rain',.22],['storm',.14]],2:[['clear',.36],['breeze',.30],['heat',.18],['sandstorm',.16]],3:[['clear',.32],['frost',.20],['snow',.30],['blizzard',.18]],4:[['clear',.30],['haar',.22],['drizzle',.20],['rain',.17],['storm',.11]],5:[['clear',.34],['ash',.26],['embers',.18],['heat',.08],['ashstorm',.14]]};
+export const NAMES={clear:'Pogodnie',cloudy:'Pochmurno',mist:'Mgła',rain:'Deszcz',storm:'Burza',breeze:'Wiatr z pyłem',heat:'Upał',sandstorm:'Burza piaskowa',frost:'Mróz',snow:'Śnieg',blizzard:'Zamieć',haar:'Mgła od morza',drizzle:'Mżawka',ash:'Opad popiołu',embers:'Iskry na wietrze',ashstorm:'Burza popiołu'};
 const hash=(a,b)=>{let h=Math.imul((a|0)^0x9e3779b9,0x85ebca6b)^Math.imul((b|0)+0x7f4a7c15,0xc2b2ae35);h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>13,0x297a2d39);return((h^h>>>16)>>>0)/4294967296};
 export function weatherCycle(G,F){
  const {S}=G,now={precip:0,cloud:0,fog:0,wind:.7,storm:0,wet:0,cover:0,flash:0},cur={v:0};
