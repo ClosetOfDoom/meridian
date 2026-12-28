@@ -27,8 +27,8 @@ export const CALLS={
  herd_lodowa:{f:[92,112,84],t:[0,.5,1.6],fm:[[340,3.5,1],[780,5,.4]],n:.12,am:6,v:.26,ref:80},
  herd:{f:[150,196,140],t:[0,.3,.9],fm:[[520,4,1],[1200,5,.4]],n:.12,am:9,v:.16,ref:70}};
 export function acoustics(G,F){
- const {AU,S,H,camera}=G,R=rng(4177),st={under:0,air:1,walls:0,woods:0,calls:0,falls:0,beats:0,duck:1},cd=new Map(),d=V(),n=V(),e1=V(),e2=V(),p=V(),q=V();
- let c=null,L=null,next=0,probeT=0,woodT=0,beatT=0,fallT=0,trees=0,wall=0;
+ const {AU,S,H,camera}=G,R=rng(4177),st={wild:true,under:0,air:1,walls:0,woods:0,calls:0,falls:0,beats:0,duck:1},cd=new Map(),d=V(),n=V(),e1=V(),e2=V(),p=V(),q=V();
+ let c=null,L=null,next=0,probeT=0,woodT=0,beatT=0,fallT=0,trees=0,wall=0,hush=0,calm=0;
  function init(){c=AU.ctx;L={};
   const conv=(sec,first,seed,dark)=>{const k=c.createConvolver(),x=impulse(c.sampleRate,sec,first,seed,dark),b=c.createBuffer(2,x[0].length,c.sampleRate);b.copyToChannel(x[0],0);b.copyToChannel(x[1],1);k.normalize=false;k.buffer=b;const g=c.createGain();g.gain.value=0;AU.medium.connect(k).connect(g).connect(AU.m);return g.gain};
   L.walls=conv(2.1,.075,11,2.2);L.woods=conv(.75,.021,29,6);
@@ -42,14 +42,15 @@ export function acoustics(G,F){
    const t=c.currentTime+.01,z=1.18-.36*((o.id*.618+.31)%1),end=K.t[2],osc=c.createOscillator(),env=c.createGain();if(AU.take&&!AU.take(osc))return;osc.type='sawtooth';
    osc.frequency.setValueAtTime(K.f[0]*z,t);osc.frequency.linearRampToValueAtTime(K.f[1]*z,t+K.t[1]);osc.frequency.linearRampToValueAtTime(K.f[2]*z,t+end);
    const v=K.v*power*(F.vol?.a??1);env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(v,t+.09);env.gain.setValueAtTime(v,t+end*.55);env.gain.linearRampToValueAtTime(0,t+end);env.connect(AU.out||AU.fx);
-   const mix=c.createGain();osc.connect(mix);let ns=null;if(K.n){ns=c.createBufferSource();ns.buffer=AU.nb;const g=c.createGain();g.gain.value=K.n;ns.connect(g).connect(mix);ns.start(t,R()*.5);ns.stop(t+end)}
-   let am=null;if(K.am){am=c.createOscillator();const g=c.createGain();am.type='triangle';am.frequency.value=K.am*z;g.gain.value=.55;am.connect(g).connect(mix.gain);am.start(t);am.stop(t+end)}
-   for(const [f,Q,g0] of K.fm){const b=c.createBiquadFilter(),g=c.createGain();b.type='bandpass';b.frequency.value=f*z;b.Q.value=Q;g.gain.value=g0*2.4;mix.connect(b).connect(g).connect(env)}
-   osc.onended=()=>{env.disconnect();mix.disconnect()};osc.start(t);osc.stop(t+end+.02);st.calls++;st.last=kind},K.ref)}
+   const mix=c.createGain(),parts=[env,mix];osc.connect(mix);let ns=null;if(K.n){ns=c.createBufferSource();ns.buffer=AU.nb;const g=c.createGain();g.gain.value=K.n;parts.push(ns,g);ns.connect(g).connect(mix);ns.start(t,R()*.5);ns.stop(t+end)}
+   let am=null;if(K.am){am=c.createOscillator();const g=c.createGain();am.type='triangle';am.frequency.value=K.am*z;g.gain.value=.55;parts.push(am,g);am.connect(g).connect(mix.gain);am.start(t);am.stop(t+end)}
+   for(const [f,Q,g0] of K.fm){const b=c.createBiquadFilter(),g=c.createGain();b.type='bandpass';b.frequency.value=f*z;b.Q.value=Q;g.gain.value=g0*2.4;parts.push(b,g);mix.connect(b).connect(g).connect(env)}
+   osc.addEventListener('ended',()=>{for(const x of parts)x.disconnect()},{once:true});osc.start(t);osc.stop(t+end+.02);st.calls++;st.last=kind},K.ref)}
  // zwierzęta w pobliżu: spokojne odzywają się rzadko, drapieżnik na początku podchodów
- function wildlife(z,dt){const kin=ROSTER[z.name]||{};for(const o of z.people||[]){if(o.person||o.raid||!(o.hp>0)||!o.world||o.world.distanceTo(H.pos)>RULE.call){if(cd.has(o))cd.delete(o);continue}
+ // jedno zwierzę najwyżej co 6 s, cała okolica spokojnie co 4–9 s, podchody najwyżej co 1,6 s (zmiana zamiaru drapieżnika nie może powtarzać krzyku)
+ function wildlife(z,dt){if(!st.wild)return;hush-=dt;calm-=dt;const kin=ROSTER[z.name]||{};for(const o of z.people||[]){if(o.person||o.raid||!(o.hp>0)||!o.world||o.world.distanceTo(H.pos)>RULE.call){if(cd.has(o))cd.delete(o);continue}
    const k=o.hostile?kin.wild:kin.herd,hunt=o.hostile&&(o.mind?.mode||o.mode||'')!=='rest'&&o.world.distanceTo(H.pos)<75;let w=cd.get(o);
-   if(!w)cd.set(o,w={t:2+R()*RULE.every[1],hunt});w.t-=dt;if(hunt&&!w.hunt){cry(k,o,1.25);w.t=6+6*R()}else if(w.t<=0){if(o.pose!=='rest')cry(k,o,.75);w.t=lerp(...RULE.every,R())}w.hunt=hunt}}
+   if(!w)cd.set(o,w={t:2+R()*RULE.every[1],hunt});w.t-=dt;w.gap=(w.gap||0)-dt;if(hush>0)continue;if(hunt&&!w.hunt&&w.gap<=0){cry(k,o,1.25);hush=1.6;calm=Math.max(calm,3);w.gap=6;w.t=6+6*R()}else if(w.t<=0){if(calm>0)continue;if(o.pose!=='rest'){cry(k,o,.75);hush=1.6;calm=4+5*R();w.gap=6}w.t=lerp(...RULE.every,R())}w.hunt=hunt}}
  function falls(z,b,t){if((fallT-=.1)>0&&L.near){for(const f of L.near)f[0]=f[1].distanceTo(camera.position)}else{fallT=.7;const near=L.near=[];if(z?.lm)for(const f of z.lm.near(n.subVectors(H.pos,b.ctr).normalize(),RULE.falls)){if(f.kind!=='fall')continue;p.copy(f.n).normalize();p.multiplyScalar(F.heightAt(b,p)).add(b.ctr);near.push([p.distanceTo(camera.position),p.clone()])}}
   const near=L.near;near.sort((x,y)=>x[0]-y[0]);st.falls=near.length;for(let i=0;i<2;i++){const f=near[i],l=L.falls[i];if(!f){G0(l.g,0,t,.4);continue}const k=AU.place?AU.place(f[1],150):{gain:1/(1+(f[0]/150)**1.6),pan:0,cut:9e3};G0(l.g,.34*k.gain,t,.25);G0(l.h,clamp(k.cut/9000,.05,.6),t,.3);G0(l.o,k.pan,t,.12)}}
  function heart(dt){let m=0;for(const be of [F.boss,...(F.beasts||[]).filter(x=>x.boss)])if(be?.pos&&be.state!=='dead'&&!(be.hp<=0)){const R0=1100+(be.L||0)*4;m=Math.max(m,1-be.pos.distanceTo(H.pos)/R0)}

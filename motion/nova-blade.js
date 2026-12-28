@@ -12,12 +12,13 @@ import {waveVeil} from './sunsteel.js';
 const V=()=>new T.Vector3();
 // materiał powierzchni planety w punkcie (kierunek n od środka): woda poniżej poziomu morza, potem typ planety
 export function surfaceMaterial(b,n,F){
- const h=F?.tH?F.tH(b,n):0;
- if(b.sea!==undefined&&h<=b.sea+.0005&&b.seaQ)return 'water';
+ const h=F?.tH?F.tH(b,n,true):0; // narysowany grunt, ten sam co pod stopą
+ if(b.sea!==undefined&&(h-b.sea)*b.R<=.3&&b.seaQ)return 'water';
  const name=b.n||'';
- if(/LOD|ICE/.test(name)||b.water&&b.rock)return 'ice';
- if(/PIASK|DESERT/.test(name))return 'sand';
- if(/ZIEL|GREEN/.test(name))return 'foliage';
+ // światy z klimatem (motion/frontier.js): dżungla, pustynia, śnieg; przy zamarzniętym brzegu lód (ten sam próg co kroki)
+ if(b.eco===3||/LOD|ICE/.test(name)||b.water&&b.rock)return b.sea!==undefined&&(h-b.sea)*b.R>=5?'snow':'ice';
+ if(b.eco===2||/PIASK|DESERT/.test(name))return 'sand';
+ if(b.eco===1||/ZIEL|GREEN/.test(name))return 'foliage';
  return 'rock'
 }
 export const PROP_MATERIAL={tree:'wood',crystal:'ice',mushroom:'flesh',boulder:'rock',pillar:'rock'};

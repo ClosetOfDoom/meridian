@@ -630,7 +630,7 @@ F.finishArcher=function(dt){if(!F.archer)return;
     steady:!!(F.landed||F.dock)&&!F.swim&&!(F.ja>.05)&&Math.abs(F.ts||0)<.12,
     aiming:S.aim,enabled:W.wpn===1&&!S.over&&S.mode==='free',aim:bowAim,normal:bowNormal})};
 function spark(k=0){texInit();camera.getWorldDirection(_ad);if(!F.archer?.release(_tip,H.pos))tipPos(_tip);if(Number.isFinite(lock.depth))aimDir(_ad,_tip,4200);if(bhP)bhP.g.visible=false;k=clamp(k,0,1);
-  const big=k>=.5,r=6+k*k*640,rS=Math.min(r,2.8);W.cd=.75+k*1.4;W.rec=4;W.castT=.35;SFX.bowShot&&SFX.bowShot(k);if(big)setTimeout(()=>SFX.bhGrow&&SFX.bhGrow(),250);burst(_tip,4,34,.10,.46,0x9a5cff);
+  const big=k>=.5,r=6+k*k*640,rS=Math.min(r,2.8);W.cd=.75+k*1.4;W.rec=4;W.castT=.35;recoil(_ad,.45+1.7*k);SFX.bowShot&&SFX.bowShot(k);if(big)setTimeout(()=>SFX.bhGrow&&SFX.bhGrow(),250);burst(_tip,4,34,.10,.46,0x9a5cff);
   const o=mkSpk(rS);o.g.scale.setScalar(.105);o.g.position.copy(_tip).addScaledVector(_ad,rS*1.05);
   const spd=big?1500+H.spd*.3:1900+H.spd*.4;
   sparks.push(F.shot.launch({...o,launch:F.landed,v:_ad.clone().multiplyScalar(spd),t:0,ph:0,r,rS,k,big,life:big?15:3,absorbed:0},_ad)); // duży pocisk kończy lot zasięgiem (stellar-shot.js), life to bezpiecznik
@@ -835,7 +835,9 @@ function creatorFire(){F.evCreate=S.t+1e-6;aimDir(_ad,_mz);camera.getWorldDirect
 // Cosmic Bolt — Solar Ray (motion/helios.js)
 W.tier=0;
 F.solar=solar(G,F,{ships:tgtsShips,beasts,ok:beastOK,ship:hitShip,beast:hitBeast});
-function fireLaser(){W.lz={t:0,dur:1.4,acc:0,tier:W.tier};W.cd=1.7;W.rec=4;W.castT=.5;SFX.bolt?.()}
+// odrzut broni dystansowej: impuls kamery przeciwnie do strzału (suwak „Wstrząsy kamery"), bez wpływu na lot
+const recoil=(dir,k)=>F.combat?.kick(V().copy(dir).negate(),k);
+function fireLaser(){recoil(camera.getWorldDirection(V()),1.25);W.lz={t:0,dur:1.4,acc:0,tier:W.tier};W.cd=1.7;W.rec=4;W.castT=.5;SFX.bolt?.()}
 function laserSmash(dt){const z=W.lz;if(!z||!z.len||!F.solar.beam.visible)return;z.sm=(z.sm||0)+dt;if(z.sm<.2)return;z.sm=0;const bm=F.solar.beam;T2.set(1,0,0).applyQuaternion(bm.quaternion);const len=z.len;
   const push=()=>F.breakage?.from(T2,.3,'beam');for(let tt=0;tt<=len;tt+=300)push(),F.smash(T3.copy(bm.position).addScaledVector(T2,tt-len/2),70,40);push();F.smash(T3.copy(bm.position).addScaledVector(T2,len/2),110,60)}
 
@@ -919,7 +921,7 @@ F.finishCast=dt=>{
  if(!W.pending&&!(W.castT>0&&S.aim))return;
  findHand();camera.getWorldDirection(_ad);
  if(hand)cast.pose(hand,_ad,W.castT,_mz);
- if(W.pending){W.pending=false;S.muzzle=_mz;G.fire(aimDir(V(),_mz))}
+ if(W.pending){W.pending=false;S.muzzle=_mz;{const d=aimDir(V(),_mz);G.fire(d);recoil(d,.2)}}
 }
 function chargeFx(k,melee){texInit();const p=melee?T3.copy(H.pos).addScaledVector(up,4):_mz;
   for(let i=0,N=2+Math.round(k*5);i<N;i++){const a=rnd(0,6.283),u=rnd(-1,1),r=Math.sqrt(1-u*u),R=rnd(30,56)*(1.2-k*.5);emit(p.x+Math.cos(a)*r*R,p.y+u*R,p.z+Math.sin(a)*r*R,-Math.cos(a)*r*R*2.6,-u*R*2.6,-Math.sin(a)*r*R*2.6,.45,1.2+k*1.4,i%3?0xffd070:0xffffff,.3)}

@@ -33,6 +33,7 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
   const find=(b,f)=>{const d=V();for(let i=0;i<60000;i++){d.set(Math.sin(i*1.7)*Math.cos(i*.31),Math.cos(i*1.3),Math.sin(i*.77)).normalize();if(f(d))return d.toArray()}throw Error('brak miejsca '+b.n)};
   const flat=(b,d)=>{const h=F.tH(b,d,true);for(let k=0;k<8;k++){const e=d.clone().add(V(Math.cos(k)*.004,Math.sin(k*2)*.004,Math.sin(k)*.004)).normalize();if(Math.abs(F.tH(b,e,true)-h)*b.R>e.distanceTo(d)*b.R*.15)return false}return true};
   K.land('PIASKOWA',[0,1,.3],[1,0,0]);o.piaskowa=await walk();K.land('LODOWA',[0,1,.3],[1,0,0]);o.lodowa=await walk();
+  const I=K.planet('LODOWA'),ai=d=>(F.tH(I,d,true)-I.sea)*I.R;K.land('LODOWA',find(I,d=>ai(d)>2&&ai(d)<4&&[0,1,2,3,4,5,6,7].every(k=>{const h=ai(d.clone().add(V(Math.cos(k)*.0012,Math.sin(k*2)*.0012,Math.sin(k)*.0012)).normalize());return h>.8&&h<4.8})),null,true);o.brzeg=await walk(40);
   const Z=K.planet('ZIELONA'),alt=d=>(F.tH(Z,d,true)-Z.sea)*Z.R;
   K.land('ZIELONA',find(Z,d=>alt(d)>40&&flat(Z,d)&&clearing(Z,d)>.98));o.polana=await walk();
   K.land('ZIELONA',find(Z,d=>alt(d)>40&&flat(Z,d)&&clearing(Z,d)<.02));o.las=await walk();
@@ -40,7 +41,7 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
   K.land('ZIELONA',find(Z,d=>alt(d)<-1&&alt(d)>-2.2&&flat(Z,d)),null,true);o.plycizna=await walk(50);o.plywa=F.swim;
   return o});
  const only=(c,m)=>c[m]>0&&Object.keys(c).length===1,most=(c,m)=>c[m]>=.7*Object.values(c).reduce((a,x)=>a+x,0);
- ok('PIASKOWA: piasek',only(M.piaskowa,'sand'),M.piaskowa);ok('LODOWA: lód',only(M.lodowa,'ice'),M.lodowa);ok('ZIELONA, środek polany: roślinność',only(M.polana,'foliage'),M.polana);
+ ok('PIASKOWA: piasek',only(M.piaskowa,'sand'),M.piaskowa);ok('LODOWA, równina: śnieg',only(M.lodowa,'snow'),M.lodowa);ok('LODOWA, brzeg zamarzniętej wody: lód',only(M.brzeg,'ice'),M.brzeg);ok('ZIELONA, środek polany: roślinność',only(M.polana,'foliage'),M.polana);
  ok('ZIELONA, gęsty las: gleba (roślinność tam, gdzie stopa trafia w kępę)',M.las.soil>0&&!Object.keys(M.las).some(k=>!/soil|foliage/.test(k)),M.las);
  ok('ZIELONA, 3-6 j. nad morzem: piasek',most(M.plaza,'sand'),M.plaza);ok('płycizna: woda, bez pływania',most(M.plycizna,'water')&&!M.plywa,M.plycizna);
  // osada: na kostce kamień, obok nie
@@ -68,12 +69,12 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
  // ——— 4. limit głosów, tłumienie, suwaki (czas rzeczywisty, poziom z AnalyserNode) ———
  const D=await ev(async()=>{const {AU,THREE:T,camera:c}=G,B=AU.body,an=AU.ctx.createAnalyser();an.fftSize=2048;AU.m.connect(an);const buf=new Float32Array(2048),wait=t=>new Promise(r=>setTimeout(r,t)),o={};
   const peak=async ms=>{let m=0;const t0=performance.now();while(performance.now()-t0<ms){an.getFloatTimeDomainData(buf);for(const v of buf)m=Math.max(m,Math.abs(v));await wait(8)}return +m.toFixed(5)};
-  for(const k of ['engG','shG','wind','padG'])AU[k]?.disconnect();F.life.sound?.stop?.();K.land('PIASKOWA',[0,1,.3],[1,0,0]);const c0=AU.ctx.currentTime;await wait(700);o.zegar=+(AU.ctx.currentTime-c0).toFixed(2);window.__PAUSE=true;o.tlo=await peak(400);
+  for(const k of ['engG','shG','wind','padG'])AU[k]?.disconnect();F.life.sound?.stop?.();AU.room.st.wild=false;K.land('PIASKOWA',[0,1,.3],[1,0,0]);const c0=AU.ctx.currentTime;await wait(700);o.zegar=+(AU.ctx.currentTime-c0).toFixed(2);window.__PAUSE=true;o.tlo=await peak(400);
   const d0=B.stats.dropped;for(let i=0;i<60;i++)B.play('step','step:stone',.5);o.naraz=B.live.step;o.odrzucone=B.stats.dropped-d0;await wait(900);o.potem=B.live.step;
   const f=new T.Vector3(0,0,-1).applyQuaternion(c.quaternion),at=k=>c.position.clone().addScaledVector(f,k),go=async L=>{let m=0;for(let i=0;i<4;i++){B.play('step','step:stone',.7,{p:at(L),ref:120});m=Math.max(m,await peak(330))}return m};
   o.d20=await go(20);o.d120=await go(120);o.d400=await go(400);o.d6000=await go(6000);
   const rt=new T.Vector3(1,0,0).applyQuaternion(c.quaternion);B.trace=[];B.play('step','step:stone',.1,{p:c.position.clone().addScaledVector(rt,100),ref:120});B.play('step','step:stone',.1,{p:c.position.clone().addScaledVector(rt,-100),ref:120});o.pan=B.trace.map(e=>e.pan);B.trace=null;await wait(400);
-  F.vol.s=.4;AU.refresh();await wait(300);o.pol=await go(20);F.vol.s=0;AU.refresh();await wait(300);o.zero=await go(20);F.vol.s=.8;AU.refresh();await wait(300);AU.toggle();await wait(400);const p0=B.stats.played;o.f8=await go(20);o.f8grane=B.stats.played-p0;AU.toggle();await wait(400);o.wraca=await go(20);window.__PAUSE=false;return o});
+  F.vol.s=.4;AU.refresh();await wait(300);o.pol=await go(20);F.vol.s=0;AU.refresh();await wait(300);o.zero=await go(20);F.vol.s=.8;AU.refresh();await wait(300);AU.toggle();await wait(400);const p0=B.stats.played;o.f8=await go(20);o.f8grane=B.stats.played-p0;AU.toggle();await wait(400);o.wraca=await go(20);window.__PAUSE=false;AU.room.st.wild=true;return o});
  ok('60 kroków w jednej chwili: gra najwyżej 6, reszta przepada, potem 0 głosów',D.naraz===6&&D.odrzucone===54&&D.potem===0,D);
  ok('tłumienie z odległością: 20 > 120 > 400 j., 6000 j. to cisza',D.d20>D.d120*1.5&&D.d120>D.d400*2.5&&D.d400>D.tlo*2&&D.d6000<=D.tlo*1.5+1e-4,D);
  ok('panorama: po prawej w prawo, po lewej w lewo',D.pan[0]>.5&&D.pan[1]<-.5,D.pan);
@@ -83,15 +84,15 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
   AN.connect=function(...a){live.add(this);return c0.apply(this,a)};AN.disconnect=function(...a){live.delete(this);return d0.apply(this,a)};
   const spokoj=async()=>{K.clearKeys();for(let i=0;i<180;i++){__M.update(1/60);await wait(16)}};
   // stan spoczynku = najmniej węzłów w ciągu 6 s: osada co chwilę gra pojedynczą nutę (soundscape.js), która sama gaśnie; wyciek podniósłby też minimum
-  const spoczynek=async()=>{await spokoj();let m=live.size;for(let i=0;i<360;i++){__M.update(1/60);await wait(16);m=Math.min(m,live.size)}return m};
+  const spoczynek=async()=>{await spokoj();let m=live.size,v=AU.voices.live;for(let i=0;i<360;i++){__M.update(1/60);await wait(16);m=Math.min(m,live.size);v=Math.min(v,AU.voices.live)}return [m,v]};
   // stałe węzły gry (szum osady, pełna pula torów) zliczone w spoczynku po rozbiegu
   for(const [g,n] of [['step','step:sand'],['hit','hit:metal'],['misc','thud'],['clink','clink']])for(let i=0;i<9;i++)B.play(g,n,.02);
-  K.land('PIASKOWA',[0,1,.3],[1,0,0]);G.keys.KeyW=true;for(let i=0;i<120;i++){__M.update(1/60);await wait(16)}const baza=await spoczynek(),v0=AU.voices.live;
+  K.land('PIASKOWA',[0,1,.3],[1,0,0]);G.keys.KeyW=true;for(let i=0;i<120;i++){__M.update(1/60);await wait(16)}const [baza,v0]=await spoczynek();
   const p0=B.stats.played,s0=B.steps;let mx=0,t0=performance.now(),last=t0;const probki=[];
   while(performance.now()-t0<60000){const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;const k=Math.floor((n-t0)/1000);G.keys.KeyW=k%8<6;G.keys.ShiftLeft=k%16>8;G.keys.Space=(n-t0)%5000>4950;
    if(dt>0)__M.update(dt);mx=Math.max(mx,live.size);if(probki.length<k/10)probki.push(live.size);await wait(Math.max(0,16-(performance.now()-n)))}
-  const zostalo=await spoczynek();
-  AN.connect=c0;AN.disconnect=d0;return {grane:B.stats.played-p0,kroki:B.steps-s0,max:mx,probki,baza,zostalo,glosy:{...B.live},przed:v0,po:AU.voices.live}});
+  const [zostalo,v1]=await spoczynek();
+  AN.connect=c0;AN.disconnect=d0;return {grane:B.stats.played-p0,kroki:B.steps-s0,max:mx,probki,baza,zostalo,glosy:{...B.live},przed:v0,po:v1,wolania:AU.room.st.calls}});
  ok('60 s biegu, skoków i sprintu: liczba podłączonych węzłów wraca do stanu spoczynku, 0 głosów',Lk.kroki>60&&Lk.grane>150&&Lk.zostalo<=Lk.baza&&Object.values(Lk.glosy).every(x=>!x)&&Lk.po<=Lk.przed&&Lk.max<130,Lk);
  ok('0 błędów strony',!s.errors.length,s.errors.slice(0,3));
  }finally{await s.close()}
