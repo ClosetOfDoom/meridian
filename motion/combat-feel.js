@@ -2,6 +2,7 @@ import * as T from 'three';
 import {readout} from './combat-readout.js';
 import {heatMarks} from './vfx/heat.js';
 import {rockShards} from './vfx/shards.js';
+import {strike as rayHit} from './strike.js';
 // COMBAT2: odczucie walki. Moduł nie liczy obrażeń ani HP: dostaje wynik trafienia policzony przez grę (motion/ships.js, hitBeast,
 // solid.js, habitat.js) i zamienia go na reakcję zależną od klasy masy, przerwanie ataku, impuls kamery i czytelną informację.
 //
@@ -190,6 +191,27 @@ export function combatFeel(G,F,X){
   if(best<0)return false;
   t1.set(D[best],D[best+1],D[best+2]).applyMatrix4(m.matrixWorld);t2.set(D[best+3],D[best+4],D[best+5]).transformDirection(m.matrixWorld);
   heat.mark(t1,t2,size,{parent:m,life});stats.scorch=(stats.scorch||0)+1;return true}
+ // Zgodność obrazu z trafieniem: gra liczy trafienie na kuli wokół celu, a kadłub i ciało bestii są od niej węższe. Zwraca punkt na torze strzału,
+ // w którym tor dochodzi do widocznej powierzchni (gdy mija ją bokiem: miejsce największego zbliżenia). Tylko dla obrazu, obrażeń nie zmienia.
+ const sf=V(),sd=V(),sg=V();
+ function surface(kind,o,p,dir,out=V()){
+  out.copy(p);if(dir.lengthSq()<1e-8)return out;sd.copy(dir).normalize();let al=0;
+  if(kind==='ship'){
+   // najbliższy trójkąt kadłuba na torze (paczki trójkątów z motion/strike.js)
+   const m=o.m,R=F.shipRad(o)*3;m.updateWorldMatrix(true,true);t1.copy(p).addScaledVector(sd,-R);let q=Infinity;
+   (m.userData.hull||m).traverse(x=>{if(x.isMesh&&x.visible&&x.geometry&&x.material?.blending!==T.AdditiveBlending)q=Math.min(q,rayHit(x,t1,sd,.04,R*3,x.material?.side!==T.FrontSide))});
+   if(q<Infinity)return out.addScaledVector(sd,q-R);
+   // tor mija bryłę (prześwit albo bok): miejsce największego zbliżenia do próbek powierzchni
+   const a=skin(m);if(!a){al=sf.copy(m.position).sub(p).dot(sd);return out.addScaledVector(sd,al)}
+   inv.copy(m.matrixWorld).invert();o3.copy(p).applyMatrix4(inv);d3.copy(sd).transformDirection(inv);
+   const D=a.d;let bn=Infinity;
+   for(let i=0;i<D.length;i+=6){const x=D[i]-o3.x,y=D[i+1]-o3.y,z=D[i+2]-o3.z,l=x*d3.x+y*d3.y+z*d3.z,p2=x*x+y*y+z*z-l*l;if(p2<bn){bn=p2;al=l}}
+   al*=m.matrixWorld.getMaxScaleOnAxis()
+  }else if(kind==='beast'&&o.caps&&!o.encounter){
+   let bs=Infinity;for(const c of o.caps)for(let j=0;j<3;j++){sf.lerpVectors(c.a1,c.b1,j/2).sub(p);const l=sf.dot(sd),r=o.L*c.r*(o.sc||1),q=sg.copy(sf).addScaledVector(sd,-l).length(),s=q<r?l-Math.sqrt(r*r-q*q):l+(q-r)*4;if(s<bs){bs=s;al=q<r?s:l}}
+   if(bs===Infinity)return out
+  }else return out;
+  return out.addScaledVector(sd,al)}
  // rozpad kadłuba: wybuch z krótkim jądrem, stożkiem w kierunku ostatniego ciosu i żarzącymi się blachami
  function explode(e){
   const v=F.vfx;if(!v)return;const p=e.m.position,r=e.hr||e.m.scale.x,k=clamp(r/50,.8,9);if(camera.position.distanceTo(p)>v.Q.far)return;
@@ -258,5 +280,5 @@ export function combatFeel(G,F,X){
  function reset(){for(const r of recs.values()){const b=bodyOf(r);if(b&&r.on)restore(r,b)}recs.clear();spins.length=0;kp.setScalar(0);kv.setScalar(0);kRoll=kRv=0;rocks.clear();heat.clear();read.clear()}
  return {MASS,massOf,hit,shipHit,preBeast,beastHit,solidHit,mobHit,report,onHurt,kick,camera:cameraKick,spin,explode,pull,update,reset,stopFor,weight,
   on(fn){subs.push(fn);return ()=>{const i=subs.indexOf(fn);if(i>=0)subs.splice(i,1)}},flinch:o=>recs.get(o)?.flinch||null,threat:(o,p,s)=>read.threat(o,p,s),
-  rec:o=>recs.get(o)||null,get kickOffset(){return kp.length()},heat,rocks,read,stats,recs,scorch}
+  rec:o=>recs.get(o)||null,get kickOffset(){return kp.length()},heat,rocks,read,stats,recs,scorch,surface}
 }

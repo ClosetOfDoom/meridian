@@ -102,8 +102,8 @@ export function ringFx(G){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('polar',new T.Float32BufferAttribute(pl,2));g.setIndex(ix);return g}
  {const g=capGeometry();for(let i=0;i<WAVES;i++){const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:{uAge:{value:0},uAmp:{value:0},uK:{value:7},uSeed:{value:i*1.7}},vertexShader:WAVE_V,fragmentShader:WAVE_F,...premul}));m.name='AureolaWave';m.visible=false;m.frustumCulled=false;m.renderOrder=7;G.scene.add(m);waves.push({m,t:0,dur:1,wait:0,r0:1,r1:1,on:false})}}
  // s: zmagazynowana energia 0..1; zasięg fali = zasięg rażenia, większa energia = dalej, jaśniej, dłużej, a od połowy magazynu druga fala za pierwszą
- function shock(at,n,r0,reach,s){const one=(k,wait,amp)=>{const w=waves[wh];wh=(wh+1)%WAVES;w.on=true;w.t=0;w.wait=wait;w.dur=.5+.45*s;w.r0=r0;w.r1=reach*k;w.amp=amp;w.m.visible=false;w.m.position.copy(at);w.m.quaternion.setFromUnitVectors(axZ,n);w.m.material.uniforms.uK.value=6+5*s;w.m.material.uniforms.uSeed.value=wh*1.7};
-  one(1,0,.55+.45*s);if(s>.5)one(.78,.16,.2+.3*s)}
+ function shock(at,n,r0,reach,s){const one=(k,wait,amp)=>{const w=waves[wh];wh=(wh+1)%WAVES;w.on=true;w.t=0;w.wait=wait;w.dur=.5+.45*s;w.r0=r0;w.r1=reach*k;w.amp=amp;w.m.visible=false;w.m.position.copy(at);w.m.quaternion.setFromUnitVectors(axZ,n);w.m.material.uniforms.uK.value=6+5*s;w.m.material.uniforms.uSeed.value=wh*1.7;return w};
+  const w=one(1,0,.55+.45*s);if(s>.5)one(.78,.16,.2+.3*s);return w}
  function waveTick(dt){for(const w of waves){if(!w.on)continue;if(w.wait>0){w.wait-=dt;continue}w.t+=dt;const k=w.t/w.dur;if(k>=1){w.on=false;w.m.visible=false;continue}w.m.visible=true;w.m.scale.setScalar(w.r0+(w.r1-w.r0)*(1-Math.pow(1-k,2.1)));w.m.material.uniforms.uAge.value=k;w.m.material.uniforms.uAmp.value=w.amp}}
  function waveOff(){for(const w of waves){w.on=false;w.m.visible=false}}
  let head=0,dh=0;
