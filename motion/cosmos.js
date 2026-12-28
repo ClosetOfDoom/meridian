@@ -97,13 +97,15 @@ export function cosmos(G,F,opt={}){
  /* trasa górnika omija czarne dziury: wciąganie od 3,3 Rs, znoszenie od 7 Rs (ships.js); bez tego statek odradzał się w miejscu śmierci i ginął od nowa bez końca */
  const AWAY=7.2,nearHole=(p,k)=>(F.bhs||[]).find(h=>h.ctr.distanceTo(p)<h.Rs*k);
  function clearHole(p){const h=nearHole(p,AWAY);if(!h)return;v3.copy(p).sub(h.ctr);if(v3.lengthSq()<1)v3.set(1,0,0);v3.setLength(h.Rs*AWAY);p.copy(h.ctr).add(v3)}
+ /* odrodzenie górnika: pole skał dryfuje, gdy statku nie ma, więc zapamiętany punkt bywa w środku skały i nowy statek zaczynał od zderzenia */
+ function clearRock(p,r){for(let k=0;k<3;k++){let hit=false;for(const o of G.A||[]){if(!o?.alive||!o.p)continue;const lim=o.s+r+40;if(p.distanceToSquared(o.p)>=lim*lim)continue;hit=true;v3.copy(p).sub(o.p);if(v3.lengthSq()<1)v3.set(0,1,0);p.copy(o.p).add(v3.setLength(lim+5))}if(!hit)return}}
  function pickRock(en){const A=G.A||[];const live=[];for(let k=0;k<A.length;k++){const o=A[k];if(o&&o.alive&&o.s>30&&o.p&&!nearHole(o.p,AWAY+1))live.push(o)}
   if(!live.length){en.rock=null;return}
   let best=null,bd=1e18;for(let k=0;k<4;k++){const o=live[(Math.random()*live.length)|0];if(o===en.rock)continue;const d=o.p.distanceToSquared(en.pos||o.p);if(d<bd){bd=d;best=o}}en.rock=best}
  /* górnik: leci do asteroidy (bez teleportu), obiega ją i wydobywa wiązką, potem wybiera następną */
  function minerStep(en,dt,far){
   if(!en.pos){const g0=en.m.position.lengthSq()>1?en.m.position:V(rnd(-1500,1500),rnd(-100,100),rnd(-1500,1500));en.pos=g0.clone();en.mode='pick';en.t0=0}
-  const rg=en.reg;if(rg&&!rg.onRespawn)rg.onRespawn=()=>{clearHole(en.pos);en.mode='pick';for(const p of [rg.m.position,rg.pp,rg.fp])p.copy(en.pos)};
+  const rg=en.reg;if(rg&&!rg.onRespawn)rg.onRespawn=()=>{clearRock(en.pos,F.fleet?.rad(rg)||100);clearHole(en.pos);en.mode='pick';for(const p of [rg.m.position,rg.pp,rg.fp])p.copy(en.pos)};
   if(en.reg&&(en.reg.ai.s==='flee'||en.reg.free)){en.mining=false;return}
   const A=G.A;
   if(!en.rock||!en.rock.alive||en.mode==='pick'){pickRock(en);en.mode=en.rock?'travel':'pick';en.t0=0;if(!en.rock)return}
