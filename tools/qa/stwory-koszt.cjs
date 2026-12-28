@@ -11,8 +11,9 @@ const url=new URL(process.argv[2]);if(!['127.0.0.1','localhost'].includes(url.ho
   await p.waitForFunction(()=>window.F?.W&&G.S.running&&F.cosmos?.protos?._ready&&F.shipSrc?.()&&F.cast?.ready&&F.vistaTree?.map);
   const R=await p.evaluate(async([K,KIND,N])=>{const T=G.THREE,V=(...a)=>new T.Vector3(...a),H=G.H,Z=()=>F.life.zone,gl=G.renderer.getContext(),px=new Uint8Array(4),nap=ms=>new Promise(f=>setTimeout(f,ms)),step=n=>{for(let i=0;i<n;i++){G.S.hp=100;H.inv=1e9;__M.update(1/60)}},put=(x,z)=>{const b=F.landed,q=V(x,0,z).applyMatrix4(Z().frame).sub(b.ctr).normalize();H.pos.copy(b.ctr).addScaledVector(q,F.heightAt(b,q)+1);H.gv.setScalar(0);H.spd=0;F.gy=undefined;F.ja=F.jv=0};
    const prey=/^herd/.test(KIND);F.life.travel(K);step(560);F.life.hour(11);step(60);for(const a of Z().sky.actors)a.hostile=false;put(0,100);step(2);
-   // pierwsze pokazanie gatunku: podejście pod zwierzęta z daleka, klatka po klatce
-   const first=[];for(let i=0;i<120;i++){const o=Z().people.find(o=>!o.person&&!o.raid&&!!o.hostile!==prey&&o.hp>0);if(o)put(o.x+18,o.z+18);const a=performance.now();step(1);G.composer.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);first.push(performance.now()-a);await nap(0)}
+   // pierwsze pokazanie gatunku: najpierw to samo podejście z ukrytymi zwierzętami (pierwszy obraz świata i przebiegi grafiki), potem zwierzęta się pojawiają
+   const beasts=()=>Z().people.filter(o=>!o.person&&o.rig),show=on=>{for(const o of beasts())o.rig.obj.traverse(m=>{if(m.isMesh)m.layers.mask=on?1:0})},walk=async(n,on)=>{const l=[];for(let i=0;i<n;i++){const o=Z().people.find(o=>!o.person&&!o.raid&&!!o.hostile!==prey&&o.hp>0);if(o)put(o.x+18,o.z+18);const a=performance.now();step(1);show(on);G.composer.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);l.push(+(performance.now()-a).toFixed(1));await nap(0)}return l};
+   const bez=await walk(240,false),first=await walk(120,true);
    put(0,100);step(2);for(const o of Z().people)if(!o.person)o.hp=0;
    const L=F.cast.lib,keep=L[KIND],src=Z().people.filter(o=>!o.person&&!o.raid&&!!o.hostile!==prey),q=[];for(let i=0;i<N;i++)q.push(src[i]||(Z().people.push(Object.assign(Object.create(Object.getPrototypeOf(src[0])),src[0],{id:20+i,rig:null,world:null,mind:undefined})),Z().people.at(-1)));
    const reset=()=>q.forEach((o,i)=>{Object.assign(o,{hp:1e6,x:(i-(N-1)/2)*11,z:78,yaw:0,home:{x:0,z:78},cool:0,warn:0,stun:0,scare:0,fear:0,poise:0,dth:null,down:0,mind:undefined})});
@@ -23,7 +24,7 @@ const url=new URL(process.argv[2]);if(!['127.0.0.1','localhost'].includes(url.ho
     await nap(0)}
    await nap(300);for(const [m,t] of qs)if(gl.getQueryParameter(t,gl.QUERY_RESULT_AVAILABLE))out[m].g.push(gl.getQueryParameter(t,gl.QUERY_RESULT)/1e6);
    for(const m of ['przed','po'])for(const k of ['u','k','d','g']){const a=out[m][k];out[m][k]=a.length?[+med(a).toFixed(2),+p95(a).toFixed(2)]:['brak']}
-   out.first=first.sort((x,y)=>y-x).slice(0,4).map(v=>+v.toFixed(1));out.world=F.landed.n;return out},[K,KIND,N]);
+   out.first=[first[0],Math.max(...first.slice(1)),Math.max(...bez.slice(-120))];out.world=F.landed.n;return out},[K,KIND,N]);
   console.log(R.world,KIND,'x'+N);for(const m of ['przed','po']){const o=R[m];console.log(m.padEnd(6),'aktualizacja',o.u.join(' / '),'ms | drive',o.d.join(' / '),'ms | klatka',o.k.join(' / '),'ms | GPU',o.g.join(' / '),'ms (mediana / p95) | wywołania',o.calls,'| trójkąty',o.tri,'|',o.rig)}
-  console.log('najdłuższe klatki po podejściu do zwierząt pierwszy raz:',R.first.join(' '),'ms')
+  console.log('pierwsza klatka ze zwierzętami',R.first[0],'ms, najdłuższa z następnych 119:',R.first[1],'ms; najdłuższa ze 120 tuż przed pokazaniem:',R.first[2],'ms')
  }finally{await b.close()}})().catch(e=>{console.error(e);process.exit(1)});

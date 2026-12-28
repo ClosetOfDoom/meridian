@@ -115,6 +115,18 @@ Po scaleniu grafiki 2 i światła dziennego (6032eae, dwa przebiegi, mediana): a
 - Odmiana świata: `o.land` wybiera paletę, a czwarta liczba `spot` odbarwia podkład (popielata SARGA, szaroniebieski VELIN) bez drugiego pliku.
 - Cień pod stworzeniami ma miękki brzeg (`habitat.js`, partia `shadow`), wspólny także dla mieszkańców.
 
+### Koszt klatki, cztery sztuki z bliska, 1920×1080, RTX 5060 Laptop (28.12.2026)
+
+`node tools/qa/stwory-koszt.cjs <url> <planeta> <gatunek>`: stary i nowy model na przemian w tej samej grze, po 720 klatek; mediana / p95. Na maszynie pracowały równolegle inne testy, więc liczą się różnice, nie wartości bezwzględne.
+
+| | CPU gry przed → po | GPU przed → po |
+|---|---|---|
+| pancernik, SARGA | 2,9 / 4,5 → 2,8 / 4,0 ms | 5,15 / 9,3 → 5,19 / 9,2 ms |
+| drapieżnik lodowy, VELIN | 2,6 / 3,9 → 2,8 / 4,3 ms | 5,68 / 7,6 → 5,73 / 7,8 ms |
+| stado, VELIN | 2,5 / 3,9 → 2,6 / 4,2 ms | 5,38 / 5,9 → 5,52 / 6,0 ms |
+
+Pierwsza klatka, w której zwierzęta się pojawiają: 15–17 ms, najdłuższa z następnych 119: 22–38 ms (bez zwierząt w tym samym miejscu 35–74 ms). `herd_zielona` nie była mierzona osobno.
+
 ### Nowy gatunek
 
 1. Skopiuj najbliższy `tools/blender/species/*.py`, zmień stawy i mięśnie, oglądaj szkice: `node tools/qa/stwor-arkusz.cjs`.
