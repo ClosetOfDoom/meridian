@@ -23,6 +23,8 @@ const V={
  'zielona-ruiny-blisko':async()=>{const c=await punkt('ruin');if(!c)return 'BRAK';await stand(c,13,30,14,8)},
  'zielona-dab':async()=>{const c=await punkt('giant');if(!c)return 'BRAK';await stand(c,30,95,0,0)},
  'zielona-wodospad':async()=>{const c=await fall();if(!c)return 'BRAK';await stand(c,-30,-72,-49,-129)},
+ 'zielona-wodospad-blisko':async()=>{const c=await fall();if(!c)return 'BRAK';await stand(c,-44,-92,-49,-129)},
+ 'zielona-mgla':async()=>{const m=await miejsce('starodrzew',.12);if(!m)return 'BRAK';await stoj(P('ZIELONA'),m[0],m[1])},
  'zielona-lot':async()=>{const m=await miejsce('starodrzew');if(!m)return 'BRAK';const b=P('ZIELONA'),q=m[0],c=q.clone().multiplyScalar(b.R).addScaledVector(m[1].clone().sub(q).normalize(),900).normalize();place(b.ctr.clone().addScaledVector(q,F.heightAt(b,q)+420),b.ctr.clone().addScaledVector(c,F.heightAt(b,c)));await sec(5)},
  'zielona-noc':async()=>{const m=await miejsce('polana',-.32);if(!m)return 'BRAK';await stoj(P('ZIELONA'),m[0],m[1])},
  'piaskowa-grunt':async()=>{const b=P('PIASKOWA');F.restorePos({pl:b.n,rel:G.sunDir.clone().multiplyScalar(1.02).toArray(),landed:true,h:1});G.S.hover=false;await sec(5)},
