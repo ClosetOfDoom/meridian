@@ -35,8 +35,8 @@ export function abilityWheel(G,F){
  const LIST={
   duch:{n:'Duch Słońca',k:['KeyQ'],d:'światło, które odpędza ciemność',why:()=>F.spWant?'':S.over?'odradzasz się':F.slLock||F.sl<=3?'za mało światła · '+Math.round(F.sl)+'%':'',on:()=>F.spWant,go:()=>run(...tap('KeyQ'))},
   wznies:{n:'Wzniesienie',k:['KeyG'],d:'cios, który podrywa wrogów w górę',why:()=>sword()||(W.wpn===0&&W.cd>.0001?'trwa cios':''),go:blade('KeyG'),sw:1},
-  krok:{n:'Krok słoneczny',k:['KeyX'],d:'unik w stronę ruchu',why:()=>sword()||(Y.st.stepCd>0?'odnowienie '+sec(Y.st.stepCd):''),go:blade('KeyX'),sw:1},
-  zejscie:{n:'Zejście Heliosa',k:['KeyZ'],d:'uderzenie z góry w ziemię',why:()=>F.landed?sword():'tylko na planecie',go:blade('KeyZ'),sw:1},
+  krok:{n:'Krok słoneczny',k:['KeyX'],d:'unik w stronę ruchu; w locie W: mrugnięcie do celu, A lub D: beczka',why:()=>sword()||(Y.st.stepCd>0?'odnowienie '+sec(Y.st.stepCd):''),go:blade('KeyX'),sw:1},
+  zejscie:{n:'Zejście Heliosa',k:['KeyZ'],d:'z lotu: szarża na cel albo w ziemię',why:()=>F.landed||F.aerial?.target()||F.near&&F.alt<2600?sword():'namierz cel albo zejdź niżej',go:blade('KeyZ'),sw:1},
   mrug:{n:'Mrugnięcie',k:['Tab'],d:'skok na orbitę planety w celowniku',why:orbit,go:()=>run(...tap('Tab'))},
   chwyt:{n:'Chwyt',k:['KeyV'],d:'skała do ręki albo lasso; ten sam klawisz puszcza',why:grip,go:()=>{C.emit('KeyV',true);C.latchOn('KeyV',()=>F.grav.busy||F.grav.st.ctl)}},
   kopula:{n:'Słoneczna Kopuła',k:['KeyF','KeyQ'],d:'osłona dla ciebie i sojuszników',why:()=>ring(12),on:()=>A.st.dome,go:()=>{const t=S.t;C.emit('KeyF',true);C.latchOn('KeyF',()=>A.st.dome||S.t-t<.4);run(wait(.03),...tap('KeyQ'))}},

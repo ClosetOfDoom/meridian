@@ -10,7 +10,7 @@ const vertexShader='varying vec2 uv0; void main(){uv0=uv; gl_Position=vec4(posit
 const common=`
 varying vec2 uv0;
 uniform sampler2D depthTex,shadowTex;
-uniform mat4 invP,toWorld,toSun;
+uniform mat4 invP,toWorld,toSun,toSun2;uniform sampler2D shadowTex2;
 uniform vec3 sun,axis,air;
 uniform float time,day,dusk,fade,density,aoN,moon,snow;
 uniform float kAo;uniform vec4 kL; // siła: AO, cienie, smugi, mgła (1 = zwykły obraz; zmienia je tylko laboratorium)
@@ -27,6 +27,13 @@ float shadow(vec3 q){
  return mix(step(q.z,texture2D(shadowTex,q.xy).x),1.,smoothstep(.41,.5,max(a.x,a.y)));
 #endif
 }
+// druga mapa cieni (Ultra): 480 j. wokół bohatera, dla promienia mgły jedna próbka, dla gruntu pięć
+#if CASC>0
+#define SPAN 540.
+float shadowFar(vec3 q){vec2 a=abs(q.xy-.5);return mix(step(q.z,texture2D(shadowTex2,q.xy).x),1.,smoothstep(.43,.5,max(a.x,a.y)));}
+#else
+#define SPAN 295.
+#endif
 // MSAA: próbki na krawędzi trójkąta mają wartości spoza jego zakresu (ujemna podstawa potęgi = NaN); bez łaty jeden taki piksel gasi pół ekranu w bloomie
 bool bad(vec3 c){return any(equal(floatBitsToUint(c)&uvec3(0x7f800000u),uvec3(0x7f800000u)));}
 vec3 clean(sampler2D t,vec2 uv,vec2 px){
@@ -39,23 +46,30 @@ float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));
 // Half-resolution integration of the illuminated part of the view ray.
 const shafts=common+`
 void main(){
- vec3 v=positionAt(uv0);float len=min(length(v),295.);
+ vec3 v=positionAt(uv0);float len=min(length(v),SPAN);
  vec3 ray=mat3(toWorld)*normalize(v);
  float jitter=hash(gl_FragCoord.xy),flux=0.;
  vec3 start=(toSun*vec4(0.,0.,0.,1.)).xyz,delta=mat3(toSun)*ray*len;
+#if CASC>0
+ vec3 start2=(toSun2*vec4(0.,0.,0.,1.)).xyz,delta2=mat3(toSun2)*ray*len;
+#endif
  for(int i=0;i<RAYS;i++){
   float t=(float(i)+jitter)/float(RAYS);
   vec3 p=ray*(len*t);
   float veil=exp(-max(0.,dot(p,axis))*.018);
-  flux+=shadow(start+delta*t)*veil;
+  float lit=shadow(start+delta*t);
+#if CASC>0
+  if(lit>.5)lit*=shadowFar(start2+delta2*t);
+#endif
+  flux+=lit*veil;
  }
- gl_FragColor=vec4(flux/float(RAYS)*(1.-exp(-len*.008)),len/295.,0.,1.);
+ gl_FragColor=vec4(flux/float(RAYS)*(1.-exp(-len*.008)),len/SPAN,0.,1.);
 }`;
 const resolve=common+`
 uniform sampler2D sceneTex,volume;
 uniform vec3 lamps[8],sky,dark;uniform float lit,haze,gain;uniform sampler2D grit;uniform vec4 cloudU,cloudV;uniform float ms,leaf,soft;
 // pogoda: wx = mokro, chmury, deszcz, błysk; wc = barwa i siła pokrywy (śnieg, pył); motion/weather-cycle.js
-uniform vec4 wx,wc,seaC;uniform vec2 mist;uniform vec3 mistC;
+uniform vec4 wx,wc,seaC,hero;uniform vec2 mist;uniform vec3 mistC;
 float dropRing(vec2 p,float s){vec2 i=floor(p),f=fract(p)-.5;float h=hash(i*7.+s),t=fract(time*(1.1+.5*h)+h*9.),d=length(f+.28*vec2(h-.5,fract(h*17.)-.5));return sin((d-t*.46)*44.)*smoothstep(.09,0.,abs(d-t*.46))*(1.-t);}
 // MSAA: liść ustawiony kantem trafia w jedną próbkę i zostawia własną głębię pod barwą nieba (ciemne kropki). Samotny bliski piksel dostaje głębię tła
 vec3 surfaceAt(){
@@ -73,6 +87,10 @@ void main(){
  vec3 v=surfaceAt();float len=length(v);
  vec3 ray=mat3(toWorld)*normalize(v);
  vec3 result=c;
+ // postać gracza (hero = punkt gruntu pod stopami, siła): w śniegu i mgle musi odcinać się od tła i stać na ziemi, a nie wisieć w bieli
+ float body=0.,spot=0.;
+ if(hero.w>0.&&len<160.){vec3 h=mat3(toWorld)*v-hero.xyz;float hy=dot(h,axis),hr=length(h-axis*hy);
+  body=hero.w*(1.-smoothstep(3.,4.4,hr))*smoothstep(-.05,.45,hy)*(1.-smoothstep(8.8,9.8,hy));spot=hero.w*exp(-hr*hr/5.5)*(1.-smoothstep(.25,1.1,abs(hy)));}
  if(len<850.){
   vec3 n=normalize(cross(slope(v,vec2(pixel.x,0.)),slope(v,vec2(0.,pixel.y))));
   vec3 w=mat3(toWorld)*v,N=mat3(toWorld)*n;
@@ -95,8 +113,17 @@ void main(){
    ao+=max(0.,dot(n,d)/max(.001,l)-.08)*(1.-smoothstep(.35,6.8,l));
    dir=mat2(-.73737,.67549,-.67549,-.73737)*dir;
   }
-  occlusion=mix(1.,clamp(1.-ao*2.16/aoN,.41,1.),kL.x);
+#if CONT>0
+  // szerokie AO: zagłębienia wielkości krzewu i głazu (do ok. 26 j.), osobno od drobnych szczelin
+  float wide=0.,rw=clamp(15./-v.z,.014,.17);vec2 dw=vec2(.924,.383);
+  for(int i=0;i<14;i++){vec2 uv=uv0+dw*vec2(pixel.x/pixel.y,1.)*rw*(.12+.063*float(i));vec3 d=positionAt(uv)-v;float l=length(d);wide+=max(0.,dot(n,d)/max(.001,l)-.14)*(1.-smoothstep(7.,27.,l));dw=mat2(-.73737,.67549,-.67549,-.73737)*dw;}
+  float open=clamp(1.-wide*.125,.55,1.);
+#else
+  float open=1.;
 #endif
+  occlusion=mix(1.,clamp(1.-ao*2.16/aoN,.41,1.)*open,kL.x);
+#endif
+  occlusion*=1.-.68*spot;
   vec3 p=(toSun*vec4(w+N*.29+sun*.21,1.)).xyz;
   float vis=0.;
 #if SMAP==0
@@ -113,6 +140,17 @@ void main(){
    }
   }else for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
    vis+=shadow(p+vec3(float(i),float(j),0.)/float(SMAP))/9.;
+#if CASC>0
+  // za krawędzią bliskiej mapy cień przejmuje daleka: drzewa i skały w głębi polany nie stoją już bez cienia
+  {vec2 qa=abs(p.xy-.5);float edge=smoothstep(.38,.47,max(qa.x,qa.y));
+   if(edge>0.){vec3 p2=(toSun2*vec4(w+N*1.1+sun*.9,1.)).xyz;float vf=shadowFar(p2)*.28;for(int i=0;i<4;i++)vf+=shadowFar(p2+vec3(float(i%2)*2.-1.,float(i/2)*2.-1.,0.)*vec3(.00042,.00042,0.))*.18;vis*=mix(1.,vf,edge);}}
+#endif
+#if CONT>0
+  // cień kontaktowy: krótki marsz po głębi ekranu w stronę słońca domyka szczelinę, której mapa cieni nie łapie (źdźbła, stopy, kamyki)
+  if(len<240.&&vis>.05){vec3 sv=sun*mat3(toWorld);float reach=.55+len*.016,j=hash(gl_FragCoord.xy+17.),hit=0.;
+   for(int i=0;i<10;i++){vec3 q=v+n*(.03+len*.0009)+sv*reach*(float(i)+j+.15)/10.;if(q.z>-.3)break;vec2 uv=.5+.5*vec2(q.x/(-q.z*invP[0][0]),q.y/(-q.z*invP[1][1]));if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)break;float dz=positionAt(uv).z-q.z;if(dz>.02+len*.0006&&dz<.35+reach*.6){hit=1.-float(i)*.055;break;}}
+   vis*=1.-.72*hit*(1.-smoothstep(150.,240.,len))*step(0.,dot(N,sun));}
+#endif
   vis=mix(1.,vis,kL.y);
 #endif
   // ZIELONA2: miękkie cienie chmur płynące po gruncie (stałe w świecie: rzut na dwie osie planety)
@@ -139,6 +177,12 @@ void main(){
    float Lr=dot(result,vec3(.2126,.7152,.0722)),hc=max(c.r,max(c.g,c.b));
    if(Lr>.64)result*=mix(1.,(.64+.15*(1.-exp((.64-Lr)/.42)))/Lr,snow*smoothstep(.35,.6,min(c.r,min(c.g,c.b)))*(1.-smoothstep(1.02,1.2,hc)));
   }
+  // ciemniejszy skraj sylwetki na jasnym tle: biały hełm i złoto nie zlewają się ze śniegiem i mgłą
+  // biały hełm w pełnym słońcu przestaje świecić jak lampa (ten sam limit co śnieg); złoto, klinga i pierścień (barwa > 1) bez zmian
+  if(body>.2){float Lh=dot(result,vec3(.2126,.7152,.0722)),hc=max(c.r,max(c.g,c.b));if(Lh>.6)result*=mix(1.,(.6+.17*(1.-exp((.6-Lh)/.42)))/Lh,body*smoothstep(.4,.65,min(c.r,min(c.g,c.b)))*(1.-smoothstep(1.02,1.2,hc)));}
+  if(body>.05&&snow+wx.y>0.){
+   float rim=0.;for(int i=0;i<8;i++){float a=float(i)*.7854;rim+=step(positionAt(uv0+pixel*vec2(cos(a),sin(a))*(i%2==0?1.6:3.4)).z,v.z-2.6);}
+   result*=1.-body*min(1.,snow+wx.y*.6)*day*max(.62*pow(1.-max(0.,-dot(N,ray)),2.2),.66*smoothstep(0.,3.5,rim));}
   if(wx.x>0.&&!tafla){
    // odbicie w wodzie: niebo z barwy powietrza, otoczenie z ekranu (tylko kałuże), blask słońca; deszcz marszczy taflę
    vec3 M=normalize(mix(N,axis,pud));
@@ -179,18 +223,18 @@ void main(){
  }
  // mgła przyziemna: gęstość maleje z wysokością (całka wzdłuż promienia), płaty płyną z wiatrem
  if(mist.x>.004){
-  float e=dot(ray,axis),L=min(len,2600.),k=e/24.,x=clamp(L*k,-9.,60.),od=exp(-max(0.,mist.y)/24.)*(abs(x)<.002?L:(1.-exp(-x))/k);
+  float e=dot(ray,axis),L=min(len,2600.)*(1.-max(.72*body,.55*spot)),k=e/24.,x=clamp(L*k,-9.,60.),od=exp(-max(0.,mist.y)/24.)*(abs(x)<.002?L:(1.-exp(-x))/k);
   vec3 w=ray*min(L,170.);vec2 g=vec2(dot(w,cloudU.xyz)+cloudU.w,dot(w,cloudV.xyz)+cloudV.w)/210.+time*vec2(.010,.004);
   float puff=.45+1.1*(texture2D(grit,g,1.).b*.65+texture2D(grit,g*2.3+.2,1.).b*.35);
   result=mix(result,mistC+wx.w*.3,min(.92,mist.x*1.1)*(1.-exp(-od*mist.x*.0085*puff/min(.92,mist.x*1.1))));
  }
  float sum=0.,wt=0.;
 #if MARCH==0
- sum=.6*(1.-exp(-min(len,295.)*.008));wt=1.; // bez całkowania smug: średnia jasność mgły
+ sum=.6*(1.-exp(-min(len,SPAN)*.008));wt=1.; // bez całkowania smug: średnia jasność mgły
 #else
  for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
   vec2 f=texture2D(volume,uv0+vec2(float(i),float(j))*pixel*1.35).rg;
-  float k=1./(.016+abs(f.g-min(len/295.,1.)));sum+=k*f.r;wt+=k;
+  float k=1./(.016+abs(f.g-min(len/SPAN,1.)));sum+=k*f.r;wt+=k;
  }
 #endif
  float phase=pow(max(0.,dot(ray,sun)),6.);
@@ -209,22 +253,22 @@ export function daylight(G,F){
  if(index<0||!G.renderer.capabilities.isWebGL2)return ()=>{};
  const dust=motes(G),wea=F.weather=weatherCycle(G,F),COVER={2:[.37,.155,.058],3:[.60,.655,.70]};
  const ibl=skylight(G);
- const base=composer.passes[index],color=target(1,true),map=target(SHADOW[gfx.shadows]||4,true),vol=target(1,false);
+ const base=composer.passes[index],color=target(1,true),map=target(SHADOW[gfx.shadows]||4,true),map2=target(gfx.fine>1?2048:4,true),vol=target(1,false);
  const ortho=new T.OrthographicCamera(-191,191,191,-191,1,950);
- ortho.layers.set(27);
+ ortho.layers.set(27);const ortho2=new T.OrthographicCamera(-480,480,480,-480,1,2600);ortho2.layers.set(27); // daleka mapa cieni (Ultra)
  const V=()=>new T.Vector3(),cam=V(),M=new T.Matrix4(),bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5);
- const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,sceneTex:color.texture,volume:vol.texture,
- invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,moon:0,snow:0,kL:new T.Vector4(1,1,1,1),ms:0,leaf:1,soft:0,wx:new T.Vector4(),wc:new T.Vector4(),mist:new T.Vector2(),mistC:new T.Color(),seaC:new T.Vector4(),grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
+ const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,shadowTex2:map2.depthTexture,toSun2:new T.Matrix4(),sceneTex:color.texture,volume:vol.texture,
+ invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,moon:0,snow:0,kL:new T.Vector4(1,1,1,1),ms:0,leaf:1,soft:0,wx:new T.Vector4(),wc:new T.Vector4(),mist:new T.Vector2(),mistC:new T.Color(),seaC:new T.Vector4(),hero:new T.Vector4(),grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
  // jakość z ustawień grafiki: stałe kompilowane w shaderze; wyłączone przebiegi nie są rysowane
  // gfx.light: siła składników dla laboratorium (0 = składnik nie jest liczony), `twin` = druga połowa podziału ekranu w tej samej klatce gry
  const K=gfx.light={ao:1,shadows:1,rays:1,fog:1,aoSky:1,story:1,leaf:1,air:1,soft:1,twin:false,u,color,relight(){if(active?.story)dust.swarm.visible=!!K.air&&active.zone.root.visible;u.kAo.value=K.aoSky;u.kL.value.set(K.ao,K.shadows,K.rays,K.fog);if(tune())march.material.needsUpdate=finish.material.needsUpdate=true}};
  const defines={},march1=()=>gfx.atmo>0&&gfx.shadows>0&&K.rays>0&&K.shadows>0;
- const tune=()=>{const d={SMAP:K.shadows>0?SHADOW[gfx.shadows]:0,RAYS:RAYS[gfx.atmo]||1,WSSR:[0,0,12,18][gfx.atmo]||0,AON:K.ao>0?AO[gfx.ao]:0,MARCH:march1()?1:0};const diff=Object.keys(d).some(k=>d[k]!==defines[k]);Object.assign(defines,d);return diff};tune();gfx.day=()=>({...defines,map:map.width});
+ const tune=()=>{const d={SMAP:K.shadows>0?SHADOW[gfx.shadows]:0,RAYS:RAYS[gfx.atmo]||1,WSSR:[0,0,12,18][gfx.atmo]||0,AON:K.ao>0?AO[gfx.ao]:0,MARCH:march1()?1:0,CONT:K.shadows>0&&gfx.shadows>0&&gfx.fine>0?1:0,CASC:K.shadows>0&&gfx.shadows>0&&gfx.fine>1?1:0};const diff=Object.keys(d).some(k=>d[k]!==defines[k]);Object.assign(defines,d);return diff};tune();gfx.day=()=>({...defines,map:map.width});
  function quad(fragmentShader){return new FullScreenQuad(new T.ShaderMaterial({vertexShader,fragmentShader,defines,uniforms:u,depthWrite:false,depthTest:false}))}
  const march=quad(shafts),finish=quad(resolve),copy=quad(common+'uniform sampler2D sceneTex;void main(){gl_FragColor=vec4(clean(sceneTex,uv0,pixel),1.);}');
  // wygładzanie krawędzi (MSAA) tylko na buforze sceny: przebiegi ekranowe composera zostają bez próbek, więc nie płacą za nie
  K.msaa=n=>{if(color.samples!==n){color.samples=n;color.dispose()}u.ms.value=+(n>0)};K.msaa(MSAA[gfx.msaa]);
- gfx.on(()=>{K.msaa(MSAA[gfx.msaa]);if(!tune())return;march.material.needsUpdate=finish.material.needsUpdate=true;const s=SHADOW[gfx.shadows]||4;if(map.width!==s)map.setSize(s,s);mapAt.setScalar(1e9)});
+ gfx.on(()=>{K.msaa(MSAA[gfx.msaa]);if(!tune())return;march.material.needsUpdate=finish.material.needsUpdate=true;const s=SHADOW[gfx.shadows]||4;if(map.width!==s)map.setSize(s,s);const s2=gfx.fine>1?2048:4;if(map2.width!==s2)map2.setSize(s2,s2);mapAt.setScalar(1e9);far2.at.setScalar(1e9)});
  // PERF2: programy obu przebiegów pełnoekranowych (promienie, resolve) i bufor mapy cieni przygotowane po starcie, a nie w klatce,
  // w której bohater pierwszy raz schodzi poniżej 1120 j. nad planetą eko (było: 2 programy + bufory w jednej klatce, 150–210 ms).
  // Klucz programu jak przy rysowaniu: siatka quada bez świateł, cel = render target (liniowo, bez tone mappingu).
@@ -249,7 +293,7 @@ export function daylight(G,F){
   comic.material.needsUpdate=true
  }
  const light=l=>lights.forEach((x,i)=>{const [p,c,a]=l[i];x.position.copy(p);x.color.copy(c);x.intensity=a});
- let active=null,tick=0,due=false;const mapAt=V().setScalar(1e9),mapSun=V(),rel=[0,0,0],ctr=[0,0,0];
+ let active=null,tick=0,due=false;const far2={at:V().setScalar(1e9),sun:V(),n:0},M1=V(),mapAt=V().setScalar(1e9),mapSun=V(),rel=[0,0,0],ctr=[0,0,0];
  const pass={enabled:true,needsSwap:false,setSize(){},render(renderer,write,read,dt,mask){
   // głębia sceny dla rozmycia ruchu; `own` = z własnego bufora, którego nie nadpisują dalsze przebiegi
   const off=active?.story&&!K.story; // laboratorium: LODOWA i PIASKOWA bez światła dnia, jak przed zmianą
@@ -272,6 +316,11 @@ export function daylight(G,F){
   if(stale){mapAt.copy(H.pos);mapSun.copy(sun);ortho.position.copy(H.pos).addScaledVector(sun,465);
   ortho.up.copy(active.east);ortho.lookAt(H.pos);ortho.updateMatrixWorld()}
   u.toSun.value.copy(bias).multiply(ortho.projectionMatrix).multiply(ortho.matrixWorldInverse).multiply(M.makeTranslation(cam.x,cam.y,cam.z));
+  {const h=u.hero.value,A=u.axis.value,r=F.landed&&F.heightAt&&!F.swim?F.heightAt(F.landed,M1.copy(H.pos).sub(F.landed.ctr).normalize()):0,up=r?H.pos.distanceTo(F.landed.ctr)-r:9;h.w=r?Math.max(0,1-Math.max(0,up-2.4)/5):0;if(h.w){M1.multiplyScalar(r).add(F.landed.ctr).sub(cam);h.x=M1.x;h.y=M1.y;h.z=M1.z}}
+  // daleka mapa: co ósmą klatkę, w tej, w której bliska odpoczywa; po skoku bohatera od razu
+  const wantFar=!K.twin&&defines.CASC>0&&(++far2.n>=8&&!(active.wild&&stale)||far2.at.distanceTo(H.pos)>90||far2.sun.dot(sun)<.9998);
+  if(wantFar){far2.n=0;far2.at.copy(H.pos);far2.sun.copy(sun);ortho2.position.copy(H.pos).addScaledVector(sun,1300);ortho2.up.copy(active.east);ortho2.lookAt(H.pos);ortho2.updateMatrixWorld()}
+  if(defines.CASC>0)u.toSun2.value.copy(bias).multiply(ortho2.projectionMatrix).multiply(ortho2.matrixWorldInverse).multiply(M.makeTranslation(cam.x,cam.y,cam.z));
   const root=active.zone.root,extra=active.extra?.(),more=active.more?.();u.seaC.value.set(cam.x-active.ctr.x,cam.y-active.ctr.y,cam.z-active.ctr.z,active.sea);
   {const C=active.ctr,A=u.axis.value,k=Math.abs(A.x)>Math.abs(A.y)?(Math.abs(A.x)>Math.abs(A.z)?0:2):Math.abs(A.y)>Math.abs(A.z)?1:2; // osie rzutu cieni chmur: dwie niedominujące
    cam.toArray(rel);C.toArray(ctr);for(const [q,ax] of [[u.cloudU.value,(k+1)%3],[u.cloudV.value,(k+2)%3]]){q.set(0,0,0,rel[ax]-ctr[ax]);q.setComponent(ax,1)}}
@@ -279,6 +328,7 @@ export function daylight(G,F){
   // tak samo pojedyncze siatki (stada w locie, zwierzęta) dalej niż krawędź mapy
   const wild=active.wild,out=x=>{const e=x.matrixWorld.elements;return !x.isInstancedMesh&&(e[12]-H.pos.x)**2+(e[13]-H.pos.y)**2+(e[14]-H.pos.z)**2>(x.frustumCulled?320:460)**2||!x.isInstancedMesh&&x.frustumCulled&&(e[12]-H.pos.x)*u.axis.value.x+(e[13]-H.pos.y)*u.axis.value.y+(e[14]-H.pos.z)*u.axis.value.z>45};
   function tag(x){if(!active.far.test(x.name)&&!(wild&&out(x))&&x.isMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);flags.add(x)}}
+  function tagFar(x){if(!active.far.test(x.name)&&x.isMesh&&!x.isSkinnedMesh&&!x.material?.transparent&&!x.userData.smallGrass&&!x.userData.glow&&!x.layers.isEnabled(27)){x.layers.enable(27);flags.add(x)}}
   const shade=gfx.shadows>0&&K.shadows>0;if(shade&&stale){root.traverseVisible(tag);extra?.traverseVisible(tag);more?.traverseVisible(tag);G.heroRoot.traverseVisible(tag)}
   const lamps=root.children.find(x=>x.userData.lanterns);
   u.lit.value=0;
@@ -299,6 +349,8 @@ export function daylight(G,F){
    // te same światła co w głównym renderze: inaczej ich liczba zmienia się dwa razy na klatkę i three liczy od nowa program każdego oświetlonego materiału
    if(shade&&stale){const lit=kids.filter(x=>x.isLight);for(const x of lit)x.layers.enable(27);
     if(lean)scene.children=[root,extra,more,G.heroRoot,...lit].filter(x=>x?.parent===scene);renderer.setRenderTarget(map);renderer.clear();renderer.render(scene,ortho)}
+   if(shade&&wantFar){for(const x of flags)x.layers.disable(27);flags.clear();root.traverseVisible(tagFar);extra?.traverseVisible(tagFar);more?.traverseVisible(tagFar);const lit=kids.filter(x=>x.isLight);for(const x of lit)x.layers.enable(27);
+    if(lean)scene.children=[root,extra,more,...lit].filter(x=>x?.parent===scene);renderer.setRenderTarget(map2);renderer.clear();renderer.render(scene,ortho2)}
   }finally{scene.children=kids;for(const x of flags)x.layers.disable(27);flags.clear()}
   try{base.render(renderer,write,color,dt,mask)}finally{scene.matrixWorldAutoUpdate=auto}
   if(march1()){renderer.setRenderTarget(vol);march.render(renderer)}renderer.setRenderTarget(read);finish.render(renderer);

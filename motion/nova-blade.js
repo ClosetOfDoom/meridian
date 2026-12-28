@@ -20,7 +20,7 @@ export function surfaceMaterial(b,n,F){
  if(/ZIEL|GREEN/.test(name))return 'foliage';
  return 'rock'
 }
-export const PROP_MATERIAL={tree:'foliage',crystal:'ice',mushroom:'flesh',boulder:'rock',pillar:'rock'};
+export const PROP_MATERIAL={tree:'wood',crystal:'ice',mushroom:'flesh',boulder:'rock',pillar:'rock'};
 export function novaBlade(G,F,{quality='high'}={}){
  const {scene,S,H}=G,W=F.W;
  const vfx=vfxManager(G,{quality});

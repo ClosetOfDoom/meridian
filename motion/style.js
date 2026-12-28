@@ -1,6 +1,7 @@
 import {setText} from './dom.js';
 import * as T from 'three';
 import {moves} from './duel.js';
+import {afterimage} from './vfx/afterimage.js';
 // Styl walki Sunblade: Solar Step (X), Perfect Parry (F), Eclipse Counter, Solar Ascension (G),
 // Aerial Execution (LPM po wyrzuceniu celu), Helios Descent (Z), Solar Resonance (poziomy 0..3).
 // Moduł nie zna wnętrza free.js: dostaje potrzebne funkcje w X.
@@ -10,13 +11,12 @@ export function style(G,F,X){
  const {S,H,keys,camera,scene,burst,flash,SFX}=G,W=F.W,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
  const st={chain:0,last:-9,stepCd:0,stepInv:0,parry:0,parryCd:0,counter:0,counterKind:'',desc:null,
   count:{step:0,parry:0,dodge:0,eclipse:0,ascend:0,aerial:0,descent:0},log:[]};
- const seq=[],ghosts=[],kb=[],air=[];
+ const seq=[],kb=[],air=[];
  const hud=document.createElement('div');
  hud.style.cssText='position:absolute;top:13%;left:50%;transform:translateX(-50%);white-space:nowrap;color:#ffe9ac;font:700 clamp(11px,1.1vw,16px) system-ui;letter-spacing:.14em;text-shadow:0 0 10px #ffb21c;pointer-events:none;display:none';
  document.getElementById('hud')?.append(hud);
  let note='',noteT=0;const say=s=>{note=s;noteT=1.1};
- const gMat=()=>new T.MeshBasicMaterial({color:0xffc83a,transparent:true,opacity:.6,depthWrite:false,blending:T.AdditiveBlending});
- const capGeo=new T.CapsuleGeometry(1.3,3.3,3,8);
+ const shades=afterimage(G);
 
  // ---------- Rezonans ----------
  const lvl=()=>S.t-st.last>RES_WINDOW?0:Math.min(3,Math.floor(st.chain/3));
@@ -60,9 +60,8 @@ export function style(G,F,X){
   if(b){const d=V().copy(p).sub(b.ctr).normalize(),hh=F.heightAt(b,d);F.ja=Math.max(0,p.distanceTo(b.ctr)-(hh+1.1));F.jv=0;F.gy=undefined}
  }
  function face(dir){if(F.landed){F.hd.copy(dir).addScaledVector(upv(),-dir.dot(upv()));if(F.hd.lengthSq()>1e-6)F.hd.normalize()}}
- function ghost(p,q){
-  const m=new T.Mesh(capGeo,gMat());m.position.copy(p);m.quaternion.copy(q);m.scale.setScalar(Math.max(1,S.grow||1)*.9);scene.add(m);ghosts.push({m,t:.55})
- }
+ // odbicie: zamrożona poza bohatera ze światła (motion/vfx/afterimage.js); bez argumentów zostaje dokładnie tam, gdzie stoi model
+ const ghost=(p,q)=>shades.drop(p,q);
  // Wlasny cios: animacja z duel.js, ale trafienie zastepujemy swoim (bez podwojnego liczenia).
  function attack(id,fn,variant=null){
   W.sunVariant=variant; // odmiana klipu (motion/sword-stance.js), bez wpływu na czasy
@@ -76,6 +75,9 @@ export function style(G,F,X){
  function solarStep(){
   if(!free()||st.stepCd>0||st.desc)return false;
   const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+  // w locie: ruch ciągły z zachowaniem pędu (beczka, mrugnięcie do celu, zryw), ta sama ochrona i to samo odnowienie
+  if(!F.landed){const k=F.aerial?.step(f,s);if(!k)return false;ghost();burst(H.pos,20,160,.45,4,0xffc83a);
+   st.stepCd=1.1;st.stepInv=.45;if(F.stance)F.stance.st.step=S.t;H.inv=Math.max(H.inv,.45);st.count.step++;SFX.sword?.(1);say(k==='roll'?'◆ BECZKA':k==='blink'?'◆ MRUGNIĘCIE BOJOWE':'◆ KROK SŁONECZNY');return true}
   const fw=F.landed?F.hd:G.fwd,rt=F.landed?V().copy(F.hd).cross(upv()):G.right;
   const dir=V().addScaledVector(fw,f||(s?0:-1)).addScaledVector(rt,s).normalize();
   const from=H.pos.clone(),to=from.clone().addScaledVector(dir,STEP_DIST*Math.pow(Math.max(1,S.grow||1),.6));
@@ -115,7 +117,7 @@ export function style(G,F,X){
   const t=targets(900).find(x=>x.p.distanceTo(H.pos)>6);if(!t)return false;
   const dir=V().copy(t.p).sub(H.pos).normalize(),land=V().copy(t.p).addScaledVector(dir,t.r+16);
   const from0=H.pos.clone();for(let i=0;i<4;i++)ghost(V().lerpVectors(H.pos,land,i/4),H.q);
-  burst(H.pos,30,240,.6,5,0xffc83a);place(land);face(dir.clone().negate());burst(land,30,260,.5,5,0xffffff);st.lastEclipse={land:land.clone(),target:t.p.clone(),from:from0};
+  burst(H.pos,30,240,.6,5,0xffc83a);if(!F.aerial?.glide(land,.2,{tg:t,face:t.p})){place(land);face(dir.clone().negate())}burst(land,30,260,.5,5,0xffffff);st.lastEclipse={land:land.clone(),target:t.p.clone(),from:from0};
   st.counter=0;st.count.eclipse++;const bonus=F.aureola?.spend()||1;
   if(!attack('East',()=>{const c=V().copy(land).addScaledVector(dir,t.r*.5+10);aoe(c,t.r+60,5*mul()*bonus);burst(c,34,320,.4,4,0xffe9a0);flash(.18,'#ffe7a0')},'Counter'))return false;
   say('☾ ZAĆMIENIE');return true
@@ -137,7 +139,7 @@ export function style(G,F,X){
   const t=airTarget();if(!t||!free())return false;
   const dir=V().copy(t.p).sub(H.pos).normalize(),land=V().copy(t.p).addScaledVector(dir,-(t.r+14));
   for(let i=0;i<4;i++)ghost(V().lerpVectors(H.pos,land,i/4),H.q);
-  burst(H.pos,20,200,.5,4,0xffc83a);place(land);face(dir);st.count.aerial++;
+  burst(H.pos,20,200,.5,4,0xffc83a);if(!F.aerial?.glide(land,.2,{tg:t})){place(land);face(dir)}st.count.aerial++;
   st.hang=1.15;
   const hit=(k)=>()=>{const c=V().copy(t.p);aoe(c,t.r+50,k*mul());burst(c,26,300,.4,4,0xffffff);flash(.12,'#ffe7a0')};
   if(!attack('Dawn',hit(2.2)))return false;
@@ -147,21 +149,26 @@ export function style(G,F,X){
 
  // ---------- Helios Descent ----------
  function descent(){
-  const b=F.landed;if(!b||!free()||st.desc)return false;
+  const b=F.landed;if(!free()||st.desc)return false;
+  // z lotu: szarża na cel albo prosto w ziemię (motion/aerial.js); uderzenie w grunt kończy się tym samym kraterem co skok
+  if(!b){if(!F.aerial?.charge())return false;st.hang=0;st.slam=F.aerial.slamming;ghost();say(st.slam?'☀ ZEJŚCIE HELIOSA':'☀ SZARŻA');return true}
   if(F.ja<6){F.jv=Math.sqrt(2*b.g*70);st.desc={ph:'rise',t:0}}else st.desc={ph:'dive',t:0};
   H.inv=Math.max(H.inv,.4);st.hang=0;say('☀ ZEJŚCIE HELIOSA');return true
  }
  function descentTick(dt){
+  if(st.slam){if(!F.landed)st.slamV=F.aerial?.velocity.length()||0;if(F.landed){st.slam=false;st.desc={ph:'dive',t:0,fall:200,anim:true,v:st.slamV};F.ja=0}else if(!F.aerial?.slamming)st.slam=false}
   const d=st.desc;if(!d)return;const b=F.landed;
   if(!b||S.over||F.swim){st.desc=null;return}
-  d.t+=dt;H.inv=Math.max(H.inv,.25);
+  d.t+=dt;H.inv=Math.max(H.inv,.25);d.top=Math.max(d.top||0,F.ja||0);
   if(d.ph==='rise'&&(F.jv<=2||d.t>2.5)){d.ph='dive';attack('Fall',()=>{},'Dive')}
   if(d.ph==='dive'){
    if(!d.anim){d.anim=true;if(W.cd<=.0001)attack('Fall',()=>{},'Dive')}
    F.jv=-1250;
    if(F.ja<1.2||d.t>6){
     const n=V().copy(H.pos).sub(b.ctr).normalize(),c=H.pos.clone();
-    X.excavate(b,n,.62,G,false);aoe(c,190,6*mul()*(1+Math.min(1,(d.fall||0)/200)));
+    // krater i fala gruntu z pędu uderzenia: krótki skok wybija mały dół, szarża z orbity trzy razy większy; obrażenia bez zmian
+    const mom=d.v?T.MathUtils.clamp(.62+.48*(d.v-950)/1450,.62,1.1):T.MathUtils.clamp(.46+.3*d.top/320,.46,.76);st.crater=mom;
+    X.excavate(b,n,mom,G,false);aoe(c,190,6*mul()*(1+Math.min(1,(d.fall||0)/200)));
     burst(c,90,520,.9,8,0xffc060);burst(c,50,380,.7,6,0xffffff);flash(.35,'#ffe7a0');S.shake=Math.max(S.shake,1.1);SFX.boom?.(1.2);
     X.shockwave?.(c,n);
     st.desc=null;st.count.descent++;strike(3);F.jv=0;st.counter=0;say('☀ UDERZENIE HELIOSA')
@@ -194,7 +201,7 @@ export function style(G,F,X){
   descentTick(dt);
   for(let i=air.length-1;i>=0;i--){air[i].u-=dt;if(air[i].u<=-3)air.splice(i,1)}
   for(let i=kb.length-1;i>=0;i--){const k=kb[i];k.t-=dt;k.o.pos.addScaledVector(k.v,dt);k.v.multiplyScalar(Math.exp(-dt*1.4));if(k.t<=0)kb.splice(i,1)}
-  for(let i=ghosts.length-1;i>=0;i--){const g=ghosts[i];g.t-=dt;g.m.material.opacity=Math.max(0,g.t/.55)*.55;if(g.t<=0){scene.remove(g.m);g.m.material.dispose();ghosts.splice(i,1)}}
+  shades.update(dt);
   // kolor klingi wg Rezonansu
   const L=lvl(),P=X.bladeParts;st.ticks=(st.ticks||0)+1;
   if(P?.core){
@@ -210,8 +217,8 @@ export function style(G,F,X){
   const shown=st.parry>0?'◇ PARADA':txt;
   hud.style.display=shown?'block':'none';setText(hud,shown);hud.style.color=['#ffe9ac','#ffd25a','#fff6d8','#bfe6ff'][L]
  }
- function cancel(){seq.length=0;st.desc=null;st.parry=0}
- function reset(){cancel();air.length=0;kb.length=0;for(const g of ghosts.splice(0)){scene.remove(g.m);g.m.material.dispose()}st.chain=0;st.last=-9;st.counter=0;st.stepCd=st.stepInv=st.parryCd=0;st.hang=0}
- return {targets,damage,launch,aoe,tick,lmb,onHurt,strike,mul,lvl,solarStep,parry,descent,ascend,aerial,eclipse,airTarget,cancel,reset,st,
+ function cancel(){seq.length=0;st.desc=null;st.parry=0;st.slam=false}
+ function reset(){cancel();air.length=0;kb.length=0;shades.clear();F.aerial?.reset();st.chain=0;st.last=-9;st.counter=0;st.stepCd=st.stepInv=st.parryCd=0;st.hang=0}
+ return {targets,damage,launch,aoe,tick,lmb,onHurt,strike,mul,lvl,solarStep,parry,descent,ascend,aerial,eclipse,airTarget,cancel,reset,st,ghost,shades,
   bladeColor:()=>X.bladeParts.core?.material.emissive.getHex(),get chain(){return st.chain},get counter(){return st.counter},get active(){return !!st.desc}}
 }

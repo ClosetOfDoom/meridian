@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {moves} from './duel.js';
+import {materialOf} from './matter.js';
 /* KONTAKT MIECZA (F.contact): co i kiedy trafia zwykły cios. Dawniej trafiała niewidoczna kula o promieniu 58–91 j. przed bohaterem.
    Cztery rozdzielone źródła obrażeń:
    1. KLINGA     – odcinek od jelca do czubka, próbkowany po finalnej pozie dłoni w fazie cięcia (WINDOW wokół chwili trafienia);
@@ -58,7 +59,7 @@ export function bladeContact(G,F,X){
  // fala leci w kierunku ciosu; gdy cel stoi niemal na wprost, dokładnie w niego (widać to na ekranie: fala leci tam, gdzie trafia)
  function aimWave(s){
   if(!s.air){s.wdir=s.dir.clone().projectOnPlane(upAt(up)).normalize();return}
-  s.wdir=s.dir.clone();let best=.9;const L=F.aim?.lock?.o;
+  s.wdir=s.dir.clone();let best=.9;const L=F.aim?.lock?.o||F.aim?.focus?.()?.o;
   targets(s.def?AIR[s.def.cls]:92,(kind,o,p,r,part)=>{if(kind==='rock'||part==='glowa')return;t1.subVectors(p,H.pos);const l=t1.length();if(l<1)return;const c=t1.dot(s.dir)/l+(o===L?.3:0);if(c>best){best=c;s.wdir.copy(t1).divideScalar(l)}})}
  function reachOf(s){return (s.air?AIR[s.def.cls]:s.def.reach)*grow()}
  function register(s,kind,o,p,how,part){
@@ -73,7 +74,7 @@ export function bladeContact(G,F,X){
   s.n++;stats.hits++;stats[how]++;if(s.n===2)stats.multi++;
   const r={t:S.t,move:s.move,kind,how,d:+p.distanceTo(H.pos).toFixed(2),rel:+rel.toFixed(3),p:p.clone(),o};log.push(r);if(log.length>200)log.shift();if(dbg.on)dbg.hits.push({...r,until:S.t+1.2});
   // czucie: zatrzymanie klipu tylko przy pierwszym kontakcie ciosu; kolejne cele dostają sam efekt materiału
-  const mat=kind==='rock'?'rock':kind==='solid'?'metal':kind==='ship'?(o.type==='mother'?'shield':'metal'):'flesh';
+  const mat=materialOf(kind,o);
   if(s.n<=3)F.nova.contact(mat,p,wd,{stop:!s.stopped,sec:stopOf(s,(F.combat?.weight?.(kind,o)??1)*(how==='wave'?.8:1)),power:s.k*(how==='wave'?.8:1),now:true});
   s.stopped=true;if(s.n===1)F.duel.extend?.(.25);
   for(const f of api.subs)f(r,s)}

@@ -8,7 +8,7 @@ function basis(n){const a=Math.abs(n.y)<.9?tA.set(0,1,0):tA.set(1,0,0);tA.crossV
 function cone(o,axis,spread){const [a,b]=basis(axis);const r=spread*Math.sqrt(Math.random()),t=Math.random()*6.2832;
  return o.copy(axis).multiplyScalar(Math.sqrt(Math.max(0,1-r*r))).addScaledVector(a,r*Math.cos(t)).addScaledVector(b,r*Math.sin(t)).normalize()}
 function hex(h){col.set(h);return col}
-export const MATERIALS=['metal','rock','sand','ice','water','foliage','shield','flesh','plasma'];
+export const MATERIALS=['metal','armor','hull','rock','sand','snow','ice','water','foliage','wood','shield','flesh','plasma'];
 export function impacts(vfx){
  const add=(...a)=>vfx.add.emit(...a),dust=(...a)=>vfx.dust.emit(...a);
  // iskry: liczba, prędkość, kolory, grawitacja (wzdłuż -up), opór, życie
@@ -67,6 +67,35 @@ export function impacts(vfx){
    sparks(p,out,up,vfx.count(22*power,p,5),{speed:[18,60],life:[1.2,2.2],size:[.5,.9],colors:[0x4f9a2e,0x7cc040,0x3a7a22,0xb8d860],spread:1,grav:22,drag:2.6,stretch:1,shape:2,layer:dust,alpha:1,end:.9});
    puffs(p,out,up,vfx.count(6*power,p,2),{speed:[6,18],life:[.7,1.2],size:[1.4,2.4],end:2,colors:[0xb8c890,0x9fb070],rise:3,alpha:.35});
    sparks(p,out,up,vfx.count(6*power,p,1),{speed:[30,70],life:[.4,.7],size:[.15,.25],colors:[0xd8f0a0],grav:120,drag:1,shape:0,layer:dust,alpha:.9});
+  },
+  // gruby pancerz: ostrze ślizga się, snop iskier idzie po stycznej w kierunku cięcia, zostaje rozżarzony ślad
+  armor(p,dir,up,power,k){
+   out.copy(dir).lerp(up,.45).normalize();
+   vfx.flash(p,{size:5.5*k,life:.06,color:0xfff0d8,prio:2});
+   sparks(p,out,up,vfx.count(42*power,p,8),{speed:[110,300],life:[.18,.5],size:[.16,.3],colors:[0xffffff,0xffe6a8,0xffb050],spread:.42,grav:120,drag:1.6,stretch:4.4});
+   back.copy(dir).negate();sparks(p,back,up,vfx.count(10*power,p,2),{speed:[30,90],life:[.3,.6],size:[.22,.36],colors:[0xff9a40,0xff6a1c],spread:.7,grav:170,drag:1,stretch:1.6});
+   vfx.pulse(p,{intensity:7*power,distance:90*k,color:0xffe0b0,life:.1})
+  },
+  // poszycie statku: iskry, oderwane blachy i para z rozciętej instalacji
+  hull(p,dir,up,power,k){
+   out.copy(dir).negate().lerp(up,.3).normalize();
+   vfx.flash(p,{size:7*k,life:.08,color:0xd8ecff,prio:2});
+   sparks(p,out,up,vfx.count(26*power,p,5),{speed:[70,220],life:[.25,.7],size:[.18,.34],colors:[0xffffff,0xfff1b0,0xffc060,0xbfe4ff],grav:0,drag:1.2,stretch:3.2});
+   sparks(p,out,up,vfx.count(7*power,p,2),{speed:[24,80],life:[.8,1.6],size:[.7,1.5],colors:[0x8c96a4,0x5c6470,0xb4bcc6],spread:.8,grav:0,drag:.4,stretch:1.1,shape:3,layer:dust,alpha:1,end:.9});
+   puffs(p,out,up,vfx.count(7*power,p,2),{speed:[26,70],life:[.35,.8],size:[1.4,2.6],end:3.2,colors:[0xe4eef8,0xc8d8e8],spread:.35,rise:0,drag:2.4,alpha:.4});
+   vfx.ring(p,out,{size:10*k,life:.18,color:0x9fd6ff,prio:1});vfx.pulse(p,{intensity:9*power,distance:110*k,color:0xcfe6ff,life:.12})
+  },
+  // drewno: jasne drzazgi wzdłuż włókien, kora i trochę pyłu; bez iskier
+  wood(p,dir,up,power,k){
+   out.copy(dir).lerp(up,.4).normalize();
+   sparks(p,out,up,vfx.count(24*power,p,6),{speed:[34,120],life:[.6,1.2],size:[.3,.8],colors:[0xe0b070,0xc08a4c,0xf0cc90,0x9a6a38],spread:.75,grav:130,drag:.9,stretch:3.4,shape:3,layer:dust,alpha:1,end:.85});
+   sparks(p,out,up,vfx.count(12*power,p,3),{speed:[20,60],life:[.8,1.4],size:[.5,1.1],colors:[0x3e2c1e,0x54402c,0x2e2016],spread:1,grav:110,drag:1,stretch:1.3,shape:3,layer:dust,alpha:1,end:.9});
+   puffs(p,out,up,vfx.count(5*power,p,2),{speed:[6,20],life:[.6,1.1],size:[1.4,2.6],end:2.4,colors:[0xb89a70,0x9c8460],rise:3,alpha:.38});
+  },
+  snow(p,dir,up,power,k){
+   out.copy(up).lerp(dir,.35).normalize();
+   puffs(p,out,up,vfx.count(20*power,p,5),{speed:[10,42],life:[.9,1.8],size:[1.8,3.6],end:3,colors:[0xf2f8ff,0xdce8f4,0xffffff],spread:.8,rise:2,drag:2.4,alpha:.6});
+   sparks(p,out,up,vfx.count(20*power,p,4),{speed:[24,80],life:[.6,1.3],size:[.12,.24],colors:[0xffffff,0xe4f2ff],grav:60,drag:1.4,stretch:1,shape:0,layer:dust,alpha:.95,end:.7});
   },
   shield(p,dir,up,power,k){
    out.copy(dir).negate();

@@ -44,7 +44,7 @@ export function vitals(G,F,X){
   for(let i=0;i<cn;i++)if(cand[i].o===o){cand[i].pr=Math.max(cand[i].pr,pr);return}
   const c=cand[cn]||(cand[cn]={});c.o=o;c.k=k;c.pr=pr-d*1e-5;cn++}
  function choose(){
-  cn=0;add(F.aim?.lock.o,5);if(lock.p&&lock.o&&lock.kind!=='ast')add(lock.o,4);
+  cn=0;add(F.aim?.lock.o,5);add(F.aim?.focus?.()?.o,4);if(lock.p&&lock.o&&lock.kind!=='ast')add(lock.o,4);
   for(const e of X.ships()){const a=e.ai;if(a&&e.m.visible&&(a.s==='counter'||a.s==='chase')&&e.m.position.distanceToSquared(H.pos)<9e6)add(e,3)}
   for(const be of X.beasts)if(!be.boss&&!be.encounter&&(be.state==='tele'||be.state==='lunge')&&X.beastOK(be))add(be,3);
   const z=F.life?.zone;if(z?.root.visible){for(const o of z.people)if(o.hostile&&o.hp>0&&o.world&&(o.warn>0||o.raid&&o.world.distanceTo(H.pos)<45))add(o,3);for(const o of z.sky.actors)if(o.hostile&&o.hp>0&&(o.mode==='warn'||o.mode==='dive'))add(o,3)}
@@ -84,7 +84,7 @@ export function vitals(G,F,X){
     e.el.style.transform='translate('+((v.x*.5+.5)*w).toFixed(1)+'px,'+Math.max(34,(.5-v.y*.5)*h-4).toFixed(1)+'px) translateY(-100%) scale('+k.toFixed(2)+')'}}
   marker(dt,hide,w,h);boss(dt)}
  function marker(dt,hide,w,h){
-  const L=F.aim?.lock,on=!!L?.o,o=on?L.o:lock.p&&lock.o&&lock.kind!=='ast'?lock.o:null,k=o?D.kindOf(o):'';
+  const L=F.aim?.lock,on=!!L?.o,o=on?L.o:F.aim?.focus?.()?.o||(lock.p&&lock.o&&lock.kind!=='ast'?lock.o:null) /* w locie z mieczem: dokładnie ten cel, do którego doleci cios */,k=o?D.kindOf(o):'';
   let want=0;if(o&&!hide&&D.alive(o)&&!(!on&&passive(k,o))){const p=D.posOf(k,o),r=radius(k,o);pos.copy(p);const d=pos.distanceTo(camera.position);v.copy(pos).project(camera);
    if(v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1){const px=clamp(r*1.15/d*camera.projectionMatrix.elements[5]*h*.5,13,h*.42);want=on?.95:.38;reach(mark0,(v.x*.5+.5)*w,(.5-v.y*.5)*h,px/46)}}
   if(mk.on!==on){mk.on=on;mark0.classList.toggle('on',on)}fade(mk,want,dt)}

@@ -29,7 +29,7 @@ import {cameraRig} from './motion/camera-rig.js';
 import {structures} from './motion/structure.js';
 import {eruption} from './motion/coronal.js';
 import {lowGuard} from './motion/guard.js';
-import {solInvictus,LEGACY} from './motion/sol-invictus.js';import {swordStance} from './motion/sword-stance.js'; // SOL INVICTUS: miecz i szermierka (?miecz=stary = poprzedni)
+import {solInvictus,LEGACY} from './motion/sol-invictus.js';import {swordStance} from './motion/sword-stance.js';import {aerial} from './motion/aerial.js'; // SOL INVICTUS: miecz i szermierka (?miecz=stary = poprzedni)
 import {rift} from './motion/rift.js';
 import {armada} from './motion/armada.js';
 import {shipSystem} from './motion/ships.js';
@@ -40,6 +40,7 @@ import {casting,reveal,constellation} from './motion/corona.js';
 import {sunSpirit} from './motion/sun-spirit.js';
 import {startGrowth} from './motion/genesis.js';
 import {groundSkin} from './motion/verdure.js';
+import {WIEK} from './motion/biome-zielona.js';
 import {storySkin} from './motion/skins.js';import {cloudDeck,DECK} from './motion/cloud-deck.js';
 import {propLod,split} from './motion/prop-lod.js';
 import {unfinished,air,gravity,skyLayer,ground,excavate} from './motion/terra.js';
@@ -50,6 +51,7 @@ import {guardian} from './motion/guardian.js';
 import {orbits} from './motion/orbits.js';
 import {sunArc,disposeArc} from './motion/sunsteel.js';
 import {novaBlade,surfaceMaterial,PROP_MATERIAL} from './motion/nova-blade.js';
+import {breakage} from './motion/breakage.js';import {aniso} from './motion/aniso.js';
 import {combatFeel} from './motion/combat-feel.js';
 import {solar,entry} from './motion/helios.js';
 import {stellarShot} from './motion/stellar-shot.js'; // §12: zasięg i lot strzały
@@ -142,7 +144,7 @@ float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
 {float d=length(vCameraPos0);}`.replace('{float d=length(vCameraPos0);}',`{float a=vn(vLP*.02),b2=vn(vLP*.11),c2=vn(vLP*.6),e=vn(vLP*2.6);float st=vn(vec3(vLP.x*.9,vLP.y*.9,vLP.z*.9)+vec3(c2*3.));
  float k=.5+.5*a*.6+.28*b2+.22*c2+.16*e;diffuseColor.rgb*=k;diffuseColor.rgb*=.9+.2*smoothstep(.35,.75,st);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.03,.92),smoothstep(.45,.8,b2)*.3);}`))};
-  if(b.n==='ZIELONA')groundSkin(mat,b);else storySkin(mat,b);
+  if(b.n==='ZIELONA')groundSkin(mat,b,new URLSearchParams(location.search).get('las')!=='0'?WIEK(b):'');else storySkin(mat,b);
   b.cutU={value:new THREE.Vector4(0,0,0,1)};cutify(mat,b.cutU);
   const mesh=new THREE.Mesh(g,mat);
   if(b.sea!==undefined){const wm=new THREE.Mesh(new THREE.SphereGeometry(R*(1+b.sea),256,160),mkWater(b));wm.renderOrder=.5;mesh.add(wm);b.wm=wm}
@@ -334,7 +336,7 @@ function land(b,dir){const vel=T1.copy(fwd).multiplyScalar(H.spd).add(H.gv),vin=
   F.windup=0;F.impact=Math.max(0,vin);F.gy=undefined;F.depart=null;F.lift=0;F.megaT=0;F.megaFly=false;F.landed=b;F.lq=(F.lq||new THREE.Quaternion()).copy(H.q);F.lb=0;F.lp=(F.lp||V()).copy(H.pos);H.spd=0;H.gv.set(0,0,0);S.hover=false;ring.visible=false;
   F.hd=(F.hd||V()).copy(fwd).addScaledVector(dir,-fwd.dot(dir));if(F.hd.lengthSq()<.01)F.hd.set(0,1,0).cross(dir);if(F.hd.lengthSq()<.01)F.hd.set(1,0,0);F.hd.normalize();
   F.ja=0;F.jv=0;F.spHeld=!!keys.Space;F.jcOn=false;
-  if(vin>330){hurt(22,null,{kind:'gravity',blockable:false});burst(H.pos,50,200,.9,7,0xffd070);flash(.2,'#ffd070');S.shake=.8}
+  if(vin>330&&!F.aerial?.slamming){hurt(22,null,{kind:'gravity',blockable:false});burst(H.pos,50,200,.9,7,0xffd070);flash(.2,'#ffd070');S.shake=.8}
   F.settle=.42;S.shake=Math.max(S.shake,Math.min(.46,Math.max(0,vin)*.002));
   msg(vin>190?'Twarde lądowanie':'Lądowanie',b.n);burst(H.pos,Math.round(6+clamp(vin/6,0,45)),Math.max(12,vin*.44),.45,2,b.atm)}
 function takeoff(){const b=F.landed;if(!b)return;const n=V().copy(H.pos).sub(b.ctr).normalize();
@@ -572,7 +574,7 @@ function wavesUpdate(dt){
     /* proceduralny wzrost: im dalej i szybciej leci, tym większe ostrze (do rozmiaru planet) */
     const spd=2300*(1+w.t*1.1);w.m.position.addScaledVector(w.dir,spd*dt);w.dist+=spd*dt;
     // rekwizyty i budowle: stałe kroki co 1/60 s wzdłuż drogi fali, więc ta sama fala robi tyle samo szkód przy 30, 60 i 120 Hz
-    for(w.st??=wt0;w.st<w.t-1e-6;w.st+=1/60)F.smash(T3.lerpVectors(w.p0,w.m.position,Math.max(0,(w.st-wt0)/dt)),Math.min(450,40+Math.min(70,Math.exp(w.st*1.55))*9),120,undefined,1/60);
+    for(w.st??=wt0;w.st<w.t-1e-6;w.st+=1/60)F.breakage?.from(w.dir,.8,'wave'),F.smash(T3.lerpVectors(w.p0,w.m.position,Math.max(0,(w.st-wt0)/dt)),Math.min(450,40+Math.min(70,Math.exp(w.st*1.55))*9),120,undefined,1/60);
     w.g=Math.min(70,Math.exp(w.t*1.55));const k=w.t/3.2;w.m.material.uniforms.uA.value=Math.min(1,w.t*18)*(1-Math.pow(Math.max(0,k-.6)/.4,2));w.m.material.uniforms.uT.value=S.t;w.m.material.uniforms.age.value=w.t;
     const sc=(.5+Math.min(1,w.t*2.5)*.55)*w.g;w.m.scale.setScalar(sc);const half=150*sc,reach=170*sc;
     const p=w.m.position;
@@ -835,21 +837,23 @@ W.tier=0;
 F.solar=solar(G,F,{ships:tgtsShips,beasts,ok:beastOK,ship:hitShip,beast:hitBeast});
 function fireLaser(){W.lz={t:0,dur:1.4,acc:0,tier:W.tier};W.cd=1.7;W.rec=4;W.castT=.5;SFX.bolt?.()}
 function laserSmash(dt){const z=W.lz;if(!z||!z.len||!F.solar.beam.visible)return;z.sm=(z.sm||0)+dt;if(z.sm<.2)return;z.sm=0;const bm=F.solar.beam;T2.set(1,0,0).applyQuaternion(bm.quaternion);const len=z.len;
-  for(let tt=0;tt<=len;tt+=300)F.smash(T3.copy(bm.position).addScaledVector(T2,tt-len/2),70,40);F.smash(T3.copy(bm.position).addScaledVector(T2,len/2),110,60)}
+  const push=()=>F.breakage?.from(T2,.3,'beam');for(let tt=0;tt<=len;tt+=300)push(),F.smash(T3.copy(bm.position).addScaledVector(T2,tt-len/2),70,40);push();F.smash(T3.copy(bm.position).addScaledVector(T2,len/2),110,60)}
 
 // ===== niszczenie surowców (drzewa, kryształy, grzyby, głazy, filary) =====
 const _zm=new THREE.Matrix4().makeScale(0,0,0);const PCOL={tree:0x7ad060,crystal:0x9fe8ff,mushroom:0xd080ff,boulder:0xb8a890,pillar:0xe0c090};
+F.breakage=new URLSearchParams(location.search).get('lamanie')==='0'?null:breakage(G,F); // ?lamanie=0: dawne znikanie rekwizytów (porównania)
 F.smash=function(pos,rad,maxN=60,onHit){let n=0;
   for(const b of defs){if(!b.ci||!b.pcol)continue;if(pos.distanceToSquared(b.ctr)>(b.R*1.25)*(b.R*1.25))continue;
     // baza kolizji rekwizytów (indeksy jak b.ci); strefa (habitat) trzyma w b.col kopię z doklejonymi kolizjami przyrody i do bazy wraca po odlocie
     const c=b.pcol,cur=b.col!==c&&b.col?.length>=c.length?b.col:null;
     for(let j=0;j<c.length&&n<maxN;j+=5){const r=c[j+3];if(r<=0)continue;const dx=c[j]-pos.x,dy=c[j+1]-pos.y,dz=c[j+2]-pos.z;const rr=rad+r+c[j+4]*.4;if(dx*dx+dy*dy+dz*dz>rr*rr)continue;
-      const q=j/5,im=b.ci[q*3],ix=b.ci[q*3+1],kind=b.ci[q*3+2];if(!im)continue;im.setMatrixAt(ix,_zm);im.instanceMatrix.needsUpdate=true;
+      const q=j/5,im=b.ci[q*3],ix=b.ci[q*3+1],kind=b.ci[q*3+2];if(!im)continue;F.breakage?.take(b,im,ix,kind,pos,rad);im.setMatrixAt(ix,_zm);im.instanceMatrix.needsUpdate=true;
       T2.set(c[j],c[j+1],c[j+2]);const h=c[j+4];if(cur&&cur[j]===c[j]&&cur[j+1]===c[j+1]){cur[j]=cur[j+1]=cur[j+2]=1e9;cur[j+3]=0}c[j]=c[j+1]=c[j+2]=1e9;c[j+3]=0;n++;
       burst(T2,6+Math.min(10,Math.round(h*.12)),70+h*1.2,.7,3+h*.03,PCOL[kind]||0xb8a890);if(onHit)onHit(kind,T2);F.res=(F.res||0)+(kind==='crystal'?3:1)}}
+  F.breakage?.done();
   if(n>0){S.shake=Math.max(S.shake,Math.min(.5,.1+n*.02));SFX.boom&&n>3&&SFX.boom(.3)}return n};
 // rekwizyty w zasięgu widocznej fali ciosu (motion/blade-contact.js)
-function smashAhead(c,r,dir){let first=null;F.smash(c,r,60,(kind,p)=>{if(!first)first=[PROP_MATERIAL[kind]||'rock',p.clone()]},undefined,'cut');if(first)nova.contact(first[0],first[1],dir,{stop:!F.contact.cur?.stopped,sec:.03})}
+function smashAhead(c,r,dir){let first=null;F.breakage?.from(dir,.25+.12*(F.contact.cur?.k||1),'blade');F.smash(c,r,60,(kind,p)=>{if(!first)first=[PROP_MATERIAL[kind]||'rock',p.clone()]},undefined,'cut');if(first)nova.contact(first[0],first[1],dir,{stop:!F.contact.cur?.stopped,sec:.03})}
 function shellFade(){for(const b of defs){const d=camera.position.distanceTo(b.ctr);const f=clamp((d-b.R*1.0)/(b.R*.2),0,1);const u=b.atmM&&b.atmM.material.uniforms.uF;if(u)u.value=f;const v=b.cl&&b.cl.material.uniforms.uF;if(v)v.value=clamp((d-b.R*1.02)/(b.R*.16),0,1)}}
 F.duel=duel(G,F,{strike:slashHit,nova:solarCutFx,salvo:sunSalvo});
 F.style=style(G,F,{beasts,beastOK,ships:tgtsShips,FS,hitBeast,hitShip,bladeParts,excavate});
@@ -1805,16 +1809,17 @@ for(const b of defs){
  // ZIELONA2: lekka geometria rekwizytów poza 430 j. (motion/prop-lod.js); ?proplod=0 = pełna wszędzie (porównania)
  if(new URLSearchParams(location.search).get('proplod')!=='0')await Promise.all(Object.keys(T).map(async n=>{const l=await loadProp(n,'assets/forge/prop_lod/'+n+'.glb');if(l&&T[n])T[n].lod=l.geo}));
  const CF={tree:.2,mushroom:.42,boulder:.8,crystal:.55,pillar:.7};
- const mk=(n,tint,glow,b,part)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);relief(toon,{normal:t.no,rough:t.ro,gloss:.9});const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:(n==='tree'||n==='mushroom'||n==='crystal')?clearView(mat,H,1):mat}};
+ const mk=(n,tint,glow,b,part,solid)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);relief(toon,{normal:t.no,rough:t.ro,gloss:.9});const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:!solid&&(n==='tree'||n==='mushroom'||n==='crystal')?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]
  const kinds={
-  ZIELONA:[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]],
+  // w pradawnym lesie dawne rekwizyty przygasają do barw kory, mchu i kapeluszy (te same miejsca, rozmiary i kolizje); ?las=0 = dawny blask
+  ZIELONA:new URLSearchParams(location.search).get('las')==='0'?[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]]:[['tree',0xb9c98a,.05,95,70],['mushroom',0xe0a878,.06,46,45],['boulder',0xa9b890,.02,30,55],['crystal',0xd8ffe8,.30,40,18]],
   LODOWA:[['crystal',0xa8e4ff,.55,90,60],['boulder',0xdff2ff,.12,34,50],['pillar',0xcfeaff,.2,70,25],['tree',0x9ad0ff,.5,80,12]],
   PIASKOWA:[['pillar',0xe8b078,.25,95,45],['boulder',0xe0a070,.05,38,70],['crystal',0xffb060,.45,60,22],['mushroom',0xffa860,.4,40,10]]};
  for(const b of defs){if(b.made||b.eco)continue;let seed=b.seed*977;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
   const grp=b.grp;b.ci=[];
   b.propLod=propLod(b,scene);
-  for(const [n,tint,glow,hh,cnt] of kinds[b.n]){const k=mk(n,tint,glow,b,T[n]?.lod?false:undefined);if(!k)continue;const sectors=[];const N=Math.round(cnt*3.6*STORY_K*STORY_K);const cells=new Map();const cc=[];for(let c=0;c<Math.max(4,N/22);c++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);cc.push(V(r*Math.cos(a),u,r*Math.sin(a)))}
+  for(const [n,tint,glow,hh,cnt] of kinds[b.n]){const k=mk(n,tint,glow,b,T[n]?.lod?false:undefined);if(!k)continue;F.breakage?.register(b,n,{geo:k.geo,mat:()=>mk(n,tint,glow,b,undefined,true).mat});const sectors=[];const N=Math.round(cnt*3.6*STORY_K*STORY_K);const cells=new Map();const cc=[];for(let c=0;c<Math.max(4,N/22);c++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);cc.push(V(r*Math.cos(a),u,r*Math.sin(a)))}
    for(let i=0;i<N;i++){const u=R()*2-1,a=R()*6.283,r=Math.sqrt(1-u*u);const d=V(r*Math.cos(a),u,r*Math.sin(a));
     if(i%5<3){const c=cc[Math.floor(R()*cc.length)],sp=.012+R()*.05;d.copy(c).add(V((R()-.5)*sp*2,(R()-.5)*sp*2,(R()-.5)*sp*2)).normalize()}
     if(Math.abs(u)>.985){d.set(Math.cos(a),0,Math.sin(a))}
@@ -1828,7 +1833,7 @@ for(const b of defs){
     let ca=1;for(const e of L)ca=Math.min(ca,e.d.dot(cd));im.userData.hz={x:cd.x,y:cd.y,z:cd.z,a:Math.acos(clamp(ca,-1,1)),top};
     im.computeBoundingSphere();if(PERF2){im.updateMatrix();im.matrixAutoUpdate=false}grp.add(im)}
    if(k.lod)b.propLod.add(k.geo,mk(n,tint,glow,b,true).mat,sectors,n)}
-  b.occR=propOccluder(b);b.pcol=b.col}
+  b.occR=propOccluder(b);b.pcol=b.col;if(F.breakage&&b.propSrc?.tree&&!F.breakage.warmed){F.breakage.warmed=true;F.warm?.add?.(F.breakage.sample(b))}}
 const up0b=V(0,1,0);
 // sektor kostki-sfery (6 ścian x 3x3) dla kierunku d
 function propCell(d){const ax=Math.abs(d.x),ay=Math.abs(d.y),az=Math.abs(d.z);let f,u,v;
@@ -1862,7 +1867,7 @@ function propCull(g,b){const off=!b.occR||b.cutT>0||b.absT>0;_hc.copy(camera.pos
 let wpEl=null;
 {const wp=document.createElement('div');wpEl=wp;wp.className='ink';wp.style.cssText='position:absolute;right:26px;bottom:128px;text-align:right;font-size:13px;line-height:1.7;color:#ffe08a;white-space:nowrap';box.appendChild(wp);
  const cb=document.createElement('div');cb.style.cssText='position:absolute;left:50%;bottom:158px;transform:translateX(-50%);width:230px;height:9px;border:2px solid #fff;background:rgba(0,0,0,.55);opacity:0;transition:opacity .12s';const ci=document.createElement('i');ci.style.cssText='display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9a1c,#ffe08a)';cb.appendChild(ci);box.appendChild(cb);
- const _h=F.hud;F.hud=function(dt){_h(dt);F.helpT=(F.helpT||0)+dt;{const hp=$('help');if(hp){const ht=hint.help();if(hp._h!==ht){hp._h=ht;hp.innerHTML=ht}hp.style.transition='opacity 1.2s';hp.style.opacity=F.helpOn?.95:F.helpT<22?.7:0}const sp=$('spd');if(sp)sp.style.opacity=F.landed||F.dock?0:1}
+ const _h=F.hud;F.hud=function(dt){_h(dt);F.helpT=(F.helpT||0)+dt;{const hp=$('help');if(hp){const ht=hint.help();if(hp._h!==ht){hp._h=ht;hp.innerHTML=ht;hp._oh=null}hp.style.transition='opacity 1.2s';hp.style.opacity=F.helpOn?.95:F.helpT<22?.7:0;const up=F.helpOn?70+(hp._oh??=hp.offsetHeight):96;if(pr._up!==up){pr._up=up;pr.style.bottom=up+'px'}}const sp=$('spd');if(sp)sp.style.opacity=F.landed||F.dock?0:1}
   const nW=WN.length,pv=WN[(W.wpn+nW-1)%nW],nx=WN[(W.wpn+1)%nW];
   if(W.wpn!==F._wpH){F._wpH=W.wpn;F._wpT=S.t}const side=hint.start()||S.t-F._wpT<3; // sąsiednie bronie tylko przy zmianie i na początku
   const names=(side?'<span style="opacity:.5;font-size:11px">◂ '+pv+'</span>&nbsp;&nbsp;':'')+'<b style="color:#fff;font-size:17px;padding:2px 8px;border:2px solid #ffc928;background:#0008;letter-spacing:.06em">'+WN[W.wpn]+'</b>'+(side?'&nbsp;&nbsp;<span style="opacity:.5;font-size:11px">'+nx+' ▸</span>':'');
@@ -1888,7 +1893,7 @@ F.solids=solids(G,F,tgtsShips,shipBlast);
 F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area
 // COMBAT2: reakcje mas, przerwanie ataku, impuls kamery, liczby obrażeń, odłamki i ślady cieplne (motion/combat-feel.js)
 F.damage=damageSystem(G,F,{FS,beastOK:be=>be.encounter?be.state!=='dead':beastOK(be),beastRaw,beastDie});F.deaths=deaths(G,F);
-F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unfinished,heightAt,ret:$('ret')});
+F.aerial=aerial(G,F);F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unfinished,heightAt,ret:$('ret')});
 F.contact=bladeContact(G,F,{FS,ships:tgtsShips,beasts,beastOK,smash:smashAhead}); // KONTAKT: klinga, krawędź i fala ciosu
 if(/[?&]bladedebug=1/.test(location.search))F.contact.debug(true);
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
@@ -1898,6 +1903,8 @@ F.grav=gravityGrip(G,F); // GRAWITACJA: chwyt asteroid, Gwiezdny Lariat, Kradzie
 F.wheel=abilityWheel(G,F); // koło zdolności pod klawiszem 5 (motion/ability-wheel.js)
 F.clouds=cloudDeck(G,F); // kłęby chmur wokół kamery i tunel za bohaterem (motion/cloud-deck.js)
 F.react=groundReact(G,F); // opakowuje F.post; ostatnie w kolejce, po ruchu i walce
+if(F.breakage){const post=F.post;F.post=dt=>{post(dt);F.breakage.update(dt)}}
+{const post=F.post,sharp=aniso(G);F.post=dt=>{post(dt);sharp(dt)}}
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{
