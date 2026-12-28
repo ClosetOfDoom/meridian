@@ -56,6 +56,8 @@ export function herds(ciasno=null){
  // strach rozchodzi się na całe stado
  function alarm(o,x,z,t=2.6){const p=o.pack;if(!p)return;if(p.flee<=0)stats.panics++;p.flee=Math.max(p.flee,t);p.fx=x;p.fz=z}
  const out=[0,0,0],to=(x,z,v)=>{out[0]=x;out[1]=z;out[2]=v;return out};
+ // spokojne zwierzę nadrabia drogę najwyżej kłusem. Próg cwału liczy się w długościach ciała (creature.js: prędkość / skala), więc 11 j./s, kłus dorosłego, było dla młodego cwałem
+ const klus=(o,v)=>{const r=o.rig,g=r?.eng?.SP?.run;return Math.min(v,g?g*.75*(o.sc||1)*r.vs:11)};
  function think(o,t,dt,night){
   o.pose=null;
   if(o.fear>0){o.fear-=dt;if(o.pack)alarm(o,o.fx,o.fz,1.2);let dx=o.x-o.fx,dz=o.z-o.fz,d=Math.hypot(dx,dz);if(d<1){dx=Math.sin(o.yaw||0);dz=Math.cos(o.yaw||0);d=1}/* wybuch dokładnie pod nim: ucieka przed siebie */return to(o.x+dx/d*40,o.z+dz/d*40,o.hostile?22:29)}
@@ -67,7 +69,7 @@ export function herds(ciasno=null){
   o.sip=0;
   if(p.water&&!night&&foul<.6){const w=p.water,m=p.m.length,k=p.m.indexOf(o),turn=Math.floor(t/17),me=k===turn%m||k===(turn+2)%m&&m>3;
    if(me){const a=k===turn%m?.12:-.42,bx=w.x+(w.r+1.2)*Math.sin(a),bz=w.z+(w.r+1.2)*Math.cos(a),d=Math.hypot(bx-o.x,bz-o.z);o.go=true;
-    if(d>1.6&&!(o.wet&&d<4))return to(bx,bz,d>24?9:5);if(!o.wet)stats.drinks++;o.wet=true;o.face=Math.atan2(w.x-o.x,w.z-o.z);o.sip=1;o.pose=(t*.31+k)%1>.16?'graze':'look';return to(o.x,o.z,0)}}
+    if(d>1.6&&!(o.wet&&d<4))return to(bx,bz,d>24?klus(o,9):5);if(!o.wet)stats.drinks++;o.wet=true;o.face=Math.atan2(w.x-o.x,w.z-o.z);o.sip=1;o.pose=(t*.31+k)%1>.16?'graze':'look';return to(o.x,o.z,0)}}
   if(o.wet){o.wet=false;o.face=null}
   const near=1-.42*foul,[x,z]=luz(o,p.x+o.ox*near,p.z+o.oz*near,t),d=Math.hypot(x-o.x,z-o.z);
  // staje tylko w wolnym miejscu: gdy pod nim rośnie kępa, szuka najbliższej luki od siebie i tam dochodzi
@@ -75,7 +77,7 @@ export function herds(ciasno=null){
    if(o.sx!==undefined){const e=Math.hypot(o.sx-o.x,o.sz-o.z);if(d>24||Math.hypot(o.sx-x,o.sz-z)>26)o.sx=undefined;else if(e>.9){o.go=true;return to(o.sx,o.sz,5)}}
    if(o.sx===undefined&&d<=(o.go?1.2:3.2)&&ciasno(o.x,o.z,r)){const c=luka(o,r);if(c){o.sx=c[0];o.sz=c[1];o.go=true;return to(o.sx,o.sz,5)}}
    if(o.sx!==undefined){if(ciasno(o.x,o.z,r)&&!(t<o.st)){const c=luka(o,r);o.st=t+3;if(c){o.sx=c[0];o.sz=c[1];return to(o.sx,o.sz,5)}}return postoj(o,t,night)}}
-  if(d>(ciasno?3.2:5)||o.go&&d>1.2){o.go=true;return to(x,z,d>55?20:d>18?11:5)}
+  if(d>(ciasno?3.2:5)||o.go&&d>1.2){o.go=true;return to(x,z,d>18?klus(o,d>55?20:11):5)}
   return postoj(o,t,night)
  }
  function postoj(o,t,night){
