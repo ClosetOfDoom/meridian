@@ -12,7 +12,7 @@ const s=await open(process.argv[2]);const {p}=s;
 try{
  await p.waitForFunction(()=>F.cast?.ready,null,{timeout:120000});
  const L=await p.evaluate(()=>({loaded:F.cast.loaded,studio:Object.keys(F.cast.beasts).filter(k=>F.cast.beasts[k]),trees:Object.keys(F.cast.trees).filter(k=>F.cast.trees[k]).length}));
- ok('wczytane 7 postaci, 7 gatunków studia i 4 drzewa',L.loaded===14&&L.trees===4&&['predator_nemea','predator_lodowa','predator_piaskowa','herd_zielona','herd_lodowa','herd_nemea','herd_piaskowa'].every(k=>L.studio.includes(k)),L);
+ ok('wczytane 7 postaci, 8 gatunków studia i 4 drzewa',L.loaded===15&&L.trees===4&&['predator_nemea','predator_lodowa','predator_piaskowa','predator_zielona','herd_zielona','herd_lodowa','herd_nemea','herd_piaskowa'].every(k=>L.studio.includes(k)),L);
  for(const w of [0,1,2]){
   const R=await p.evaluate(w=>{const {H,THREE:T}=G;
    F.life.travel(w);step(225,30);F.life.hour(11);step(30,60);
