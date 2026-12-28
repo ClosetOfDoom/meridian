@@ -111,9 +111,12 @@ try{
  tick(4,60);
  /* Konwoje płyną dalej: po klatkach testu część bywa za LOD_SIM i słusznie się nie rysuje (zmierzone 90 656 j. przy granicy 90 000).
     Taki statek musi być wskrzeszony i widoczny z bliska, więc bohater do niego dolatuje; statek w zasięgu ma być widoczny od razu. */
- let flown=0;for(const e of all){if(e.m.visible||e.m.position.distanceTo(start)<F.fleet.LOD_SIM)continue;flown++;G.H.pos.copy(e.m.position).add({x:0,y:F.fleet.rad(e)*3+900,z:0});G.H.gv.set(0,0,0);tick(1,60);e.near=e.m.visible;G.H.pos.copy(start);G.H.gv.set(0,0,0);check(e.near,'niewidoczny z bliska po odrodzeniu: '+e.type)}
- check(all.every(e=>(e.m.visible||e.near)&&!e.dying&&!e.suck&&!(e.dead>0)&&e.hp===undefined),'restore '+JSON.stringify(all.filter(e=>!(e.m.visible&&!e.dying&&!e.suck&&e.hp===undefined)).map(e=>[e.type,e.m.visible,e.dying,e.suck,e.hp,e.lastSrc,e.dead,e.cos?.kind])));
- const cnt={};for(const t of row)cnt[t]=(cnt[t]||0)+1;return [all.length,cnt,F.kills-n,'sprawdzone z dolotu',flown]
+ /* Odległość od bohatera (leci dalej, więc nie od punktu startu), zebrana przed dolotami, bo dolot przelicza widoczność wszystkich statków.
+    Zapas 500 j.: widoczność policzono przed ruchem bohatera i uskokami statku w tej samej klatce. */
+ let flown=0;const far=[];for(const e of all){e.near=e.m.visible;if(e.near)continue;const d=e.m.position.distanceTo(G.H.pos);check(d>F.fleet.LOD_SIM-500,'niewidoczny w zasięgu po odrodzeniu: '+e.type+' '+Math.round(d)+' j., od startu '+Math.round(e.m.position.distanceTo(start)));far.push(Math.round(d)+'/'+Math.round(e.m.position.distanceTo(start)));flown++}
+ for(const e of all){if(e.near)continue;G.H.pos.copy(e.m.position).add({x:0,y:F.fleet.rad(e)*3+900,z:0});G.H.gv.set(0,0,0);tick(1,60);e.near=e.m.visible;G.H.pos.copy(start);G.H.gv.set(0,0,0);check(e.near,'niewidoczny z bliska po odrodzeniu: '+e.type)}
+ check(all.every(e=>e.near&&!e.dying&&!e.suck&&!(e.dead>0)&&e.hp===undefined),'restore '+JSON.stringify(all.filter(e=>!(e.m.visible&&!e.dying&&!e.suck&&e.hp===undefined)).map(e=>[e.type,e.m.visible,e.dying,e.suck,e.hp,e.lastSrc,e.dead,e.cos?.kind])));
+ const cnt={};for(const t of row)cnt[t]=(cnt[t]||0)+1;return [all.length,cnt,F.kills-n,'sprawdzone z dolotu',flown,'odległość od bohatera/od startu: '+far]
  });
  if(errors.length)throw Error(errors.join(','));console.log('PASS')
 }finally{await browser.close()}})()
