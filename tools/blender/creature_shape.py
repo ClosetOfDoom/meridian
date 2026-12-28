@@ -128,12 +128,15 @@ class Anatomy:
     TRUNKW = dict(f=(-3, 2.6), sc=(.8, .3, .85, .12, .5), ua=(.95, .36, .8, .2, .6), th=(.97, .45, 1.0, .14, .55, 3.35, 4.0), sh=(.15, .75, .35))
     NECK2 = (.2, .22); SPINE_WD = .42
     RINGW = 99      # od której stacji wagi kręgosłupa idą całym pierścieniem (stroma szyja), a nie z położenia punktu
+    EXTRA = {}      # dodatkowe kości odmian: nazwa -> (rodzic, nasada, koniec)
     HORNS = None    # staw rogu lewego (nasada, koniec); prawy lustrzany
     PLANTI = [1, 1, .95, .85, .6, .35, .12]       # pierścienie wokół zgiętego kolana prawie poziome: płaszczyzny nie przecinają się w dole podkolanowym
     def __init__(s, axial, TAIL, FL, HL, SHIFT=0., horns=False, **kw):
         s.SHIFT, s.TAIL, s.FL, s.HL = SHIFT, TAIL, FL, HL; s.JT = dict(axial); s.PARENT = quad_parent(horns); s.V, s.X, s.F_, s.Z, s.sm, s.chain_w, s.cast, s.grad, s.project = V, X, F_, Z, sm, chain_w, cast, grad, project
         for k, v in kw.items(): setattr(s, k, v)
         if horns: a, b = s.HORNS; s.JT.update(HornL=(a, b), HornR=(a * MIR, b * MIR))
+        for n, (p, a, b) in s.EXTRA.items():     # kości odmian: dodatki jednego świata (Var*), których skalę na innym świecie gra zeruje; nazwa z _L dostaje lustro
+            for q, m in ((n, 1), (n[:-1] + 'R', -1))[:2 if n.endswith('_L') else 1]: s.JT[q] = (a * V(m, 1, 1), b * V(m, 1, 1)); s.PARENT[q] = p
         for i in range(6): s.JT['Tail%d' % (i + 1)] = (TAIL[i], TAIL[i + 1])
         for side, m in (('L', V(1, 1, 1)), ('R', V(-1, 1, 1))):
             f, h = {k: v * m for k, v in FL.items()}, {k: v * m for k, v in HL.items()}; out = V(s.TOE * m[0], 0, 0)
@@ -185,7 +188,7 @@ class Anatomy:
                 if not inside(i, j): M.face(R[i][j], R[i][j + 1], R[i + 1][j + 1], R[i + 1][j], tag='head' if i >= s.HEAD_FROM else 'torso')
         # nos: zamknięcie połowy pierścienia wachlarzem czworokątów (środek na płaszczyźnie symetrii)
         e = R[-1]; tip = lambda f, z: M.add(V(0, f, z), {'Head': 1.}); c1 = [tip(*q) for q in s.NOSE]
-        m = [M.add(V(s.NOSE_M[0], s.NOSE_M[1], z), {'Head': 1.}) for z in s.NOSE_M[2]]
+        m = [M.add(V(s.NOSE_M[0], q, z), {'Head': 1.}) for q, z in zip(np.broadcast_to(s.NOSE_M[1], len(s.NOSE_M[2])), s.NOSE_M[2])]      # f: liczba albo lista (trąba opada, więc czoło kapki jest skośne)
         M.face(e[0], e[1], m[0], c1[0], tag='head'); M.face(e[1], e[2], e[3], m[0], tag='head'); M.face(m[0], e[3], e[4], m[1], tag='head'); M.face(m[1], e[4], e[5], m[2], tag='head')
         M.face(m[2], e[5], e[6], m[3], tag='head'); M.face(m[3], e[6], e[7], e[8], tag='head'); M.face(m[3], e[8], e[9], c1[3], tag='head'); M.face(c1[3], e[9], e[10], tag='head')
         for k in range(3): M.face(c1[k], m[k], m[k + 1], c1[k + 1], tag='head')

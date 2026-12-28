@@ -16,10 +16,12 @@ const SARGA_COATS=[[[.62,.56,.6],[.36,.34,.38],[1.6,.3,.04]],[[.8,.42,.4],[.52,.
 // roślinożercy: [barwa całości, ciemne partie, jasne partie]
 const DEER=[[[1,1,1],[1,1,1]],[[.82,.78,.74],[.95,1.05,.9]],[[1.12,.92,.72],[1.05,.98,.85]],[[.78,.86,.7],[.9,1.05,.85]],[[1.05,.8,.8],[1.02,.95,.95]]];
 const MUSK=[[[1,1,1],[1,1,1]],[[.72,.62,.6],[.85,.76,.7]],[[1.1,1.12,1.15],[1.12,1.15,1.2]],[[.86,.74,.62],[1.05,.9,.7]]],MUSK_VELIN=[[[.72,.86,1.12],[.8,.92,1.08]],[[.5,.6,.86],[.95,1,1.1]],[[.86,.8,1.1],[.86,.86,1.06]]];
+const TAPIR=[[[1,1,1],[1,1,1]],[[.7,.74,.9],[.92,1,.9]],[[1.18,.9,.7],[1.05,.98,.86]],[[.8,.95,.72],[.98,1.04,.84]]];
+const CAMEL=[[[1,1,1],[1,1,1]],[[.86,.7,.62],[1.02,.86,.74]],[[1.1,1.06,.92],[1.05,1.06,1.02]],[[.9,.86,.8],[.96,.9,.8]]],CAMEL_SARGA=[[[.62,.5,.5],[.46,.4,.42]],[[.8,.44,.38],[.62,.42,.38]],[[.5,.5,.58],[.62,.58,.62]]];
 // wiek w stadzie (jak dotąd: pierwszy to przywódca, trzy młode, reszta dorosła). Młode: krótki tułów i szyja, duża głowa i uszy, długie nogi z grubymi stawami, zawiązki rogów
 const age=o=>o.id===0?'lead':o.id>5&&o.id%4===2?'young':'adult',cow=(o,s)=>rnd(s,31)<.55;
 // który gatunek żyje na którym świecie; brak wpisu = dotychczasowe moby i zwierzęta
-export const ROSTER={ZIELONA:{wild:'predator_nemea',herd:'herd_zielona'},NEMEA:{wild:'predator_nemea'},LODOWA:{wild:'predator_lodowa',herd:'herd_lodowa'},VELIN:{wild:'predator_lodowa',herd:'herd_lodowa'},PIASKOWA:{wild:'predator_piaskowa'},SARGA:{wild:'predator_piaskowa'}};
+export const ROSTER={ZIELONA:{wild:'predator_nemea',herd:'herd_zielona'},NEMEA:{wild:'predator_nemea',herd:'herd_nemea'},LODOWA:{wild:'predator_lodowa',herd:'herd_lodowa'},VELIN:{wild:'predator_lodowa',herd:'herd_lodowa'},PIASKOWA:{wild:'predator_piaskowa',herd:'herd_piaskowa'},SARGA:{wild:'predator_piaskowa',herd:'herd_piaskowa'}};
 export const SPECIES={
  predator_nemea:{name:'predator_nemea',file:'assets/forge/predator_nemea/predator_nemea.glb',role:'predator',lods:[46,120],
   gaits:{walk:{L:4.6,v:5},stalk:{L:4.6,v:5.75},trot:{L:6,v:9.4},prowl:{L:6,v:9.6},run:{L:10.4,v:20}},
@@ -46,4 +48,15 @@ export const SPECIES={
   traits(o,s){const a=age(o),V=o.land==='VELIN',P=V?MUSK_VELIN:MUSK,c=P[(o.id*3+(o.pack?.id|0))%P.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.5,.6):a==='lead'?1.14:between(s,1,.9,1.04),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.5,1.2),between(s,5,0,.35),V?.8:0],
    bold:k?.6:a==='lead'?1.6:between(s,6,.8,1.3),horn:k?.2:f?between(s,7,.62,.75):a==='lead'?1.16:between(s,7,.9,1.06),mane:between(s,8,.9,1.15),ear:k?1.3:between(s,9,.9,1.1),
    head:k?1.2:between(s,10,.95,1.05),neck:k?.9:1,leg:k?1.16:between(s,12,.96,1.04),body:k?.92:1,tail:between(s,13,.85,1.15)}}},
+ herd_nemea:{name:'herd_nemea',file:'assets/forge/herd_nemea/herd_nemea.glb',role:'prey',lods:[36,92],eye:4.6,marks:1,look:{ink:.1,self:.28,rim:.42},trot:6.7,run:13,
+  gaits:{walk:{L:3.6,v:4},trot:{L:5,v:8},run:{L:8.4,v:17}},
+  traits(o,s){const a=age(o),c=TAPIR[(o.id*3+(o.pack?.id|0))%TAPIR.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.52,.62):a==='lead'?1.1:between(s,1,.86,1),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.7,1.5),between(s,5,0,.25),0],
+   glow:[.1,1,.72],bold:k?.6:a==='lead'?1.5:between(s,6,.75,1.25),horn:k?.3:f?between(s,7,.55,.7):a==='lead'?1.2:between(s,7,.88,1.1),mane:between(s,8,.85,1.2),ear:k?1.25:between(s,9,.9,1.12),
+   head:k?1.2:between(s,10,.95,1.06),neck:k?.88:between(s,11,.95,1.06),leg:k?1.14:between(s,12,.95,1.05),paw:k?1.06:1,body:k?.93:1,tail:between(s,13,.85,1.2)}}},
+ // PIASKOWA: długie proste rogi; SARGA: krępa, na krótszych nogach, podkute rogi i bazaltowe płyty (kości VarB*), sierść jak popiół
+ herd_piaskowa:{name:'herd_piaskowa',file:'assets/forge/herd_piaskowa/herd_piaskowa.glb',role:'prey',lods:[36,92],eye:6.3,marks:1,look:{ink:.1,self:.28,rim:.42},trot:7,run:13.5,
+  gaits:{walk:{L:4.2,v:4.6},trot:{L:6,v:9},run:{L:9.8,v:19}},
+  traits(o,s){const a=age(o),V=o.land==='SARGA',P=V?CAMEL_SARGA:CAMEL,c=P[(o.id*3+(o.pack?.id|0))%P.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.46,.54):a==='lead'?.98:between(s,1,.78,.9),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.7,1.5),between(s,5,0,.3),V?.62:0],
+   glow:[1,.36,.05],bold:k?.6:a==='lead'?1.5:between(s,6,.75,1.25),horn:V?.001:k?.16:f?between(s,7,.5,.66):a==='lead'?1.1:between(s,7,.82,1),varB:V?(k?.3:f?between(s,7,.62,.75):between(s,7,.95,1.15)):.001,varBn:V?(k?.35:between(s,8,.85,1.15)):.001,
+   mane:between(s,8,.9,1.15),ear:k?1.25:between(s,9,.9,1.12),head:k?1.22:(V?1.12:1)*between(s,10,.95,1.06),neck:k?.82:(V?.86:1)*between(s,11,.95,1.06),leg:(k?1.12:between(s,12,.95,1.05))*(V?.86:1),paw:V?1.12:1,body:k?.94:V?1.06:1,tail:between(s,13,.85,1.2)}}},
 };

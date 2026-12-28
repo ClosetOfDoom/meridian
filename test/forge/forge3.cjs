@@ -32,9 +32,9 @@ try{
    return {world:F.landed.n,ludzie:cnt(o=>o.person&&!o.guard&&o!==z.people[0]),stado:cnt(o=>!o.person&&!o.hostile),wiek:al.filter(o=>!o.person&&!o.hostile).reduce((m,o)=>(m[o.id===0?'przywodca':o.id>5&&o.id%4===2?'mlode':'dorosle']++,m),{przywodca:0,mlode:0,dorosle:0}),stale:k0===al.map(o=>o.rig?.obj.uuid).join(),sc:[...new Set(al.filter(o=>!o.person&&!o.hostile).map(o=>o.sc))],visual:al.filter(o=>!o.person&&!o.hostile&&o.id>5&&o.id%4===2).map(o=>+(o.rig.obj.scale.x/o.rig.norm).toFixed(2))}},w);
   console.log(JSON.stringify(R));
   ok(R.world+': 3 sylwetki osadnikow naraz',Object.keys(R.ludzie).length===3,R.ludzie);
-  ok(R.world+': stado z przywodca (najwyzej 1), mlodymi i doroslymi',R.wiek.przywodca<=1&&R.wiek.mlode>=1&&R.wiek.dorosle>=1&&(R.world==='VELIN'?R.stado.herd_lodowa>=3:(R.stado['animal_grazer#1']||0)===R.wiek.mlode&&(R.stado['animal_grazer#2']||0)===R.wiek.przywodca),{stado:R.stado,wiek:R.wiek});
+  ok(R.world+': stado z przywodca (najwyzej 1), mlodymi i doroslymi',R.wiek.przywodca<=1&&R.wiek.mlode>=1&&R.wiek.dorosle>=1&&R.stado[{NEMEA:'herd_nemea',SARGA:'herd_piaskowa',VELIN:'herd_lodowa'}[R.world]]===R.wiek.przywodca+R.wiek.mlode+R.wiek.dorosle&&R.visual.length===R.wiek.mlode,{stado:R.stado,wiek:R.wiek});
   ok(R.world+': egzemplarze nie sa wymieniane co klatke',R.stale,R.stale);
-  ok(R.world+': mlode mniejsze tylko wizualnie (o.sc=1)',R.sc.join()==='1'&&R.visual.length>0&&R.visual.every(x=>R.world==='VELIN'?x>=.45&&x<=.66:x===.62),R);
+  ok(R.world+': mlode mniejsze tylko wizualnie (o.sc=1)',R.sc.join()==='1'&&R.visual.length>0&&R.visual.every(x=>x>=.45&&x<=.66),R);
  }
  ok('0 bledow strony',s.errors.length===0,s.errors.slice(0,3));s.errors.length=0;
  // brak nowych plikow: stare modele, jedna sylwetka, gra dziala

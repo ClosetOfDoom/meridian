@@ -16,7 +16,7 @@ const FADE={wind:.13,leap:.04,leapclaw:.04,leapclawL:.04,land:.05,back:.1,evadeL
 const LOOP={idle:1,look:1,walk:1,trot:1,run:1,stalk:1,prowl:1,turnL:1,turnR:1,eat:1,rest:1,drink:1};
 // kości skalowane razem: nazwa grupy -> kości (SP.traits zwraca mnożniki grup)
 const GROUP={head:['Head','Jaw','EarL','EarR','HornL','HornR'],jaw:['Jaw'],ear:['EarL','EarR'],horn:['HornL','HornR'],mane:['ManeN','ManeS'],neck:['Neck1','Neck2'],tail:['Tail1','Tail2','Tail3','Tail4','Tail5','Tail6'],
- leg:['UpperArm','Forearm','Paw','ToeIn','ToeOut','Thigh','Shin','Hock','ToeHIn','ToeHOut'],paw:['Paw','ToeIn','ToeOut','Hock','ToeHIn','ToeHOut']};
+ leg:['UpperArm','Forearm','Paw','ToeIn','ToeOut','Thigh','Shin','Hock','ToeHIn','ToeHOut'],varA:['VarA'],varB:['VarB'],varAn:['VarAn'],varBn:['VarBn'],paw:['Paw','ToeIn','ToeOut','Hock','ToeHIn','ToeHOut']};
 
 // ————— kwaterniony na tablicach —————
 function mul(o,i,a,j,b,k){const ax=a[j],ay=a[j+1],az=a[j+2],aw=a[j+3],bx=b[k],by=b[k+1],bz=b[k+2],bw=b[k+3];o[i]=ax*bw+aw*bx+ay*bz-az*by;o[i+1]=ay*bw+aw*by+az*bx-ax*bz;o[i+2]=az*bw+aw*bz+ax*by-ay*bx;o[i+3]=aw*bw-ax*bx-ay*by-az*bz}

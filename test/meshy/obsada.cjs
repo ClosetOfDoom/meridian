@@ -6,13 +6,13 @@
 const {open}=require('../flota/lib.cjs');
 const fails=[];const ok=(n,c,d)=>{console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(d));if(!c)fails.push(n)};
 const NPC={NEMEA:'npc_nemea',SARGA:'npc_sarga',VELIN:'npc_velin'},TREE={NEMEA:['las0','las1'],SARGA:['tree_desert'],VELIN:['tree_ice']};
-const WILD={NEMEA:['predator_nemea','animal_grazer'],SARGA:['predator_piaskowa','animal_grazer'],VELIN:['predator_lodowa','herd_lodowa']}; // jak ROSTER w motion/species.js
+const WILD={NEMEA:['predator_nemea','herd_nemea'],SARGA:['predator_piaskowa','herd_piaskowa'],VELIN:['predator_lodowa','herd_lodowa']}; // jak ROSTER w motion/species.js
 (async()=>{
 const s=await open(process.argv[2]);const {p}=s;
 try{
  await p.waitForFunction(()=>F.cast?.ready,null,{timeout:120000});
  const L=await p.evaluate(()=>({loaded:F.cast.loaded,studio:Object.keys(F.cast.beasts).filter(k=>F.cast.beasts[k]),trees:Object.keys(F.cast.trees).filter(k=>F.cast.trees[k]).length}));
- ok('wczytane 7 postaci, 5 gatunków studia i 4 drzewa',L.loaded===12&&L.trees===4&&['predator_nemea','predator_lodowa','predator_piaskowa','herd_zielona','herd_lodowa'].every(k=>L.studio.includes(k)),L);
+ ok('wczytane 7 postaci, 7 gatunków studia i 4 drzewa',L.loaded===14&&L.trees===4&&['predator_nemea','predator_lodowa','predator_piaskowa','herd_zielona','herd_lodowa','herd_nemea','herd_piaskowa'].every(k=>L.studio.includes(k)),L);
  for(const w of [0,1,2]){
   const R=await p.evaluate(w=>{const {H,THREE:T}=G;
    F.life.travel(w);step(225,30);F.life.hour(11);step(30,60);
