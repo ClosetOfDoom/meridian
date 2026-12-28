@@ -4,7 +4,8 @@
 // ani drogi bohatera: po odlocie i powrocie te same obiekty stoją w tych samych miejscach (test/glade/determinizm.cjs).
 import * as T from 'three';
 import {V,tau,random,model} from './grove.js';
-import {channel} from './green.js';
+import {channel,RIVER} from './green.js';
+import {kurtyna,skaly} from './wodospad.js';
 import {atmosphere} from './nemea-atmo.js';
 import {mineral} from './mineral.js';
 import {terrain} from './relief.js';
@@ -27,7 +28,7 @@ export function clearing(b,d){
 }
 export const patch=(b,d)=>noise(d.x*b.R/64,d.y*b.R/64+b.seed,d.z*b.R/64);
 /* ——— skóra gruntu (materiał toon planety, tylko blisko kamery) ——— */
-export function groundSkin(mat,b){
+export function groundSkin(mat,b,wiek=''){ // wiek: GLSL pola starodrzewu (motion/biome-zielona.js) przy nowym lesie; puste = dawny grunt (?las=0)
  const prev=mat.onBeforeCompile,pits=Array.from({length:8},()=>new T.Vector4(0,0,0,0));b.skinPits=pits;
  mat.onBeforeCompile=function(sh,r){
   prev.call(this,sh,r);
@@ -55,6 +56,14 @@ export function groundSkin(mat,b){
    grass=mix(grass,vec3(.38,.40,.10),.45*smoothstep(.55,.8,g2.b));
    vec3 floorC=mix(litter,moss,smoothstep(.40,.60,.55*g2.b+.45*g1.b));
    vec3 col=mix(floorC,grass,open);
+   ${wiek?`{float old=${wiek},plama=smoothstep(.36,.62,.6*g2.b+.4*vdN(P/7.+2.)),dr=smoothstep(.25,.75,g3.b);
+   // starodrzew: rudy dywan zeszłorocznych liści z kobiercami mchu; gęstwina: ciemna próchnica z zielonym nalotem; polana: świeża murawa z płowymi kępami
+   vec3 lisc=mix(vec3(.105,.050,.018),mix(vec3(.30,.165,.055),vec3(.36,.24,.09),g1.g),dr),mchy=mix(vec3(.050,.105,.018),vec3(.165,.255,.045),.55*g1.b+.45*dr);
+   vec3 stary=mix(lisc,mchy,plama*.85),mlody=mix(vec3(.060,.045,.024),mix(vec3(.17,.12,.055),mchy,.55+.45*plama),dr);
+   vec3 laka=mix(vec3(.085,.185,.022),vec3(.235,.36,.055),smoothstep(.2,.8,.5*g1.b+.5*g3.b));laka=mix(laka,vec3(.36,.37,.12),.35*smoothstep(.56,.8,g2.b));
+   // podszyt gaśnie ok. 130 j. od kamery: dalej grunt przejmuje jego średnią barwę, inaczej z lotu las stał na gołej ziemi
+   vec3 runo=mix(vec3(.060,.120,.020),vec3(.150,.225,.045),smoothstep(.25,.75,.5*g2.b+.5*g1.b));
+   col=mix(mix(mix(mlody,stary,old),runo,.68*smoothstep(60.,240.,vd)),laka,open);}`:''}
    vec3 rock=mix(vec3(.13,.13,.115),vec3(.33,.32,.27),g1.b);rock=mix(rock,moss,smoothstep(.5,.75,g2.b)*.6);
    col=mix(col,rock,smoothstep(.045,.11,slope+.035*(g1.b-.5)));
    float sandK=1.-smoothstep(5.,15.,hgt+9.*(g2.b-.5));
@@ -70,7 +79,7 @@ export function groundSkin(mat,b){
   }}
   #include <alphatest_fragment>`)
  };
- mat.__key='verdant';mat.customProgramCacheKey=()=>mat.__key;terrain(mat,0)
+ mat.__key='verdant'+(wiek?'-las':'');mat.customProgramCacheKey=()=>mat.__key;terrain(mat,0)
 }
 export function syncPits(b){const q=b.skinPits;if(!q)return;for(let i=0;i<8;i++){const p=b.pits?.[i];if(p)q[i].set(p.n.x,p.n.y,p.n.z,p.r);else q[i].w=0}}
 /* ——— modele poszycia ——— */
@@ -249,14 +258,16 @@ function merge(list){
  for(const [k,[g]] of src.entries())if(g!==list[k][0])g.dispose();
  const o=new T.BufferGeometry();o.setAttribute('position',new T.BufferAttribute(pos,3));o.setAttribute('color',new T.BufferAttribute(col,3));return o
 }
-export function glen(G,root,b,bank,clock,light){
+// lasy: funkcja zwracająca silnik lasu (motion/forest.js) albo null; z nim urwisko, kamienie i kurtyna wody są z motion/wodospad.js
+export function glen(G,root,b,bank,clock,light,lasy=()=>null){
  const grp=new T.Group(),walker={value:V()},water=channel(),inv=new T.Matrix4(),local=V();grp.name='glen';grp.matrixAutoUpdate=false;root.add(grp);
  const dry=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),stones=new T.Mesh(pack([0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0]),dry);stones.name='glenRocks';stones.frustumCulled=false;grp.add(stones);
  const river=water.mesh(()=>0,0,clock,light,walker,G.sunDir);river.name='glenWater';river.frustumCulled=false;grp.add(river);
  const atmo=new URLSearchParams(location.search).get('atmo')!=='0'?atmosphere(G,grp):null;
- let now=null,height=null;grp.visible=false;
+ let now=null,height=null,sk=null,kt=null,mode=null;grp.visible=false;
+ const bezKurtyny=g=>{kt?.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});kt?.removeFromParent();kt=null;return g};
  function build(c,lm){
-  now=c;height=lm.heightIn(c.frame);inv.copy(c.frame).invert();
+  now=c;mode=lm;const L0=lasy();if(L0)return buduj(c,lm,L0);height=lm.heightIn(c.frame);inv.copy(c.frame).invert();
   const [x0,z0]=FALL,y=height(x0,z0),w=water.mesh(height,y,clock,light,walker,G.sunDir);river.geometry.dispose();river.geometry=w.geometry;w.material.dispose();
   const r=random(b.seed^hashKey(c.key)),L=[[bank.cliff,x0,y,z0,1,0]];
   for(const [x,z,k,s] of [[-22,-126,1,2.6],[-76,-127,0,2.7],[-33,-112,3,1.3],[-66,-111,2,1.4],[-14,-138,0,2.4],[-86,-140,1,2.5]])L.push([bank['stone'+k],x,height(x,z)-1,z,s,r()*tau]);
@@ -267,16 +278,27 @@ export function glen(G,root,b,bank,clock,light){
   for(const z of [14,18,22,26])L.push([bank.stone2,water.cross((z+107)/240)[0]+(z-20)*1.5,height(-49,z)-.05,z,.42,r()*tau]); // bród
   stones.geometry.dispose();stones.geometry=merge(L);atmo?.place({fall:water,height,chimneys:[]});place()
  }
+ // wersja z lasem: urwisko z modelu, głazy w korycie i na bród, rzeka bez dawnej wstęgi spadku, trzy warstwy wody
+ function buduj(c,lm,L0){
+  height=lm.heightIn(c.frame);inv.copy(c.frame).invert();const [x0,z0]=FALL,y=height(x0,z0),w=water.mesh(height,y,clock,light,walker,G.sunDir,false);river.geometry.dispose();river.geometry=w.geometry;w.material.dispose();river.material.uniforms.lesna.value=1;
+  sk??=skaly(L0,grp);bezKurtyny();kt=kurtyna(y,clock,light,G.sunDir,RIVER.sun);grp.add(kt);stones.visible=false;
+  const r=random(b.seed^hashKey(c.key)),L=[[0,x0,y,z0,1,0]];
+  for(let z=-98;z<130;z+=3.4){const [mid,wd]=water.cross((z+107)/240);if(Math.abs(z-20)<8)continue;
+   for(const s of [-1,1])if(r()<.66){const g=r(),x=mid+s*(wd+.2+r()*1.7),q=.16+.42*g*g;L.push([1+(r()*2|0),x,height(x,z)-.30*q*3,z,q*(z<-80?1.5:1),r()*tau,(r()-.5)*.5])}
+   if(r()<.22){const x=mid+(r()-.5)*wd*1.1,q=.16+.16*r();L.push([2,x,height(x,z)-.1,z,q*1.5,r()*tau,0])}}
+  for(const z of [14,17,20,23,26])L.push([2,water.cross((z+107)/240)[0]+(z-20)*1.5,height(-49,z)+.05,z,.46+.12*r(),r()*tau,0]); // bród
+  for(const [x,z,q] of [[-61,-103,1],[-38,-102,1.15],[-56.5,-101,.55],[-43,-99.5,.5]])L.push([1,x,height(x,z)-.4,z,q*.8,r()*tau,0]); // przy kotle
+  sk.ustaw(L);atmo?.place({fall:water,height,chimneys:[]});place()}
  // ta sama pozycja w świecie po przebudowie układu strefy
  function place(){if(now){root.updateMatrix();grp.matrix.copy(root.matrix).invert().multiply(now.frame);grp.matrixWorldNeedsUpdate=true}}
- return {place,grp,water,atmo,get now(){return now},get inv(){return inv},local,
+ return {las(){if(now)build(now,mode)},place,grp,water,atmo,get now(){return now},get inv(){return inv},local,
   select(list,n,lm){let best=null,d=now?now.n.distanceTo(n)*b.R-110:1e9;if(now&&d>1050){now=null;d=1e9}
    for(const c of list)if(c.kind==='fall'&&c!==now){const q=c.n.distanceTo(n)*b.R;if(q<900&&q<d){best=c;d=q}}
    if(best)build(best,lm);grp.visible=!!now;if(!now)atmo?.place(null)},
-  update(dt,t,hero,day,sun,landed){if(!now){return}local.copy(hero).applyMatrix4(inv);walker.value.copy(local);dry.color.copy(light.value);atmo?.update(dt,t,local,day,light.value,landed,sun)},
+  update(dt,t,hero,day,sun,landed){if(!now){return}local.copy(hero).applyMatrix4(inv);walker.value.copy(local);dry.color.copy(light.value);sk?.swiatlo(light.value);atmo?.update(dt,t,local,day,light.value,landed,sun)},
   flow(pos){if(!now)return;const v=water.flow(pos.clone().applyMatrix4(inv));if(!v)return;const y=pos.clone().applyMatrix4(inv);if(y.y-height(y.x,y.z)>4)return;const l=v.length();return v.transformDirection(now.frame).multiplyScalar(l)},
   // kolizje: urwisko (jak w osadzie) – [x,y,z,r,h] w świecie
   cols(out){if(!now)return;for(const [x,z,r,h] of [[-49,-129,24,39],[-68,-133,12,31],[-30,-133,12,31]]){const q=V(x,height(x,z),z).applyMatrix4(now.frame);out.push(q.x,q.y,q.z,r,h)}},
-  dispose(){for(const o of [stones,river]){o.geometry.dispose();o.material.dispose()}atmo?.dust?.dispose?.();atmo?.halo?.geometry.dispose();atmo?.halo?.material.dispose()}}
+  dispose(){bezKurtyny();sk?.dispose();for(const o of [stones,river]){o.geometry.dispose();o.material.dispose()}atmo?.dust?.dispose?.();atmo?.halo?.geometry.dispose();atmo?.halo?.material.dispose()}}
 }
 export const hashKey=s=>{let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0};

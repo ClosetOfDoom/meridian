@@ -40,6 +40,7 @@ import {casting,reveal,constellation} from './motion/corona.js';
 import {sunSpirit} from './motion/sun-spirit.js';
 import {startGrowth} from './motion/genesis.js';
 import {groundSkin} from './motion/verdure.js';
+import {WIEK} from './motion/biome-zielona.js';
 import {storySkin} from './motion/skins.js';import {cloudDeck,DECK} from './motion/cloud-deck.js';
 import {propLod,split} from './motion/prop-lod.js';
 import {unfinished,air,gravity,skyLayer,ground,excavate} from './motion/terra.js';
@@ -143,7 +144,7 @@ float hs(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(hs(i),hs(i+vec3(1,0,0)),f.x),mix(hs(i+vec3(0,1,0)),hs(i+vec3(1,1,0)),f.x),f.y),mix(mix(hs(i+vec3(0,0,1)),hs(i+vec3(1,0,1)),f.x),mix(hs(i+vec3(0,1,1)),hs(i+vec3(1,1,1)),f.x),f.y),f.z);}`).replace('#include <color_fragment>',`#include <color_fragment>
 {float d=length(vCameraPos0);}`.replace('{float d=length(vCameraPos0);}',`{float a=vn(vLP*.02),b2=vn(vLP*.11),c2=vn(vLP*.6),e=vn(vLP*2.6);float st=vn(vec3(vLP.x*.9,vLP.y*.9,vLP.z*.9)+vec3(c2*3.));
  float k=.5+.5*a*.6+.28*b2+.22*c2+.16*e;diffuseColor.rgb*=k;diffuseColor.rgb*=.9+.2*smoothstep(.35,.75,st);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.03,.92),smoothstep(.45,.8,b2)*.3);}`))};
-  if(b.n==='ZIELONA')groundSkin(mat,b);else storySkin(mat,b);
+  if(b.n==='ZIELONA')groundSkin(mat,b,new URLSearchParams(location.search).get('las')!=='0'?WIEK(b):'');else storySkin(mat,b);
   b.cutU={value:new THREE.Vector4(0,0,0,1)};cutify(mat,b.cutU);
   const mesh=new THREE.Mesh(g,mat);
   if(b.sea!==undefined){const wm=new THREE.Mesh(new THREE.SphereGeometry(R*(1+b.sea),256,160),mkWater(b));wm.renderOrder=.5;mesh.add(wm);b.wm=wm}
@@ -1811,7 +1812,8 @@ for(const b of defs){
  const mk=(n,tint,glow,b,part,solid)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);relief(toon,{normal:t.no,rough:t.ro,gloss:.9});const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:!solid&&(n==='tree'||n==='mushroom'||n==='crystal')?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]
  const kinds={
-  ZIELONA:[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]],
+  // w pradawnym lesie dawne rekwizyty przygasają do barw kory, mchu i kapeluszy (te same miejsca, rozmiary i kolizje); ?las=0 = dawny blask
+  ZIELONA:new URLSearchParams(location.search).get('las')==='0'?[['tree',0xffffff,.55,95,70],['mushroom',0xffffff,.6,46,45],['boulder',0xc8d8c0,.05,30,55],['crystal',0xffffff,.5,40,18]]:[['tree',0xb9c98a,.05,95,70],['mushroom',0xe0a878,.06,46,45],['boulder',0xa9b890,.02,30,55],['crystal',0xd8ffe8,.30,40,18]],
   LODOWA:[['crystal',0xa8e4ff,.55,90,60],['boulder',0xdff2ff,.12,34,50],['pillar',0xcfeaff,.2,70,25],['tree',0x9ad0ff,.5,80,12]],
   PIASKOWA:[['pillar',0xe8b078,.25,95,45],['boulder',0xe0a070,.05,38,70],['crystal',0xffb060,.45,60,22],['mushroom',0xffa860,.4,40,10]]};
  for(const b of defs){if(b.made||b.eco)continue;let seed=b.seed*977;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};

@@ -36,7 +36,9 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 ## Żywe światy, grafika i walka
 - `wild/niski-lot`, `wild/stany-lotu`, `wild/walka-w-locie`: niski lot nad wodą i zboczami, stany i pozy lotu względem wzorca `stany-lotu-wzor.json`, celowanie w locie; każdy przy 30, 60 i 120 Hz.
 - `wild/doliny`: kanion PIASKOWEJ i dolina lodowca LODOWEJ: powtarzalność, przejście przy 30, 60 i 120 Hz, biegi w ściany, wloty, łuki, kamera, miecz, zwalnianie zasobów (ok. 3,5 min). Miejsca: `tools/qa/doliny-miejsce.cjs`.
-- `wild/las-nemea`: rozmieszczenie, 24 biegi przez las, brak wyskakiwania roślin, przejścia szczegółu, koszt. `wild/reakcje`, `wild/odciski`: reakcje otoczenia i ślady.
+- `wild/las-nemea`: rozmieszczenie, 24 biegi przez las, brak wyskakiwania roślin, przejścia szczegółu, koszt, ścinanie drzew (`F.forest`).
+- `wild/las-zielona`: to samo dla starodrzewu, gęstwiny, polany i doliny wodospadu ZIELONEJ oraz `?las=0`. Wspólne sprawdziany obu lasów: `wild/las-wspolne.cjs` (nie jest testem).
+- `wild/reakcje`, `wild/odciski`: reakcje otoczenia i ślady.
 - `walka/kontakt`, `walka/wejscie`, `walka/wrogowie`, `walka/drapieznik`: zasięg klingi, kolejka ciosów, decyzje wrogów, ciało drapieżnika.
 - `kamera/kolizje`: kamera wokół przeszkód. `gfx/lab`, `gfx/grade`, `gfx/swiatlo`, `gfx/material`, `gfx/pogoda`: grafika i pogoda. `dzwiek/kroki`, `dzwiek/walka`, `dzwiek/probki`: dźwięk z rzeczywistego styku.
 
