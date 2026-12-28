@@ -22,17 +22,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  F.landed=b;F.gy=undefined;F.lb=1;F.hd=V(1,0,0);H.pos.copy(b.ctr).addScaledVector(n,b.R);H.gv.setScalar(0);H.spd=0;F.ja=F.jv=0;F.jcOn=false;F.swim=0;
  const step=()=>__M.update(1/30);
  for(let j=0;j<10;j++)step();
- const zone=F.life.zone,trees=zone.root.getObjectByName('treeMeshy');
- if(!trees?.count)throw Error('Missing GLB or dry land');
- const mat=new T.Matrix4();let closest=null,error=Infinity;
- for(let i=0;i<trees.count;i++){
-  trees.getMatrixAt(i,mat);const p=V().setFromMatrixPosition(mat).applyMatrix4(zone.frame);
-  const a=Math.abs(p.distanceTo(H.pos)-32);
-  if(a<error){closest=p;error=a}
- }
+ // las na kaflach (motion/forest.js): drzewa z planu kafli, bo listy rysowania mają tylko to, co widzi kamera; dawny las: siatka treeMeshy
+ const zone=F.life.zone,las=zone.las,old=zone.root.getObjectByName('treeMeshy'),miejsca=[];
+ if(las)for(const e of las.items(90,false)){if(las.bio.K[e[0]]<las.bio.mlode)miejsca.push(V(e[1],e[2],e[3]).add(b.ctr))}
+ else{const mat=new T.Matrix4();for(let i=0;i<(old?.count||0);i++){old.getMatrixAt(i,mat);miejsca.push(V().setFromMatrixPosition(mat).applyMatrix4(zone.frame))}}
+ const trees={count:miejsca.length};if(!trees.count)throw Error('Missing GLB or dry land');
+ let closest=null,error=Infinity;
+ for(const p of miejsca){const a=Math.abs(p.distanceTo(H.pos)-32);if(a<error){closest=p;error=a}}
  F.hd.copy(H.pos).sub(closest).projectOnPlane(n).normalize();
  for(let j=0;j<50;j++)step();
  __M.frame(performance.now());
+ if(las&&!las.LO.slice(0,las.bio.mlode).some(l=>l.some(o=>o.count)))throw Error('no tree meshes drawn');
  const hero=H.pos.clone().project(G.camera);
  if(Math.abs(hero.x)>.85||Math.abs(hero.y)>.94||!Number.isFinite(hero.x))throw Error('offscreen');
  console.log('framing',hero.x,hero.y);

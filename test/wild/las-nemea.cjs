@@ -7,7 +7,8 @@
    4. BEZ WYSKAKIWANIA: marsz i niski przelot; w każdej sprawdzanej klatce każda roślina widoczna wg wag shadera jest w liście swojego poziomu.
    5. LOD: najazd kamery na olbrzyma przez wszystkie progi; zmiana obrazu między klatkami bez skoku.
    6. KOSZT: liczba siatek i trójkątów lasu w granicach.
-   7. KRATER: grunt zmieniony startem albo ciosem; ten sam las co z planu, bez budowania wszystkich kafli w jednej klatce. */
+   7. KRATER: grunt zmieniony startem albo ciosem; ten sam las co z planu, bez budowania wszystkich kafli w jednej klatce.
+   8. ŚCINANIE (F.forest): zwalone drzewo nie wraca po odlocie i powrocie, sąsiednie są identyczne, kolizja znika (las-wspolne.cjs). */
 const {chromium}=require('playwright'),path=require('node:path');
 (async()=>{
  const url=new URL(process.argv[2]||'http://127.0.0.1:4173/');url.searchParams.set('test','1');let fail=0;
@@ -103,6 +104,8 @@ const {chromium}=require('playwright'),path=require('node:path');
    N.pits.length=0;N.pitRev=(N.pitRev||0)+1;if(N.reference){N.mesh.geometry.dispose();N.mesh.geometry=N.reference;N.reference=null}fr(60);const d=at(0,400,700);return {o,zasypane:differ(inGame(560),scratch(d,560),560)}});
   console.log('krater',JSON.stringify(kr));ok(kr.o.every(q=>q.roznic===0&&q.zmienione>0)&&kr.zasypane===0,'krater w lesie: różnic wobec planu od zera '+kr.o.map(q=>q.roznic).join(' i ')+', po zasypaniu '+kr.zasypane);
   ok(kr.o.every(q=>q.poza>200&&q.ruszone===0&&q.klatek>1),'kafli poza zasięgiem krateru '+kr.o.map(q=>q.poza).join(' i ')+', z nich zbudowanych niepotrzebnie '+kr.o.map(q=>q.ruszone).join(' i ')+'; nowe powstają w '+kr.o.map(q=>q.klatek).join(' i ')+' klatkach');
+  // 8. ścinanie (F.forest)
+  {const L=require('./las-wspolne.cjs'),d=await p.evaluate(()=>at(0,400,700).toArray());await L.pomoc(p,{planeta:'NEMEA',biom:'biome-nemea.js',opis:'NEMEA'});const sc=await L.scinanie(p,d);console.log('ścinanie',JSON.stringify(sc));L.ocenScinanie(ok,sc)}
   ok(!errors.length,'bez błędów strony '+errors.slice(0,2).join(' | '));
  }finally{await browser.close()}
  console.log(fail?'FAIL '+fail:'PASS');process.exit(fail?1:0)

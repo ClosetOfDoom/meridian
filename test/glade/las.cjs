@@ -28,13 +28,15 @@ const {chromium}=require('playwright'),path=require('node:path');
    // egzemplarze strefy: [nazwa, pozycja w świecie, skala]
    window.items=(R)=>{const z=F.life.zone,out=[],m=new T.Matrix4(),q=V();z.root.updateMatrixWorld(true);
     const take=(o,name)=>{for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);const s=m.getMaxScaleOnAxis();q.setFromMatrixPosition(m).applyMatrix4(z.root.matrixWorld);const d=q.distanceTo(H.pos);if(d<R)out.push([name,q.x-Z.ctr.x,q.y-Z.ctr.y,q.z-Z.ctr.z,s,d])}};
-    for(const [k,o] of Object.entries(z.groups))if(KINDS.test(k)){take(o,k);for(const c of o.children)if(c.isInstancedMesh)take(c,k)}return out};
+    for(const [k,o] of Object.entries(z.groups))if(KINDS.test(k)){take(o,k);for(const c of o.children)if(c.isInstancedMesh)take(c,k)}
+    // las na kaflach (motion/forest.js): egzemplarze z planu kafli, wraz z podszytem
+    if(z.las)for(const [k,x,y,w,s] of z.las.items(R))out.push(['las:'+k,x,y,w,s,Math.hypot(x+Z.ctr.x-H.pos.x,y+Z.ctr.y-H.pos.y,w+Z.ctr.z-H.pos.z)]);return out};
    // porównanie zbiorów z tolerancją (układ strefy jest przeliczany względem innego środka, stąd błąd float32)
    window.match=(A,B,tol)=>{const g=new Map(),key=(n,x,y,z)=>n+'|'+x+'|'+y+'|'+z,c=v=>Math.floor(v/4);for(const e of B){const k=key(e[0],c(e[1]),c(e[2]),c(e[3]));(g.get(k)||g.set(k,[]).get(k)).push(e)}
     const lost=[];let worst=0;for(const a of A){let best=1e9;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let l=-1;l<2;l++)for(const e of g.get(key(a[0],c(a[1])+i,c(a[2])+j,c(a[3])+l))||[]){const d=Math.hypot(a[1]-e[1],a[2]-e[2],a[3]-e[3])+Math.abs(a[4]-e[4]);if(d<best)best=d}
      if(best>tol)lost.push(a);else worst=Math.max(worst,best)}return {lost,worst}};
    const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
-   window.weight=([k,,,,s,d])=>{const z=F.life.zone,L=z.LODR.value,f=z.fadeOf(k);
+   window.weight=([k,,,,s,d])=>{const z=F.life.zone,L=z.LODR.value;if(k.startsWith('las:'))return z.las.weight(k.slice(4),d);const f=z.fadeOf(k);
     if(f)return f[0]<0?sm(-f[1],-f[0],d):1-sm(f[0],f[1],d);
     if(/^treeMeshy/.test(k))return s>2.8?(d>900?0:1):1-sm(L.x,L.y,d);
     if(/^treeFar/.test(k))return sm(L.z,L.w,d)*(1-sm(z.FAR[0],z.FAR[1],d));if(/^(tree\d|leaves)/.test(k))return sm(L.x,L.y,d)*(1-sm(L.z,L.w,d));
@@ -46,10 +48,10 @@ const {chromium}=require('playwright'),path=require('node:path');
    window.visible=()=>{const clk=performance.now;const t0=clk.call(performance);performance.now=()=>t0;try{return vis4()}finally{performance.now=clk}};
    // bohater znika przez warstwy, nie visible: światła miecza i zbroi zostają, więc zmieniają się tylko jego własne piksele; cienie zamrożone.
    // Jednolity kolor bohatera: mierzone jest zasłonięcie, nie kontrast ciemnej zbroi na tle nocy
-   const vis4=()=>{const hero={set visible(v){G.heroModel.traverse(o=>{if(!o.isLight)o.layers.set(v?0:7)})}},skin=[],flat=new T.MeshBasicMaterial({color:0xff00ff,fog:false,toneMapped:false}),auto=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;G.heroModel.traverse(o=>{if(o.isMesh){skin.push([o,o.material]);o.material=flat}});const b=F.landed,veg=[b.grp,b.propLod?.group].filter(Boolean);F.life.zone.root.traverse(o=>{if(o!==F.life.zone.root&&/^(tree|leaves|fern|palm|grass|tuft|shade|skyline|bush|bluet|stone|log|shroom)/.test(o.name||''))veg.push(o)});
+   const vis4=()=>{const hero={set visible(v){G.heroModel.traverse(o=>{if(!o.isLight)o.layers.set(v?0:7)})}},skin=[],flat=new T.MeshBasicMaterial({color:0xff00ff,fog:false,toneMapped:false}),auto=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;G.heroModel.traverse(o=>{if(o.isMesh){skin.push([o,o.material]);o.material=flat}});const b=F.landed,veg=[b.grp,b.propLod?.group].filter(Boolean);F.life.zone.root.traverse(o=>{if(o!==F.life.zone.root&&/^(tree|leaves|fern|palm|grass|tuft|shade|skyline|bush|bluet|stone|log|shroom|stump|flower|litter|ivy|mgla)/.test(o.name||''))veg.push(o)});
     const vis=veg.map(v=>v.visible),pw=renderer.getPixelRatio();renderer.setPixelRatio(1);const a=shot();hero.visible=false;const a0=shot();hero.visible=true;for(const v of veg)v.visible=false;const c=shot();hero.visible=false;const c0=shot();hero.visible=true;veg.forEach((v,i)=>v.visible=vis[i]);renderer.shadowMap.autoUpdate=auto;for(const [o,m] of skin)o.material=m;flat.dispose();renderer.setPixelRatio(pw);
     M.fill(0);const ref=diff(c,c0);return ref<20?null:diff(a,a0,M)/ref};
-   land(Z,V(0,0,1));fr(8);
+   land(Z,V(0,0,1));fr(8);window.LAS=!!F.life.zone.las;
    // miejsca testowe na lądzie: 3 do determinizmu, 6 najgęstszych do widoczności
    const c=[];for(let i=0;i<4000;i++){const y=1-2*(i+.5)/4000,a=i*2.39996,r=Math.sqrt(1-y*y),d=V(r*Math.cos(a),y,r*Math.sin(a));if(dry(d)>50&&dry(d)<240)c.push([F.life.zone.clearing(d),d])}
    c.sort((a,b)=>a[0]-b[0]);window.dense=[0,1,2,3,4,5].map(i=>c[Math.floor(i*c.length*.04)][1]);window.spots=[c[3][1],c[c.length>>1][1],c[Math.floor(c.length*.8)][1]];
@@ -88,7 +90,7 @@ const {chromium}=require('playwright'),path=require('node:path');
   for(let i=0;i<6;i++){const r=await p.evaluate(i=>{const out=[],K=G.keys;let stuck=0,cl=F.life.zone.clearing(dense[i]);
     for(let a=0;a<4;a++){land(Z,dense[i]);const n=dense[i],u=F.hd.clone(),v=V().crossVectors(n,u);F.hd.copy(u.multiplyScalar(Math.cos(a*Math.PI/2)).addScaledVector(v,Math.sin(a*Math.PI/2)));for(const o of F.life.zone?.people||[])if(o.hostile)o.hp=0;fr(6);K.KeyW=true;let still=0;const q=G.H.pos.clone();
      for(let k=0;k<5;k++){for(let j=0;j<12;j++){fr(1);still=G.H.pos.distanceTo(q)<.08?still+1:0;stuck=Math.max(stuck,still/30);q.copy(G.H.pos)}const w=visible();out.push(w===null?null:+w.toFixed(2))}K.KeyW=false;fr(2)}
-    return {cl:+cl.toFixed(2),trees:items(60).filter(e=>/^treeMeshy/.test(e[0])).length,out,stuck:+stuck.toFixed(2)}},i);
+    return {cl:+cl.toFixed(2),trees:items(60).filter(e=>/^(treeMeshy|las:(dab|buk|lipa|brzoza|klon|jarzab))/.test(e[0])).length,out,stuck:+stuck.toFixed(2)}},i);
    console.log('gęstwina',i,JSON.stringify(r));all.push(...r.out);stuck=Math.max(stuck,r.stuck)}
   const v=all.filter(x=>x!==null),min=Math.min(...v),mean=v.reduce((a,b)=>a+b,0)/v.length;
   ok(v.length===all.length,'bohater w kadrze we wszystkich '+all.length+' próbkach (poza kadrem '+(all.length-v.length)+')');

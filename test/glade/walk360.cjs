@@ -28,7 +28,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   const shot=()=>{renderer.setRenderTarget(rt);renderer.render(scene,camera);renderer.readRenderTargetPixels(rt,0,0,w,h,buf);renderer.setRenderTarget(null);return buf.slice()};
   const diff=(a,c)=>{let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-c[i])+Math.abs(a[i+1]-c[i+1])+Math.abs(a[i+2]-c[i+2])>24)n++;return n};
   window.visible=()=>{
-   const hero=G.heroModel,veg=[b.grp];F.life.zone?.root.traverse(o=>{if(o!==F.life.zone.root&&/^(tree|leaves|fern|palm|grass|tuft|shade|skyline)/.test(o.name||''))veg.push(o)});
+   const hero=G.heroModel,veg=[b.grp];F.life.zone?.root.traverse(o=>{if(o!==F.life.zone.root&&/^(tree|leaves|fern|palm|grass|tuft|shade|skyline|log|stone|stump|flower|litter|shroom|ivy|mgla)/.test(o.name||''))veg.push(o)});
    const pw=renderer.getPixelRatio();renderer.setPixelRatio(1);
    const a=shot();hero.visible=false;const a0=shot();hero.visible=true;
    for(const v of veg)v.visible=false;const c=shot();hero.visible=false;const c0=shot();hero.visible=true;for(const v of veg)v.visible=true;
@@ -46,8 +46,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   await ev(mode=>{
    const {THREE:T,H,S}=G,V=(...a)=>new T.Vector3(...a);
    S.aim=mode==='PPM';S.growT=mode==='duzy'?2.4:1;land(V(0,0,1));F.hd=V(1,0,0);fr(mode==='duzy'?60:10);
-   const z=F.life.zone,trees=z.root.getObjectByName('treeMeshy'),m=new T.Matrix4();let best=null,e=1e9;
-   for(let i=0;i<trees.count;i++){trees.getMatrixAt(i,m);const q=V().setFromMatrixPosition(m).applyMatrix4(z.frame);const a=Math.abs(q.distanceTo(H.pos)-30);if(a<e){e=a;best=q}}
+   const z=F.life.zone,siatki=z.las?z.las.LO.slice(0,z.las.bio.mlode).map(l=>l[0]):[z.root.getObjectByName('treeMeshy')],m=new T.Matrix4();let best=null,e=1e9; // las na kaflach: każdy gatunek drzewa ma swoją siatkę
+   for(const trees of siatki)for(let i=0;i<trees.count;i++){trees.getMatrixAt(i,m);const q=V().setFromMatrixPosition(m).applyMatrix4(z.frame);const a=Math.abs(q.distanceTo(H.pos)-30);if(a<e){e=a;best=q}}
    window.center=best;
   },mode);
   const vis=[];
