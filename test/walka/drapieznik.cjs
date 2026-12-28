@@ -1,5 +1,5 @@
 'use strict';
-/* Ciało drapieżnika Nemei (motion/predator.js): model, klipy, stopy, reakcje. Decyzje wroga sprawdza walka/wrogowie.
+/* Ciało drapieżnika Nemei (motion/creature.js, gatunek predator_nemea w motion/species.js; pozostałe gatunki: walka/stwory): model, klipy, stopy, reakcje. Decyzje wroga sprawdza walka/wrogowie.
    node test/walka/drapieznik.cjs http://127.0.0.1:4173/
    Poślizg mierzony na kościach palców (matrixWorld), nie na stanie modułu: droga stopy, gdy leży na ziemi, do drogi ciała < 8%. */
 const {open}=require('../flota/lib.cjs');
@@ -74,7 +74,7 @@ const CLIPS={idle:0,look:0,walk:0,trot:0,run:0,stalk:0,prowl:0,turnL:0,turnR:0,w
   ok(W.kula<1.12,'głowa, szyja, tułów i biodra w kuli trafień (największa odległość / promień)',+W.kula.toFixed(2));
   ok(JSON.stringify(W.cios.map(c=>c[3]))==='["hitR","hitL","hitF","staggerR","stagger"]'&&W.cios.every(c=>c[4]<1),'trafienia w walce: klip ze strony ciosu, mocne = utrata równowagi, wytrącenie mija [strona, rodzaj, sx, klip, czas s]',W.cios);
   ok(/^death/.test(W.dead)&&W.biodra<3.2,'śmierć: ciało leży na boku na ziemi',{klip:W.dead,biodra:+W.biodra.toFixed(2)});
-  ok(Object.values(W.inne).every(k=>!k.includes('predator_nemea')),'inne planety bez zmian (dotychczasowe moby)',W.inne);
+  ok(Object.values(W.inne).every(k=>!k.includes('predator_nemea')),'na innych światach z osadami żyją inne gatunki',W.inne);
   ok(await p.evaluate(()=>nan===0),'brak NaN we wszystkich próbach');
   ok(!s.errors.length,'bez błędów strony',s.errors);
  }finally{await s.browser?.close?.();await s.close?.()}
