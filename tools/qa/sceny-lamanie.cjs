@@ -13,7 +13,16 @@ const scena=(swiat,rodzaj,odl,opis)=>({opis,ulatwienia:['bohater ustawiony przy 
  graj:`async()=>{const s=F.breakage.st,q=window.Q;R.say('przed',{d:Math.round(R.dist(q.p)),h:Math.round(q.h),fizyka:F.breakage.physics});R.kadr('${rodzaj}-0-przed');await R.sec(.4,()=>B.turn(q.p,.2));
   await R.click(0,50);for(const [i,t] of [.45,.5,.6,.7,.8,1.2,2].entries()){await R.sec(t);R.kadr('${rodzaj}-'+(i+1))}
   R.say('po',{...s,zywe:F.breakage.live.map(x=>x.kind+(x.body?'*':'')).join(' ')});return {...s}}`});
+// egzemplarz nowego lasu (F.forest): najbliższe drzewo średnie albo olbrzym
+const las=(swiat,od,odl,opis)=>({opis,ulatwienia:['bohater ustawiony przy drzewie przed nagraniem'],
+ przygotuj:`async()=>{(${pomoc})();const b=R.P('${swiat}'),T=G.THREE;await F.breakage.load();const d=(b.sun||G.sunDir).clone();d.applyAxisAngle(R.V(0,1,0),.75);F.restorePos({layout:F.LAYOUT,pl:b.n,rel:d.multiplyScalar(F.heightAt(b,d.clone().normalize())/b.R).toArray(),landed:true,h:1});G.S.hover=false;
+  await R.until(()=>F.forest&&F.life.zone.las?.trees.size,60);F.life.hour?.(10);await R.sec(4);const L=F.life.zone.las,l=L.items(400,false).map(e=>({k:e[0],p:R.V(e[1],e[2],e[3]).add(b.ctr),r:3*e[4],h:70*e[4],d:e[5],i:L.bio.K[e[0]]})).filter(e=>${od}).sort((x,y)=>x.d-y.d);window.Q=l[0];STAN(b,Q,${odl});await R.sec(1.2);STAN(b,Q,${odl});await R.until(()=>F.landed,6);B.key('Digit1');await R.sec(2.5,()=>B.turn(Q.p,.2))}`,
+ graj:`async()=>{const s=F.breakage.st,q=window.Q;R.say('przed',{k:q.k,d:Math.round(R.dist(q.p))});R.kadr('las-${swiat}-0');await R.sec(.4,()=>B.turn(q.p,.2));
+  await R.click(0,50);for(const [i,t] of [.45,.5,.6,.7,.8,1.2,2].entries()){await R.sec(t);R.kadr('las-${swiat}-'+(i+1))}
+  R.say('po',{...s,zywe:F.breakage.live.map(x=>x.kind+(x.body?'*':'')).join(' ')});return {...s}}`});
 module.exports={
+ 'las-zielona':las('ZIELONA','e.i>=3&&e.i<L.bio.mlode',6,'drzewo z lasu ZIELONEJ ścięte jednym ciosem'),
+ 'las-nemea':las('NEMEA','e.i>=3&&e.i<L.bio.mlode',6,'drzewo z dżungli NEMEI ścięte jednym ciosem'),
  drzewo:scena('ZIELONA','tree',9,'jedno cięcie: drzewo pęka na wysokości klingi i pada w kierunku ciosu'),
  glaz:scena('ZIELONA','boulder',9,'głaz rozpada się na bryły'),
  filar:scena('PIASKOWA','pillar',9,'filar pęka i się wali'),

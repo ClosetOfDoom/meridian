@@ -850,7 +850,7 @@ F.smash=function(pos,rad,maxN=60,onHit){let n=0;
       const q=j/5,im=b.ci[q*3],ix=b.ci[q*3+1],kind=b.ci[q*3+2];if(!im)continue;F.breakage?.take(b,im,ix,kind,pos,rad);im.setMatrixAt(ix,_zm);im.instanceMatrix.needsUpdate=true;
       T2.set(c[j],c[j+1],c[j+2]);const h=c[j+4];if(cur&&cur[j]===c[j]&&cur[j+1]===c[j+1]){cur[j]=cur[j+1]=cur[j+2]=1e9;cur[j+3]=0}c[j]=c[j+1]=c[j+2]=1e9;c[j+3]=0;n++;
       burst(T2,6+Math.min(10,Math.round(h*.12)),70+h*1.2,.7,3+h*.03,PCOL[kind]||0xb8a890);if(onHit)onHit(kind,T2);F.res=(F.res||0)+(kind==='crystal'?3:1)}}
-  F.breakage?.done();
+  F.breakage?.fell(pos,rad,Math.min(6,maxN-n));F.breakage?.done();
   if(n>0){S.shake=Math.max(S.shake,Math.min(.5,.1+n*.02));SFX.boom&&n>3&&SFX.boom(.3)}return n};
 // rekwizyty w zasięgu widocznej fali ciosu (motion/blade-contact.js)
 function smashAhead(c,r,dir){let first=null;F.breakage?.from(dir,.25+.12*(F.contact.cur?.k||1),'blade');F.smash(c,r,60,(kind,p)=>{if(!first)first=[PROP_MATERIAL[kind]||'rock',p.clone()]},undefined,'cut');if(first)nova.contact(first[0],first[1],dir,{stop:!F.contact.cur?.stopped,sec:.03})}

@@ -36,7 +36,9 @@ async function open(u){
     F.nova.planetHit(F.planets[0],F.planets[0].ctr.clone().add(new T.Vector3(0,0,F.planets[0].R*1.1)),new T.Vector3(0,0,-1),new T.Vector3(1,0,0));fx++;tick(6);
     if(F.blade())F.nova.dissolve(F.blade());fx++}tick(30);
    }
-   const snap=()=>({geo:info.memory.geometries,tex:info.memory.textures,prog:info.programs.length,kids:G.scene.children.length,vfx:F.nova?F.nova.vfx.stats().created:0,echo:F.nova?F.nova.trail.echoes:0});
+   // tekstura kości powstaje, gdy stworzenie obecne w scenie pierwszy raz pokaże dany poziom LOD; liczona osobno, dopóki jego szkielet jest w scenie (porzucona wraca do sumy)
+   const kosci=()=>{const s=new Set();G.scene.traverse(o=>{const t=o.skeleton?.boneTexture;if(t&&G.renderer.properties.get(t).__webglTexture)s.add(t)});return s.size};
+   const snap=()=>({geo:info.memory.geometries,kosci:kosci(),tex:info.memory.textures-kosci(),prog:info.programs.length,kids:G.scene.children.length,vfx:F.nova?F.nova.vfx.stats().created:0,echo:F.nova?F.nova.trail.echoes:0});
    const geos=()=>{const m=new Map();G.scene.traverse(o=>{if(o.geometry)m.set(o.geometry.uuid,(o.name||o.type)+'<'+(o.parent?.name||o.parent?.type||'')+'>')});return m};
    round();round();round();tick(120);const a=snap();const fx0=fx;
    // program obiektu, który stał w scenie już przed pomiarem i dopiero teraz wszedł w kadr (np. wrak w tle), nie jest wyciekiem efektów

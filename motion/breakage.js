@@ -6,7 +6,7 @@
    Bryła, która stanęła, wychodzi z symulacji (żadnych uśpionych ciał w świecie fizyki); kłody i pniaki zostają, okruchy zapadają się w grunt. */
 import * as T from 'three';
 import {shatter,spread,dissect,section,stub,rings,JAG} from './fracture.js';
-export const RULE={phys:620,far:2600,perFrame:10,bodies:90,rest:120,logs:16,stumps:40,chunkLife:22,hz:60,site:85};
+export const RULE={phys:620,far:2600,perFrame:10,bodies:90,rest:120,logs:16,stumps:40,chunkLife:22,live:160,hz:60,site:85};
 const {clamp,smoothstep}=T.MathUtils,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),ONE=V(1,1,1);
 let R=null,loading=null;
 export function breakage(G,F){
@@ -23,16 +23,18 @@ export function breakage(G,F){
   for(let i=0;i<40;i++){if(i===30)w.removeImpulseJoint(j,true);w.step()}for(const b of B){b.translation();b.linvel()}w.free()}
  // ——— przygotowanie rodzaju: raz, poza chwilą ciosu ———
  function kit(src,n){const key=src.geo.uuid;let k=kits.get(key);if(k)return k;const t0=performance.now();
-  if(n==='tree'||src.solid==='wood')k={wood:true,...dissect(src.geo,src.crowns||5)};
+  if(src.solid==='log')k={wood:false,cells:shatter(src.geo,logSeeds(src.geo),(mid,C)=>C.set(mid.x*.92,mid.y*.5,mid.z*.5))};
+  else if(n==='tree'||src.solid==='wood')k={wood:true,...dissect(src.geo,src.crowns||5)};
   else{const seeds=n==='pillar'?[.06,.24,.43,.62,.8,.95].map((y,i)=>V((i%2?.05:-.05),y,(i%3-1)*.04)):spread(src.geo,n==='mushroom'?7:n==='crystal'?10:9,n==='crystal'?.6:1);
    const axis=n==='mushroom'?null:0;k={wood:false,cells:shatter(src.geo,seeds,(mid,C)=>axis===0?C.set(mid.x*.35,mid.y*.9+.03,mid.z*.35):C.set(mid.x*.7,mid.y-.05,mid.z*.7))}}
   k.ms=performance.now()-t0;kits.set(key,k);return k}
  // materiał jednego egzemplarza: linia przełomu, strona, poszarpanie
  function broken(mat,u){const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey();mat.onBeforeCompile=(sh,r)=>{prev.call(mat,sh,r);sh.uniforms.uBrk=u.brk;sh.uniforms.uBrkC=u.c;
-   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBrk;').replace('#include <begin_vertex>','#include <begin_vertex>\nvBrk=position;');
+   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vBrk;\n#ifndef position\n#define BRKH 1.\n#else\n#define BRKH uWH\n#endif').replace('#include <begin_vertex>','#include <begin_vertex>\nvBrk=position/BRKH;');
    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vBrk;uniform vec3 uBrk;uniform vec2 uBrkC;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
    {float ba=atan(vBrk.z-uBrkC.y,vBrk.x-uBrkC.x);if((vBrk.y-uBrk.x-uBrk.z*${JAG})*uBrk.y<0.)discard;}`)};
   mat.customProgramCacheKey=()=>key+'-brk';return mat}
+ const logSeeds=g=>{g.computeBoundingBox();const B=g.boundingBox,out=[];for(let i=0;i<6;i++)out.push(V(B.min.x+(B.max.x-B.min.x)*(i+.5)/6,(B.min.y+B.max.y)/2,(B.min.z+B.max.z)/2));return out};
  const chunkMat=new Map();
  function matOfChunk(src){let m=chunkMat.get(src);if(!m){m=src.mat();m.vertexColors=true;chunkMat.set(src,m)}return m}
  // ——— miejsce: grunt i świat fizyki w układzie z pionem w osi y ———
@@ -66,18 +68,30 @@ export function breakage(G,F){
   st.buildMax=Math.max(st.buildMax,performance.now()-t0);return true}
  const busy=()=>live.reduce((n,x)=>n+(x.body?1:0),0);
  function rig(e){return e.D<RULE.phys&&busy()<RULE.bodies?site(e.b,e.base):null}
+ /* ——— las (F.forest: motion/forest.js) ——— egzemplarz ma siatkę w jednostkach gry, a ten moduł liczy w wysokościach (h = 1): kopia siatki jest zmniejszona, a shader materiału dostaje z powrotem prawdziwe położenie
+    (macro `position`), więc mech, kora i barwa liści zostają bez zmian. Nagrody nie ma: las nie był dotąd niszczalny. */
+ const wild=new Map();let grove=null;
+ function wildSrc(geo,H,solid){let s=wild.get(geo);if(s)return s;const g=new T.BufferGeometry();for(const n in geo.attributes)g.setAttribute(n,geo.attributes[n]);g.setIndex(geo.index);
+  const P=geo.attributes.position,p=new Float32Array(P.count*3);for(let i=0;i<P.count;i++){p[i*3]=P.getX(i)/H;p[i*3+1]=P.getY(i)/H;p[i*3+2]=P.getZ(i)/H}g.setAttribute('position',new T.BufferAttribute(p,3));
+  s={geo:g,solid,low:.035,mat:()=>{const m=F.forest?.fallMaterial(geo);if(!m)return new T.MeshBasicMaterial({color:0x5a4630});const prev=m.onBeforeCompile,key=m.customProgramCacheKey();
+   m.onBeforeCompile=(sh,r)=>{prev.call(m,sh,r);sh.uniforms.uWH={value:H};sh.vertexShader='uniform float uWH;\n#define position (position*uWH)\n'+sh.vertexShader.replace('#include <project_vertex>','transformed/=uWH;vMp/=uWH;\n#include <project_vertex>')};m.customProgramCacheKey=()=>key+'-lam';return m}};
+  wild.set(geo,s);return s}
+ function fell(pos,rad,maxN=6){const L=F.forest;if(!L||off)return 0;const l=L.fell(pos,rad,maxN),b=F.landed||F.near;let n=0;
+  for(const t of l){const long=t.L>0,H=t.h/t.s;n++;snap({b,kind:long?'log':t.solid==='rock'?'boulder':'tree',src:wildSrc(t.geo,H,long?'log':t.solid),base:t.base,q:t.q,s:new T.Vector3(t.h,t.h,t.h),wild:true},pos,rad)}return n}
+ // nowa strefa: bryły i kępy gatunków lasu liczone po jednym w spokojnych klatkach; po odlocie pamięć wraca
+ function woods(){const L=F.forest||null;if(L===grove)return;if(grove||wild.size){for(const s of wild.values()){const k=kits.get(s.geo.uuid);if(k&&!live.some(x=>x.e.src===s)&&!stumps.some(o=>o.userData.src===s)){for(const c of k.cells||[k.trunk,...k.crowns])c.geo.dispose();kits.delete(s.geo.uuid);chunkMat.get(s)?.dispose();chunkMat.delete(s)}}wild.clear()}for(let i=prep.length;i--;)if(prep[i][2])prep.splice(i,1);grove=L;if(L?.rodzaje)for(const r of L.rodzaje())prep.push([wildSrc(r.geo,r.H,r.solid),r.solid==='log'?'log':r.solid==='rock'?'boulder':'tree',1])}
  // ——— drzewo ———
  function tree(e,k,pos){
   st.trees++;const h=e.s.y,clean=e.how==='blade'||e.how==='wave'||e.how==='beam';
   // wysokość przełomu: miejsce trafienia rzutowane na pień
-  let y=clamp(b0.copy(pos).sub(e.base).dot(e.up)/h,.1,e.how==='wave'?.32:.2);const ax=k.axis(y,{}),J=clean?.006:.034,u={brk:{value:V(y,1,J)},c:{value:new T.Vector2(ax.x,ax.z)}},u2={brk:{value:V(y,-1,J)},c:u.c};
+  let y=clamp(b0.copy(pos).sub(e.base).dot(e.up)/h,e.src.low||.1,e.how==='wave'?.32:.2);const ax=k.axis(y,{}),J=clean?.006:.034,u={brk:{value:V(y,1,J)},c:{value:new T.Vector2(ax.x,ax.z)}},u2={brk:{value:V(y,-1,J)},c:u.c};
   const g=new T.Group();g.name='Kloda';const mt=broken(e.src.mat(),u),low=broken(e.src.mat(),u2),r=ax.r,edge=section(k.trunk.geo,y,ax);
   const mesh=(geo,mat)=>{const o=new T.Mesh(geo,mat);o.name='Zlamane';return o};
   g.add(mesh(k.trunk.geo,mt));const crowns=k.crowns.map(c=>{const o=mesh(c.geo,mt);g.add(o);return {o,c,on:c.c.y>y}});for(const c of crowns)c.o.visible=c.on;
   const cut=mesh(stub(edge,J,-1),wood);cut.position.set(ax.x,y,ax.z);g.add(cut);place(g,e.base,e.q,e.s);scene.add(g);
   // pniak zostaje na miejscu
   const root=new T.Group();root.name='Pniak';root.add(mesh(k.trunk.geo,low));const top=mesh(stub(edge,J,1),wood);top.position.set(ax.x,y,ax.z);root.add(top);place(root,e.base,e.q,e.s);scene.add(root);
-  root.userData={own:[top.geometry,low],b:e.b};stumps.push(root);if(stumps.length>RULE.stumps)kill(stumps.shift());
+  root.userData={own:[top.geometry,low],b:e.b,src:e.src};stumps.push(root);if(stumps.length>RULE.stumps)kill(stumps.shift());
   const x={kind:'tree',e,g,own:[cut.geometry,mt],t:0,rest:0,crowns,k,y,ax,body:null,site:null,p:e.base.clone(),q:e.q.clone(),pp:e.base.clone(),pq:e.q.clone(),hit:0,tip:Math.max(.6,...k.crowns.map(c=>c.c.y))*h,w:clamp(.12+e.en*.95,.12,1.15)};
   live.push(x);logs++;
   a.set(ax.x*e.s.x,y*h,ax.z*e.s.z).applyQuaternion(e.q).add(e.base);x.pivot=a.clone();x.pivot0=x.pivot.clone().sub(e.base);
@@ -90,9 +104,11 @@ export function breakage(G,F){
  function treeBody(x,s){
   const e=x.e,p=toSite(s,e.base,a),q=q0.copy(s.qi).multiply(e.q),B=s.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setRotation(q).setLinearDamping(.04).setAngularDamping(.12).setCcdEnabled(true));
   // pień: odcinki walca wzdłuż osi; korona: otoczki kęp, lekkie
-  const o={},P=[];for(let i=0;i<=4;i++){const y=x.y+(.82-x.y)*i/4;x.k.axis(y,o);P.push(V(o.x*e.s.x,y*e.s.y,o.z*e.s.z),o.r*e.s.x)}
-  for(let i=0;i<4;i++){const A=P[i*2],C=P[i*2+2],L=A.distanceTo(C);b0.addVectors(A,C).multiplyScalar(.5);q1.setFromUnitVectors(Y,c0.subVectors(C,A).normalize());s.w.createCollider(R.ColliderDesc.capsule(L*.42,Math.max(.6,(P[i*2+1]+P[i*2+3])*.42)).setTranslation(b0.x,b0.y,b0.z).setRotation(q1).setDensity(1).setFriction(.9).setRestitution(.08),B)}
-  for(const c of x.crowns){if(!c.on)continue;const f=new Float32Array(c.c.hull.length);for(let i=0;i<f.length;i+=3){f[i]=c.c.hull[i]*e.s.x;f[i+1]=c.c.hull[i+1]*e.s.y;f[i+2]=c.c.hull[i+2]*e.s.z}const D=R.ColliderDesc.convexHull(f);if(!D){c.col=null;continue}c.col=s.w.createCollider(D.setDensity(.035).setFriction(1).setRestitution(.05),B)}
+  // kępy na pniu mają masę, ale nie dotykają gruntu: niskie konary dębu i klonu od początku sięgają ziemi i trzymałyby pień jak szczudła
+  const h1=e.s.y,o={},P=[];for(let i=0;i<=4;i++){const y=x.y+(.82-x.y)*i/4;x.k.axis(y,o);P.push(V(o.x*e.s.x,y*e.s.y,o.z*e.s.z),o.r*e.s.x)}
+  for(let i=0;i<4;i++){const A=P[i*2],C=P[i*2+2],L=A.distanceTo(C);b0.addVectors(A,C).multiplyScalar(.5);q1.setFromUnitVectors(Y,c0.subVectors(C,A).normalize());s.w.createCollider(R.ColliderDesc.capsule(L*.42,Math.max(.6,(P[i*2+1]+P[i*2+3])*.42)).setTranslation(b0.x,b0.y,b0.z).setRotation(q1).setDensity(1).setCollisionGroups(0x4fffd).setFriction(.9).setRestitution(.08),B)}
+  for(const c of x.crowns){if(!c.on)continue;const f=new Float32Array(c.c.hull.length);for(let i=0;i<f.length;i+=3){f[i]=c.c.hull[i]*e.s.x;f[i+1]=c.c.hull[i+1]*e.s.y;f[i+2]=c.c.hull[i+2]*e.s.z}const D=R.ColliderDesc.convexHull(f);if(!D){c.col=null;continue}c.col=s.w.createCollider(D.setDensity(.035).setCollisionGroups(0x20000),B);
+   a.copy(c.c.c).multiply(e.s).applyQuaternion(e.q).add(e.base);const n=b0.copy(a).sub(e.b.ctr),r=n.length();n.divideScalar(r);c.lim=r-height(e.b,n)<c.c.r*h1?.62:.94}
   const piv=toSite(s,x.pivot,b0),foot=s.w.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(piv.x,piv.y,piv.z).setRotation(q));s.w.createCollider(R.ColliderDesc.cylinder(x.y*e.s.y*.45,Math.max(.6,x.ax.r*e.s.x*.9)).setTranslation(0,-x.y*e.s.y*.5,0),foot);
   // zawias na krawędzi pniaka od strony upadku
   const dl=c0.copy(e.d).applyQuaternion(q1.copy(e.q).invert()).multiplyScalar(x.ax.r*e.s.x*.8),al=d0.copy(x.axis).applyQuaternion(q1),jd=R.JointData.revolute({x:dl.x,y:0,z:dl.z},{x:x.ax.x*e.s.x+dl.x,y:x.y*e.s.y,z:x.ax.z*e.s.z+dl.z},al);
@@ -100,22 +116,23 @@ export function breakage(G,F){
   // środek ciężkości za zawiasem (korona przeważa w tył): cios musi przeprowadzić pień przez pion, inaczej drzewo kiwnie się i stanie
   B.recomputeMassPropertiesFromColliders();const cm=B.worldCom(),mc=c0.set(cm.x,cm.y,cm.z).applyQuaternion(s.q).add(s.O).sub(x.pivot),up=mc.dot(e.up),ba=x.ax.r*e.s.x*.8-mc.dot(e.d),Lc=Math.max(4,Math.hypot(up,ba)),th=Math.max(0,Math.atan2(ba,up));
   x.w=Math.max(x.w,Math.sqrt(3*(e.b.g||60)/Lc*(1-Math.cos(th)))*1.15+.14);
-  const w=b0.copy(x.axis).applyQuaternion(s.qi).multiplyScalar(x.w);B.setAngvel(w,true);B.setLinvel(V(cm.x,cm.y,cm.z).sub(toSite(s,x.pivot,d0)).cross(w).negate(),true); // obrót wokół zawiasu, nie wokół środka ciężkości
-  x.body=B;x.site=s;s.items.add(x)}
+  x.body=B;x.site=s;s.items.add(x);swing(x,x.w)}
+ // obrót wokół zawiasu, nie wokół środka ciężkości
+ function swing(x,v){const s=x.site,B=x.body,w=b0.copy(x.axis).applyQuaternion(s.qi).multiplyScalar(v),cm=B.worldCom();B.setAngvel(w,true);B.setLinvel(c0.set(cm.x,cm.y,cm.z).sub(toSite(s,x.pivot,d0)).cross(w).negate(),true)}
  // kąt, przy którym czubek dotyka gruntu (droga uproszczona)
  function restAngle(x){const {b}=x.e,L=x.tip-x.y*x.e.s.y;for(let t=.5;t<2.4;t+=.06){a.copy(x.e.up).multiplyScalar(L).applyAxisAngle(x.axis,t).add(x.pivot).sub(b.ctr);const r=a.length();a.divideScalar(r);if(r<height(b,a)+L*.06)return t}return 1.6}
  // ——— skała, filar, kryształ, grzyb ———
  function rock(e,k,pos){
   st.rocks++;const mat=matOfChunk(e.src),s=rig(e),h=e.s.y,boom=e.how==='blast'||e.how==='land',v0=(18+46*e.en)*Math.sqrt(h/50),g=e.b.g||60;
   const hitP=b0.copy(pos).sub(e.base).applyQuaternion(q1.copy(e.q).invert()).divide(e.s).clone();hitP.y=clamp(hitP.y,0,1);if(hitP.length()>.8)hitP.setLength(.8);
-  const smalls=k.cells.length;for(let i=0;i<smalls;i++){const c=k.cells[i],o=new T.Mesh(c.geo,mat);o.name='Odlamek';
+  const smalls=k.cells.length,co=live.length>RULE.live*.8?3:live.length>RULE.live*.55?2:1;for(let i=0;i<smalls;i+=co){if(live.length>=RULE.live)break;const c=k.cells[i],o=new T.Mesh(c.geo,mat);o.name='Odlamek';
    const p=c.c.clone().multiply(e.s).applyQuaternion(e.q).add(e.base);place(o,p,e.q,e.s);scene.add(o);
    const near=1/(1+3.5*c.c.distanceTo(hitP)),v=V().copy(c.c).setY(0).applyQuaternion(e.q).normalize().multiplyScalar(boom?.35:.45).addScaledVector(e.d,boom?.5:1).addScaledVector(e.up,.25+.5*c.c.y*(boom?1.3:.6)).multiplyScalar(v0*(.35+1.3*near));
    const w=V((i*7919%13)/13-.5,(i*104729%11)/11-.5,(i*1299709%17)/17-.5).multiplyScalar((2+5*e.en)*near*2);
    const x={kind:'chunk',e,g:o,own:[],t:0,rest:0,p,q:e.q.clone(),pp:p.clone(),pq:e.q.clone(),v,w,r:c.r*h*.55,body:null,site:null,hit:0,life:RULE.chunkLife*(.7+.6*((i*31%7)/7))};
    if(s&&busy()<RULE.bodies)chunkBody(x,s,c);else st.simple++;live.push(x)}
-  F.nova?.hits?.impact(e.kind==='crystal'?'ice':e.kind==='mushroom'?'flesh':'rock',a.copy(e.base).addScaledVector(e.up,h*.4),e.d,e.up,{power:1.3,scale:clamp(h/22,1,4),solarLayer:false});
-  sound(e.kind==='crystal'?'krysztal':e.kind==='mushroom'?'miekko':'glaz',e.base,.8,clamp(45/h,.7,1.3))}
+  F.nova?.hits?.impact(e.kind==='crystal'?'ice':e.kind==='mushroom'?'flesh':e.kind==='log'?'wood':'rock',a.copy(e.base).addScaledVector(e.up,h*.4),e.d,e.up,{power:1.3,scale:clamp(h/22,1,4),solarLayer:false});
+  sound(e.kind==='crystal'?'krysztal':e.kind==='mushroom'?'miekko':e.kind==='log'?'trzask':'glaz',e.base,.8,clamp(45/h,.7,1.3))}
  function chunkBody(x,s,c){const e=x.e,p=toSite(s,x.p,a),f=new Float32Array(c.hull.length);for(let i=0;i<f.length;i+=3){f[i]=c.hull[i]*e.s.x*.94;f[i+1]=c.hull[i+1]*e.s.y*.94;f[i+2]=c.hull[i+2]*e.s.z*.94}
   const D=R.ColliderDesc.convexHull(f);if(!D){st.simple++;return}
   const B=s.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(p.x,p.y,p.z).setRotation(q0.copy(s.qi).multiply(x.q)).setAngularDamping(.35).setCcdEnabled(true));s.w.createCollider(D.setDensity(2.4).setFriction(.85).setRestitution(.18),B);
@@ -134,9 +151,9 @@ export function breakage(G,F){
    tear(x,i)}}
  // konar odłamany od pnia: własna bryła, reszta drzewa opada dalej
  function tear(x,i){const e=x.e,s=x.site,c=x.crowns[i];{
-   const col=c.col;if(!col)return;c.on=false;st.detached++;const lv=x.body.linvel(),B=s.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...Object.values(x.body.translation())).setRotation(x.body.rotation()).setLinvel(lv.x*.6,lv.y*.2+6+4*(i%3),lv.z*.6).setLinearDamping(.25).setAngularDamping(.6));
+   const col=c.col;if(!col)return;c.on=false;st.detached++;if(busy()>=RULE.bodies||live.length>=RULE.live){s.w.removeCollider(col,true);c.col=null;c.o.visible=false;return}const lv=x.body.linvel(),B=s.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(...Object.values(x.body.translation())).setRotation(x.body.rotation()).setLinvel(lv.x*.6,lv.y*.2+6+4*(i%3),lv.z*.6).setLinearDamping(.25).setAngularDamping(.6));
    const f=new Float32Array(c.c.hull.length);for(let j=0;j<f.length;j+=3){f[j]=c.c.hull[j]*e.s.x;f[j+1]=c.c.hull[j+1]*e.s.y;f[j+2]=c.c.hull[j+2]*e.s.z}
-   s.w.removeCollider(col,true);s.w.createCollider(R.ColliderDesc.convexHull(f).setDensity(.05).setFriction(1),B);B.setAngvel({x:.6-(i%3)*.6,y:(i%2)-.5,z:.4},true);
+   s.w.removeCollider(col,true);s.w.createCollider(R.ColliderDesc.convexHull(f).setDensity(.05).setCollisionGroups(0x2fffd).setFriction(1),B);B.setAngvel({x:.6-(i%3)*.6,y:(i%2)-.5,z:.4},true);
    const g=new T.Group();g.name='Konar';g.add(c.o);place(g,x.p,x.q,e.s);scene.add(g);const y={kind:'crown',e,g,own:[],t:0,rest:0,p:x.p.clone(),q:x.q.clone(),pp:x.p.clone(),pq:x.q.clone(),body:B,site:s,hit:1,r:c.c.r*e.s.y,life:RULE.chunkLife*1.4,c0:c.c.c};live.push(y);s.items.add(y)}}
  function leaves(p,d,r,k){const n=F.vfx?.count(26*k,p,5)||0;for(let i=0;i<n;i++){a.set(Math.random()-.5,Math.random()*.6,Math.random()-.5).normalize();const s=14+Math.random()*34;F.vfx.dust.emit(p.x+a.x*r*.6,p.y+a.y*r*.6,p.z+a.z*r*.6,a.x*s+d.x*12,a.y*s+d.y*12,a.z*s+d.z*12,1.4+Math.random()*1.4,.9+Math.random()*1.1,.8,.18+.12*Math.random(),.42+.2*Math.random(),.36,1,2,1,0,0,0,1.6)}}
  // ——— klatka ———
@@ -152,9 +169,12 @@ export function breakage(G,F){
      if(x.c0)a.copy(x.c0).multiply(x.e.s).applyQuaternion(x.q).add(x.p);else a.copy(x.p);const n=b0.copy(a).sub(s.b.ctr),r=n.length();n.divideScalar(r);const lift=height(s.b,n)+Math.min(x.r*.22,3)-r;
      if(-lift<x.r&&!x.roll){x.roll=true;x.body.setAngularDamping(x.kind==='chunk'?2.4:1.2);x.body.setLinearDamping(.55)} // opór toczenia: kanciasta bryła w piachu i trawie szybko staje
      if(lift>0){x.p.addScaledVector(n,lift);const T0=toSite(s,x.p,c0);x.body.setTranslation(T0,true);const l=d0.set(v.x,v.y,v.z),y=l.y;l.multiplyScalar(.72);l.y=Math.max(0,-y*.15);x.body.setLinvel(l,true);x.body.setAngvel({x:w.x*.7,y:w.y*.7,z:w.z*.7},true)}}
-    if(x.kind==='tree'){a.copy(Y).applyQuaternion(x.q);const c=a.dot(x.e.up);if(c<.94&&c>.2)for(let i=0;i<x.crowns.length;i++){const o=x.crowns[i];if(!o.on||!o.col)continue; // konar, który pierwszy sięgnął ziemi, pęka pod ciężarem pnia, zamiast go podpierać
+    if(x.kind==='tree'){a.copy(Y).applyQuaternion(x.q);const c=a.dot(x.e.up);if(c<.94&&c>.2)for(let i=0;i<x.crowns.length;i++){const o=x.crowns[i];if(!o.on||!o.col||c>o.lim)continue; // konar, który pierwszy sięgnął ziemi, pęka pod ciężarem pnia, zamiast go podpierać
        a.copy(o.c.c).multiply(x.e.s).applyQuaternion(x.q).add(x.p);const n=b0.copy(a).sub(s.b.ctr),r=n.length();n.divideScalar(r);if(r-height(s.b,n)<o.c.r*x.e.s.y*.8){leaves(a,x.e.d,o.c.r*x.e.s.y,.8);tear(x,i);sound('trzask',a,.4,1.35)}}
-     if(x.joint&&(c<.3||x.t>9)){s.w.removeImpulseJoint(x.joint,true);x.joint=null}
+     // pień na drzazgach nie zatrzymuje się i nie wraca: po oderwaniu przedniej kępy środek ciężkości bywa za pniakiem
+     if(x.joint&&c>.45){const l=.28+.5*(1-c);if(b0.set(w.x,w.y,w.z).dot(c0.copy(x.axis).applyQuaternion(s.qi))<l)swing(x,l)}
+     if(c<.42&&!x.lies){x.lies=true;x.body.setAngularDamping(5);x.body.setLinearDamping(1.6)} // leżący pień hamują konary wbite w ziemię: bez tego toczyłby się i obracał po stoku
+     if(x.joint&&(c<.16||x.t>9)){s.w.removeImpulseJoint(x.joint,true);x.joint=null}
      if(c<.55&&x.sp-sp>16&&x.hit<3){b0.copy(a).multiplyScalar(x.tip*.75).add(x.p);thud(x,b0,clamp((x.sp-sp)/60,.3,1.3));detach(x)}}
     else if(x.sp-sp>18&&x.hit<2)thud(x,x.p,clamp((x.sp-sp)/70,.2,1));
     x.calm=sp<2.2?(x.calm||0)+1/RULE.hz:0;
@@ -174,7 +194,7 @@ export function breakage(G,F){
  function kill(o){o.removeFromParent();for(const x of o.userData.own||[])x.dispose()}
  function remove(i){const x=live[i];if(x.body)settle(x);x.g.removeFromParent();for(const o of x.own)o.dispose();if(x.kind==='tree')logs--;live.splice(i,1)}
  function update(dt){
-  budget=RULE.perFrame;clear0();const b=F.landed||F.near;if(b&&!R&&!loading&&b.propSrc&&(F.alt??1e9)<4000)load();if(prep.length&&(prepT-=dt)<0){prepT=.4;const [src,n]=prep.shift();kit(src,n)}
+  budget=RULE.perFrame;clear0();woods();const b=F.landed||F.near;if(b&&!R&&!loading&&b.propSrc&&(F.alt??1e9)<4000)load();if(prep.length&&(prepT-=dt)<0){prepT=.4;const [src,n]=prep.shift();kit(src,n)}
   if(!live.length&&!stumps.length&&!sites.length)return;const t0=performance.now();dt=Math.min(dt,.05);
   if(dt>0){for(const s of sites){if(s.items.size){s.idle=0;stepSite(s,dt)}else s.idle+=dt}for(let i=sites.length;i--;)if(sites[i].idle>6||sites[i].b.cutT>0||sites[i].b.absT>0){drop(sites[i]);sites.splice(i,1)}
    for(let i=live.length;i--;){const x=live[i];x.t+=dt;if(!x.body&&!x.done)simple(x,dt);if(x.done){x.rest+=dt;const gone=x.e.b.cutT>0||x.e.b.absT>0||x.e.b!==b&&x.e.b.ctr.distanceTo(H.pos)>x.e.b.R*3;
@@ -188,4 +208,4 @@ export function breakage(G,F){
  function sample(b){const g=new T.Group();g.name='BreakageWarm';const u={brk:{value:V(.1,1,.01)},c:{value:new T.Vector2()}};for(const n in b.propSrc||{}){const s=b.propSrc[n],o=new T.BufferGeometry();for(const k of ['position','normal','uv'])o.setAttribute(k,s.geo.attributes[k]);
    if(n==='tree')g.add(new T.Mesh(o,broken(s.mat(),u)));else{const c=new T.Float32BufferAttribute(new Float32Array(s.geo.attributes.position.count*3).fill(1),3);o.setAttribute('color',c);g.add(new T.Mesh(o,matOfChunk(s)))}}g.add(new T.Mesh(stub(new Float32Array(8).fill(1),.1,1),wood));g.visible=false;return g}
  function reset(){for(let i=live.length;i--;)remove(i);while(stumps.length)kill(stumps.pop());while(sites.length)drop(sites.pop());logs=0}
- return {take,snap,from,done:clear0,update,register,sample,reset,load,kits,live,stumps,sites,st,RULE,get physics(){return !!R},set off(v){off=v},get off(){return off},warmed:false}}
+ return {take,fell,snap,from,done:clear0,update,register,sample,reset,load,kits,live,stumps,sites,st,RULE,get physics(){return !!R},set off(v){off=v},get off(){return off},warmed:false}}
