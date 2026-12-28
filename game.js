@@ -679,7 +679,7 @@ function update(dt){transitLine.start.copy(H.pos);
   for(const m of planets2)m.rotation.y+=m.userData.spin*dt;planet.rotation.y+=dt*.01;
   // bohater: poza
   S.grow=lerp(S.grow||1,S.growT||1,clamp(dt*1.6,0,1));heroRoot.scale.setScalar(hscale*S.grow);heroRoot.position.copy(H.pos);heroRoot.quaternion.copy(H.q);
-  tmpQ.setFromAxisAngle(T1.set(0,0,1),H.bank+(S.mode==='free'&&window.F?.aerial?.roll||0));heroRoot.quaternion.multiply(tmpQ);
+  tmpQ.setFromAxisAngle(T1.set(0,0,1),H.bank);heroRoot.quaternion.multiply(tmpQ);
   const gndB=S.mode==='free'&&!!(F.landed||F.dock);const flyNow=!gndB&&!S.clip&&H.punch<=0&&!S.over;const gMS=gndB&&MS.ok&&!S.clip&&H.punch<=0&&!S.over;
   // KINETIC: zmiana stanu ruchu (klip ataku, lot, ziemia, woda, skok) = nowa poza od razu, różnica wygasa bezwładnie (motion/kinetic-blend.js)
   let snap=false;if(mixer&&MS.ok&&window.F){MS.inert??=inertia(window.G);MS.state??=motionState(window.G,window.F);const d=MS.state.step();MS.key=MS.state.key;

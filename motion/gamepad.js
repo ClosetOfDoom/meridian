@@ -20,7 +20,9 @@ export function gamepad(C){
  // ————— menu: ruch zaznaczenia krzyżakiem albo lewym drążkiem —————
  function nav(root,sel,back,first,side=true){ // first: co ma być zaznaczone od razu po wejściu; side: czy krzyżak w bok też chodzi po liście
   const f=[...root.querySelectorAll(sel)].filter(e=>e.offsetParent!==null);if(!f.length)return;
-  const dy=(btn[13]?1:0)-(btn[12]?1:0),dx=side?(btn[15]?1:0)-(btn[14]?1:0):0,t=performance.now(),go=(dx||dy)&&(!nav.on||t>rep);if(go)rep=t+(nav.on?110:380);nav.on=!!(dx||dy);
+  const dy=(btn[13]?1:0)-(btn[12]?1:0),dx=side?(btn[15]?1:0)-(btn[14]?1:0):0,t=performance.now(),held=Math.min(50,t-(nav.t||t));nav.t=t;rep-=held; // przycięta klatka liczy się najwyżej za 50 ms: krótkie naciśnięcie to zawsze jeden krok
+  const go=(dx||dy)&&(!nav.on||rep<=0);if(go)rep=nav.on?110:380;nav.on=!!(dx||dy);
+ 
   let cur=document.activeElement;if(!f.includes(cur)&&first){const n=root.querySelector(first);if(n){n.tabIndex=n.tabIndex<0?-1:n.tabIndex;n.focus({focusVisible:true,preventScroll:true});cur=n}}
   const i=f.indexOf(cur);
   if(go){if(dx&&cur?.type==='range'&&i>=0){dx>0?cur.stepUp():cur.stepDown();cur.dispatchEvent(new Event('input',{bubbles:true}));cur.dispatchEvent(new Event('change',{bubbles:true}))}

@@ -160,6 +160,9 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  // koła zwalonych drzew znikają z listy [x,y,z,r,h,...] także wtedy, gdy ktoś policzył ją przed ścięciem
  function bezKol(a){if(!cut.length)return a;const out=[];for(let i=0;i<a.length;i+=5){let jest=true;for(let j=0;j<cut.length&&jest;j+=5)if(Math.abs(a[i+3]-cut[j+3])<.01&&Math.abs(a[i]-cut[j])<.4&&Math.abs(a[i+1]-cut[j+1])<.4&&Math.abs(a[i+2]-cut[j+2])<.4)jest=false;if(jest)out.push(a[i],a[i+1],a[i+2],a[i+3],a[i+4])}return out}
  function restore(){GONE.clear();cut.length=0;trees.clear();first=lists=shadeDirty=true}
+ // stan ścinki na tej planecie i powrót do niego (powtórka w laboratorium: motion/gfx-lab.js); true = coś się zmieniło
+ const scinka=()=>({pl:b.n,gone:[...GONE.get(b.n)||[]],cut:cut.slice()});
+ function cofnij(s){if(s?.pl!==b.n||(GONE.get(b.n)?.size||0)===s.gone.length&&cut.length===s.cut.length)return false;GONE.set(b.n,new Set(s.gone));cut.length=0;for(const x of s.cut)cut.push(x);trees.clear();first=lists=shadeDirty=true;return true}
  const wzor=new Map();for(let i=0;i<RUNO;i++)wzor.set(st.geo[KINDS[i]+'_l0'],i);
  function fallMaterial(geo){const i=wzor.get(geo);if(i===undefined)return null;const m=fellMaterial(U,{st,H:H[i],r:info[i].r,korona:info[i].korona||0,os:i>=LOG&&i<STONE?'x':'y',poswiata:bio.poswiata,mech:OP[i].mech===false||!bio.mech?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});m.color.copy(light);mats.add(m);m.addEventListener('dispose',()=>mats.delete(m));return m}
  // jeden pusty trójkąt z tym materiałem: program kompiluje się razem ze strefą (frontier.js warm), nie w chwili pierwszego ciosu
@@ -179,5 +182,5 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  function near(p,r){let n=0;for(const c of floors.values()){if(Math.hypot(c.c.x-p.x,c.c.z-p.z)>c.R+r)continue;for(let i=0;i<c.n;i++){const k=c.a[i*W],o=i*16+12;if(!bio.ciche.includes(k)&&Math.hypot(c.m[o]-p.x,c.m[o+2]-p.z)<r)n++}}return n}
  // rodzaje do łamania: siatka najbliższego poziomu, wysokość modelu, budulec (motion/breakage.js przygotowuje bryły zawczasu)
  const rodzaje=()=>KINDS.slice(0,RUNO).map((k,i)=>({kind:k,geo:st.geo[k+'_l0'],H:info[i].H,solid:i>=LOG&&i<STONE?'log':SKALA.test(k)?'rock':'wood'}));
- return {rodzaje,fell,bezKol,restore,fallMaterial,cut,plan,geo:st.geo,update,cols,bio,get grass(){return LO[GRASS]},reframe,items,weight,near,gaszcz,stats,light,skyMat,skyGeo:q,uniforms:U,group,BAND,SH,LO,IMP,trees,floors,rebuildLists(){lists=true},dispose(){for(const o of meshes)o.dispose();for(const o of proba)o.geometry.dispose();for(const g of Object.values(st.geo))g.dispose();for(const k of ['map','nm','dal','dalN'])st[k].dispose();q.dispose();qi.dispose();group.removeFromParent();setTimeout(()=>{for(const m of mats)m.dispose()},0)}}
+ return {rodzaje,fell,bezKol,restore,scinka,cofnij,fallMaterial,cut,plan,geo:st.geo,update,cols,bio,get grass(){return LO[GRASS]},reframe,items,weight,near,gaszcz,stats,light,skyMat,skyGeo:q,uniforms:U,group,BAND,SH,LO,IMP,trees,floors,rebuildLists(){lists=true},dispose(){for(const o of meshes)o.dispose();for(const o of proba)o.geometry.dispose();for(const g of Object.values(st.geo))g.dispose();for(const k of ['map','nm','dal','dalN'])st[k].dispose();q.dispose();qi.dispose();group.removeFromParent();setTimeout(()=>{for(const m of mats)m.dispose()},0)}}
 }

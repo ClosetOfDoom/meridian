@@ -19,6 +19,9 @@ const LIM=require('./transitions-limits.json');
  try{
   await install(g.p);
   await g.p.evaluate(()=>{
+   // Goły grunt: bez drzew i skał w kolizjach planety (świat ma ich setki i przybywa, a bohater ocierający się o skałę naprawdę zmienia kierunek
+   // ruchu, więc skręt tułowia nie byłby wtedy przeskokiem animacji). Zderzenia sprawdzają test/kamera/kolizje.cjs i test/wild/*.
+   for(const n of ['PIASKOWA','ZIELONA'])Object.defineProperty(K.planet(n),'col',{configurable:true,get:()=>[],set(){}});
    const {THREE:T,H,S}=G,B=K.B,skip=/Hand|Finger|Thumb|Middle|Index|Ring|Pinky|ToeBase|Toe_End/;
    const list=Object.entries(B).filter(([n])=>!skip.test(n));
    const deg=r=>r*180/Math.PI,q=new T.Quaternion(),d=new T.Quaternion(),v=new T.Vector3(),w=new T.Vector3();

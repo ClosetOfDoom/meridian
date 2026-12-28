@@ -83,11 +83,12 @@ export function gfxLab(G){
  function give(o,r){for(const [k,v,m] of r)try{if(m===1&&o[k]?.copy)o[k].copy(v);else if(m===2&&Array.isArray(o[k]))o[k].splice(0,o[k].length,...v);else o[k]=m===1?v.clone():m===2?v.slice():v}catch(e){fail('pole '+k,e)}}
  function parts(){
   const f=F(),l=[[S],[H],[window.__MS]];
-  if(f){l.push([f,['landed','near','dock']],[f.W],[f.pose],[f.boss]);
+  if(f){l.push([f,['landed','near','dock']],[f.W],[f.pose],[f.boss],[f.camRig?.st]);
    for(const o of [...(f.life?.zone?.people||[]),...(f.ships||[])]){l.push([o]);const m=o.m||o.mesh||o.g;if(m?.isObject3D)l.push([{position:m.position,quaternion:m.quaternion}])}}
   for(const a of Object.values(G.acts||{}))l.push([a]);if(G.mixer)l.push([G.mixer]);return l.filter(x=>x[0])}
- const snap=()=>({cam:grabCam(),parts:parts().map(([o,refs])=>[o,take(o,refs)])});
- function restore(s){for(const [o,r] of s.parts)give(o,r);useCam(s.cam)}
+ const snap=()=>({cam:grabCam(),las:F()?.forest?.scinka?.()||null, // drzewa ścięte w nagraniu wracają przed powtórką: inaczej cios trafia w pustkę
+  parts:parts().map(([o,refs])=>[o,take(o,refs)])});
+ function restore(s){F()?.forest?.cofnij?.(s.las);for(const [o,r] of s.parts)give(o,r);useCam(s.cam)}
 
  /* — powtórka: wejście i krok każdej klatki + stan początkowy i ziarno — */
  const IN=['dx','dy','fdx','fdy','mx','my','lmb','lmbDown','lmbUp','aim'],MINE=new Set(['F2','F4','F6','F7','F9','F10','Insert','Pause']);

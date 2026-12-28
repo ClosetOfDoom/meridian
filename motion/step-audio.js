@@ -42,8 +42,9 @@ export function bodyAudio(G){
  function play(group,name,vol,{p=null,ref=110,rate=1,cut=17000,pan=0}={}){
   const near=p?MS.spatial.place(p,ref):null,n=variantsOf(name),lv=lastV[name]??-1;
   const v=n>1?(lv<0?Math.floor(Math.random()*n):(lv+1+Math.floor(Math.random()*(n-1)))%n):0;
-  let j=.955+Math.random()*.09;if(Math.abs(j-(lastR[name]??0))<.012)j+=j>1?-.03:.03;
-  lastV[name]=v;lastR[name]=j;
+  // wysokość inna niż w poprzednim głosie: porównanie z tym, co naprawdę zabrzmi (rate*j); kroki razem, bo stopa zmienia materiał w biegu
+  const kto=group==='step'?group:name;let j=.955+Math.random()*.09;if(Math.abs(rate*j-(lastR[kto]??0))<.012)j+=j>1?-.03:.03;
+  lastV[name]=v;lastR[kto]=rate*j;
   const g=vol*(near?near.gain:1)*(.86+Math.random()*.28),f=Math.min(near?near.cut:2e4,cut*(.82+Math.random()*.36)),pn=clamp((near?near.pan:0)+pan,-1,1);
   const c=AU.ctx,rec=api.trace?{name,group,v,rate:+(rate*j).toFixed(4),vol:+g.toFixed(4),cut:Math.round(f),pan:+pn.toFixed(3),gain:near?near.gain:1,t:S.t,frame,on:false}:null;if(rec)api.trace.push(rec);
   if(!c||!AU.on||near&&near.gain<.012)return rec;
