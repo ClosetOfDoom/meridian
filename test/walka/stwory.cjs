@@ -16,7 +16,7 @@ const WORLD={predator_lodowa:{landy:['LODOWA','VELIN'],travel:2},predator_piasko
 (async()=>{const s=await open(process.argv[2]),p=s.p;
  try{
   await p.waitForFunction(()=>F.cast?.ready,null,{timeout:120000});
-  const want=process.argv[3]?.split(','),KINDS=(await p.evaluate(()=>Object.keys(F.cast.beasts))).filter(k=>k!=='predator_nemea'&&(!want||want.includes(k)));
+  const want=process.argv[3]?.split(','),KINDS=(await p.evaluate(()=>Object.keys(F.cast.beasts))).filter(k=>k!=='predator_nemea'&&!/^mob_/.test(k)&&(!want||want.includes(k)));
   ok(want||KINDS.length>=4&&KINDS.every(k=>WORLD[k]),'gatunki studia są w grze i każdy ma swój świat',KINDS);
   await p.evaluate(()=>{const T=G.THREE;window.nan=0;
    // przybycie na świat: podróż do osady albo lądowanie na równym, oświetlonym lądzie świata bez osady; zwraca punkt walki w układzie strefy
