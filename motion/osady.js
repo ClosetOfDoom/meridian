@@ -5,7 +5,8 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {relief} from './relief.js';
-const DIR='assets/forge/osady/',KTO={1:'nemea',2:'sarga',3:'velin'},DOM=/^(house|villa[12]|roof[012]|tower|paver)$/;
+const DIR='assets/forge/osady/',KTO={1:'nemea',2:'sarga',3:'velin'},DOM=/^(house|villa[12]|roof[0129]|tower|paver|lamp|chimney|wreck|scaffold|campfire|stool|crate|sack|plank|torch)$/,
+ PARTIE=['house','villa1','villa2','roof0','roof1','roof2','lights','tower','paver','lamp','flame','lantern','chimney','wreck','scaffold','campfire','stool','crate','sack','plank','torch','roof9'];
 export const osady={},ON=()=>new URLSearchParams(location.search).get('osady')!=='0';let start=null;
 function siatka(o){ // pozycje z kwantyzacji do jednostek gry; barwa w pliku = połowa mnożnika
  o.updateWorldMatrix(true,false);const s=o.geometry,p=s.attributes.position,a=new Float32Array(p.count*3),v=new T.Vector3(),g=new T.BufferGeometry();
@@ -22,7 +23,8 @@ export function loadOsady(renderer){
 // podmiana brył w banku strefy; zwraca nazwy podmienionych partii. Geometria jest kopią (strefa zwalnia ją przy wyjściu), dane wierzchołków wspólne
 export function osada(bank,b){
  const s=b.eco&&osady[b.eco];if(!s||!ON())return [];const out=[];
- for(const k of ['house','villa1','villa2','roof0','roof1','roof2','lights','tower','paver']){const g=s.geo[k];if(!g||!bank[k]||bank[k].userData.osada)continue;const q=new T.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(g.index);q.boundingBox=g.boundingBox.clone();q.boundingSphere=g.boundingSphere.clone();q.userData={osada:b.eco,obrys:g.userData.obrys};bank[k].dispose();bank[k]=q;out.push(k)}
+ for(const k of PARTIE){const g=k==='roof9'?s.geo.palik:s.geo[k]; // 'roof9' i 'blask' scala osada-nemea.js, tu tylko materiał
+  if(!g||!bank[k]||bank[k].userData.osada)continue;const q=new T.BufferGeometry();for(const a in g.attributes)q.setAttribute(a,g.attributes[a]);q.setIndex(g.index);q.boundingBox=g.boundingBox.clone();q.boundingSphere=g.boundingSphere.clone();q.userData={osada:b.eco,obrys:g.userData.obrys};bank[k].dispose();bank[k]=q;out.push(k)}
  return out}
 export const domowe=(name,g)=>DOM.test(name)&&!!g.userData.osada;
 /* materiał partii (MeshBasic strefy): listwa, normalne, odcień różny dla każdego domu; chorągwie na masztach (roof2) falują */

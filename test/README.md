@@ -36,6 +36,7 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 ## Żywe światy, grafika i walka
 - `wild/niski-lot`, `wild/stany-lotu`, `wild/walka-w-locie`: niski lot nad wodą i zboczami, stany i pozy lotu względem wzorca `stany-lotu-wzor.json`, celowanie w locie; każdy przy 30, 60 i 120 Hz.
 - `wild/doliny`: kanion PIASKOWEJ i dolina lodowca LODOWEJ: powtarzalność, przejście przy 30, 60 i 120 Hz, biegi w ściany, wloty, łuki, kamera, miecz, zwalnianie zasobów (ok. 3,5 min). Miejsca: `tools/qa/doliny-miejsce.cjs`.
+- `osada/pale`: osada NEMEI na palach (`motion/osada-nemea.js`): partie z Blendera, dawne koła chat, chodzenie po wieżach bramy i moście, most przez rzekę, wolny trakt, zapis pozycji na pomoście.
 - `wild/nemea-bagno`: zalany las NEMEI (`motion/bagno.js`): głębokość do brodzenia, zgodność siatki gruntu z podłożem, stałe rozmieszczenie drzew bagiennych, trzcin i lilii, 24 biegi i 8 wyjść na brzeg, wygaszone fale, mgła w południe.
 - `wild/las-nemea`: rozmieszczenie, 24 biegi przez las, brak wyskakiwania roślin, przejścia szczegółu, koszt, ścinanie drzew (`F.forest`).
 - `wild/las-zielona`: to samo dla starodrzewu, gęstwiny, polany i doliny wodospadu ZIELONEJ oraz `?las=0`. Wspólne sprawdziany lasów: `wild/las-wspolne.cjs` (nie jest testem).

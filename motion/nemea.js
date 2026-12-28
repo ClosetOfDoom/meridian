@@ -10,9 +10,10 @@
 // rzeka x≈-49 (channel w green.js), z∈[-107,133]; posterunek Dominium x=0, z≈99–140 – na samym trakcie niczego nie stawiamy.
 import * as T from 'three';
 import {model,random,tau} from './grove.js';
+import {gotowa,osadaNaPalach} from './osada-nemea.js';
 export const KEYS=['dirt','roof9','lantern','bloom','reed'];
 // pojemność instancji (domyślna w habitat.js to 160)
-export const CAP={dirt:1,roof9:1,bloom:240,reed:120,lantern:12};
+export const CAP={dirt:1,roof9:1,bloom:240,reed:120,lantern:64,blask:1};
 // kołysanie na wietrze (ten sam shader co trawa/paprocie w habitat.js)
 export const SWAY={bloom:.04,reed:.06};
 export function dress(bank,b){
@@ -87,7 +88,7 @@ export function dress(bank,b){
  for(const k of ['lantern','bloom','reed','chimney']){bank[k]=parts[k];delete parts[k]}
  parts.gate=parts.roof9;delete parts.roof9;
  // zaślepki do utworzenia siatek w habitat.js; geometria podmieniana w furnish()
- bank.dirt=parts.dirt.clone();bank.roof9=parts.gate.clone();
+ bank.dirt=parts.dirt.clone();bank.roof9=parts.gate.clone();bank.blask=bank.lantern.clone();
  return parts
 }
 // scalenie listy [geometria,x,y,z,skala,obrót] w jedną geometrię (pozycje + kolory, bez indeksów – jak model())
@@ -106,11 +107,13 @@ function bake(o,list){
 }
 
 // ctx: {add,solid,height,fall,homes,seed,parts,mesh}
-export function furnish({add:addI,solid,height,fall,homes,seed,parts,mesh}){
- const rnd=random(seed+9127),H=(x,z)=>height(x,z),flat=[],solidL=[];
- const add=(k,x,y,z,s=1,yaw=0)=>{const g=parts[k];if(!g)return addI(k,x,y,z,s,yaw);(k==='gate'||k==='well'||k==='stall'?solidL:flat).push([g,x,y,z,s,yaw])};
+export function furnish(ctx){
+ const {add:addI,solid:solid0,height,fall,homes,seed,parts,mesh,root}=ctx,pale=gotowa(); // pale: osada na palach z Blendera, tu zostają ziemia, kwiaty, trzciny i kominy
+ const rnd=random(seed+9127),H=(x,z)=>height(x,z),solid=pale?()=>{}:solid0,flat=[],solidL=[];
+ const add=(k,x,y,z,s=1,yaw=0)=>{if(pale&&/^(curb|gate|well|stall|fence|clutter|paver|lantern)$/.test(k))return;const g=parts[k];if(!g)return addI(k,x,y,z,s,yaw);(k==='gate'||k==='well'||k==='stall'?solidL:flat).push([g,x,y,z,s,yaw])};
+ if(pale)root.userData.most=osadaNaPalach(ctx).most;
  // 1. trakt: wydeptana ziemia pod kostką + krawężniki z mchem; przedłużenie traktu w dżunglę (z 146–236) jako ścieżka
- for(let i=0;i<34;i++){const z=142-i*4.74;for(const x of [-5.9,5.9])add('dirt',x,H(x,z)+.05,z,1,rnd()<.5?0:Math.PI)}
+ for(let i=0;i<34;i++){const z=142-i*4.74;for(const x of [-5.9,5.9])if(!pale)add('dirt',x,H(x,z)+.05,z,1,rnd()<.5?0:Math.PI)}
  for(let z=146;z<238;z+=4.4){const f=(z-146)/92,w=1-.35*f;for(const x of [-3.6*w,3.6*w])add('dirt',x,H(x,z)+.05,z,.8*w+.1,rnd()*.3);
   for(let j=-1;j<2;j++)if(rnd()<.55-.4*f){const x=j*3.9*w+rnd()-.5;add('paver',x,H(x,z)-.07,z,.8+.2*rnd(),rnd()*.6)}}
  for(const s of [-1,1]){
@@ -174,7 +177,7 @@ export function furnish({add:addI,solid,height,fall,homes,seed,parts,mesh}){
   M.compose(P.set(h.x,y0,h.z),Q.setFromEuler(E.set(0,h.a+Math.PI,0,'YXZ')),S.setScalar(h.sc));
   const w=P.set(lx,top,lz).applyMatrix4(M);tops.push(h.top=[w.x,w.y,w.z])
  }
- bake(mesh('dirt'),flat);bake(mesh('roof9'),solidL);
+ bake(mesh('dirt'),flat);if(!pale)bake(mesh('roof9'),solidL);
  return tops
 }
 // wysokość dachu modelu (układ modelu) w punkcie (x,z): promień w dół na geometrii chaty i jej ozdoby dachu

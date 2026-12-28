@@ -103,7 +103,7 @@ function tH(b,d,raw){if(b.sanct)return b.heightAt(d)/b.R-1;if(b.eco){const h=ele
   if(!raw&&b.sea!==undefined&&h<b.sea)h=b.sea;return h}
 const radial=(b,d)=>b.R*(1+tH(b,d)),rock=(b,d)=>ground(b,d,radial),miejsce=(b,d,r)=>F.miejsca?F.miejsca.over(b,d,r):r,heightAt=(b,d)=>miejsce(b,d,F.vales?F.vales.over(b,d,rock(b,d)):rock(b,d)),
   // grunt pod stopami bohatera: jak heightAt, ale tylko on może stać na łuku skalnym (motion/valleys.js)
-  stand=(b,d)=>b.dolina?miejsce(b,d,F.vales.over(b,d,rock(b,d),F.vales.feetOf(b))):heightAt(b,d);
+  stand=(b,d)=>{const r=b.dolina?miejsce(b,d,F.vales.over(b,d,rock(b,d),F.vales.feetOf(b))):heightAt(b,d);return b.podest&&!(b.absT>0||b.cutT>0)?b.podest(d,r,H.pos,Math.max(2.4,-(F.jv||0)/20)):r}; // podest: pomosty i mosty osady (motion/osada-nemea.js)
 function cutify(mat,U,bo){const base=bo!==undefined?bo:mat.onBeforeCompile;mat.__base=base;mat.onBeforeCompile=sh=>{if(base&&base!==Object.getPrototypeOf(mat).onBeforeCompile)base(sh);sh.uniforms.uCut=U;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvCW=(modelMatrix*wq).xyz;}');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;uniform vec4 uCut;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(dot(vCW,uCut.xyz)+uCut.w<0.)discard;')};mat.needsUpdate=true;return mat}

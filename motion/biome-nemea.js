@@ -45,6 +45,7 @@ function miejsca(b){
   if(Math.abs(x)<M.rx[c]&&z>-6&&z<(c<2?220:212))return false;
   if(c>1&&x>24&&x<45&&z>86&&z<134||Math.abs(Math.abs(x)-23.6)<9&&z>36&&z<80)return false; // ogród i stragany
   if(h<M.ring[c]||Math.abs(h-39)<8)return false;
+  if(Math.hypot(Math.abs(x)-44,z+118)<[24,17,13,13,8.5,7.5][c]||Math.abs(Math.abs(x)-19)<[14,10,8,8,4,2.6][c]&&z>158&&z<196)return false; // strażówki przy wieży i brama z zejściami
   if(Math.hypot(x,z+121)<[42,30,22,22,15,13][c]||z<-100&&z>-166&&Math.abs(x+49)<[52,47,43,43,38,37][c])return false;
   if(Math.abs(x+49)<M.river[c]&&z>-158&&z<276||Math.abs(x+66)<M.lower[c]&&z>108&&z<307)return false;
   if(z>200&&z<470&&trailDist(x,z)<M.trail[c]||Math.hypot(x-GLADE[0],z-GLADE[1])<GLADE[2]+M.glade[c]||Math.hypot(x-MATKA[0],z-MATKA[1])<[60,26,17,17,12,10][c])return false;
