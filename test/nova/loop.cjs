@@ -20,9 +20,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await ev(()=>G.renderer.setAnimationLoop(t=>__M.frame(t)));
  const r=await ev(async()=>{
   const wait=ms=>new Promise(r=>setTimeout(r,ms)),post=F.post;let thrown=0;
-  await wait(1500);const t0=G.S.t;
-  F.post=function(...a){if(!thrown){thrown++;throw Error('test: wyjatek w klatce')}return post.apply(this,a)};
-  await wait(3000);F.post=post;
+  // rozbieg liczony klatkami, nie zegarem: __NORAF wyłącza kompilację w tle, więc pierwsza klatka czeka tu na wszystkie shadery (3-4 s bez karty)
+  const k0=performance.now();let kl=0;{const p=F.post;F.post=function(...a){kl++;return p.apply(this,a)};while(kl<20&&performance.now()-k0<20000)await wait(50);F.post=p}
+  await wait(500);const t0=G.S.t;
+  let po=0;F.post=function(...a){po++;if(!thrown){thrown++;throw Error('test: wyjatek w klatce')}return post.apply(this,a)};
+  // 90 klatek po wyjątku (limit 20 s): gdy pętla stanie, klatki nie przyjdą i sprawdzenia niżej nie przejdą
+  {const k=performance.now();while((po<91||performance.now()-k<3000)&&performance.now()-k<20000)await wait(50)}F.post=post;
   const rep=__diag.report();
   const box=[...document.querySelectorAll('div')].find(d=>d.textContent.startsWith('BLAD'));
   return {advanced:+(G.S.t-t0).toFixed(2),thrown,first:rep.first&&{tag:rep.first.tag,msg:rep.first.msg,stack:rep.first.stack.includes('frameBody')},
