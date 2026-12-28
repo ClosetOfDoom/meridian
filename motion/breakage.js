@@ -5,7 +5,7 @@
      dalej / nadmiar     ten sam ruch z jednego równania (zawias, rzut), bez zderzeń
    Bryła, która stanęła, wychodzi z symulacji (żadnych uśpionych ciał w świecie fizyki); kłody i pniaki zostają, okruchy zapadają się w grunt. */
 import * as T from 'three';
-import {shatter,spread,dissect,section,stub,rings,JAG} from './fracture.js';
+import {shatterSteps,spread,dissectSteps,finish,section,stub,rings,JAG} from './fracture.js';
 export const RULE={phys:620,far:2600,perFrame:10,bodies:90,rest:120,logs:16,stumps:40,chunkLife:22,live:160,hz:60,site:85};
 const {clamp,smoothstep}=T.MathUtils,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),ONE=V(1,1,1);
 let R=null,loading=null;
@@ -22,11 +22,13 @@ export function breakage(G,F){
   const f=w.createRigidBody(Q.RigidBodyDesc.fixed().setTranslation(0,3,0)),j=w.createImpulseJoint(Q.JointData.revolute({x:0,y:0,z:0},{x:0,y:-3,z:0},{x:1,y:0,z:0}),f,B[0],true);
   for(let i=0;i<40;i++){if(i===30)w.removeImpulseJoint(j,true);w.step()}for(const b of B){b.translation();b.linvel()}w.free()}
  // ——— przygotowanie rodzaju: raz, poza chwilą ciosu ———
- function kit(src,n){const key=src.geo.uuid;let k=kits.get(key);if(k)return k;const t0=performance.now();
-  if(src.solid==='log')k={wood:false,cells:shatter(src.geo,logSeeds(src.geo),(mid,C)=>C.set(mid.x*.92,mid.y*.5,mid.z*.5))};
-  else if(n==='tree'||src.solid==='wood')k={wood:true,...dissect(src.geo,src.crowns||5)};
+ function kit(src,n){const key=src.geo.uuid;let k=kits.get(key);if(k)return k;if(job?.src===src){k=finish(job.it);job=null;return k}return finish(kitSteps(src,n))}
+ let job=null; // gatunek liczony teraz po kawałku
+ function* kitSteps(src,n){const key=src.geo.uuid;let k;const t0=performance.now();
+  if(src.solid==='log')k={wood:false,cells:yield* shatterSteps(src.geo,logSeeds(src.geo),(mid,C)=>C.set(mid.x*.92,mid.y*.5,mid.z*.5))};
+  else if(n==='tree'||src.solid==='wood')k={wood:true,...yield* dissectSteps(src.geo,src.crowns||5)};
   else{const seeds=n==='pillar'?[.06,.24,.43,.62,.8,.95].map((y,i)=>V((i%2?.05:-.05),y,(i%3-1)*.04)):spread(src.geo,n==='mushroom'?7:n==='crystal'?10:9,n==='crystal'?.6:1);
-   const axis=n==='mushroom'?null:0;k={wood:false,cells:shatter(src.geo,seeds,(mid,C)=>axis===0?C.set(mid.x*.35,mid.y*.9+.03,mid.z*.35):C.set(mid.x*.7,mid.y-.05,mid.z*.7))}}
+   const axis=n==='mushroom'?null:0;k={wood:false,cells:yield* shatterSteps(src.geo,seeds,(mid,C)=>axis===0?C.set(mid.x*.35,mid.y*.9+.03,mid.z*.35):C.set(mid.x*.7,mid.y-.05,mid.z*.7))}}
   k.ms=performance.now()-t0;kits.set(key,k);return k}
  // materiał jednego egzemplarza: linia przełomu, strona, poszarpanie
  function broken(mat,u){const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey();mat.onBeforeCompile=(sh,r)=>{prev.call(mat,sh,r);sh.uniforms.uBrk=u.brk;sh.uniforms.uBrkC=u.c;
@@ -79,7 +81,7 @@ export function breakage(G,F){
  function fell(pos,rad,maxN=6){const L=F.forest;if(!L||off)return 0;const l=L.fell(pos,rad,maxN),b=F.landed||F.near;let n=0;
   for(const t of l){const long=t.L>0,H=t.h/t.s;n++;snap({b,kind:long?'log':t.solid==='rock'?'boulder':'tree',src:wildSrc(t.geo,H,long?'log':t.solid),base:t.base,q:t.q,s:new T.Vector3(t.h,t.h,t.h),wild:true},pos,rad)}return n}
  // nowa strefa: bryły i kępy gatunków lasu liczone po jednym w spokojnych klatkach; po odlocie pamięć wraca
- function woods(){const L=F.forest||null;if(L===grove)return;if(grove||wild.size){for(const s of wild.values()){const k=kits.get(s.geo.uuid);if(k&&!live.some(x=>x.e.src===s)&&!stumps.some(o=>o.userData.src===s)){for(const c of k.cells||[k.trunk,...k.crowns])c.geo.dispose();kits.delete(s.geo.uuid);chunkMat.get(s)?.dispose();chunkMat.delete(s)}}wild.clear()}for(let i=prep.length;i--;)if(prep[i][2])prep.splice(i,1);grove=L;if(L?.rodzaje)for(const r of L.rodzaje())prep.push([wildSrc(r.geo,r.H,r.solid),r.solid==='log'?'log':r.solid==='rock'?'boulder':'tree',1])}
+ function woods(){const L=F.forest||null;if(L===grove)return;if(grove||wild.size){for(const s of wild.values()){const k=kits.get(s.geo.uuid);if(k&&!live.some(x=>x.e.src===s)&&!stumps.some(o=>o.userData.src===s)){for(const c of k.cells||[k.trunk,...k.crowns])c.geo.dispose();kits.delete(s.geo.uuid);chunkMat.get(s)?.dispose();chunkMat.delete(s)}}wild.clear()}for(let i=prep.length;i--;)if(prep[i][2])prep.splice(i,1);if(job&&[...wild.values()].length===0)job=null;grove=L;if(L?.rodzaje)for(const r of L.rodzaje())prep.push([wildSrc(r.geo,r.H,r.solid),r.solid==='log'?'log':r.solid==='rock'?'boulder':'tree',1])}
  // ——— drzewo ———
  function tree(e,k,pos){
   st.trees++;const h=e.s.y,clean=e.how==='blade'||e.how==='wave'||e.how==='beam';
@@ -174,7 +176,7 @@ export function breakage(G,F){
      // pień na drzazgach nie zatrzymuje się i nie wraca: po oderwaniu przedniej kępy środek ciężkości bywa za pniakiem
      if(x.joint&&c>.45){const l=.28+.5*(1-c);if(b0.set(w.x,w.y,w.z).dot(c0.copy(x.axis).applyQuaternion(s.qi))<l)swing(x,l)}
      if(c<.42&&!x.lies){x.lies=true;x.body.setAngularDamping(5);x.body.setLinearDamping(1.6)} // leżący pień hamują konary wbite w ziemię: bez tego toczyłby się i obracał po stoku
-     if(x.joint&&(c<.16||x.t>9)){s.w.removeImpulseJoint(x.joint,true);x.joint=null}
+     if(x.joint&&(c<(x.y*x.e.s.y>7?.16:-.55)||x.t>9)) /* niskie cięcie: pień trzyma się pniaka drzazgami, więc nie obraca się na stoku; wysokie: spada z pniaka */ {s.w.removeImpulseJoint(x.joint,true);x.joint=null}
      if(c<.55&&x.sp-sp>16&&x.hit<3){b0.copy(a).multiplyScalar(x.tip*.75).add(x.p);thud(x,b0,clamp((x.sp-sp)/60,.3,1.3));detach(x)}}
     else if(x.sp-sp>18&&x.hit<2)thud(x,x.p,clamp((x.sp-sp)/70,.2,1));
     x.calm=sp<2.2?(x.calm||0)+1/RULE.hz:0;
@@ -194,7 +196,8 @@ export function breakage(G,F){
  function kill(o){o.removeFromParent();for(const x of o.userData.own||[])x.dispose()}
  function remove(i){const x=live[i];if(x.body)settle(x);x.g.removeFromParent();for(const o of x.own)o.dispose();if(x.kind==='tree')logs--;live.splice(i,1)}
  function update(dt){
-  budget=RULE.perFrame;clear0();woods();const b=F.landed||F.near;if(b&&!R&&!loading&&b.propSrc&&(F.alt??1e9)<4000)load();if(prep.length&&(prepT-=dt)<0){prepT=.4;const [src,n]=prep.shift();kit(src,n)}
+  budget=RULE.perFrame;clear0();woods();const b=F.landed||F.near;if(b&&!R&&!loading&&b.propSrc&&(F.alt??1e9)<4000)load();if(!job&&prep.length&&(prepT-=dt)<0){prepT=.12;const [src,n]=prep.shift();if(!kits.has(src.geo.uuid))job={src,it:kitSteps(src,n)}}
+  if(job){const t=performance.now();let r;do r=job.it.next();while(!r.done&&performance.now()-t<1.2);st.prepMax=Math.max(st.prepMax||0,performance.now()-t);if(r.done)job=null}
   if(!live.length&&!stumps.length&&!sites.length)return;const t0=performance.now();dt=Math.min(dt,.05);
   if(dt>0){for(const s of sites){if(s.items.size){s.idle=0;stepSite(s,dt)}else s.idle+=dt}for(let i=sites.length;i--;)if(sites[i].idle>6||sites[i].b.cutT>0||sites[i].b.absT>0){drop(sites[i]);sites.splice(i,1)}
    for(let i=live.length;i--;){const x=live[i];x.t+=dt;if(!x.body&&!x.done)simple(x,dt);if(x.done){x.rest+=dt;const gone=x.e.b.cutT>0||x.e.b.absT>0||x.e.b!==b&&x.e.b.ctr.distanceTo(H.pos)>x.e.b.R*3;

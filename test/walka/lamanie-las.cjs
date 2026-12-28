@@ -16,7 +16,7 @@ try{const p=await launch(browser);await p.waitForFunction(()=>F.planets.filter(b
    br.update(0);br.from(t,.5,'blade');const t0=performance.now(),ile=br.fell(e.p.clone().addScaledVector(u,4),1,1),ms=performance.now()-t0,x=br.live.find(x=>x.kind==='tree');if(!x){o.drzewa.push({k:e.k,ile,brak:1});continue}
    krok(15);const a=V(0,1,0).applyQuaternion(x.q),tip=x.p.clone().addScaledVector(a,x.tip),q=tip.clone().sub(b.ctr);
    o.drzewa.push({k:e.k,h:Math.round(x.e.s.y),fiz:!br.st.simple,pion:+a.dot(u).toFixed(2),kier:+a.clone().addScaledVector(u,-a.dot(u)).normalize().dot(t).toFixed(2),czubek:+((q.length()-F.heightAt(b,q.clone().normalize()))/x.e.s.y).toFixed(2),t:+x.t.toFixed(1),done:!!x.done,ms:+ms.toFixed(1),nowe:br.kits.size-k0,korony:x.k.crowns.length,nagroda:(F.res||0)-res})}
-  o.kity=[...br.kits.values()].map(k=>+k.ms.toFixed(0)).sort((a,b)=>b-a).slice(0,8);
+  o.porcja=+(br.st.prepMax||0).toFixed(1);o.kity=[...br.kits.values()].map(k=>+k.ms.toFixed(0)).sort((a,b)=>b-a).slice(0,8);
   // prawdziwe F.smash: limit na jedno wywołanie i brak nagród za las
   br.reset();const c=items.find(e=>e.i>=3&&e.i<K.mlode&&e.d>40),g0=F.forest.gone.get(pl).size,r0=F.res||0;br.from(null,1,'blast');const props=F.smash(c.p.clone(),60,60);o.fala={las:F.forest.gone.get(pl).size-g0,nagroda:(F.res||0)-r0,props};krok(1);br.reset();o.koniec=br.live.length+br.stumps.length;return o},pl);
  console.log(pl,JSON.stringify(r));
