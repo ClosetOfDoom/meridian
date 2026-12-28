@@ -183,6 +183,16 @@ Pierwsza klatka ze stadem 21–27 ms, najdłuższa z następnych 119: 30–38 ms
 
 Zwierzę, które zostaje w tyle, dogania stado najwyżej kłusem: `klus(o, v)` w `motion/herd.js` ogranicza prędkość do 75% progu galopu, liczonego w długościach ciała (młode i małe osobniki wchodzą w galop przy mniejszej prędkości). Pilnuje tego `walka/stwory`.
 
+## Różnice osobników
+
+Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygląda tak samo po każdym powrocie. To tylko obraz: HP, obrażenia, zasięgi, czasy i liczebność tego nie czytają.
+
+- **Czworonogi** (`osobnik()` w `motion/species.js`, `ZNAKI` w `motion/creature.js`): obok wcześniejszych różnic wieku, wielkości, rogów i barwy każde ma łatę w innym miejscu i kolorze, przywódca stada i część drapieżników siwy pysk, drapieżniki blizny. Osobno liczy się postawa i żywość w bezruchu.
+- **Najeźdźcy** (`BARWY`): barwa tkanin (pięć chorągwi), obręcze i pas na hełmie malowane farbą, każdy naramiennik osobnej wielkości, ostrze, skrzydła i ogon, zgarbienie i przechył. Żar zostaje w barwie Dominium.
+- **Latające** (`OSOBNIK` w `motion/flyer.js`): pięć osobników o innej wielkości, głowie, ogonie, odcieniu, plamkach, wyszczerbieniu skrzydła i udziale szybowania; piąty jest młody i nigdy nie atakuje.
+- Temperament to na razie sam ruch w bezruchu i postawa, nie decyzje w walce.
+- Test `walka/osobniki`; kadry `tools/qa/stwory-kadry.cjs --only rzadStado,rzadWrogi,rzadZbiry,rzadBrutale,rzadLat`.
+
 ### Nowy gatunek
 
 1. Skopiuj najbliższy `tools/blender/species/*.py`, zmień stawy i mięśnie, oglądaj szkice: `node tools/qa/stwor-arkusz.cjs`.
