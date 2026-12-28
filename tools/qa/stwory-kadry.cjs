@@ -1,6 +1,6 @@
 'use strict';
 /* Kadry zwierząt i drapieżników w prawdziwej grze na dowolnym świecie (composer, światło i pogoda planety).
-   node tools/qa/stwory-kadry.cjs http://127.0.0.1:4173/ <katalog> <przedrostek> --swiat LODOWA|ZIELONA|PIASKOWA|NEMEA|SARGA|VELIN [--godz 11] [--only ...] [--wys 1080]
+   node tools/qa/stwory-kadry.cjs http://127.0.0.1:4173/ <katalog> <przedrostek> --swiat LODOWA|ZIELONA|PIASKOWA|NEMEA|SARGA|VELIN [--godz 11] [--pogoda rain] [--only ...] [--wys 1080]
    Drapieżnik: bok, przod, tyl34, 34, glowa, d30, d60, noc, zapowiedz, skok, cios, zblizenie (atak z bliska), seria (klatki walki co 0,1 s), smierc, bieg, lezy.
    Stado: stado (pięć sztuk, kamera na wysokości oczu), staz (widok z góry), pasie, pije, nasluch, ucieczka, lezace, mlode, stadoNoc.
    Każde ujęcie powstaje z zachowania gry (herd.js, foe-mind.js); ustawiane są tylko miejsce, godzina i kamera. */
@@ -38,6 +38,7 @@ const only=opt('--only')?.split(','),WORLD=opt('--swiat','LODOWA'),HOUR=+opt('--
    window.camOn=(x,z,h,d,az,el,fov)=>{const zf=Z().frame,g=Z().people.find(o=>o.gy!==undefined)?.gy||0,b=F.landed,q=V(x,0,z).applyMatrix4(zf).sub(b.ctr).normalize(),t=b.ctr.clone().addScaledVector(q,F.heightAt(b,q)+h),R=new T.Matrix4().extractRotation(zf),up=V(0,1,0).applyMatrix4(R),f=V(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).applyMatrix4(R);const pos=t.clone().addScaledVector(f,d),n=pos.clone().sub(b.ctr).normalize(),gh=F.heightAt(b,n)+2;if(pos.distanceTo(b.ctr)<gh)pos.copy(b.ctr).addScaledVector(n,gh);return {p:pos,t,up,fov,solo:true}};
    const kinds={};for(const o of Z().people)if(!o.person)kinds[o.rig?.key||'-']=(kinds[o.rig?.key||'-']||0)+1;return JSON.stringify({swiat:F.landed?.n,kinds})
   },[WORLD,HOUR]));
+  if(opt('--pogoda'))await p.evaluate(w=>{F.weather.set(w,true);const step=stepG;window.stepG=(n,hz)=>{F.weather.set(w,true);step(n,hz)};stepG(60)},opt('--pogoda')); // clear, rain, storm, blizzard, sandstorm
   if(opt('--sonda'))console.log(JSON.stringify(await p.evaluate(opt('--sonda')),null,1)); // wyrażenie liczone w grze po lądowaniu
   const calm=(n,d,az,el,h,fov)=>p.evaluate(([n,d,az,el,h,fov])=>{const o=foe([24,42,.6]);if(n)Object.defineProperty(o,'pose',{get:()=>null,set(){},configurable:true});for(let i=0;i<90;i++){put(BX,BZ-60);o.fear=0;stepG(1);o.x=BX+24;o.z=BZ+42;o.yaw=.6}stepG(1);const r=snap(camAt(o,d,az,el,h,fov));if(n){delete o.pose;o.pose=null}return r},[n,d,az,el,h,fov]);
   const fight=(want,d=+opt('--d',20),az=1.2,el=.14,at=[4,26])=>p.evaluate(([want,az,el,d,at])=>{const o=foe(at);for(let i=0;i<60*25;i++){keep();if(want==='blisko'&&!o.warn&&o.mind?.act!=='recover'){const l=Math.hypot(o.x-BX,o.z-BZ);if(l>12.5){o.x=BX+(o.x-BX)/l*12;o.z=BZ+(o.z-BZ)/l*12}}stepG(1);const u=o.warn>0?1-o.warn/(o.wind||.95):-1,a=o.mind?.act;if(want==='zapowiedz'?u>.6&&u<.68:want==='skok'?u>.84:want==='cios'?a==='recover':want==='blisko'?u>.93:false)break}return snap(camAt(o,d,az,el))},[want,az,el,d,at]);
