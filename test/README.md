@@ -80,7 +80,7 @@ Uruchamianie: `node test/kinetic/<test>.cjs http://127.0.0.1:4173/` (zmienne jak
 
 ## Środowisko i żywy świat (test/glade/las.cjs, test/osada)
 Adres serwera jako argument, zmienne jak wyżej; każdy test: jawne PASS/FAIL i kod wyjścia.
-- `glade/las.cjs`: drzewa, głazy i poszycie ZIELONEJ po odlocie na inną planetę, powrocie i dojściu z innej strony stoją w identycznych miejscach; marsz 320 j. bez egzemplarza, który pojawia się lub znika skokiem (waga wg zasięgów wygaszania shaderów); bohater widoczny w gęstwinie i nigdzie się nie blokuje.
+- `glade/las.cjs` (części osobno: `glade/las-staly.cjs`, `glade/las-marsz.cjs`, `glade/las-gestwina.cjs`): drzewa, głazy i poszycie ZIELONEJ po odlocie na inną planetę, powrocie i dojściu z innej strony stoją w identycznych miejscach; marsz 320 j. bez egzemplarza, który pojawia się lub znika skokiem (waga wg zasięgów wygaszania shaderów); bohater widoczny w gęstwinie i nigdzie się nie blokuje.
 - `osada/stany.cjs`: maszyna stanów osad (SPOKÓJ, ALARM, ATAK, EWAKUACJA, ZNISZCZONA, ODBUDOWA, OPUSZCZONA) także z prawdziwym Dominium, plan dnia mieszkańców, panika, ewakuacja, powrót, naprawa, reputacja, zapis v4 (ze starym zapisem bez pola `osady`).
 - `osada/zwierzeta.cjs`: stada (wypas, wędrówka, noc, wspólna ucieczka), drapieżniki (terytorium, polowanie, posiłek), reakcja na potężny atak, tańszy krok dalekich osobników.
 - `audit/props.cjs` działa dwa razy: `?proplod=0` (dawny próg odrzucania trójkątów) i z LOD rekwizytów (obraz bez zmian, suma nie większa niż w pełnej siatce).
