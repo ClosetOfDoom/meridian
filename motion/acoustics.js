@@ -9,6 +9,8 @@
 import * as T from 'three';
 import {ROSTER} from './species.js';
 const {clamp,lerp,smoothstep}=T.MathUtils,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+// gatunki, których korony szumią na wietrze (motion/biome-*.js); głazy, iglice, kłody, kaktusy i suche pnie tylko odbijają dźwięk
+const LISCIE=/^(dab|buk|lipa|brzoza|klon|jarzab|olbrzym|srodkowe|swierk|limba|modrzew|skrzyp|smok|cyprys|palma|miedziak)/;
 export const RULE={probe:[90,230],wall:.95,wet:.5,woods:.26,water:560,vacuum:3600,call:190,every:[7,19],falls:900};
 export function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 // odpowiedź pomieszczenia: rzadkie wczesne odbicia, potem gęstniejący ogon, który ciemnieje z czasem
@@ -28,7 +30,7 @@ export const CALLS={
  herd:{f:[150,196,140],t:[0,.3,.9],fm:[[520,4,1],[1200,5,.4]],n:.12,am:9,v:.16,ref:70}};
 export function acoustics(G,F){
  const {AU,S,H,camera}=G,R=rng(4177),st={wild:true,under:0,air:1,walls:0,woods:0,calls:0,falls:0,beats:0,duck:1},cd=new Map(),d=V(),n=V(),e1=V(),e2=V(),p=V(),q=V();
- let c=null,L=null,next=0,probeT=0,woodT=0,beatT=0,fallT=0,trees=0,wall=0,hush=0,calm=0,lastB=null;
+ let c=null,L=null,next=0,probeT=0,woodT=0,beatT=0,fallT=0,trees=0,korony=0,wall=0,hush=0,calm=0,lastB=null;
  function init(){c=AU.ctx;L={};AU.wet=c.createGain();AU.wet.gain.value=(F.vol?.s??1)>0?1:0;AU.wet.connect(AU.m); // wspólne wyjście pogłosu: suwak Efekty na zerze ucina też wybrzmiewanie (applyVol)
   const conv=(sec,first,seed,dark)=>{const k=c.createConvolver(),x=impulse(c.sampleRate,sec,first,seed,dark),b=c.createBuffer(2,x[0].length,c.sampleRate);b.copyToChannel(x[0],0);b.copyToChannel(x[1],1);k.normalize=false;k.buffer=b;const g=c.createGain();g.gain.value=0;AU.medium.connect(k).connect(g).connect(AU.wet);return g.gain};
   L.walls=conv(2.1,.075,11,2.2);L.woods=conv(.75,.021,29,6);
@@ -66,10 +68,10 @@ export function acoustics(G,F){
   if(F.landed!==lastB){lastB=F.landed;probeT=woodT=fallT=0} // inna planeta: otoczenie od razu od nowa, bez szumu poprzedniego lasu
   if(b&&st.air>.2&&(probeT-=step)<=0){probeT=.6;wall=alt<b.R*1.12?enclosure(b):0}if(!b||st.air<=.2)wall=0;
   if(b&&st.air>.2&&F.life?.zone?.cave)wall=Math.max(wall,st.cave=F.life.zone.cave(camera.position));else st.cave=0; // jaskinia: pełny pogłos ścian niezależnie od horyzontu
-  if((woodT-=step)<=0){woodT=1;const l=F.landed===b&&z?.las;trees=l?Math.min(1,l.items(75,false).length/26):0}const las=trees*(1-(st.cave||0));
-  st.walls=wall;st.woods=trees;const talk=F.talk?1:0,fight=/^(COMBAT|BOSS)/.test(globalThis.MUS?.state?.()||'')?1:0;st.duck=(talk?.45:1)*(fight?.6:1);
+  if((woodT-=step)<=0){woodT=1;const l=F.landed===b&&z?.las;const x=l?l.items(75,false):[];trees=Math.min(1,x.length/26);korony=Math.min(1,x.filter(i=>LISCIE.test(i[0])).length/26)}const las=trees*(1-(st.cave||0)),szum=korony*(1-(st.cave||0));
+  st.walls=wall;st.woods=trees;st.leaves=korony;const talk=F.talk?1:0,fight=/^(COMBAT|BOSS)/.test(globalThis.MUS?.state?.()||'')?1:0;st.duck=(talk?.45:1)*(fight?.6:1);
   G0(L.walls,stop?0:deep?.22:RULE.wet*wall*st.air,t,.5);G0(L.woods,stop||deep?0:RULE.woods*las*(1-.5*wall),t,.5);G0(AU.duck.gain,st.duck,t,.35);
-  const w=F.weather?.now?.wind??.6,gust=.7+.3*Math.sin(S.t*.43)+.18*Math.sin(S.t*1.31+2);G0(L.leaves,stop||!las?0:.05*las*gust*(.5+.7*w)*st.air,t,.4);G0(L.leavesF,2100+900*gust,t,.6);
+  const w=F.weather?.now?.wind??.6,gust=.7+.3*Math.sin(S.t*.43)+.18*Math.sin(S.t*1.31+2);G0(L.leaves,stop||!szum?0:.05*szum*gust*(.5+.7*w)*st.air,t,.4);G0(L.leavesF,2100+900*gust,t,.6);
   if(stop){for(const l of L.falls)G0(l.g,0,t,.1);return}
   if(z&&b&&F.landed===b){falls(z,b,t);wildlife({people:z.people,name:b.n},step)}else for(const l of L.falls)G0(l.g,0,t,.3);
   heart(step)}
