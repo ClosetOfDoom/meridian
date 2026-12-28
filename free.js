@@ -36,6 +36,7 @@ import {shipSystem} from './motion/ships.js';
 import {ecology} from './motion/ecology.js';
 import {frontier,frontierLife,elevation,globe} from './motion/frontier.js';
 import {valleys} from './motion/valleys.js';
+import {miejsca} from './motion/miejsca.js';
 import {casting,reveal,constellation} from './motion/corona.js';
 import {sunSpirit} from './motion/sun-spirit.js';
 import {startGrowth} from './motion/genesis.js';
@@ -98,9 +99,9 @@ function tH(b,d,raw){if(b.sanct)return b.heightAt(d)/b.R-1;if(b.eco){const h=ele
   const mm=sm(.02,.3,fbm(d.x*1.1+o*.3,d.y*1.1,d.z*1.1+o,2)),rg=1-Math.abs(fbm(d.x*3.4+o,d.y*3.4+o*.5,d.z*3.4,3)*2.4);
   let h=n*AMP+mm*Math.max(0,rg)*Math.max(0,rg)*AMP*2.4;h+=fbm(d.x*14+o,d.y*14,d.z*14+o,2)*AMP*.12;
   if(!raw&&b.sea!==undefined&&h<b.sea)h=b.sea;return h}
-const radial=(b,d)=>b.R*(1+tH(b,d)),rock=(b,d)=>ground(b,d,radial),heightAt=(b,d)=>F.vales?F.vales.over(b,d,rock(b,d)):rock(b,d),
+const radial=(b,d)=>b.R*(1+tH(b,d)),rock=(b,d)=>ground(b,d,radial),miejsce=(b,d,r)=>F.miejsca?F.miejsca.over(b,d,r):r,heightAt=(b,d)=>miejsce(b,d,F.vales?F.vales.over(b,d,rock(b,d)):rock(b,d)),
   // grunt pod stopami bohatera: jak heightAt, ale tylko on może stać na łuku skalnym (motion/valleys.js)
-  stand=(b,d)=>b.dolina?F.vales.over(b,d,rock(b,d),F.vales.feetOf(b)):heightAt(b,d);
+  stand=(b,d)=>b.dolina?miejsce(b,d,F.vales.over(b,d,rock(b,d),F.vales.feetOf(b))):heightAt(b,d);
 function cutify(mat,U,bo){const base=bo!==undefined?bo:mat.onBeforeCompile;mat.__base=base;mat.onBeforeCompile=sh=>{if(base&&base!==Object.getPrototypeOf(mat).onBeforeCompile)base(sh);sh.uniforms.uCut=U;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvCW=(modelMatrix*wq).xyz;}');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;uniform vec4 uCut;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(dot(vCW,uCut.xyz)+uCut.w<0.)discard;')};mat.needsUpdate=true;return mat}
@@ -166,6 +167,7 @@ a*=smoothstep(.26,.6,face)*(1.-uDk*(1.-smoothstep(1500.,2700.,distance(vW,camera
 defs.forEach(mkP);
 F.planets=defs;F.orbits=F.orbits||orbits(G,defs);F.cosmos=F.cosmos||cosmos(G,F);F.tH=tH;F.heightAt=heightAt;
 F.vales=valleys(G,F,{ground:rock,mark:(name,pos)=>{const m={o:{R:180,consumed:true},el:mk(0,'#ffe08a'),pos,name};targets.push(m);return m}}); // DOLINY: kanion słońca i dolina lodowca
+F.miejsca=miejsca(G,F,{ground:rock,mark:(name,pos)=>{const m={o:{R:120,consumed:true},el:mk(0,'#bfe9ff'),pos,name};targets.push(m);return m}}); // MIEJSCA: odkrywalne bryły (motion/miejsca.js)
 // dno pod stopami przy brzegu (siatka planety rysuje dno na 85% głębokości): bohater brodzi zamiast stać na tafli
 F.floorAt=(b,d)=>{if(b.sanct)return b.floor(d);const h=stand(b,d);if(b.sea===undefined)return h;const r=tH(b,d,true);return r<b.sea?Math.min(h,b.R*(1+b.sea-(b.sea-r)*.85)):h};
 
@@ -399,6 +401,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   F.jv-=b.g*dt;F.ja+=F.jv*dt;if(F.ja<0){F.ja=0;F.jv=0}
   const d=_d.copy(H.pos).sub(b.ctr).normalize();
   let hh=stand(b,d);const h0=hh,wallK=b.dolina&&F.vales.corridor()?h0+2.2:Infinity; /* przy ścianie kanionu próbka 3,4 j. obok leży na półce wysoko nad głową */{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=b.sanct?4:0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=stand(b,T1);if(h2>hh&&h2<wallK)hh=h2}}
+  if(F.gb===b&&F.gy!==undefined&&F.miejsca.blocked(b,d,12)){const e=hh-F.gy;if(e<-6||e>4&&F.ja>0){F.ja=Math.max(0,F.ja-e);F.gy=hh}} // krawędź bryły miejsca: spadek i lądowanie na wierzchu zamiast przeskoku
   if(F.gy===undefined||F.gb!==b||F.ja>.5)F.gy=hh;else F.gy=hh>F.gy?Math.max(h0,lerp(F.gy,hh,1-Math.exp(-dt*24))):lerp(F.gy,hh,clamp(dt*14,0,1)); /* krawędź terenu obok: wejście w kilku klatkach zamiast podskoku, nigdy pod grunt */F.gb=b;hh=F.gy;
   H.pos.copy(b.ctr).addScaledVector(d,hh+1.1+F.ja);
   F.hd.addScaledVector(d,-F.hd.dot(d)).normalize();const X=_p1.copy(d).cross(F.hd);
@@ -630,7 +633,7 @@ F.finishArcher=function(dt){if(!F.archer)return;
     steady:!!(F.landed||F.dock)&&!F.swim&&!(F.ja>.05)&&Math.abs(F.ts||0)<.12,
     aiming:S.aim,enabled:W.wpn===1&&!S.over&&S.mode==='free',aim:bowAim,normal:bowNormal})};
 function spark(k=0){texInit();camera.getWorldDirection(_ad);if(!F.archer?.release(_tip,H.pos))tipPos(_tip);if(Number.isFinite(lock.depth))aimDir(_ad,_tip,4200);if(bhP)bhP.g.visible=false;k=clamp(k,0,1);
-  const big=k>=.5,r=6+k*k*640,rS=Math.min(r,2.8);W.cd=.75+k*1.4;W.rec=4;W.castT=.35;SFX.bowShot&&SFX.bowShot(k);if(big)setTimeout(()=>SFX.bhGrow&&SFX.bhGrow(),250);burst(_tip,4,34,.10,.46,0x9a5cff);
+  const big=k>=.5,r=6+k*k*640,rS=Math.min(r,2.8);W.cd=.75+k*1.4;W.rec=4;W.castT=.35;recoil(_ad,.45+1.7*k);SFX.bowShot&&SFX.bowShot(k);if(big)setTimeout(()=>SFX.bhGrow&&SFX.bhGrow(),250);burst(_tip,4,34,.10,.46,0x9a5cff);
   const o=mkSpk(rS);o.g.scale.setScalar(.105);o.g.position.copy(_tip).addScaledVector(_ad,rS*1.05);
   const spd=big?1500+H.spd*.3:1900+H.spd*.4;
   sparks.push(F.shot.launch({...o,launch:F.landed,v:_ad.clone().multiplyScalar(spd),t:0,ph:0,r,rS,k,big,life:big?15:3,absorbed:0},_ad)); // duży pocisk kończy lot zasięgiem (stellar-shot.js), life to bezpiecznik
@@ -688,7 +691,7 @@ function splitBH(s,w){const rc=s.rc||s.r,r2=Math.max(5,rc*.62),pos=s.g.position.
   for(const sg of [1,-1]){const o=mkSpk(r2);o.g.position.copy(pos).addScaledVector(ax,sg*rc*.5);
     const ns={...o,fragment:true,v:v0.clone().multiplyScalar(.8).addScaledVector(ax,sg*sp),t:2,ph:0,r:r2,rS:r2,k:s.k*.8,big:true,life:Math.max(5,s.life-s.t+2),absorbed:0,rc:r2,fm:.001,o0:pos.clone(),D:0};sparks.push(ns);w.hit.add(ns)}
   dropSpk(s);const i=sparks.indexOf(s);if(i>=0)sparks.splice(i,1);for(const b of defs)if(b.absT>0&&b.absS===s&&b.absPh===0)b.absPh=1}
-function sparkBoom(s){if(!s.big){burst(s.g.position,14,80,.3,2,0xffcf84);for(const be of beasts)if(beastOK(be)&&be.pos.distanceTo(s.g.position)<be.L*.3+s.r+16)hitBeast(be,1+s.k*3,be.pos);return}const p=s.g.position,r=s.r,k=s.k;F.smash(p,r*1.4+110,200);burst(p,80+k*60,420+r,1.2,10+k*30,0xffd070,1.1);burst(p,40,300+r,.9,7+k*20,0xffffff,1.2);SFX.boom&&SFX.boom(.9+k);
+function sparkBoom(s){const sp0=T1.copy(s.v).normalize().clone();if(!s.big){F.react?.shock(s.g.position,24+16*s.k,.35+.3*s.k,sp0,.5,true);burst(s.g.position,14,80,.3,2,0xffcf84);for(const be of beasts)if(beastOK(be)&&be.pos.distanceTo(s.g.position)<be.L*.3+s.r+16)hitBeast(be,1+s.k*3,be.pos);return}const p=s.g.position,r=s.r,k=s.k;F.react?.shock(p,Math.min(170,60+r*1.4),.7+.3*k,sp0,1.2,true);F.smash(p,r*1.4+110,200);burst(p,80+k*60,420+r,1.2,10+k*30,0xffd070,1.1);burst(p,40,300+r,.9,7+k*20,0xffffff,1.2);SFX.boom&&SFX.boom(.9+k);
   for(const be of beasts)if(beastOK(be)&&p.distanceTo(be.pos)<be.L*.3+230+r*1.2)hitBeast(be,4+k*20,be.pos);
   for(const e of tgtsShips())if(e.m.visible&&p.distanceTo(e.m.position)<230+r*1.2+FS.rad(e)*.5)hitShip(e,3+k*10,null,'blast');
   for(let i=0;i<40;i++){const a=rnd(0,6.283),u=rnd(-1,1),q=Math.sqrt(1-u*u);emit(p.x,p.y,p.z,Math.cos(a)*q*(300+r),u*(300+r),Math.sin(a)*q*(300+r),rnd(.5,1),3.4+k*6,0xffe08a,.9)}}
@@ -835,7 +838,9 @@ function creatorFire(){F.evCreate=S.t+1e-6;aimDir(_ad,_mz);camera.getWorldDirect
 // Cosmic Bolt — Solar Ray (motion/helios.js)
 W.tier=0;
 F.solar=solar(G,F,{ships:tgtsShips,beasts,ok:beastOK,ship:hitShip,beast:hitBeast});
-function fireLaser(){W.lz={t:0,dur:1.4,acc:0,tier:W.tier};W.cd=1.7;W.rec=4;W.castT=.5;SFX.bolt?.()}
+// odrzut broni dystansowej: impuls kamery przeciwnie do strzału (suwak „Wstrząsy kamery"), bez wpływu na lot
+const recoil=(dir,k)=>F.combat?.kick(V().copy(dir).negate(),k);
+function fireLaser(){recoil(camera.getWorldDirection(V()),1.25);W.lz={t:0,dur:1.4,acc:0,tier:W.tier};W.cd=1.7;W.rec=4;W.castT=.5;SFX.bolt?.()}
 function laserSmash(dt){const z=W.lz;if(!z||!z.len||!F.solar.beam.visible)return;z.sm=(z.sm||0)+dt;if(z.sm<.2)return;z.sm=0;const bm=F.solar.beam;T2.set(1,0,0).applyQuaternion(bm.quaternion);const len=z.len;
   const push=()=>F.breakage?.from(T2,.3,'beam');for(let tt=0;tt<=len;tt+=300)push(),F.smash(T3.copy(bm.position).addScaledVector(T2,tt-len/2),70,40);push();F.smash(T3.copy(bm.position).addScaledVector(T2,len/2),110,60)}
 
@@ -850,7 +855,7 @@ F.smash=function(pos,rad,maxN=60,onHit){let n=0;
       const q=j/5,im=b.ci[q*3],ix=b.ci[q*3+1],kind=b.ci[q*3+2];if(!im)continue;F.breakage?.take(b,im,ix,kind,pos,rad);im.setMatrixAt(ix,_zm);im.instanceMatrix.needsUpdate=true;
       T2.set(c[j],c[j+1],c[j+2]);const h=c[j+4];if(cur&&cur[j]===c[j]&&cur[j+1]===c[j+1]){cur[j]=cur[j+1]=cur[j+2]=1e9;cur[j+3]=0}c[j]=c[j+1]=c[j+2]=1e9;c[j+3]=0;n++;
       burst(T2,6+Math.min(10,Math.round(h*.12)),70+h*1.2,.7,3+h*.03,PCOL[kind]||0xb8a890);if(onHit)onHit(kind,T2);F.res=(F.res||0)+(kind==='crystal'?3:1)}}
-  F.breakage?.done();
+  F.breakage?.fell(pos,rad,Math.min(6,maxN-n));F.breakage?.done();
   if(n>0){S.shake=Math.max(S.shake,Math.min(.5,.1+n*.02));SFX.boom&&n>3&&SFX.boom(.3)}return n};
 // rekwizyty w zasięgu widocznej fali ciosu (motion/blade-contact.js)
 function smashAhead(c,r,dir){let first=null;F.breakage?.from(dir,.25+.12*(F.contact.cur?.k||1),'blade');F.smash(c,r,60,(kind,p)=>{if(!first)first=[PROP_MATERIAL[kind]||'rock',p.clone()]},undefined,'cut');if(first)nova.contact(first[0],first[1],dir,{stop:!F.contact.cur?.stopped,sec:.03})}
@@ -919,7 +924,7 @@ F.finishCast=dt=>{
  if(!W.pending&&!(W.castT>0&&S.aim))return;
  findHand();camera.getWorldDirection(_ad);
  if(hand)cast.pose(hand,_ad,W.castT,_mz);
- if(W.pending){W.pending=false;S.muzzle=_mz;G.fire(aimDir(V(),_mz))}
+ if(W.pending){W.pending=false;S.muzzle=_mz;{const d=aimDir(V(),_mz);G.fire(d);recoil(d,.2)}}
 }
 function chargeFx(k,melee){texInit();const p=melee?T3.copy(H.pos).addScaledVector(up,4):_mz;
   for(let i=0,N=2+Math.round(k*5);i<N;i++){const a=rnd(0,6.283),u=rnd(-1,1),r=Math.sqrt(1-u*u),R=rnd(30,56)*(1.2-k*.5);emit(p.x+Math.cos(a)*r*R,p.y+u*R,p.z+Math.sin(a)*r*R,-Math.cos(a)*r*R*2.6,-u*R*2.6,-Math.sin(a)*r*R*2.6,.45,1.2+k*1.4,i%3?0xffd070:0xffffff,.3)}
@@ -1639,7 +1644,7 @@ function applyVol(){
  const a=G.AU;
  if(a.fx)a.fx.gain.value=F.vol.s;
  if(a.music)a.music.gain.value=F.vol.m;
- if(a.amb)a.amb.gain.value=F.vol.a??1;if(a.ui)a.ui.gain.value=F.vol.u??1;
+ if(a.amb)a.amb.gain.value=F.vol.a??1;if(a.ui)a.ui.gain.value=(F.vol.u??1)*F.vol.s;
  for(const v of Object.values(vAud)){v.muted=!a.on;v.volume=F.vol.v}
  mute.textContent=a.on?'F8   •   Wycisz wszystko':'F8   •   Włącz dźwięk';
 }
@@ -1897,7 +1902,7 @@ F.aerial=aerial(G,F);F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unf
 F.contact=bladeContact(G,F,{FS,ships:tgtsShips,beasts,beastOK,smash:smashAhead}); // KONTAKT: klinga, krawędź i fala ciosu
 if(/[?&]bladedebug=1/.test(location.search))F.contact.debug(true);
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
-{const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt);F.vales.update(dt)}}
+{const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt);F.vales.update(dt);F.miejsca.update(dt)}}
 F.vitals=vitals(G,F,{ships:tgtsShips,beasts,beastOK,FS,panel:mute});{const hud0=F.hud;F.hud=dt=>{hud0(dt);F.aim.update(dt);F.vitals.update(dt)};const post=F.post;F.post=dt=>{post(dt);F.deaths.update(dt)}}
 F.grav=gravityGrip(G,F); // GRAWITACJA: chwyt asteroid, Gwiezdny Lariat, Kradzież Pędu (motion/gravity-grip.js), opakowuje F.post i F.aureola
 F.wheel=abilityWheel(G,F); // koło zdolności pod klawiszem 5 (motion/ability-wheel.js)

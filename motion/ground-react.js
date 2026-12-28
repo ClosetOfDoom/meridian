@@ -9,6 +9,7 @@
 //  powietrze   biome-air.js: jedna pula cząstek GPU wokół kamery (las, piasek, śnieg, kosmos)
 // Siła każdej grupy: labControls (laboratorium grafiki), 0 = wyłączona.
 // Wszystko tylko obraz: własne losowanie (rnd), więc przebieg gry nie zależy od ustawień grafiki (test/gfx/rownosc.cjs).
+import {shaken} from './shaken.js';
 import * as T from 'three';
 import {gfx} from './gfx.js';
 import {groundTracks} from './ground-tracks.js';
@@ -120,10 +121,10 @@ export function groundReact(G,F){
  // kępy stojące na polach ściętych w tej klatce: stąd lecą źdźbła (tylko tam, gdzie coś rosło)
  function clippings(dir){
   const z=F.life?.zone,g=z?.groups;let n=0;if(!g)return;
-  for(const k of GRASS){const o=k==='runo'?z.las?.grass[0]:g[k];if(!o)continue;const m=o.instanceMatrix.array;
+  for(const o of [...GRASS.map(k=>g[k]),...(z.las?.grass||[])]){if(!o?.count)continue;const m=o.instanceMatrix.array;
    for(let i=0,e=o.count*16;i<e;i+=16){const x=Math.floor(m[i+12]),z=Math.floor(m[i+14]),w=at(x,z);if(stamp[w]!==frame||cx[w]!==x||cz[w]!==z)continue;st.plants++;
-    if(n++<7){a.set(m[i+12],m[i+13]+1,m[i+14]).applyMatrix4(root.matrixWorld);leaves(a,dir,6,24,k==='grass3'||k==='bluet')}}}}
- const GRASS=['grass0','grass1','grass2','grass3','bluet','runo'];
+    if(n++<7){a.set(m[i+12],m[i+13]+1,m[i+14]).applyMatrix4(root.matrixWorld);leaves(a,dir,6,24,o===g.grass3||o===g.bluet)}}}}
+ const GRASS=['grass0','grass1','grass2','grass3','bluet'];
  /* ——— cząstki ——— */
  const cnt=(n,p,m=0)=>F.vfx?F.vfx.count(n*LAB.dust,p,LAB.dust>0?m:0):0;
  // kłęby pyłu: dir = wspólny kierunek, spread = rozrzut na boki
@@ -183,14 +184,18 @@ export function groundReact(G,F){
   if(m==='foliage')leaves(foot,null,10+16*k,26+26*k)}
  /* ——— fala uderzeniowa: start z gruntu, impuls tarczy, naładowana fala miecza, wybuch przy ziemi ——— */
  // reach: zasięg fali (j.), k: siła 0..1, dir: kierunek uderzenia (odłamki), n: mnożnik cząstek
- function shock(p,reach,k=.6,dir=null,n=1){
+ // hot: gorący promień albo pocisk słoneczny (woda paruje)
+ const quake=shaken({puffs,chips,cnt});
+ function shock(p,reach,k=.6,dir=null,n=1,hot=false){
   const b=F.landed||F.near;if(!b?.ctr||b.sanct||LAB.shock<=0||S.mode!=='free')return false;
   c.copy(p).sub(b.ctr);const r=c.length();c.divideScalar(r);const g=F.heightAt(b,c),h=Math.max(0,r-g);if(h>reach*.8||r<g-40)return false;
   const pw=world;world=b;frameAt(b,c);sp.copy(b.ctr).addScaledVector(up,g);k*=LAB.shock*(1-.6*h/reach);const m=groundKind(b,g),far=sp.distanceTo(H.pos);st.blasts++;st.shockKind=m;
-  if(m==='water'){if(far<190)for(let i=0;i<3;i++)drop(sp,.55+.6*k,1.6+.4*i,reach*(.45+.25*i));chips(sp,m,cnt(14*k*n,sp),{dir,push:34*k,spread:20+26*k,rise:36+40*k,size:.34,life:.8,grav:110,shape:1})}
+  if(m==='water'){if(far<190)for(let i=0;i<3;i++)drop(sp,.55+.6*k,1.6+.4*i,reach*(.45+.25*i));chips(sp,m,cnt(14*k*n,sp),{dir,push:34*k,spread:20+26*k,rise:36+40*k,size:.34,life:.8,grav:110,shape:1});
+   if(hot)puffs(sp,m,cnt(7*k*n,sp),{spread:9+reach*.1,rise:26,size:2.1+k,life:1.7,alpha:.5,end:3.6})}
   else{if(far<190){const o=push('shock',sp,null,3+reach*.09,.45+.75*Math.min(1.4,k),.75+reach/220,reach/.62);o.radial=1}
    for(let i=0,N=cnt(16*k*n,sp);i<N;i++){const t=(i+rnd())/N*6.2832;q.copy(e1).multiplyScalar(Math.cos(t)).addScaledVector(e2,Math.sin(t));a.copy(sp).addScaledVector(q,3);if(dir)q.addScaledVector(dir,.7);puffs(a,m,1,{dir:q,push:24+reach*.3,spread:4,rise:7,size:1.2+1.1*k,life:1,alpha:.46,end:3.2})}
    chips(sp,m,cnt(12*k*n,sp),{dir,push:dir?52*k:0,spread:16+30*k,rise:30+40*k,size:.4,life:.9});if(m==='foliage'&&n>=1)leaves(sp,dir,8*k,34)}
+  if(ready&&F.landed===b)quake.hit(F.life?.zone,q.copy(sp).applyMatrix4(inv),reach,k);
   world=pw;if(pw)frameAt(pw,c.copy(H.pos).sub(pw.ctr).normalize());return true}
  const sp=V();
  {const f=F.combat?.explode;if(f)F.combat.explode=e=>{f(e);const r=e.hr||e.m.scale.x;shock(e.m.position,Math.min(170,r*3.2),.9)}} // wybuch statku nisko nad ziemią
@@ -290,8 +295,8 @@ export function groundReact(G,F){
   }else if(flow||gust>0)lowFlight(dt,null,0);
   wasLanded=F.landed;
   if(cells&&ready&&(cutT-=dt)<=0){cutT=.2;cutTick()}
-  beasts(dt);upload(dt);ripTick(dt);tracks.update(dt,Math.min(1,LAB.tracks));wind.update(dt);wake.tick(dt,lit,LAB.flight)}
+  beasts(dt);quake.tick(ready?F.life?.zone:null,dt);upload(dt);ripTick(dt);tracks.update(dt,Math.min(1,LAB.tracks));wind.update(dt);wake.tick(dt,lit,LAB.flight)}
  function reset(){for(const o of slots)o.on=o.held=false;kin.length=0;for(const o of rips)o.on=false;flow=null;gust=0;clearCuts();tracks.clear();wake.reset();PLANT.grN.value=0;WATER.uRipN.value=0}
  for(const c of labControls)(window.__LABQ??=[]).push(Object.assign(c,{group:'Reakcje otoczenia'})); // laboratorium grafiki wczytuje się później i wchłania kolejkę
- const post=F.post,api={update,reset,scorch,shock,tracks,wake,sip(p){puffs(p,'water',1,{spread:1.5,rise:2,size:.4,life:.8,alpha:.5,end:3});chips(p,'water',2,{spread:3,rise:5,size:.16,life:.5,grav:26,shape:1})},air:wind,controls:labControls,st,slots,rips,get cells(){return cells},get active(){return slots.filter(o=>o.on).length},get ripples(){return rips.filter(o=>o.on).length},get gust(){return gust},HOLD,GROW};F.post=dt=>{post(dt);api.update(dt)};return api
+ const post=F.post,api={update,reset,scorch,shock,quake,tracks,wake,sip(p){puffs(p,'water',1,{spread:1.5,rise:2,size:.4,life:.8,alpha:.5,end:3});chips(p,'water',2,{spread:3,rise:5,size:.16,life:.5,grav:26,shape:1})},air:wind,controls:labControls,st,slots,rips,get cells(){return cells},get active(){return slots.filter(o=>o.on).length},get ripples(){return rips.filter(o=>o.on).length},get gust(){return gust},HOLD,GROW};F.post=dt=>{post(dt);api.update(dt)};return api
 }

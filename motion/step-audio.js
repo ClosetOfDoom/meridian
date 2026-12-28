@@ -17,7 +17,7 @@ export const CAP={step:6,hit:8,misc:8,clink:3,swiat:6};
 const FLOOR={orion:{'':'stone'},polaris:{'':'ice',p1:'stone',p2:'stone',p3:'stone',p4:'stone',grand:'stone',lower:'stone',gang:'wood',gangLip:'wood'},
  leo:{'':'stone',arena:'sand',blade:'metal'},cassio:{'':'stone',sea:'water'},cygnus:{'':'foliage',landing:'sand'},ursa:{'':'wood'},
  rider:{'':'stone',oats:'foliage',hoof0:'metal',hoof1:'metal',hoof2:'metal',hoof3:'metal',hoof4:'metal'},lyra:{'':'wood'},crux:{'':'stone'}};
-const PLAIN={rock:'stone',ice:'ice',sand:'sand',foliage:'foliage',water:'water'};
+const PLAIN={rock:'stone',ice:'ice',snow:'snow',sand:'sand',foliage:'foliage',water:'water'};
 const GREENERY=/^(grass|fern|leaves|bush|bluet|tuft)/;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function bodyAudio(G){
@@ -55,13 +55,13 @@ export function bodyAudio(G){
  // ——— głos ciągły (ostrze, tkanina): dwa pasma szumu; sam gaśnie, gdy gra przestaje go odświeżać (pauza, atlas) ———
  const glide=(q,v,t,k)=>{q.cancelScheduledValues(t);q.setTargetAtTime(v,t,k)};
  function flow(){
-  let n=null,m=null,idle=0,old=null,end=0;const par=[0,0,0,0];
+  let n=null,m=null,idle=0;const old=[];const par=[0,0,0,0];
   function chain(){const c=AU.ctx,q=c.createStereoPanner();m={q};for(const k of ['h','l']){const f=c.createBiquadFilter(),g=c.createGain();f.type='bandpass';f.Q.value=k==='h'?1.1:.8;g.gain.value=0;f.connect(g).connect(q);m[k+'f']=f;m[k+'g']=g}q.connect(AU.fx)}
-  function stop(){if(!n)return;end=AU.ctx.currentTime+.25;n.stop(end);old=n;n=null}
+  function stop(){if(!n)return;const end=AU.ctx.currentTime+.25;n.stop(end);old.push([n,end]);n=null}
   return {par,get on(){return !!n},stop,
    set(dt,hi,fh,lo,fl,pan){par[0]=hi;par[1]=fh;par[2]=lo;par[3]=fl;
     const c=AU.ctx;if(!c||!AU.on||!AU.nb){stop();return}
-    if(old&&c.currentTime>end+1){old.dispatchEvent(new Event('ended'));old=null} // zgubione „ended" jak w sweep()
+    while(old.length&&c.currentTime>old[0][1]+1)old.shift()[0].dispatchEvent(new Event('ended')); // zgubione „ended" jak w sweep(); lista, bo głos bywa gaszony dwa razy w ciągu sekundy
     if(Math.max(hi,lo)<.002){if(n&&(idle+=dt)>.35)stop();return}idle=0;
     if(!n){const s=c.createBufferSource();if(AU.take&&!AU.take(s))return;if(!m)chain();s.buffer=AU.nb;s.loop=true;s.connect(m.hf);s.connect(m.lf);live.flow++;s.addEventListener('ended',()=>live.flow--,{once:true});s.start(c.currentTime,Math.random());n=s}
     const t=c.currentTime;glide(m.hf.frequency,fh,t,.012);glide(m.lf.frequency,fl,t,.012);glide(m.q.pan,pan,t,.03);
@@ -83,7 +83,7 @@ export function bodyAudio(G){
   if(site&&z.stream?.(p))return 'water';
   if(site&&near(z,/^paver$/,p,3.5,2.9))return 'stone';
   const slope=n?1-n.dot(dir):0;
-  if(b.eco===1||b.eco===3){if(slope>.14)return 'stone';if(site&&near(z,GREENERY,p,1.7,1.7))return 'foliage';return b.eco===1?'soil':'stone'}
+  if(b.eco===1||b.eco===3){if(slope>.14)return 'stone';if(site&&near(z,GREENERY,p,1.7,1.7))return 'foliage';return b.eco===1?'soil':h<5?'ice':'snow'} // brzeg zamarzniętej wody to lód, wyżej śnieg
   if(b.eco===2||b.n==='PIASKOWA')return slope>.2?'stone':'sand';
   // ZIELONA: te same progi co skóra gruntu w motion/verdure.js (piasek przy brzegu, skała na stoku, polana albo ściółka lasu)
   if(b.n==='ZIELONA')return h<10?'sand':slope>.08?'stone':site&&near(z,GREENERY,p,1.7,1.7)||clearing(b,dir)>.5?'foliage':'soil';

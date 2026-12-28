@@ -65,14 +65,16 @@ export function groundSkin(mat,b,wiek=''){ // wiek: GLSL pola starodrzewu (motio
    vec3 runo=mix(vec3(.060,.120,.020),vec3(.150,.225,.045),smoothstep(.25,.75,.5*g2.b+.5*g1.b));
    col=mix(mix(mix(mlody,stary,old),runo,.68*smoothstep(60.,240.,vd)),laka,open);}`:''}
    vec3 rock=mix(vec3(.13,.13,.115),vec3(.33,.32,.27),g1.b);rock=mix(rock,moss,smoothstep(.5,.75,g2.b)*.6);
-   col=mix(col,rock,smoothstep(.045,.11,slope+.035*(g1.b-.5)));
+   ${wiek?`// zbocze: murawa i mech trzymają się do ok. 40°, wyżej wychodzą skalne żebra; zieleń zostaje na półkach
+   float zebro=smoothstep(.20,.46,slope+.22*(g2.b-.5)+.10*(g1.b-.5));rock=mix(rock,mix(moss,grass,.45),.42+.45*smoothstep(.42,.62,g2.b));
+   col=mix(col,mix(grass*.86,moss,.35),.55*smoothstep(.04,.12,slope)*(1.-zebro));col=mix(col,rock,zebro*.78);`:'col=mix(col,rock,smoothstep(.045,.11,slope+.035*(g1.b-.5)));'}
    float sandK=1.-smoothstep(5.,15.,hgt+9.*(g2.b-.5));
    vec3 sand=mix(vec3(.45,.36,.21),vec3(.66,.55,.35),g1.b);sand*=mix(.52,1.,smoothstep(.6,3.6,hgt+g1.b));
    col=mix(col,sand,sandK);
    col*=(.72+.56*g3.b)*(1.+.5*(g1.r-.5)+.35*(g3.g-.5));
    float detail=1.-smoothstep(700.,1900.,vd);
    vec3 canopyC=vec3(.052,.125,.026)*(.55+.9*vdN(P/31.))*(.7+.6*g2.b);
-   vec3 far=mix(diffuseColor.rgb,mix(canopyC,grass*.7,open*.8),.86*(1.-sandK)*(1.-smoothstep(.05,.13,slope)));
+   vec3 far=mix(diffuseColor.rgb,mix(canopyC,grass*.7,open*.8),.86*(1.-sandK)*(1.-${wiek?'.5*smoothstep(.24,.5,slope)':'smoothstep(.05,.13,slope)'}));
    col=mix(far,col,detail);
    for(int i=0;i<8;i++)if(vdPits[i].w>0.)near*=smoothstep(vdPits[i].w*.95,vdPits[i].w*1.35,distance(D,vdPits[i].xyz)*R);
    diffuseColor.rgb=mix(diffuseColor.rgb,col,near);

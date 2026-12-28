@@ -1,7 +1,7 @@
 // Próbki ciała i broni liczone w kodzie: czysty DSP bez WebAudio i bez plików (działa też w node: test/dzwiek/probki.cjs).
 // render(nazwa, wariant, sr) -> Float32Array, zawsze ten sam wynik dla tych samych argumentów. Budowa: krótkie ziarna szumu
 // (grain), zestrojone rezonanse uderzonej bryły (modes) i przesuwane tony (sweep). Głośność wyrównana w render().
-export const STEP=['stone','sand','soil','foliage','metal','ice','water','wood'];
+export const STEP=['stone','sand','soil','foliage','metal','ice','water','wood','snow'];
 export const HIT=['flesh','metal','shield','rock','armor','hull','wood','ice'];
 const MISC=['thud','splash','flap','clink','dodge','jump','takeoff','boost','summon','dismiss','raise','block','perfect','parry','trzask','upadek','glaz','krysztal','miekko'];
 /* liczba wariantów: kroki i trafienia powtarzają się najczęściej */
@@ -42,6 +42,8 @@ const RECIPE={
  'step:sand':[.30,(k,d)=>{k.sweep(0,82*d,56,.05,.30,.006,.030);k.grain(0,.9,'bp',1500*d,.55,.016,.052,820);k.grain(.045,.5,'bp',2400*d,.6,.020,.040,1300);k.crumbs(.01,.17,22,.28,'bp',2200,5200,1.6,.004)}],
  'step:soil':[.26,(k,d)=>{k.sweep(0,118*d,64,.05,.34,.003,.026);k.grain(0,1.5,'bp',430*d,.7,.004,.030,260);k.grain(.004,.55,'bp',980*d,.8,.005,.022);k.grain(.05,.8,'bp',560*d,.7,.006,.024);k.crumbs(.012,.10,9,.34,'bp',900,2300,1.4,.006)}],
  'step:foliage':[.34,(k,d)=>{k.sweep(0,92*d,56,.05,.34,.004,.030);k.grain(0,.30,'lp',620*d,.8,.005,.030);k.crumbs(0,.20,26,.62,'hp',2600*d,6800,.9,.0055);k.grain(.02,.42,'bp',4200*d,.7,.030,.050,2600)}],
+ // śnieg: miękkie zapadnięcie, potem gęste skrzypienie ubijanych ziaren, które opada w dół
+ 'step:snow':[.36,(k,d)=>{k.sweep(0,70*d,46,.09,.34,.014,.050);k.grain(0,.8,'bp',390*d,.9,.026,.070,240);k.crumbs(.014,.20,60,.5,'bp',560*d,1050,5,.0075);k.grain(.05,.34,'bp',820*d,3.2,.030,.060,560)}],
  'step:metal':[.62,(k,d)=>{k.grain(0,.8,'hp',3200*d,.7,.0003,.003);k.modes(0,[[152,.42,.050],[417,.5,.110],[1093,.36,.150],[1764,.24,.120],[2681,.16,.085],[4120,.09,.050]],d);k.modes(.05,[[523,.18,.07],[1390,.14,.08]],d)}],
  'step:ice':[.28,(k,d)=>{k.sweep(0,170*d,96,.04,.22,.002,.016);k.grain(0,.8,'hp',4600*d,.7,.0004,.007);k.crumbs(.004,.10,30,.42,'hp',4400*d,8200,1.1,.0024);k.modes(.001,[[1930,.24,.022],[3140,.24,.018],[5230,.18,.012]],d);k.crumbs(.05,.10,18,.20,'bp',3000,6200,3,.0035)}],
  'step:water':[.55,(k,d)=>{k.sweep(0,150*d,70,.06,.32,.004,.040);k.grain(0,1.0,'bp',1150*d,.55,.010,.075,620);k.grain(.03,.45,'bp',2600*d,.7,.022,.060,1500);
