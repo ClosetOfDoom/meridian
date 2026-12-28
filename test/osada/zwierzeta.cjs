@@ -10,6 +10,7 @@ const ok=(c,m,x)=>{console.log((c?'PASS ':'FAIL ')+m+(x!==undefined?'  '+JSON.st
 (async()=>{
  const s=await open(process.argv[2]),p=s.p;
  try{
+  await p.waitForFunction(()=>F.cast?.ready,null,{timeout:120000}); // bez wczytanych modeli zwierzęta nie mają ciał (o.rig) i nie ma czego liczyć
   await p.evaluate(()=>{window.H=G.H;const T=G.THREE,H=G.H,V=(...a)=>new T.Vector3(...a);let now=performance.now();window.V=V;window.B=F.planets.find(b=>b.n==='ZIELONA');
    window.fr=(n=1)=>{for(let i=0;i<n;i++){G.S.hp=100;H.inv=1e9;now+=1000/30;__M.frame(now)}};
    window.land=(b,d)=>{F.landed=b;F.gy=undefined;F.lb=1;H.pos.copy(b.ctr).addScaledVector(d,F.heightAt(b,d)+1);H.gv.setScalar(0);H.spd=0;F.ja=F.jv=0;F.jcOn=false;F.swim=0;F.hd=(Math.abs(d.y)<.9?V(0,1,0):V(1,0,0)).projectOnPlane(d).normalize()};

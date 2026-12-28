@@ -13,6 +13,7 @@ const ROLE={
  heavy:{wind:1,cool:2.35,rec:1.1,run:16,walk:5.6,ring:17,solo:12.5,evade:0,block:.34,charge:.35},
  predator:{wind:.95,cool:1.95,rec:.12,run:15,walk:9,ring:23,solo:19,evade:.34,block:0,charge:.6}};
 const len=(x,z)=>Math.sqrt(x*x+z*z); // Math.hypot jest w V8 kilka razy wolniejszy
+const SPACE=18; // drapieżniki terytorialne: odstęp czekających od siebie nawzajem (bez wpływu na żeton, zasięg i obrażenia)
 const LEAP=.27,POUNCE=22; // skok drapieżnika: ostatnie 0,27 s zapowiedzi, start z najwyżej 22 j.
 // kto ma sylwetkę brutala: w najeździe pierwszy i czwarty, na dziko nieparzyste legowiska (jak dotąd)
 export const brute=o=>o.raid?(o.id-100)%3===0:o.id%2===1;
@@ -173,7 +174,9 @@ export function foeMind(G,F,{b,frame,inv,height,cols,obstacle}){
  // prędkość docelowa -> łagodne przyspieszenie, odstęp między wrogami, kurs ciała
  function give(o,m,sd,vx,vz,rate,fx,fz){
   const q=1-Math.exp(-rate*sd);m.vx+=(vx-m.vx)*q;m.vz+=(vz-m.vz)*q;let x=m.vx,z=m.vz;
-  if(rate<100)for(let i=0;i<g.n;i++){const p=list[i];if(p===o)continue;const ex=o.x-p.x,ez=o.z-p.z,d=len(ex,ez);if(d<8&&d>.01){const f=(8-d)*2.2/d;x+=ex*f;z+=ez*f}}
+  if(rate<100)for(let i=0;i<g.n;i++){const p=list[i];if(p===o)continue;const ex=o.x-p.x,ez=o.z-p.z,d=len(ex,ez),wide=m.role==='predator'&&p.mind.role==='predator'&&!(m.tok>0)&&d<SPACE;
+   if(wide&&d>.01){const f=(SPACE-d)*.8/d;x+=ex*f;z+=ez*f}
+   if(d<8&&d>.01){const f=(8-d)*2.2/d;x+=ex*f;z+=ez*f}}
   // nie wchodzi w bohatera: składowa do środka gaśnie na obwodzie zwarcia
   const hx=hero.x-o.x,hz=hero.z-o.z,hl=Math.max(.01,len(hx,hz)),inw=(x*hx+z*hz)/hl,room=Math.max(0,hl-NEAR)/Math.max(sd,1e-4);if(inw>room){x-=hx/hl*(inw-room);z-=hz/hl*(inw-room)}
   const v=out.v=len(x,z);out.x=o.x+x;out.z=o.z+z;const face=Math.atan2(fx-o.x,fz-o.z);

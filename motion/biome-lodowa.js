@@ -20,7 +20,7 @@ export function omijaj(b,zapas=0){const F=globalThis.F,dol=b.dolina,W={d:1},M={m
 export const LODOWA={id:'lodowa',grupa:'lasLodowej',horyzont:0xa9c6e2,kinds:KINDS,K,opis:KINDS.map(opis),bezTrawy:true,zorza:true,
  mech:{snieg:true,polnoc:'.30',gora:'1.',nasada:'.55'},poswiata:'vec3(.06,.36,.62)',
  dziura:['4.8','4.3','.84,.96','1.,1.07'],
- mlode:K.mlode0,klody:K.kloda0,glazy:K.glaz0,runo:K.borowka0,trawa:K.trawa0,ciche:[K.zaspa0,K.lodek0,K.porost0,K.galazki0],pasmoRuna:k=>k>=K.trawa0,
+ mlode:K.mlode0,klody:K.kloda0,glazy:K.glaz0,runo:K.borowka0,trawa:K.trawa0,krzewy:[K.borowka0],ciche:[K.zaspa0,K.lodek0,K.porost0,K.galazki0],pasmoRuna:k=>k>=K.trawa0,
  zasieg:(i,I)=>i<K.borowka0?I.zasieg+2:Math.max(4.2,I.zasieg*1.2),cap:{big:[28,70,260],small:[60,120,300],floor:[420,1400],tiny:[520,1700]},cien:i=>i<3?50:150,
  pien:(k,I,s)=>Math.min(5.9,I.r*s*1.04),cokol:[4.0,5.2,3.5],
  klodaZ:(k,u,I)=>.35*I.r*Math.sin((u+.5)*3.2+(k===K.kloda0?81:82)),kamien:(k,I,s)=>[I.r*s*.92,I.H*s*.86],

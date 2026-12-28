@@ -8,6 +8,8 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {creature} from './creature.js';
 import {SPECIES} from './species.js';
+import {FLYERS,FLOCK,flyer} from './flyer.js';
+import {SERPENT,serpent} from './serpent.js';
 // wysokosc w jednostkach gry przy sc=1 (proceduralny mieszkaniec ma ok. 7 j., zwierze ok. 6 j.)
 export const CAST={npc_nemea:7.4,npc_sarga:7.4,npc_velin:7.4,npc_guard:8.2,mob_raider:7.6,mob_brute:8.4,animal_grazer:6.2};
 export const TREES=['tree_jungle','tree_broad','tree_desert','tree_ice'];
@@ -64,6 +66,13 @@ export function cast(G){
  const beasts={};
  for(const [n,SP] of Object.entries(SPECIES)){pending++;
   loader.load(SP.file,g=>{try{beasts[n]=creature(G,g,SP);lib[n]=beasts[n].lib;for(let i=0;i<STOCK;i++)later(()=>stock(n))}catch(e){console.error('[cast] '+n,e);beasts[n]=lib[n]=null}pending--},undefined,e=>{console.error('[cast] nie wczytano '+n,e);pending--;lib[n]=null})}
+ // rodzina latająca: ciała podniebnych płaszczek (motion/flyer.js); bez pliku zostają proceduralne
+ const flyers={};
+ for(const [n,file] of Object.entries(FLYERS)){pending++;
+  loader.load(file,g=>{try{lib[n]=flyers[n]=flyer(G,g,n);for(let i=0;i<5;i++)later(()=>flyers[n].stock(5))}catch(e){console.error('[cast] '+n,e);flyers[n]=lib[n]=null}pending--},undefined,e=>{console.error('[cast] nie wczytano '+n,e);pending--;lib[n]=null})}
+ // wąż wodny strumieni NEMEI i ZIELONEJ (motion/serpent.js), jeden na całą grę: strumień pod bohaterem jest zawsze jeden
+ let waz=null;pending++;loader.load(SERPENT,g=>{try{waz=lib.strumieniec=serpent(G,g)}catch(e){console.error('[cast] strumieniec',e);lib.strumieniec=null}pending--},undefined,e=>{console.error('[cast] nie wczytano strumieniec',e);pending--;lib.strumieniec=null});
+ const flock=land=>flyers[FLOCK[land]?.form]||null;
  function firstMesh(g){let mesh=null;g.scene.traverse(o=>{if(o.isMesh&&!mesh)mesh=o});if(mesh)mesh.updateWorldMatrix(true,false);return mesh}
  for(const n of TREES){
   pending++;
@@ -221,5 +230,5 @@ export function cast(G){
  const LIE=1.75;
  // reakcja na trafienie {kind,fx,sx,amp,dur,hold}; false = ten model nie ma własnych reakcji
  const react=(inst,rx)=>!!(inst?.own&&inst.eng.react(inst,rx));
- return {take,give,drive,react,key,alt,lib,trees,beasts,get beast(){return beasts.predator_nemea},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
+ return {take,give,drive,react,key,flyers,flock,get serpent(){return waz},alt,lib,trees,beasts,get beast(){return beasts.predator_nemea},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
 }
