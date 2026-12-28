@@ -29,8 +29,8 @@ export const CALLS={
 export function acoustics(G,F){
  const {AU,S,H,camera}=G,R=rng(4177),st={wild:true,under:0,air:1,walls:0,woods:0,calls:0,falls:0,beats:0,duck:1},cd=new Map(),d=V(),n=V(),e1=V(),e2=V(),p=V(),q=V();
  let c=null,L=null,next=0,probeT=0,woodT=0,beatT=0,fallT=0,trees=0,wall=0,hush=0,calm=0,lastB=null;
- function init(){c=AU.ctx;L={};
-  const conv=(sec,first,seed,dark)=>{const k=c.createConvolver(),x=impulse(c.sampleRate,sec,first,seed,dark),b=c.createBuffer(2,x[0].length,c.sampleRate);b.copyToChannel(x[0],0);b.copyToChannel(x[1],1);k.normalize=false;k.buffer=b;const g=c.createGain();g.gain.value=0;AU.medium.connect(k).connect(g).connect(AU.m);return g.gain};
+ function init(){c=AU.ctx;L={};AU.wet=c.createGain();AU.wet.gain.value=(F.vol?.s??1)>0?1:0;AU.wet.connect(AU.m); // wspólne wyjście pogłosu: suwak Efekty na zerze ucina też wybrzmiewanie (applyVol)
+  const conv=(sec,first,seed,dark)=>{const k=c.createConvolver(),x=impulse(c.sampleRate,sec,first,seed,dark),b=c.createBuffer(2,x[0].length,c.sampleRate);b.copyToChannel(x[0],0);b.copyToChannel(x[1],1);k.normalize=false;k.buffer=b;const g=c.createGain();g.gain.value=0;AU.medium.connect(k).connect(g).connect(AU.wet);return g.gain};
   L.walls=conv(2.1,.075,11,2.2);L.woods=conv(.75,.021,29,6);
   L.falls=[0,1].map(()=>{const s=c.createBufferSource(),lo=c.createBiquadFilter(),hi=c.createBiquadFilter(),h=c.createGain(),g=c.createGain(),o=c.createStereoPanner();s.buffer=AU.nb;s.loop=true;lo.type='lowpass';lo.frequency.value=520;hi.type='bandpass';hi.frequency.value=1900;hi.Q.value=.4;h.gain.value=.4;g.gain.value=0;s.connect(lo).connect(g);s.connect(hi).connect(h).connect(g);g.connect(o).connect(AU.amb);s.start(0,R());return {g:g.gain,h:h.gain,o:o.pan}});
   const s=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.nb;s.loop=true;b.type='bandpass';b.frequency.value=2600;b.Q.value=.5;g.gain.value=0;s.connect(b).connect(g).connect(AU.amb);s.start(0,.9);L.leaves=g.gain;L.leavesF=b.frequency}

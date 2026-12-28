@@ -9,17 +9,19 @@ Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje inte
 ## 1. Światy (NEMEA to najniższy dopuszczalny poziom; żadnego przekolorowywania tych samych roślin)
 - [ ] ZIELONA, pradawny las strefy umiarkowanej: ogromne liściaste drzewa, ruiny w mchu, paprocie i kwiaty, rzeki i wodospady, polany, górskie jeziora, leśne osady, poranna mgła, spokojne stada
 - [ ] NEMEA, pierwotna dżungla: odsłonięte korzenie, liany, warstwowe korony, burze, świecące organizmy nocą, drapieżniki terytorialne, osady na palach, bagna i zalany las
-- [~] LODOWA, świat lodowców: popękany lód, zamarznięte wodospady, ośnieżone iglaste, śnieg niesiony wiatrem, jaskinie lodowe, zorza, zwierzęta w futrach, ślady i odkształcany śnieg, śliska powierzchnia
-  - jest: tajga, śnieżne pole, lodowiec, grota z pogłosem, zamarznięty wodospad, szkielet, zorza, śnieg i lód jako osobne materiały kroków. Do poprawy: zielone drzewa na horyzoncie, wodospad jako wolny blok, prześwietlona czaszka
+- [x] LODOWA, świat lodowców: popękany lód, zamarznięte wodospady, ośnieżone iglaste, śnieg niesiony wiatrem, jaskinie lodowe, zorza, zwierzęta w futrach, ślady i odkształcany śnieg, śliska powierzchnia
+  - tajga, śnieżne pole, lodowiec, grota z pogłosem, zamarznięty wodospad, szkielet lewiatana, zorza; testy `wild/lodowa-*` (cztery) i kadry obejrzane
 - [ ] PIASKOWA, cywilizacja pustyni: kaniony, skały rzeźbione wiatrem, warstwowe klify, wielkie wydmy, łuki, oazy i podziemne źródła, rośliny pustynne, opuszczone budowle, wędrujące stada, burze piaskowe
-- [ ] SARGA i VELIN: własna ekologia, geologia, pogoda, stworzenia i architektura, zgodne z istniejącą fabułą
+- [~] SARGA i VELIN: własna ekologia, geologia, pogoda, stworzenia i architektura, zgodne z istniejącą fabułą
+  - VELIN jest: torfowiska, las skrzypów, smoczy gaj, latarnia, bazaltowe organy, parujące tarasy, mgła i deszcz; testy `wild/velin-*`. SARGA jeszcze nie
 - [~] Na każdej planecie co najmniej trzy odległe od siebie miejsca warte odkrycia (18)
-  - LODOWA 3 z 3
+  - LODOWA 3 z 3, VELIN 3 z 3; razem 6 z 18
 
 ## 2. Studio stworzeń
 - [~] Audyt wszystkich zwierząt i wrogów
-  - gatunki studia mają kadry i test obsady (`walka/stwory`); latające nadal stare i płaskie
-- [ ] Rodziny szkieletów: duże i małe czworonogi, latające, wężowe, wodne, dwunożne, ciężko opancerzone
+  - `docs/CREATURE-AUDIT.md`; wrogowie dwunożni i opancerzeni w pracy
+- [~] Rodziny szkieletów: duże i małe czworonogi, latające, wężowe, wodne, dwunożne, ciężko opancerzone
+  - są: czworonogi, latające, wężowe i wodne (strumieniec); brakuje dwunożnych i ciężko opancerzonych
 - [ ] Każdy ważny gatunek: sylwetka, chód, żerowanie, reakcja na zagrożenie, kontakt z otoczeniem, ataki, reakcje na cios z kierunku, śmierć albo obezwładnienie
 - [ ] Różnice osobników: wiek, wielkość, barwa, znaki, temperament
 
