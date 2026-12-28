@@ -4,7 +4,9 @@
    Obiekty: 6 drzew (OPIS[biom].drzewa) i 2 gaje na daleki plan. Wynik w assets/forge/las_BIOM: dal.webp, dal_n.webp, dal.json.
    Wymaga: NODE_PATH z playwright, MERIDIAN_CHROME, MERIDIAN_THREE, sharp z globalnego @gltf-transform/cli. */
 // gaj: duze [x, z, drzewo, skala], wypelnienie n drzew ze zbioru w promieniu R; dol = o ile schowac pnie pod grunt
-const OPIS={zielona:{pliki:['olbrzym','srednie'],drzewa:['dab0','buk0','lipa0','brzoza0','klon0','jarzab0'],
+const OPIS={lodowa:{tlo:[176,192,206],pliki:['olbrzym','srednie'],drzewa:['swierk0','limba0','swierk1','modrzew0','swierk2','suchar0'],
+ gaje:[{duze:[[-20,12,'swierk0',.92],[19,10,'swierk1',.80],[-2,-22,'swierk0',.86],[4,16,'swierk1',.74]],n:22,zbior:['swierk2','swierk2','swierk2','modrzew0'],skala:[1.25,1.0,1.1],R:46,dol:5},{duze:[[-23,-8,'swierk1',.82],[18,-17,'swierk0',.84],[3,22,'limba0',.94],[-9,16,'swierk0',.76]],n:22,zbior:['swierk2','modrzew0','swierk2','swierk2'],skala:[1.25,1.0,1.1],R:46,dol:5}]},
+ zielona:{pliki:['olbrzym','srednie'],drzewa:['dab0','buk0','lipa0','brzoza0','klon0','jarzab0'],
  gaje:[{duze:[[-20,14,'dab0',.80],[21,9,'lipa0',.86],[-3,-24,'buk0',.84]],n:20,zbior:['klon0','lipa0','brzoza0','klon0'],skala:[1.05,1.0,1.1],R:46,dol:9},{duze:[[-22,-10,'buk0',.80],[20,-18,'dab0',.78],[4,24,'lipa0',.90],[-14,18,'buk0',.86]],n:20,zbior:['klon0','brzoza0','klon0','jarzab0'],skala:[1.05,1.0,1.1],R:46,dol:9}]}};
 const {chromium}=require('playwright'),path=require('node:path'),fs=require('node:fs'),{execSync}=require('node:child_process');
 const sharp=require(path.join(execSync('npm root -g').toString().trim(),'@gltf-transform','cli','node_modules','sharp'));
@@ -16,7 +18,7 @@ const BIOM=process.argv[2],O=OPIS[BIOM],ROOT=path.resolve(__dirname,'..','..','.
   return r.fulfill({path:u.startsWith('/three/')?path.join(process.env.MERIDIAN_THREE,u.slice(7)):path.join(ROOT,u.slice(1)),contentType:u.endsWith('.js')?'application/javascript':u.endsWith('.webp')?'image/webp':'application/octet-stream'})});
  await p.goto('http://x/');
  await p.evaluate(async({PX,SS,BIOM,O})=>{
-  const T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
+  const TLO=O.tlo||[62,88,30],T=await import('three'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js'),{MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
   const V=(...a)=>new T.Vector3(...a),R=new T.WebGLRenderer({antialias:false}),L=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),M={},N=PX*SS;
   const D=`/assets/forge/las_${BIOM}/`;for(const n of O.pliki)(await L.loadAsync(D+n+'.glb')).scene.traverse(o=>{if(o.isMesh)M[o.name]=o});
   const I=await (await fetch(D+BIOM+'.json')).json(),tx=await new T.TextureLoader().loadAsync(D+'kolor.webp');tx.wrapT=T.RepeatWrapping;tx.flipY=false;tx.anisotropy=8;tx.colorSpace=T.NoColorSpace;
@@ -42,7 +44,7 @@ const BIOM=process.argv[2],O=OPIS[BIOM],ROOT=path.resolve(__dirname,'..','..','.
   for(let f=0;f<16*12;f++){const X=f%16*PX,Y=(f/16|0)*PX;let ask=[];const has=new Uint8Array(PX*PX);for(let y=0;y<PX;y++)for(let x=0;x<PX;x++)has[y*PX+x]=C[((Y+y)*W+X+x)*4+3]?1:0;
    for(let it=0;it<14;it++){const add=[];for(let y=0;y<PX;y++)for(let x=0;x<PX;x++){if(has[y*PX+x])continue;let c=[0,0,0],n=[0,0,0],w=0;for(const [i,j] of [[0,1],[1,0],[0,-1],[-1,0]]){const xx=x+i,yy=y+j;if(xx<0||yy<0||xx>=PX||yy>=PX||!has[yy*PX+xx])continue;const t=(Y+yy)*W+X+xx;w++;for(let l=0;l<3;l++){c[l]+=C[t*4+l];n[l]+=NN[t*3+l]}}if(w)add.push([x,y,c.map(q=>q/w),n.map(q=>q/w)])}
     for(const [x,y,c,n] of add){const t=(Y+y)*W+X+x;has[y*PX+x]=1;for(let l=0;l<3;l++){C[t*4+l]=c[l];NN[t*3+l]=n[l]}}}
-   for(let y=0;y<PX;y++)for(let x=0;x<PX;x++)if(!has[y*PX+x]){const t=(Y+y)*W+X+x;C[t*4]=62;C[t*4+1]=88;C[t*4+2]=30}}
+   for(let y=0;y<PX;y++)for(let x=0;x<PX;x++)if(!has[y*PX+x]){const t=(Y+y)*W+X+x;C[t*4]=TLO[0];C[t*4+1]=TLO[1];C[t*4+2]=TLO[2]}}
   window.C=C;window.NN=NN;window.meta={px:PX,kolumny:16,wiersze:12,wysokosci:EL,obiekty:Object.fromEntries(objs.map((o,k)=>[o.n,{k,r:+o.r.toFixed(2),h:+o.h.toFixed(2)}]))};
  },{PX,SS,BIOM,O});
  const W=16*PX,H=12*PX,grab=async n=>{const parts=[];const len=await p.evaluate(n=>window[n].length,n);for(let i=0;i<len;i+=3e6)parts.push(Buffer.from(await p.evaluate(([n,i])=>{const a=window[n].subarray(i,i+3e6);let s='';for(let k=0;k<a.length;k+=8190)s+=btoa(String.fromCharCode(...a.subarray(k,k+8190)));return s},[n,i]),'base64'));return Buffer.concat(parts)};

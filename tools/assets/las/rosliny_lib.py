@@ -225,17 +225,17 @@ def glowka(g, p, n, s, kafel, col, ph, wt=.25, krzyz=False):
 def lodyga(g, a, b, w, col, ph, wt=.25, lf=1):
     sd = nrm(np.cross(b - a, hor(ph * 6.28)) + 1e-6); V = np.array([a - sd * w, a + sd * w, b - sd * w * .6, b + sd * w * .6]); C = np.ones((4, 4)); C[:, :3] = np.array(col) * np.array([[.6], [.6], [1], [1]]); g.add(V, UP + 0 * V, tile('zdzblo', [.2, .8, .2, .8], [.1, .1, .6, .6]), (wt, ph), np.array([[0, 0], [0, 0], [lf, 0], [lf, 0]]), C, [[0, 1, 3], [0, 3, 2]])
 
-def kamien(seed, lo, wym, kol, czaplaszcz=.05, y=.22):
+def kamien(seed, lo, wym, kol, czaplaszcz=.05, y=.22, kaf='kora_b', plaszcz=15):
     """glaz: kula przycieta plaszczyznami, kora_b rzutowana z dominujacej osi"""
     n = (12, 6, 3)[lo]; F = []; 
     for ax in range(3):
         for sg in (1, -1):
             u, v = np.meshgrid(np.linspace(-1, 1, n + 1), np.linspace(-1, 1, n + 1), indexing='ij'); u = np.tan(u * .7854); v = np.tan(v * .7854); D = np.zeros((n + 1, n + 1, 3)); D[..., ax] = sg; D[..., (ax + 1) % 3] = u; D[..., (ax + 2) % 3] = v * sg; F.append(nrm(D))
-    r = gen(seed); pl = nrm(r.normal(size=(15, 3))); pd = gen(seed, 1).uniform(.70, 1, 15); wym = np.array(wym)
+    r = gen(seed); pl = nrm(r.normal(size=(plaszcz, 3))); pd = gen(seed, 1).uniform(.70, 1, plaszcz); wym = np.array(wym)
     def ksz(D): dt = D @ pl.T; q = np.where(dt > .05, pd / np.maximum(dt, .05), 9); q = np.sort(q, -1); k = np.minimum(q[..., 0], 1.1); return D * (k * (1 + .025 * np.sin(D @ np.array([7, 11, 5])) + .02 * np.sin(D @ np.array([13, -9, 17]))))[..., None] * wym + UP * wym[1] * y
     out = []
     for D in F:
-        P = ksz(D); e = 1e-2; t1 = nrm(np.cross(D, [.3, .9, .2])); t2 = np.cross(D, t1); N = nrm(np.cross(ksz(nrm(D + t1 * e)) - P, ksz(nrm(D + t2 * e)) - P)); N *= np.sign(np.sum(N * D, -1, keepdims=True)); a = int(np.abs(D[n // 2, n // 2]).argmax()); i, j = (0, 2) if a == 1 else ((2, 1) if a == 0 else (0, 1)); m = wym.max() * 1.15; U = np.clip(P[..., i] / m * .5 + .5, 0, 1); Vv = P[..., j] / 38 + .13 * seed + a * .3; u0, _, u1, _ = siatka.T['kora_b']; uv = np.stack([u0 + .004 + (u1 - u0 - .008) * U, Vv], -1)
+        P = ksz(D); e = 1e-2; t1 = nrm(np.cross(D, [.3, .9, .2])); t2 = np.cross(D, t1); N = nrm(np.cross(ksz(nrm(D + t1 * e)) - P, ksz(nrm(D + t2 * e)) - P)); N *= np.sign(np.sum(N * D, -1, keepdims=True)); a = int(np.abs(D[n // 2, n // 2]).argmax()); i, j = (0, 2) if a == 1 else ((2, 1) if a == 0 else (0, 1)); m = wym.max() * 1.15; U = np.clip(P[..., i] / m * .5 + .5, 0, 1); Vv = P[..., j] / 38 + .13 * seed + a * .3; u0, _, u1, _ = siatka.T[kaf]; uv = np.stack([u0 + .004 + (u1 - u0 - .008) * U, Vv], -1)
         C = np.zeros((n + 1, n + 1, 4)); C[..., :3] = np.array(kol) * (lerp(.55, 1.0, np.clip(N[..., 1:2] * .5 + .5, 0, 1)) * lerp(.62, 1, np.clip(P[..., 1:2] / wym[1] * 1.6 + .3, 0, 1))); out.append((P, N, uv, C, grid(n + 1, n + 1)))
     return out
 def dodaj_kamien(g, *a, przes=(0, 0, 0), **k):
@@ -272,7 +272,7 @@ def main(biom, ROD, PLIK):
                 for lod in range(L):
                     g, st = fn(s, lod); d, I = g.out(); q = [d['p'][I[j::3]] for j in range(3)]; ok = np.linalg.norm(np.cross(q[1] - q[0], q[2] - q[0]), axis=1) > 1e-8; I = I.reshape(-1, 3)[ok].ravel(); M[f'{fam}{k}_l{lod}'] = (d, I); tr.append(len(I) // 3)
                     if lod == 0: e = dict(st, plik=f)
-                info[f'{fam}{k}'] = dict(e, trojkaty=tr); print('KROK', fam, k, tr, {x: y for x, y in e.items() if x != 'plik'}, flush=True)
+                info[f'{fam}{k}'] = dict(e, trojkaty=tr); print('KROK', fam, k, tr, {x: y for x, y in e.items() if x not in ('plik', 'miejsce')}, flush=True)
         glb(M, os.path.join(OUT, f + '_raw.glb'), biom); allm.update(M); print('ZAPIS', f, flush=True)
     json.dump(info, open(J, 'w'), separators=(',', ':'))
     if not (bpy and A.get('--blend') and not only): return
