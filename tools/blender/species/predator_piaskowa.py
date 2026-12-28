@@ -39,8 +39,8 @@ HEAD = [
  (h(0, 3.05, 4.46), h(0, 3.6, 4.5), .66, .6, (Z, .84), .3, 0), (h(0, 3.8, 4.34), h(0, 4.55, 4.12), .5, .34, (Z, .84), .25, 0), (h(0, 3.5, 4.86), h(0, 4.6, 4.5), .22, .14, (X, 1.5), .2, 0),
  (h(.42, 3.1, 4.28), h(.42, 3.7, 4.16), .44, .34, None, .18, 1), (h(.44, 3.3, 4.72), h(.38, 3.95, 4.58), .2, .14, None, .14, 1), (h(0, 4.72, 4.34), h(0, 4.84, 4.12), .17, .13, (X, 1.5), .08, 0),
 ]
-JAW = [(h(.3, 3.36, 4.05), h(.17, 4.45, 3.9), .22, .16, None, .14, 1), (h(0, 3.36, 3.97), h(0, 4.45, 3.82), .3, .21, None, .16, 0), (h(0, 4.45, 3.83), h(0, 4.56, 3.9), .2, .16, None, .1, 0)]
-EYE = (h(.44, 3.92, 4.52), .115); LID = (h(.5, 3.72, 4.7), h(.36, 4.14, 4.64), .11, .09)
+JAW = [(h(.24, 3.36, 4.05), h(.13, 4.45, 3.9), .19, .14, None, .14, 1), (h(0, 3.36, 3.97), h(0, 4.45, 3.82), .27, .19, None, .16, 0), (h(0, 4.45, 3.83), h(0, 4.56, 3.9), .2, .16, None, .1, 0)]
+EYE = (h(.44, 3.9, 4.5), .098); LID = (h(.52, 3.7, 4.68), h(.38, 4.14, 4.62), .125, .1)
 TAILP = [(TAIL[i], TAIL[i + 1], .62 - .068 * i, .62 - .068 * (i + 1), None, .02, 0) for i in range(6)]
 hz = lambda f, z: tuple(h(0, f, z)[1:])
 NST = [(3.18, 4.44, 0), (3.36, 4.48, 0), (3.53, 4.48, 0), (3.69, 4.46, 0), (3.83, 4.44, 0), (3.96, 4.42, -2), (4.09, 4.38, -4), (4.22, 4.34, -6), (4.36, 4.3, -8), (4.5, 4.25, -10), (4.64, 4.22, -11), (4.76, 4.2, -11)]
@@ -69,19 +69,19 @@ def tail_at(u):
 def accessories(lod):
     H, C = P.Parts(S.RECT), P.Parts(S.RECT); hd, jw = {'Head': 1.}, {'Jaw': 1.}; sg = (3, 2, 2)[lod]
     # pancerz: poprzeczne pasy zachodzących płyt, środkowa z kilem; pasy ku tyłowi leżą pod poprzednimi jak dachówki
-    rows = np.linspace(2.25, -1.95, (12, 9, 6)[lod]); st = rows[0] - rows[1]
+    rows = np.linspace(2.62, -2.25, (10, 8, 6)[lod]); st = rows[0] - rows[1]
     for i, f in enumerate(rows):
-        sh = float(np.interp(f, [-1.95, -1.2, .8, 1.7, 2.25], [.72, .95, 1, .86, .7])); w = plate_w(f); L = st * 1.9
-        p, n = S.surface(f, 0); p = p.copy(); p[0] = 0; n = unit(V(0, n[1], n[2])); blade(C, p + V(0, .12, -.05), V(0, -1, .16), n, L * 1.05, .74 * sh * (1, 1.1, 1.5)[lod], w, sg, bend=-.1, thick=.3, kind='plate', wide=SHIELD)
-        for k, th in enumerate(((30, 55, 78), (32, 62), (46, ))[lod]):
-            p, n = S.surface(f + (.5 * st if k % 2 == 0 else 0), th); blade(H, p - n * .05 + V(0, .1, 0), unit(V(.12 + .1 * k, -1, .02)), n, L * (1 - .06 * k), (.72, 1.0, 1.35)[lod] * sh, w, sg, bend=-.12, thick=.2, kind='plate2' if (i + k) % 3 == 0 else 'plate', wide=SHIELD)
+        sh = float(np.interp(f, [-2.25, -1.2, .4, 1.3, 1.9, 2.62], [.62, .92, .95, 1.22, 1.0, .62])); w = plate_w(f); L = st * 1.75 * (.7 + .3 * sh)
+        p, n = S.surface(f, 0); p = p.copy(); p[0] = 0; n = unit(V(0, n[1], n[2])); blade(C, p + V(0, .16, -.05), V(0, -1, .42 * sh), n, L * 1.1, .8 * sh * (1, 1.1, 1.5)[lod], w, sg, bend=.02, thick=.42, kind='plate', wide=SHIELD)
+        for k, th in enumerate(((27, 50, 73), (30, 60), (44, ))[lod]):
+            p, n = S.surface(f + (.5 * st if k % 2 == 0 else 0), th); blade(H, p - n * .05 + V(0, .1, 0), unit(V(.12 + .1 * k, -1, 0) + n * (.3 - .06 * k)), n, L * (1.06 - .1 * k), (.86 - .1 * k if lod == 0 else (1.05, 1.4)[lod - 1]) * sh, w, sg, bend=-.06, thick=.3, kind='plate2' if (i + k) % 3 == 0 else 'plate', wide=SHIELD)
         # kolce boczne: największe nad barkiem i biodrem
-        big = float(np.exp(-((f - 1.35) / .5) ** 2) + .8 * np.exp(-((f + 1.2) / .55) ** 2)); L = .34 + .62 * big
-        if f < 2.0 and (lod < 2 or big > .4): p, n = S.surface(f, 92); blade(H, p - n * .08, unit(n + V(.25, -.8, .16)), Z, L, .24 + .14 * big, w, (3, 2, 2)[lod], bend=.12, thick=.42, kind='spike', wide=SPIKE)
+        big = float(np.exp(-((f - 1.35) / .5) ** 2) + .8 * np.exp(-((f + 1.2) / .55) ** 2)); L = .3 + .95 * big
+        if f < 2.0 and (lod < 2 or big > .4): p, n = S.surface(f, 92); blade(H, p - n * .08, unit(n + V(.25, -.8, .16)), Z, L, .22 + .24 * big, w, (3, 2, 2)[lod], bend=.12, thick=.42, kind='spike', wide=SPIKE)
     # ogon: obręcze płyt, boczne kolce, buława
     m = (8, 5, 3)[lod]
     for i in range(m):
-        u = (i + .3) / m; c, r, j = tail_at(u * .9); w = {'Tail%d' % j: 1.}; L = 2.6 / m * 1.35
+        u = (i + .05) / m; c, r, j = tail_at(u * .92); w = {'Tail%d' % j: 1.}; L = 2.6 / m * 1.35
         blade(C, c + V(0, .1, r * .92), V(0, -1, .1), Z, L, r * 1.3 * (1, 1.2, 1.5)[lod], w, 2, bend=-.05, thick=.24, kind='plate', wide=SHIELD)
         if lod < 2:
             a = np.radians(58); n = V(np.sin(a), 0, np.cos(a)); blade(H, c + n * r * .92 + V(0, .1, 0), V(.06, -1, .02), n, L, r * 1.25 * (1, 1.25)[lod], w, 2, bend=-.05, thick=.2, kind='plate2' if i % 2 else 'plate', wide=SHIELD)
@@ -93,19 +93,17 @@ def accessories(lod):
     t = curve([h(0, 4.46, 4.5), h(0, 4.66, 4.85), h(0, 4.72, 5.3), h(0, 4.58, 5.78)], (6, 4, 3)[lod]); tube(C, t, list(np.interp(np.linspace(0, 1, len(t)), [0, .3, 1], [.24, .17, 0])), hd, 'spike', (8, 6, 4)[lod], (X, .8))
     for x, z, d, L, W in ((.2, 4.92, V(.18, -1, .55), .62, .36), (.46, 4.76, V(.6, -1, .4), .74, .38), (.6, 4.42, V(1, -.75, .12), .7, .34))[(0, 0, 1)[lod]:]:
         blade(H, h(x, 3.28, z), unit(d), Z, L, W, {'EarL': .5, 'Head': .5}, sg, bend=.18, thick=.36, kind='spike', wide=SPIKE)
-    blade(H, h(.24, 4.26, 4.68), V(.42, -1, .12), V(.2, .1, 1), .92, .42, hd, sg, bend=.05, thick=.3, kind='plate2', wide=SHIELD); blade(C, h(0, 4.5, 4.62), V(0, -1, .3), Z, 1.1, .5, hd, sg, bend=-.1, thick=.24, kind='plate', wide=SHIELD)
+    blade(H, h(.24, 4.26, 4.68), V(.42, -1, .12), V(.2, .1, 1), .92, .42, hd, sg, bend=.05, thick=.3, kind='plate2', wide=SHIELD); blade(C, h(0, 4.5, 4.6), V(0, -1, .34), Z, .72, .56, hd, sg, bend=-.1, thick=.3, kind='plate', wide=SHIELD); blade(C, h(0, 3.95, 4.95), V(0, -1, .2), Z, .95, .8, hd, sg, bend=-.1, thick=.3, kind='plate', wide=SHIELD); blade(H, h(.3, 3.75, 4.92), V(.3, -1, .1), V(.4, 0, 1), .8, .6, hd, sg, bend=-.1, thick=.28, kind='plate2', wide=SHIELD)
     if lod < 2:
-        eye(H, S.EYE[0] + V(.02, .02, 0), S.EYE[1] * 1.05, V(.82, .52, .14), hd, (10, 7)[lod], (3, 2)[lod])
+        eye(H, S.EYE[0] + V(-.005, .01, 0), S.EYE[1] * 1.05, V(.82, .52, .14), hd, (10, 7)[lod], (3, 2)[lod])
         for i, f in enumerate((4.62, 4.4, 4.18, 3.98, 3.8)[:(5, 3)[lod]]): x = .16 + .05 * i; cone(H, h(x, f, 4.02), V(.1, 0, -1), V(0, -1, 0), .2 - .015 * i, .07, hd, 'tooth', 4, 1); cone(H, h(x * .85, f - .1, 3.95), V(.1, 0, 1), V(0, -1, 0), .16, .06, jw, 'tooth', 4, 1)
         for b, e_, wi, wo, r in ((FL['ball'], FL['tip'], 'ToeIn_L', 'ToeOut_L', .19), (HL['ball'], HL['tip'], 'ToeHIn_L', 'ToeHOut_L', .175)):
             for x, l in ((-.3, .86), (0, 1), (.3, .86)):
                 a = V(b[0] + x * .85, b[1] + .02, .21); e = V(b[0] + x * 1.2, b[1] + .05 + (e_[1] - b[1]) * l, .13); w = {wi: .5, wo: .5} if x == 0 else {wi if x < 0 else wo: 1.}
                 toe(H, a, e, r, w, (7, 5)[lod], (4, 3)[lod]); cone(H, e + V(0, -.04, .05), V(x * .3, 1, -.1), Z, .52, .1, w, 'claw', (5, 4)[lod], (3, 1)[lod], .45)
-            q0, q1, bn = (FL['el'], FL['wr'], 'Forearm_L') if b is FL['ball'] else (HL['kn'], HL['hk'], 'Shin_L')      # łuski na goleni
-            for u, y in ((.25, .34), (.62, .3))[:(2, 1)[lod]]: c = q0 + (q1 - q0) * u; blade(H, c + V(.8, .5, .1) * y, V(.1, .1, -1), V(.85, .5, .1), .46, .42, {bn: 1.}, 2, bend=-.05, thick=.22, kind='plate2', wide=SHIELD)
     return H, C
 # ————————————————————————————— malowanie —————————————————————————————
-C = {k: lin(srgb(v)) for k, v in dict(piach='#b98a55', piach2='#dcb67c', rdza='#8e4a2c', skora='#4a3129', brzuch='#cfa878', szczel='#241612', plyta='#a8683a', plyta2='#e0b273', plyta3='#6d3526', wapien='#ead6ac', kosc='#ecdcb8', kosc2='#8a6844',
+C = {k: lin(srgb(v)) for k, v in dict(piach='#7a4a35', piach2='#a8714a', rdza='#5e2c22', skora='#33201f', brzuch='#a87a58', szczel='#160d0d', plyta='#b9824e', plyta2='#dcb27a', plyta3='#84482f', wapien='#f2e2bd', kosc='#ecdcb8', kosc2='#8a6844',
      pazur='#2c1f1c', warga='#1d1311', paszcza='#6c2a2e', jezyk='#b0565a', oko='#ffcf5a').items()}
 HEAT = np.array([1., .62, .16]); BASE = C['piach']
 def strata(t):
@@ -119,7 +117,7 @@ def body(p, n, ao, tag):
     a = np.clip((z + .25 * w) / 2.6, 0, 1); c = mix(np.broadcast_to(C['skora'], p.shape), C['piach'], sm(.12, .6, a) * .9); c = mix(c, C['rdza'], sm(.0, .5, w2) * .5); c = mix(c, C['brzuch'], sm(.25, .8, -up) * sm(.9, 1.2, z) * .75); c = mix(c, C['piach2'], peb * .4 * sm(-.3, .5, up)); c = mix(c, C['szczel'], crack * .6)
     rough = .74 + .06 * w; mouth = 0 * x; lip = 0 * x
     if tag == 1:
-        c = mix(c, C['piach'], .3 + 0 * x); c = mix(c, C['plyta3'], sm(4.2, 4.6, q[..., 1] + .1 * w2) * .75); e = np.linalg.norm(p - S.EYE[0], axis=-1); c = mix(c, C['szczel'], (1 - sm(.14, .28, e + .04 * w2)) * .9)
+        c = mix(c, C['piach'], .3 + 0 * x); c = mix(c, C['skora'], sm(4.0, 4.3, q[..., 1] + .1 * w2) * .6); c = mix(c, C['kosc2'], sm(4.45, 4.7, q[..., 1] + .12 * w2) * .85); e = np.linalg.norm(p - S.EYE[0], axis=-1); c = mix(c, C['szczel'], (1 - sm(.14, .28, e + .04 * w2)) * .9)
         mouth = sm(3.3, 3.5, q[..., 1]) * (1 - sm(-.72, -.45, up)) * (1 - sm(4.08, 4.18, q[..., 2])) * (1 - sm(.3, .4, q[..., 0])); lip = sm(3.45, 3.6, q[..., 1]) * (1 - sm(4.0, 4.12, q[..., 2])) * (1 - mouth)
     if tag == 2: c = mix(np.broadcast_to(C['brzuch'], p.shape), C['plyta3'], sm(3.9, 4.4, q[..., 1]) * .7) * (1 - .3 * crack)[..., None]; mouth = sm(.4, .65, up); lip = sm(.05, .3, up) * (1 - mouth)
     c = mix(c, C['warga'], lip * .8); c = mix(c, C['paszcza'], mouth)
@@ -130,9 +128,9 @@ def body(p, n, ao, tag):
 def strip(kind, u, v):
     z0 = u * 0; one = np.ones(u.shape + (3,)); nz = fbm(np.stack([u * 7, v * 5, z0 + len(kind) * 1.7], -1)); st = noise(np.stack([u * 34, v * 3, z0], -1)); e = np.abs(u - .5) * 2; em = one * 0; ro = z0 + .6; ht = st * .4
     if kind[:5] == 'plate':     # płyta: warstwy przyrostu równoległe do krawędzi, jasny starty brzeg, ciemna nasada, rysy
-        r = np.maximum(e * .92, np.abs(v - .32) / .68 * np.where(v > .32, 1, .55)); s = strata(r * 1.1 + .06 * nz + (3 if kind == 'plate2' else 0)); c = mix(one * C['plyta'], C['plyta2'], s); c = mix(c, C['plyta3'], (1 - sm(.0, .4, s)) * .8)
+        r = np.sqrt((e * .95) ** 2 + (np.abs(v - .3) / .7 * np.where(v > .3, 1, .6)) ** 2); s = strata(r * .8 + .16 * nz + (3 if kind == 'plate2' else 0)); c = mix(one * C['plyta'], C['plyta2'], s * .8 + .3 * nz); c = mix(c, C['plyta3'], (1 - sm(.0, .5, s)) * .55)
         if kind == 'plate2': c = mix(c, C['rdza'], .35 + z0)
-        c = mix(c, C['wapien'], sm(.8, .97, r + .06 * nz) * .75); c = c * (1 - .72 * (1 - sm(.02, .24, v)))[..., None]; scr = 1 - sm(.0, .06, np.abs(noise(np.stack([u * 5 + v * 3, v * 14, z0 + 3], -1)))); c = c * (1 - .28 * scr)[..., None] * (1 + .16 * st)[..., None]; ht = s * .7 - scr * .6 + sm(.75, .95, r) * .5; ro = z0 + .56 + .1 * nz
+        c = mix(c, C['wapien'], sm(.72, 1., r + .08 * nz) * .85); c = c * (1 - .72 * (1 - sm(.02, .24, v)))[..., None]; scr = 1 - sm(.0, .06, np.abs(noise(np.stack([u * 5 + v * 3, v * 14, z0 + 3], -1)))); c = c * (1 - .28 * scr)[..., None] * (1 + .16 * st)[..., None]; ht = s * .7 - scr * .6 + sm(.75, .95, r) * .5; ro = z0 + .56 + .1 * nz
         em = ((1 - sm(.01, .09, v)) * .5)[..., None] * HEAT
     elif kind == 'spike': c = mix(one * C['plyta3'], C['kosc'], sm(.1, .85, v + .15 * nz)) * (1 + .22 * noise(np.stack([v * 22, u * 3, z0], -1)))[..., None]; c = mix(c, C['pazur'], sm(.86, 1, v) * .7); ro = z0 + .42
     elif kind == 'toe': d = cells(np.stack([u * 8, v * 6, z0], -1)); c = mix(one * C['skora'], C['piach'], (1 - sm(.15, .5, d)) * .7) * (1 + .15 * st)[..., None]; ht = 1 - d
@@ -143,14 +141,14 @@ def strip(kind, u, v):
     else: c = one * C['warga'] * (1 + .3 * nz)[..., None]
     return c, ro, em, ht
 # ————————————————————————————— klipy —————————————————————————————
-GUARD = dict(hz=-.06, hp=0, np=2, dp=-3, tp=4, tc=-1, FLf=.14, FRf=-.12, HLf=-.16, HRf=.12, FLx=.04, FRx=.04, HLx=.04, HRx=.04, ea=.05, mn=.05)
+GUARD = dict(hz=-.24, hp=0, np=2, dp=-3, tp=4, tc=-1, FLf=.14, FRf=-.12, HLf=-.16, HRf=.12, FLx=.04, FRx=.04, HLx=.04, HRx=.04, ea=.05, mn=.05)
 CYCLE = dict(walk=2.7, stalk=2.7, trot=3.9, prowl=3.9, run=6.2)
-KIT = Mv.Kit(S, GUARD, k=.42, gain=dict(hp=.6, np=.55, dp=.6, hr=.6, sr=.6), CYCLE=CYCLE, WALK=dict(HL=0, FR=.07, HR=.5, FL=.57), FLOOR=.2)
+KIT = Mv.Kit(S, GUARD, k=.42, gain=dict(hp=.6, np=.55, dp=.6, hr=.6, sr=.6), CYCLE=CYCLE, WALK=dict(HL=0, FR=.07, HR=.5, FL=.57), FLOOR=.2, SHUT=6)
 sin, cos, ss = Mv.sin, Mv.cos, Mv.ss
 def waddle(ph, L, du, lift, sway, low=0., bob=.03):
     """chód jaszczura: stopy po przekątnej, tułów wygina się w literę S, głowa trzyma kierunek, ogon zamiata w przeciwną stronę"""
     q = Mv.gait(ph, dict(HL=0, FR=.07, HR=.5, FL=.57), (du, du), (L * du, L * du), (lift, lift * .85), bias=(.04, -.04), pitch=((26, 40), (24, 36)))
-    q.update(hz=GUARD['hz'] - bob * cos(2 * (ph - .2)) - .24 * low, hx=.05 * sway * sin(ph - .1), hp=.6 * sin(2 * ph), hy=11 * sway * cos(ph - .02), hr=-3.4 * sway * sin(ph - .05), sp=0, sy=-21 * sway * cos(ph - .05), sr=5 * sway * sin(ph - .1), np=2 - 3 * low, ny=9 * sway * cos(ph - .04), dp=-3 - 2 * low + 1.2 * cos(2 * ph), dy=1.5 * cos(ph - .1), dr=-2 * sway * sin(ph),
+    q.update(hz=GUARD['hz'] - bob * cos(2 * (ph - .2)) - .16 * low, hx=.05 * sway * sin(ph - .1), hp=.6 * sin(2 * ph), hy=11 * sway * cos(ph - .02), hr=-3.4 * sway * sin(ph - .05), sp=0, sy=-21 * sway * cos(ph - .05), sr=5 * sway * sin(ph - .1), np=2 - 3 * low, ny=9 * sway * cos(ph - .04), dp=-3 - 2 * low + 1.2 * cos(2 * ph), dy=1.5 * cos(ph - .1), dr=-2 * sway * sin(ph),
              tp=4 + 5 * low, tc=-1, tw=15 * sway, tph=ph + .25, ea=.1 + .4 * low, mn=.05 + .45 * low, jw=2 + 6 * low, sc=0); return q
 def run(ph):
     """szarża: szybkie drobne kroki, tułów prawie sztywny, głowa opuszczona rogiem naprzód"""
@@ -163,10 +161,13 @@ def wind(t):
     """zakopuje się pazurami i grzechocze płytami, potem zwija się w kulę"""
     q = wind_(t); w = ss(.12, .24, t) * (1 - ss(.55, .7, t)); q['hr'] = 3.4 * w * sin(t * 13); q['sr'] = -3 * w * sin(t * 13 + .1); q['mn'] += .18 * w * sin(t * 13); q['tw'] = 22 * w; q['tph'] = t * 5; r = max(0, sin(t * 4.2)) * w; q['FLf'] -= .34 * r; q['FLz'] = .2 * max(0, -sin(t * 4.2)) * w; return q
 TUCK = {**{k + 'a': 1 for k in Mv.FEET}, 'FLf': -.25, 'FRf': -.25, 'HLf': .3, 'HRf': .3, 'FLz': .55, 'FRz': .55, 'HLz': .55, 'HRz': .55, 'FLx': -.45, 'FRx': -.45, 'HLx': -.4, 'HRx': -.4, 'FLp': 50, 'FRp': 50, 'HLp': 40, 'HRp': 40, 'FLt': 50, 'FRt': 50, 'HLt': 40, 'HRt': 40}
+BALL = dict(sp=-84, np=-88, dp=-190, tp=-62, tc=30, mn=0)
 def roll(t):
     """toczy się w locie jeden pełny obrót i rozwija tuż przed uderzeniem: ląduje barkami i rogiem na celu"""
     o = ss(.74, 1, t); c = ss(0, .12, t); q = {**{k + a: 0 for k in Mv.FEET for a in 'xfzpta'}, **GUARD, **CURL}; a = -13 - 347 * (.5 * t + .5 * ss(0, 1, t)); r = math.radians(-a); R = 1.0                 # środek kuli leży przed biodrami
     for k, v in TUCK.items(): q[k] = q[k] * (1 - c) + v * c
+    b = ss(0, .3, t)                                       # w powietrzu zwija się ciaśniej, niż pozwala grunt
+    for k, v in BALL.items(): q[k] = q[k] * (1 - b) + v * b
     q.update(hp=a, hf=-.34 + R * (1 - math.cos(r)) * (1 - o) + .5 * o, hz=-.3 + R * math.sin(r) * .85 * (1 - o) + .1 * c * (1 - o) - .12 * o)
     for k, v in dict(sp=-7, np=-9, dp=-14, jw=30, mn=1.2, ea=1, tp=16, tc=2).items(): q[k] = q[k] * (1 - o) + v * o
     q['dp'] = q['dp'] + (a + 13) * (1 - o)                # głowa ustawiana w świecie, więc obraca się razem z kulą

@@ -3,20 +3,23 @@
    attacks.far: klipy skoku na przemian, attacks.near: atak z bliska (gdy do bohatera zostaje mniej niż długość ciała); chwila obrażeń zawsze ta sama (motion/foe-mind.js);
    traits(o, ziarno): cechy osobnika. Ziarno liczy się z numeru zwierzęcia, więc układ świata i zapis gry się nie zmieniają, a ten sam osobnik wygląda zawsze tak samo.
      vs wielkość, head/jaw/ear/horn/mane/neck/tail/leg/paw/body proporcje (mnożniki skali kości), coat/dark/light barwa całości, ciemnych i jasnych partii,
-     spot [przesunięcie, gęstość, siła] plamy, glow świecenie znaków, bold śmiałość (1 = zwykła). */
+     spot [przesunięcie, gęstość, siła, odbarwienie] plamy i szarość podkładu (0 = barwa z tekstury), glow świecenie znaków, bold śmiałość (1 = zwykła). */
 const rnd=(s,n)=>{const v=Math.sin((s*97.31+n*12.9898)*43.7585)*43758.5453;return v-Math.floor(v)},between=(s,n,a,b)=>a+(b-a)*rnd(s,n);
 const jitter=(c,s,n,k)=>c.map((v,i)=>v*between(s,n+i*.31,1-k,1+k));
 const NEMEA_COATS=[[1,1,1],[.84,.8,1.12],[.86,1,.74],[.82,.86,.95],[1.12,.86,.72]],NEMEA_GLOW=[[.02,.95,.62],[.06,.62,1],[.30,1,.22],[.02,.9,.85],[.04,1,.42]];
 // ciemne partie, jasne partie, świecenie lodu
 const ICE_COATS=[[[1,1,1],[1,1,1],[.12,.72,1]],[[1.3,1.02,.8],[1.02,.95,.84],[.1,.8,.9]],[[.72,.78,.98],[.8,.93,1.08],[.2,.55,1.1]],[[1.12,1.1,1.12],[.9,.9,.92],[.1,.7,1]]];
 const VELIN_COATS=[[[.7,.95,.98],[.62,.86,.84],[.45,.4,1.1]],[[.9,.82,1.05],[.78,.76,.95],[.6,.35,1.1]],[[.62,.78,.8],[.72,.9,.78],[.3,.6,1.1]]];
+// pancernik: [skóra, płyty, żar w szczelinach]; PIASKOWA jak warstwy piaskowca, SARGA jak popiół i zastygła lawa
+const DUNE_COATS=[[[1,1,1],[1,1,1],[1,.5,.1]],[[.8,.72,.72],[1.02,.78,.66],[1,.36,.08]],[[1.15,1.1,.95],[1.08,1.06,.96],[1,.62,.14]],[[.7,.8,.92],[.84,.86,.84],[.95,.55,.2]]];
+const SARGA_COATS=[[[.62,.56,.6],[.36,.34,.38],[1.6,.3,.04]],[[.8,.42,.4],[.52,.29,.26],[1.6,.42,.04]],[[.45,.48,.58],[.66,.64,.68],[1.5,.2,.08]]];
 // roślinożercy: [barwa całości, ciemne partie, jasne partie]
 const DEER=[[[1,1,1],[1,1,1]],[[.82,.78,.74],[.95,1.05,.9]],[[1.12,.92,.72],[1.05,.98,.85]],[[.78,.86,.7],[.9,1.05,.85]],[[1.05,.8,.8],[1.02,.95,.95]]];
-const MUSK=[[[1,1,1],[1,1,1]],[[.72,.62,.6],[.85,.76,.7]],[[1.1,1.12,1.15],[1.12,1.15,1.2]],[[.86,.74,.62],[1.05,.9,.7]]],MUSK_VELIN=[[[.5,.86,1.9],[.6,.88,1.5]],[[.38,.62,1.3],[.8,.95,1.3]],[[.6,.74,1.7],[.66,.76,1.3]]];
+const MUSK=[[[1,1,1],[1,1,1]],[[.72,.62,.6],[.85,.76,.7]],[[1.1,1.12,1.15],[1.12,1.15,1.2]],[[.86,.74,.62],[1.05,.9,.7]]],MUSK_VELIN=[[[.72,.86,1.12],[.8,.92,1.08]],[[.5,.6,.86],[.95,1,1.1]],[[.86,.8,1.1],[.86,.86,1.06]]];
 // wiek w stadzie (jak dotąd: pierwszy to przywódca, trzy młode, reszta dorosła). Młode: krótki tułów i szyja, duża głowa i uszy, długie nogi z grubymi stawami, zawiązki rogów
 const age=o=>o.id===0?'lead':o.id>5&&o.id%4===2?'young':'adult',cow=(o,s)=>rnd(s,31)<.55;
 // który gatunek żyje na którym świecie; brak wpisu = dotychczasowe moby i zwierzęta
-export const ROSTER={ZIELONA:{wild:'predator_nemea',herd:'herd_zielona'},NEMEA:{wild:'predator_nemea'},LODOWA:{wild:'predator_lodowa',herd:'herd_lodowa'},VELIN:{wild:'predator_lodowa',herd:'herd_lodowa'}};
+export const ROSTER={ZIELONA:{wild:'predator_nemea',herd:'herd_zielona'},NEMEA:{wild:'predator_nemea'},LODOWA:{wild:'predator_lodowa',herd:'herd_lodowa'},VELIN:{wild:'predator_lodowa',herd:'herd_lodowa'},PIASKOWA:{wild:'predator_piaskowa'},SARGA:{wild:'predator_piaskowa'}};
 export const SPECIES={
  predator_nemea:{name:'predator_nemea',file:'assets/forge/predator_nemea/predator_nemea.glb',role:'predator',lods:[46,120],
   gaits:{walk:{L:4.6,v:5},stalk:{L:4.6,v:5.75},trot:{L:6,v:9.4},prowl:{L:6,v:9.6},run:{L:10.4,v:20}},
@@ -28,6 +31,11 @@ export const SPECIES={
   attacks:{far:['leap','leapclaw','leapclawL'],near:['bite','claw']},
   traits(o,s){const C=o.land==='VELIN'?VELIN_COATS:ICE_COATS,c=C[(o.id|0)%C.length];return {vs:(o.heavy??((o.id|0)%2===1)?1.08:.94)+between(s,1,0,.07),dark:jitter(c[0],s,2,.08),light:jitter(c[1],s,3,.05),glow:c[2],spot:[s*40,between(s,8,.5,1.1),between(s,9,0,.3),0],
    head:between(s,4,.95,1.05),mane:between(s,5,.8,1.18),ear:between(s,6,.85,1.2),leg:between(s,7,.96,1.03),tail:between(s,8,.85,1.2),neck:between(s,9,.97,1.05)}}},
+ predator_piaskowa:{name:'predator_piaskowa',file:'assets/forge/predator_piaskowa/predator_piaskowa.glb',role:'predator',lods:[42,105],eye:2.1,marks:1,anger:[2,.34,.04],look:{ink:.1,self:.26,rim:.4},
+  gaits:{walk:{L:2.7,v:3},stalk:{L:2.7,v:3.2},trot:{L:3.9,v:6.5},prowl:{L:3.9,v:7},run:{L:6.2,v:15.5}},
+  attacks:{far:['leap','leapclaw','leap','leapclawL'],near:['bite','claw']},
+  traits(o,s){const C=o.land==='SARGA'?SARGA_COATS:DUNE_COATS,c=C[(o.id|0)%C.length];return {vs:(o.heavy??((o.id|0)%2===1)?1.16:1)+between(s,1,0,.07),dark:jitter(c[0],s,2,.08),light:jitter(c[1],s,3,.06),glow:c[2],spot:[s*40,between(s,8,.6,1.3),between(s,9,.05,.35),o.land==='SARGA'?.78:0],
+   head:between(s,4,.94,1.08),mane:between(s,5,.85,1.25),ear:between(s,6,.8,1.3),leg:between(s,7,.94,1.05),tail:between(s,8,.9,1.15),neck:between(s,9,.96,1.05)}}},
  herd_zielona:{name:'herd_zielona',file:'assets/forge/herd_zielona/herd_zielona.glb',role:'prey',lods:[36,92],eye:5.6,marks:1,look:{ink:.1,self:.3,rim:.45},trot:7,run:13.5,
   gaits:{walk:{L:3.7,v:4.2},trot:{L:5.4,v:8.6},run:{L:9.4,v:19}},
   traits(o,s){const a=age(o),c=DEER[(o.id*3+(o.pack?.id|0))%DEER.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.54,.64):a==='lead'?1.04:between(s,1,.84,.97),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.9,1.8),k?.1:between(s,5,0,.28),0],
@@ -35,7 +43,7 @@ export const SPECIES={
    head:k?1.24:between(s,10,.95,1.06),neck:k?.84:between(s,11,.95,1.07),leg:k?1.13:between(s,12,.95,1.05),paw:k?1.08:1,body:k?.94:1,tail:between(s,13,.85,1.2)}}},
  herd_lodowa:{name:'herd_lodowa',file:'assets/forge/herd_lodowa/herd_lodowa.glb',role:'prey',lods:[36,92],eye:3.4,marks:1,look:{ink:.1,self:.24,rim:.36},trot:6.4,run:12.5,
   gaits:{walk:{L:3.3,v:3.8},trot:{L:4.6,v:7.4},run:{L:7.6,v:15}},
-  traits(o,s){const a=age(o),V=o.land==='VELIN',P=V?MUSK_VELIN:MUSK,c=P[(o.id*3+(o.pack?.id|0))%P.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.5,.6):a==='lead'?1.14:between(s,1,.9,1.04),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.5,1.2),between(s,5,0,.35),0],
+  traits(o,s){const a=age(o),V=o.land==='VELIN',P=V?MUSK_VELIN:MUSK,c=P[(o.id*3+(o.pack?.id|0))%P.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.5,.6):a==='lead'?1.14:between(s,1,.9,1.04),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.5,1.2),between(s,5,0,.35),V?.8:0],
    bold:k?.6:a==='lead'?1.6:between(s,6,.8,1.3),horn:k?.2:f?between(s,7,.62,.75):a==='lead'?1.16:between(s,7,.9,1.06),mane:between(s,8,.9,1.15),ear:k?1.3:between(s,9,.9,1.1),
    head:k?1.2:between(s,10,.95,1.05),neck:k?.9:1,leg:k?1.16:between(s,12,.96,1.04),body:k?.92:1,tail:between(s,13,.85,1.15)}}},
 };
