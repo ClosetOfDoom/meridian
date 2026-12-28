@@ -12,7 +12,7 @@ function turn(b,axis,a){b.parent.getWorldQuaternion(pq);r.setFromAxisAngle(axis,
 // f = F.combat.flinch(be); k = 0..1 (w szarży głowa ma zostać na torze ataku, więc ugięcie słabnie)
 export function ugiecie(spine,f,k=1){
  if(!f?.dir||!(f.amp>.03)||f.t>1.4||!(k>0))return 0;const n=spine.length;
- if(f.kosc===undefined||f.t<(f.t0??9)){let bd=1e18;for(let i=HINGE;i<n-HINGE;i++){const b=spine[i];if(!b)continue;const d=v.setFromMatrixPosition(b.matrixWorld).distanceToSquared(f.p);if(d<bd){bd=d;f.kosc=i}}}f.t0=f.t;
+ if(f.kosc===undefined||f.t<(f.t0??9)){/* kość na linii ciosu: punkt leży na skórze, a nie na osi ciała, więc droga w głąb liczy się słabiej niż odchylenie w bok */let bd=1e18;for(let i=HINGE;i<n-HINGE;i++){const b=spine[i];if(!b)continue;const l=v.setFromMatrixPosition(b.matrixWorld).sub(f.p).dot(f.dir),d=v.lengthSq()-.9*l*l;if(d<bd){bd=d;f.kosc=i}}}f.t0=f.t;
  const c=f.kosc,a=spine[c-HINGE],b=spine[c+HINGE];if(!a||!b||!spine[c])return 0;
  v.setFromMatrixPosition(b.matrixWorld).sub(w.setFromMatrixPosition(a.matrixWorld));ax.crossVectors(v,f.dir);if(ax.lengthSq()<1e-6*v.lengthSq())return 0;ax.normalize();
  const e=BEND*f.amp*Math.cos(8*f.t)*Math.min(1,f.t/.05+.2)*k;turn(a,ax,e);turn(spine[c],ax,-2*e);turn(b,ax,e);return e}

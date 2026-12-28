@@ -59,6 +59,7 @@ import {combatFeel} from './motion/combat-feel.js';
 import {solar,entry} from './motion/helios.js';
 import {stellarShot} from './motion/stellar-shot.js'; // §12: zasięg i lot strzały
 import {warmup} from './motion/warmup.js';
+import {wczytaj as wczytajWija,osobnik as osobnikWija} from './motion/wij.js';
 import {groundReact} from './motion/ground-react.js'; // reakcje trawy, wody i gruntu na bohatera
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
@@ -257,15 +258,16 @@ const lanternLight=new THREE.PointLight(0xc89aff,0,1800,1.2);scene.add(lanternLi
 // PERF: wygaszone światło-zaślepka dla spotkania z Lewiatanem (motion/abyss.js zamienia je na swoje światło i oddaje po walce):
 // stała liczba świateł = brak rekompilacji oświetlanych materiałów przy wejściu i wyjściu Lewiatana
 if(new URLSearchParams(location.search).get('perf')!=='0'){G.abyssSlot=new THREE.PointLight(0xb27aff,0,2500,1.3);scene.add(G.abyssSlot)}
-function makeBeast(bh,L,hp){const tpl=beastTpl;const g=tpl.skinned?skClone(tpl.g):tpl.g.clone(true);g.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.material=o.material.clone();if(!tpl.skinned)bendify(o.material,0,0,bendU)}});
+function makeBeast(bh,L,hp,tpl=beastTpl){const g=tpl.skinned?skClone(tpl.g):tpl.g.clone(true);g.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.material=o.material.clone();if(!tpl.skinned)bendify(o.material,0,0,bendU)}});
     let mx=null,acts={};if(tpl.skinned&&tpl.anims.length){mx=new THREE.AnimationMixer(g);for(const c of tpl.anims){const a=mx.clipAction(c);a.setLoop(THREE.LoopRepeat);acts[c.name]=a}acts.Idle&&acts.Idle.play()}
     g.scale.setScalar(L);g.visible=false;scene.add(g);
     const eyeMats=[];g.traverse(o=>{if((o.isMesh||o.isSkinnedMesh)&&o.material.emissive)eyeMats.push(o.material)});
     const be={bh,g,L,hp,max:hp,state:'hidden',t:0,a:rnd(0,6),pos:V(),vel:V(),tgt:V(),fwdv:V(0,0,1),rad:1.1,sc:0,dead:0,mats:eyeMats,rest:rnd(3,5),mx,acts,cur:'Idle'};beasts.push(be);return be}
-async function mkBeasts(){const tpl=await loadBeast();beastTpl=tpl;
+async function mkBeasts(){const wij=wczytajWija(gl),tpl=await loadBeast();beastTpl=tpl;
   // atrybuty skóry i kula otaczająca liczone raz, w tle, a nie w klatce przyzwania (kopie dziedziczą geometrię i kulę)
   if(tpl.skinned)tpl.g.traverse(o=>{if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingSphere();prepareSkin(THREE,o)}});
-  for(const [i,b] of bhs.entries())makeBeast({...b,ctr:b.ctr.clone().addScaledVector(b.u,4100)},i?560:400,8)}
+  // dzikie bestie to osobny gatunek (motion/wij.js); bez pliku dawny model
+  const dzika=await wij;for(const [i,b] of bhs.entries()){const be=makeBeast({...b,ctr:b.ctr.clone().addScaledVector(b.u,4100)},i?560:400,8,dzika||tpl);if(dzika)osobnikWija(be,i)}}
 mkBeasts();
 F.beasts=beasts;
 const tmpM=new THREE.Matrix4(),tmpQ=new THREE.Quaternion();

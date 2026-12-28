@@ -227,7 +227,18 @@ Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygl
 - Budowa: `sh tools/assets/bossy/budowa.sh [apep,fenrir]`. Test `walka/bossy-ciala`. Kadry: `bossy-kadry.cjs … --only apepCialo,fenrirCialo`.
 - Bez pliku GLB wracają dawne bryły i walce.
 
-Braki, których nie ruszano: ogon Apepa miejscami idzie pod powierzchnią planety (dawny tor); dzika bestia i Lewiatan mają jeden model; martwa głowa nie jest przeszkodą dla bohatera; po śmierci Apepa w miejscu jego głowy zostaje niewidoczny punkt zatrzymujący pociski (stary błąd, do decyzji razem z logiką kampanii).
+Braki, których nie ruszano: ogon Apepa miejscami idzie pod powierzchnią planety (dawny tor); martwa głowa nie jest przeszkodą dla bohatera; po śmierci Apepa w miejscu jego głowy zostaje niewidoczny punkt zatrzymujący pociski (stary błąd, do decyzji razem z logiką kampanii).
+
+### Wij próżni: dzika bestia (`motion/wij.js`, `tools/assets/bestia`)
+
+Dzikie bestie przy czarnych dziurach (`F.beasts`) są osobnym gatunkiem. Lewiatan i Władca Otchłani zostają przy swoim modelu.
+
+- Sylwetka: zachodzące płyty z kilem i kolcami, 18 par odnóży, tarcza głowy z rogami, oczy złożone, żuwaczki, chwytaki, czułki, widły na końcu ogona. Mapa żaru: szpary między płytami, stawy i oczy tlą się w krążeniu, a świecą w zapowiedzi.
+- Ruch: w krążeniu fala odnóży i falowanie góra-dół, w zapowiedzi rozstawione odnóża i chwytaki, w szarży ciało zwija się w sprężynę, a odnóża składają się ku tyłowi.
+- Walka bez zmian: kości `Spine00..25` są w spoczynku identyczne z Lewiatanem (różnica macierzy poniżej 1e-6), więc `motion/abyss-hit.js` działa bez zmian. Szerokość pancerza = promień kapsuły; poza kapsuły wychodzą rogi, kolce, odnóża i czułki.
+- Osobniki: `osobnik(be, nr)` zmienia barwę pancerza i żaru, odnóża, czułki; stary wij ma ubytki.
+- `ugiecie()` w `motion/boss-body.js` wybiera kość leżącą na linii ciosu, a nie najbliższą punktowi na powierzchni: przy grubym, wygiętym ciele punkt na skórze bywał bliżej sąsiednich stawów.
+- 30,6 tys. trójkątów, 1,8 MB. Budowa: `bash tools/assets/bestia/budowa.sh`. Test `walka/wij`. Bez pliku GLB wraca dawny model.
 
 ### Nowy gatunek
 
