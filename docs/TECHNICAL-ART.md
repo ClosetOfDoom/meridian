@@ -179,7 +179,7 @@ Own meshes and textures only (Blender in background mode, numpy atlas). `?las=0`
 | Atlas | `assets/forge/nemea_atlas/nemea_kolor.webp`, `nemea_nm.webp` | nm: RG normal, **B translucency mask** (written as negative scene alpha, see `relief.js thin()`) |
 | Impostors | `nemea_dal.webp`, `nemea_dal_n.webp`, `nemea_dal.json` | 8 azimuths × 3 elevations, 6 trees + 2 groves; bake: `impostory.cjs` |
 | Placement | `motion/forest-plan.js` | pure function of planet, seed and cell; layers giant > mid > young/logs/boulders, then the floor; keep-out table `M` per class; trail `TRAIL`, landing frame `ANCHORS` |
-| Streaming, LOD, shadows, colliders | `motion/nemea-forest.js` | 64 u tree cells and 32 u floor cells; a cell inside the visible radius is always built in the same frame, so nothing depends on the clock |
+| Streaming, LOD, shadows, colliders | `motion/forest.js` (engine shared by all planets, see §10; `nemea-forest.js` is a thin alias) | 64 u tree cells and 32 u floor cells; a cell inside the visible radius is always built in the same frame, so nothing depends on the clock |
 | Materials | `motion/forest-assets.js` | one shader: trunk / branch / leaf wind, complementary dither between LODs, a hole around the camera → hero line, distant air colour (`AIR`, `MIST`) shared with the ground shader |
 | Ground | `forestFloor` in `motion/mineral.js`, `FIELD` and `groundPath` in `forest-plan.js` | litter under dense canopy, moss in wet places, grass in glades, worn trail; the same fields on CPU and GPU |
 
@@ -188,6 +188,36 @@ Neighbouring bands overlap and use the same dither pattern, so each pixel belong
 
 Colliders in `b.col`: one tall circle per trunk, a dense chain for logs, and a low round plinth (5 and 8.5 u high, radius 7.4–9 × scale) around the buttresses of giants. Tall circles keep the old rule: radius < 6 = trunk (camera slides past), ≥ 6 = wall; only the thickest giant (`olbrzym2`) is a tall wall and stops the sword wave. Do not add one circle per buttress: two circles side by side make a pocket where a hero running straight stops for good (16 of 24 runs). For the same reason `aside()` and `turn()` in `forest-plan.js` keep trees, boulders and logs a hero's width away from giants. A fallen log still stops a hero who runs into it at a right angle; a short jump clears it.
 
-`habitat.js` still scatters grass here and the whole forest on ZIELONA. `scatter()` now advances by distance walked as well as by time, so a slow CPU cannot reach the edge of the old layout before the new one is ready.
+`habitat.js` still scatters grass here (and the whole old forest with `?las=0`). `scatter()` now advances by distance walked as well as by time, so a slow CPU cannot reach the edge of the old layout before the new one is ready.
 
 Tests: `test/wild/las-nemea.cjs`; `MERIDIAN_CPU=2` slows the CPU in this test and in `test/glade/las.cjs`. Recordings: `SCENY=./sceny-las.cjs node tools/qa/nagraj.cjs "<url>/?dev=1" las|przelot out.mp4`.
+
+## 10. Forest engine and the ZIELONA ancient forest (`sw-swiaty`)
+One engine, one descriptor per planet. `forest-plan.js` (placement), `forest.js` (tiles, LOD, impostors, shadows, colliders, felling) and `forest-assets.js` (materials) know nothing about species; everything comes from the biome object.
+
+| Descriptor field (`motion/biome-<planet>.js`) | Meaning |
+|---|---|
+| `kinds`, `K`, `opis` | species in fixed order: 3 giants, 3 mid trees, young (`mlode`), logs (`klody`), rocks and stumps (`glazy`), floor (`runo`); per species LOD band, wind type, moss strength, mesh name |
+| `warstwy`, `zostaje`, `gatunek`, `spadek`, `nadWoda`, `odOlbrzyma`, `odsun` | grid step and spacing per layer, density from the two fields, species choice, slope and water limits, distance from giants |
+| `pola` | the two fields `glade` and `wet` (ZIELONA: `clearing` and the forest's youth `1-wiek`) |
+| `miejsca` | keep-out zones (`ok`), hand-placed trees (`reczne`), plants that belong to a landmark (`ozdoby`) |
+| `podszyt`, `wokol`, `gestosc` | floor plants, ring around giants |
+| `pien`, `cokol`, `kamien`, `cap`, `cien`, `gaj`, `horyzont` | colliders, instance capacity, distant groves, air colour |
+
+A new planet needs a descriptor, an asset folder `assets/forge/las_<planet>` and an entry in `forestStores`. The NEMEA layout did not change (SHA-256 over 81,519 tiles, before and after).
+
+ZIELONA assets: `bash tools/assets/las/budowa.sh zielona [atlas] [siatki] [impostory]` (Blender in background, own meshes and textures, about 4.8 MB). Species: oak, beech, lime; birch, maple, rowan; hazel, hawthorn, young oak; two logs with bracket fungi, stump, mossy boulders, two ferns, two grasses, four flowers, leaf litter, mushrooms, ivy, plus the `urwisko` cliff of the waterfall. Moss grows on the north side of wood, stone and ruin masonry (`MECH`, `mossy`).
+
+Four kinds of place: old growth (sparse mid layer, bluebells, logs), thicket (birch, maple, bracken), meadow (grass, flowers in drifts, single oaks), water edge. `wiek()` exists on the CPU and in the ground shader, so litter, moss and plants change along the same line.
+
+Waterfall: `motion/verdure.js` (cliff model, stones in the stream bed), `motion/wodospad.js` (three-layer curtain, procedural streaks, foam). Colliders of the glen are the old ones. Morning mist: `motion/mgla-dolin.js`, patches in hollows where the sun is low; the sun does not move on ZIELONA, so "morning" is a place on the planet.
+
+### `F.forest` – breaking trees
+Getter in `frontier.js`; `null` when no tile forest is loaded or visible.
+- `fell(pos, rad, maxN=8)` → `[{id, kind, solid, geo, base, q, s, h, r, L}]`; distance is measured to the trunk axis over its whole height. The instance leaves every draw list, the shadow list and `b.col` in the same call.
+- `gone`: `Map` planet name → `Set` of ids (`face/layer/x/y`). It is read when a tile is built, so a felled tree stays gone after leaving the planet. It is **not** in the save file.
+- `fallMaterial(geo)` → material for a plain `Mesh`; uniforms in `material.userData.u`: `uCut` (local units; along x for logs), `uSide` (+1 keeps the part above), `uFade`. Compiled with the zone (hidden meshes `lamanyWzor*`). A mesh parented to the zone root casts a shadow in the daylight pass, a mesh added to the scene does not.
+- `restore()` clears everything.
+- Limits: distant groves (beyond about 640 u) are not single trees and do not react; plants around a felled giant stay.
+
+Tests: `test/wild/las-zielona.cjs`, `test/wild/las-nemea.cjs`, shared checks in `test/wild/las-wspolne.cjs`. Views: `tools/qa/kadry.cjs --only zielona-…`, also with `?las=0`.
