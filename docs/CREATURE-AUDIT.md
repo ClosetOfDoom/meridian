@@ -153,6 +153,18 @@ Faza kroku liczy się w podkrokach 1/120 s (`motion/creature.js`), więc 30, 60 
 
 `habitat.js kepa(x,z,r)` liczy wysokie rośliny i kamienie wokół punktu (siatka z narysowanych roślin, las z `forest.js gaszcz`), a `koryto(x,z,r)` strumień. `herd.js` staje tylko tam, gdzie obie liczby są zerowe; gdy w zasięgu 20 j. nie ma luki, zwierzę staje w gąszczu. Wodopój przy stawie bez zmian.
 
+## Koszt kroku 2 (1080p, RTX 5060 Laptop, maszyna zajęta innymi testami; mediana / p95)
+
+| | CPU gry przed → po | GPU przed → po |
+|---|---|---|
+| `herd_nemea` ×4, NEMEA | 5,4 / 6,9 → 5,6 / 7,0 ms | 6,91 / 7,37 → 7,00 / 7,62 ms |
+| `herd_piaskowa` ×4, SARGA | 5,0 / 6,2 → 5,0 / 6,1 ms | 5,68 / 6,16 → 5,70 / 6,18 ms |
+| `predator_lodowa` ×4, VELIN | 5,5 / 7,5 → 5,8 / 8,1 ms | 5,99 / 10,51 → 6,60 / 13,46 ms |
+| pięć płaszczek ukrytych → widocznych, NEMEA | 6,0 / 8,3 → 6,1 / 8,9 ms | 7,87 / 10,53 → 8,15 / 13,46 ms |
+| strumieniec ukryty → widoczny, NEMEA | 5,9 / 7,7 → 5,9 / 7,9 ms | 7,74 / 11,86 → 7,82 / 13,45 ms |
+
+Pierwsza klatka ze stadem 21–27 ms, najdłuższa z następnych 119: 30–38 ms. `predator_zielona` nie był mierzony osobno.
+
 ## Odstęp drapieżników
 
 `herd.js`: legowiska z ziarna świata (`o.home`) dostają rozsunięte odpowiedniki `o.den` (przesunięcie do 50 j.), spokojny drapieżnik ustępuje innemu bliżej niż 36 j., a ofiary jednego nie bierze drugi. `foe-mind.js`: drapieżniki czekające na żeton ataku odsuwają się od siebie do 18 j. Żetony, zasięg, HP, obrażenia i czasy bez zmian.
