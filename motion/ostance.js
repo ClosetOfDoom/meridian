@@ -6,7 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {forestColor} from './forest-assets.js';
 // świat -> biom, pokrywa na półkach, świecenie własne (jak daleko od czerni w cieniu)
-export const OSTANCE={ZIELONA:{biom:'zielona',pokrywa:'mech',tint:0xffffff,glow:.05,drzewo:.28},LODOWA:{biom:'lodowa',pokrywa:'snieg',tint:0xffffff,glow:.12,drzewo:.42}};
+export const OSTANCE={ZIELONA:{biom:'zielona',pokrywa:'mech',tint:0xffffff,glow:.05,drzewo:.28},LODOWA:{biom:'lodowa',pokrywa:'snieg',tint:0xffffff,glow:.12,drzewo:.42},PIASKOWA:{biom:'piaskowa',pokrywa:'piasek',tint:0xffffff,glow:.04}};
 const KRYJ={
  snieg:['vec3(.80,.86,.93)','.95','smoothstep(.30,.72,u)+.35*smoothstep(.10,.0,h)+.52*smoothstep(.35,.95,nn)*(.5+.5*w)'],
  mech:['mix(vec3(.050,.095,.016),vec3(.190,.255,.050),.25+.55*d*w)','.90','.72*smoothstep(.05,.85,u)+.62*smoothstep(.30,.02,h)+.42*smoothstep(-.1,.9,nn)'],

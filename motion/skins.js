@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {mineral} from './mineral.js';
 import {thin,terrain} from './relief.js';
+import {gruntPiasku} from './biome-piaskowa.js';
 export const SK={k:{value:1},snow:new T.Color()};
 const SNOW=[.70,.70,.71]; // biel śniegu na drzewach; pełne słońce mnoży ją dalej ok. 1,5 raza
 export const setSkins=v=>{SK.k.value=v;SK.snow.setRGB(1+(SNOW[0]-1)*v,1+(SNOW[1]-1)*v,1+(SNOW[2]-1)*v)};setSkins(1);
@@ -18,6 +19,11 @@ float skH(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*
 float skN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec3 e=vec3(1.,0.,0.);
 return mix(mix(mix(skH(i),skH(i+e),f.x),mix(skH(i+e.yxz),skH(i+e+e.yxz),f.x),f.y),mix(mix(skH(i+e.zyx),skH(i+e.zyx+e),f.x),mix(skH(i+e.zyx+e.yxz),skH(i+1.),f.x),f.y),f.z);}
 vec4 skT(vec3 P,vec3 W){return texture2D(skG,P.yz)*W.x+texture2D(skG,P.zx)*W.y+texture2D(skG,P.xy)*W.z;}`;
+// ten sam szum co noise() w verdure.js: krajobrazy PIASKOWEJ mają barwę dokładnie tam, gdzie rośliny
+const PVN=`
+float pvh(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float pvn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec3 e=vec3(1.,0.,0.);
+return mix(mix(mix(pvh(i),pvh(i+e),f.x),mix(pvh(i+e.yxz),pvh(i+e+e.yxz),f.x),f.y),mix(mix(pvh(i+e.zyx),pvh(i+e.zyx+e),f.x),mix(pvh(i+e.zyx+e.yxz),pvh(i+1.),f.x),f.y),f.z);}`;
 const BODY={
  // czerwona pustynia: ochra na płaskim, terakota w obniżeniach, zwietrzała skała na stokach; barwa wierzchołka zostaje jako odcień okolicy
  PIASKOWA:`
@@ -33,12 +39,12 @@ const BODY={
    col=mix(col,c0*1.05,mix(.22,.92,1.-smoothstep(2.,10.,hgt+5.*(big-.5))));`
 };
 export function storySkin(mat,b){
- const body=BODY[b.n];if(!body)return;const prev=mat.onBeforeCompile;
+ const pust=b.n==='PIASKOWA'&&new URLSearchParams(location.search).get('las')!=='0',body=BODY[b.n]&&(pust?'m1=mix(.5,m1,1.-.75*smoothstep(250.,1000.,vd));'+BODY[b.n]+gruntPiasku(b):BODY[b.n]);if(!body)return;const prev=mat.onBeforeCompile;
  mat.onBeforeCompile=function(sh,r){
   prev.call(this,sh,r);sh.uniforms.skG={value:mineral()};sh.uniforms.skK=SK.k;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 skNo;').replace('#include <begin_vertex>','#include <begin_vertex>\nskNo=normal;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
-  varying vec3 skNo;uniform sampler2D skG;uniform float skK;${NOISE}`).replace('#include <alphatest_fragment>',`
+  varying vec3 skNo;uniform sampler2D skG;uniform float skK;${NOISE}${pust?PVN:''}`).replace('#include <alphatest_fragment>',`
   if(skK>0.){float vd=length(vViewPosition),near=mix(.45,1.,1.-smoothstep(3500.,9000.,vd));
    const float R=${b.R.toFixed(1)};vec3 c0=diffuseColor.rgb,D=normalize(vLP),P=D*R,W=pow(abs(D),vec3(5.));W/=W.x+W.y+W.z;
    float l0=dot(c0,vec3(.2126,.7152,.0722)),slope=1.-dot(normalize(skNo),D),hgt=(length(vLP)/R-1.-(${(b.sea??-1).toFixed(7)}))*R;

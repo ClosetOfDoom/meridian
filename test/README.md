@@ -40,6 +40,7 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 - `wild/las-zielona`: to samo dla starodrzewu, gęstwiny, polany i doliny wodospadu ZIELONEJ oraz `?las=0`. Wspólne sprawdziany lasów: `wild/las-wspolne.cjs` (nie jest testem).
 - `wild/las-lodowa`: tajga, śnieżne pole i lodowiec LODOWEJ oraz trzy odkrywalne miejsca (odstępy, znacznik, ściany, przejście przez grotę, `cave()`, stanie na wierzchu). W regresji jako cztery niezależne części: `wild/lodowa-staly`, `-biegi`, `-obraz`, `-miejsca` (`SWIAT_CZESC=staly|biegi|obraz|miejsca`). Wspólne sprawdziany światów: `wild/swiat-wspolne.cjs`.
 - `wild/las-velin`: las skrzypów, smoczy gaj, wrzosowisko i torfowisko VELINA, klimat inny niż LODOWEJ, trzy miejsca. Części: `wild/velin-staly`, `-biegi`, `-obraz`, `-miejsca`.
+- `wild/las-piaskowa`: skalisko, równina, suche koryto i erg PIASKOWEJ, masywy bez nazwy (`motion/masywy.js`), burza piaskowa, cztery miejsca. Części: `wild/piaskowa-staly`, `-biegi`, `-obraz`, `-miejsca`.
 - `wild/reakcje`, `wild/odciski`: reakcje otoczenia i ślady.
 - `walka/kontakt`, `walka/wejscie`, `walka/wrogowie`, `walka/drapieznik`: zasięg klingi, kolejka ciosów, decyzje wrogów, ciało drapieżnika.
 - `walka/stwory`: gatunki studia stworzeń (`motion/species.js`) i obsada sześciu światów: modele, klipy, poślizg stóp przy 30/60/120 Hz (także młode), stok, LOD, reakcje, różnice osobników, walka i stado w grze (ok. 1 min). Jeden gatunek: `node test/walka/stwory.cjs <url> herd_zielona`.

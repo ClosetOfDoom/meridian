@@ -245,3 +245,12 @@ VELIN has `eco:3` like LODOWA, so earlier it got snow and white ground. `klimat(
 - View hole: trees 6-46 u high whose trunk crosses the camera-hero line disappear whole (`vPd` in `forest-assets.js`); before that the crown stayed in the air without a trunk.
 
 Tests: `test/wild/las-velin.cjs`, parts `velin-staly`, `velin-biegi`, `velin-obraz`, `velin-miejsca`.
+
+### PIASKOWA: layered sandstone and sand seas
+- Descriptor `motion/biome-piaskowa.js`: rock field (hoodoos, mushroom rocks, quiver trees), plain (bottle trees, saguaro, opuntia, ocotillo, flowers), dry river bed (date palms, sage), erg (barchans). `gruntPiasku(b)` colours the planet shader in `skins.js` from the same three noise fields and draws sandstone strata on steep ground.
+- One strata table `REC` in `piaskowa_rosliny.py` shapes every rock, so ledges and colour bands sit at the same heights on neighbouring cliffs. In `bryly_lib.py` a `MAT` tuple may have a 6th element (level strata) and a 7th (material of flat tops: sand).
+- Places: `oaza0` cove with a cave spring and a wading pool (`tafla`), `swiatynia0` rock-cut temple with a hall, `wydmy0` great dunes with a stone hand, `luk0` arch. Palms around the pool are `ozdoby` of the descriptor.
+- `motion/masywy.js`: 870 unnamed bodies (mesa, slot canyon, dune field) with constant positions. They share `over`, `cols`, `blocked` and `cave` with places, found through a direction grid; `widokMiejsc` draws them as one instanced mesh per shape and detail level. `of(b)` returns only named places, `masywy(b)` the rest.
+- `grunt:1` in the shape data means a walkable body: its interpolated top is always ground (dunes).
+
+Tests: `test/wild/las-piaskowa.cjs`, parts `piaskowa-staly`, `piaskowa-biegi`, `piaskowa-obraz`, `piaskowa-miejsca`.

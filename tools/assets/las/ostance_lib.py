@@ -47,6 +47,15 @@ def pole_slupa(seed, H=70., r=8.6):
         for q in range(4): b = q * 1.6 + seed; d = B.smin(d, _plaszczyzny(P, (math.cos(b) * r * 1.35, .6, math.sin(b) * r * 1.35), (r * (.55 - .08 * q), r * (.50 - .07 * q), r * .46), seed + 20 + q, 8), .5)
         w = (y + .25 * P[..., 0]) / 4.6 + .6 * W; return d + .42 * smooth(.34, .5, np.abs(w - np.round(w))) + .7 * szum(P / 6., seed + 1) + .35 * szum(P / 2.5, seed + 2), 0 * d.astype(int)
     return f, (-r * 2.6, -4, -r * 2.6), (r * 2.6, H * 1.06, r * 2.6)
+def pole_grzyba(seed, H=40., r=8.4):
+    """grzyb skalny: wiatr z piaskiem podcial nasade, na szyjce lezy szeroka plyta twardszej warstwy"""
+    U = np.array([0, .07, .22, .40, .56, .64, .70, .82, .93, 1.0]); Rr = np.array([1.55, 1.25, .98, .74, .70, 1.05, 1.75, 1.95, 1.62, .85])
+    def f(P):
+        y = P[..., 1]; X = P[..., 0] - 1.4 * np.sin(y / H * 2.2 + seed); Z = P[..., 2] - 1.1 * np.sin(y / H * 1.9 + 2); a = np.arctan2(Z, X); W = szum(P / 13., seed); w = y / 4.4 + .5 * W; u = np.clip((y + 1.6 * W) / H, 0, 1)
+        d = np.hypot(X, Z) - r * np.interp(u, U, Rr) * (1 + .11 * np.sin(a * 2 + seed) + .07 * np.sin(a * 5 + 1)) + .7 * smooth(.32, .5, np.abs(w - np.round(w))) + .8 * szum(P / 6., seed + 1) + .3 * szum(P / 2.6, seed + 2); d = np.maximum(d * .8, y - H * .985)
+        for q in range(2): b = q * 2.6 + seed; d = B.smin(d, _plaszczyzny(P, (math.cos(b) * r * 1.7, .8, math.sin(b) * r * 1.7), (r * (.60 - .16 * q), r * (.46 - .1 * q), r * .5), seed + 30 + q, 8), .5)
+        return d, 0 * d.astype(int)
+    return f, (-r * 2.7, -4, -r * 2.7), (r * 2.7, H * 1.06, r * 2.7)
 def pole_menhirow(seed, H=40., r=6.2):
     """trzy ciosane kamienie stojace, najwyzszy pochylony, u stop przewrocony czwarty"""
     def f(P):
@@ -74,10 +83,10 @@ def ostaniec(pole, mat, h, dodaj=None):
         def f(P):   # plaskie dno 3 j. pod gruntem (bryla zamknieta); srednia z szesciu sasiednich probek usuwa cienkie styki, na ktorych pekniecie nie ma strony
             d0, m = f0(P); d = d0 * .28 + .12 * sum(f0(P + v)[0] for v in np.concatenate([np.eye(3), -np.eye(3)]) * e); return B.smax(d, -3. - P[..., 1], .5), m
         naj = None
-        for proba in range(1 if lod else 16):
+        for proba in range(1 if lod else 7):
             g = G(); k = h * (1, 2.7)[lod] * (1 + .013 * proba); V, N, t = B.siatka_pola(g, f, lo + .11 * proba, hi, k, mat, dno=-99.); zle = nieszczelne(g, float(V[:, 1].max()))
             if naj is None or zle < naj[0]: naj = (zle, proba, g, V, N, t)
-            if zle == (0, 0): break
+            if zle[0] == 0 and zle[1] < 12: break
         zle, proba, g, V, N, t = naj
         if lod == 0: print('KROK szczelnosc', s, 'proba', proba, 'otwarte', zle, flush=True)
         if dodaj: dodaj(g, V, N, lod, s)

@@ -32,7 +32,7 @@ def _licz(f, P):   # porcjami, bez zapychania pamieci
 def _grad(f, p, e=.12): return nrm(np.stack([_licz(f, p + v)[0] - _licz(f, p - v)[0] for v in np.eye(3) * e], -1))
 
 def siatka_pola(g, f, lo, hi, h, MAT, dno=-9.):
-    """MAT[material] = (kafel kolumnowy, barwa, j. na szerokosc kolumny, j. na wysokosc, swiecenie)"""
+    """MAT[material] = (kafel kolumnowy, barwa, j. na szerokosc kolumny, j. na wysokosc, swiecenie[, 1 = warstwy skaly na tej samej wysokosci na wszystkich scianach, material na wierzchu polek])"""
     ax = [np.arange(a, b + h, h) for a, b in zip(lo, hi)]; n = tuple(len(a) for a in ax); P = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3); S = _licz(f, P)[0].reshape(n); ins = S < 0
     acc = np.zeros(tuple(k - 1 for k in n) + (3,)); cnt = np.zeros(tuple(k - 1 for k in n)); E = np.eye(3, dtype=int); kr = []
     for a in range(3):
@@ -48,9 +48,9 @@ def siatka_pola(g, f, lo, hi, h, MAT, dno=-9.):
     Q = np.concatenate(F); Q = Q[(Q >= 0).all(1)]; Q = Q[V[Q][:, :, 1].max(1) > dno]; T_ = np.concatenate([Q[:, [0, 1, 2]], Q[:, [0, 2, 3]]]); N = _grad(f, V); M = _licz(f, V)[1]
     ao = np.ones(len(V))
     for r, w in ((1.2, .30), (3.5, .34), (9., .36)): ao -= w * np.clip(1 - _licz(f, V + N * r)[0] / r, 0, 1)
-    ao = np.clip(ao, .16, 1) * (.72 + .28 * smooth(-1, 5, V[:, 1])); fn = nrm(np.cross(V[T_[:, 1]] - V[T_[:, 0]], V[T_[:, 2]] - V[T_[:, 0]]) + 1e-12); os_ = np.abs(fn * [1, 1.0, 1]).argmax(1); mt = np.sort(M[T_], 1)[:, 1]; key = os_ * 100 + mt
+    ao = np.clip(ao, .16, 1) * (.72 + .28 * smooth(-1, 5, V[:, 1])); fn = nrm(np.cross(V[T_[:, 1]] - V[T_[:, 0]], V[T_[:, 2]] - V[T_[:, 0]]) + 1e-12); os_ = np.abs(fn * [1, 1.0, 1]).argmax(1); mt = np.sort(M[T_], 1)[:, 1]; wa = np.array([len(MAT[m]) > 5 for m in range(max(MAT) + 1)])[mt]; os_ = np.where(wa & (fn[:, 1] < .80), np.where(np.abs(fn[:, 0]) > np.abs(fn[:, 2]), 0, 2), np.where(wa, 1, os_)); key = os_ * 100 + mt
     for k in np.unique(key):
-        s = key == k; a, m = int(k) // 100, int(k) % 100; kaf, kol, sx, sy, gl = MAT[m]; vi, inv = np.unique(T_[s], return_inverse=True); p = V[vi]; q = p + .35 * h * szum(p / 6.1, 5)[:, None]; U, W = ((q[:, 2], q[:, 1]) if a == 0 else (q[:, 0], q[:, 2]) if a == 1 else (q[:, 0], q[:, 1])); U = U / sx % 2; U = np.where(U < 1, U, 2 - U); u0, v0, u1, v1 = siatka.T[kaf]; Wv = W / sy + .37 * a; Wv = Wv if v1 - v0 > .99 else v0 + .004 + (v1 - v0 - .008) * (1 - np.abs(Wv % 2 - 1)); C = np.zeros((len(vi), 4)); C[:, :3] = np.array(kol) * (ao[vi] * lerp(.80, 1.05, N[vi, 1] * .5 + .5) * (1 + .07 * szum(p / 11., 9)))[:, None]
+        s = key == k; a, m = int(k) // 100, int(k) % 100; m = MAT[m][6] if a == 1 and len(MAT[m]) > 6 else m; kaf, kol, sx, sy, gl = MAT[m][:5]; vi, inv = np.unique(T_[s], return_inverse=True); p = V[vi]; q = p + .35 * h * szum(p / 6.1, 5)[:, None]; U, W = ((q[:, 2], q[:, 1]) if a == 0 else (q[:, 0], q[:, 2]) if a == 1 else (q[:, 0], q[:, 1])); U = U / sx % 2; U = np.where(U < 1, U, 2 - U); u0, v0, u1, v1 = siatka.T[kaf]; Wv = W / sy + (.37 * a if len(MAT[m]) < 6 or a == 1 else 0); Wv = Wv if v1 - v0 > .99 else v0 + .004 + (v1 - v0 - .008) * (1 - np.abs(Wv % 2 - 1)); C = np.zeros((len(vi), 4)); C[:, :3] = np.array(kol) * (ao[vi] * lerp(.80, 1.05, N[vi, 1] * .5 + .5) * (1 + .07 * szum(p / 11., 9)))[:, None]
         g.add(p, N[vi], np.stack([u0 + .004 + (u1 - u0 - .008) * U, Wv], -1), (0, 0), np.stack([0 * U, 0 * U + gl], -1), C, inv.reshape(-1, 3)); 
     return V, N, len(T_)
 
