@@ -262,6 +262,7 @@ SARGA has `eco:2` like PIASKOWA, so earlier it got sand, sandstorms and an orang
 - Obsidian: flat-faced polytopes; vertex glow `.02` marks glass and the descriptor's `polysk` GLSL adds sun and sky reflections to it (`plantMaterial`, `polysk`). Glow in this atlas follows its bright parts (`poswiata`).
 - Places: `studnia0` the First Well (stepped well with water), `serce0` cone with a tunnel to a lava lake (`dane.lawa` in `miejsca-efekty.js`), `katedra0` nave of black glass. Unnamed bodies: cones, glass ridges, lava tongues.
 - SARGA has its own moving sun (`b.sun`), so places were chosen by the angle at its noon.
-- `daylight.js`: light of the near plan fades into the far plan between 560 and 850 u; before, a circle with another tint was visible from the air on worlds with haze.
+- `daylight.js`: light of the near plan fades into the far plan between 560 and 850 u; before, a circle with another tint was visible from the air on worlds with haze. The blend target is the scene colour before ash, snow and wet ground (`c0`), otherwise their edge stayed visible. NEMEA (haze 0) is unchanged.
+- `bio.kolo[k]` can be a function of plant scale (thin trunks of small copper trees need another factor than big ones). Field functions of a biome are called several times for the same point: `pole()` keeps the last result, so do not use it for fields that read the ground height.
 
 Tests: `test/wild/las-sarga.cjs`, parts `sarga-staly`, `sarga-biegi`, `sarga-obraz`, `sarga-miejsca`.
