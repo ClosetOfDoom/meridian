@@ -46,7 +46,7 @@ export function cast(G){
   const map=m.map||null;if(map)map.colorSpace=T.SRGBColorSpace;
   return alive(relief(new T.MeshToonMaterial({map,color:0xffffff,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.32,side:T.FrontSide})))
  }
- for(const n of Object.keys(CAST)){
+ const meshy=n=>{
   pending++;
   const set=(g,vs)=>{
    const mats=new Map(),one=m=>mats.get(m)||(mats.set(m,fur(toon(m))),mats.get(m)),
@@ -61,11 +61,12 @@ export function cast(G){
   const v=VARIANTS[n];
   if(v)loader.load('assets/forge/'+v.file+'/'+v.file+'.glb',g=>{const names=new Set();g.scene.traverse(o=>{if(o.isMesh)names.add(o.name)});if(v.vs.every((k,i)=>names.has('body'+i)))set(g,v.vs);else old()},undefined,old);
   else old();
- }
- // studio stworzeń: gatunki z własnym ciałem, klipami i LOD (motion/creature.js, motion/species.js); bez pliku zostają dotychczasowe moby i zwierzęta
+ };
+ for(const n of Object.keys(CAST))if(!SPECIES[n])meshy(n);
+ // studio stworzeń: gatunki z własnym ciałem, klipami i LOD (motion/creature.js, motion/species.js); bez pliku zostają dotychczasowe moby i zwierzęta (najeźdźcy: modele Meshy)
  const beasts={};
  for(const [n,SP] of Object.entries(SPECIES)){pending++;
-  loader.load(SP.file,g=>{try{beasts[n]=creature(G,g,SP);lib[n]=beasts[n].lib;for(let i=0;i<STOCK;i++)later(()=>stock(n))}catch(e){console.error('[cast] '+n,e);beasts[n]=lib[n]=null}pending--},undefined,e=>{console.error('[cast] nie wczytano '+n,e);pending--;lib[n]=null})}
+  loader.load(SP.file,g=>{try{beasts[n]=creature(G,g,SP);lib[n]=beasts[n].lib;for(let i=0;i<STOCK;i++)later(()=>stock(n));if(beasts[n].trooper)later(beasts[n].trooper.warm)}catch(e){console.error('[cast] '+n,e);beasts[n]=lib[n]=null;if(CAST[n])meshy(n)}pending--},undefined,e=>{console.error('[cast] nie wczytano '+n,e);lib[n]=null;if(CAST[n])meshy(n);pending--})}
  // rodzina latająca: ciała podniebnych płaszczek (motion/flyer.js); bez pliku zostają proceduralne
  const flyers={};
  for(const [n,file] of Object.entries(FLYERS)){pending++;
@@ -230,5 +231,8 @@ export function cast(G){
  const LIE=1.75;
  // reakcja na trafienie {kind,fx,sx,amp,dur,hold}; false = ten model nie ma własnych reakcji
  const react=(inst,rx)=>!!(inst?.own&&inst.eng.react(inst,rx));
- return {/* ciała odłożone do pul (poza sceną) i liczba wszystkich zrobionych: test wycieków */get spare(){return [...Object.values(pool).flat().map(i=>i.obj),...Object.values(flyers).flatMap(f=>f?.spare||[])]},get bodies(){return Object.values(made).reduce((a,x)=>a+x,0)+Object.values(flyers).reduce((a,f)=>a+(f?.made||0),0)},take,give,drive,react,key,flyers,flock,get serpent(){return waz},alt,lib,trees,beasts,get beast(){return beasts.predator_nemea},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
+ // odłamane płyty pancerza żyją dłużej niż ich właściciel; off = strefa znika
+ const debris=off=>{for(const k in beasts)beasts[k]?.trooper?.debris(off)};
+ const plates=()=>Object.values(beasts).flatMap(b=>Object.values(b?.trooper?.pool||{}));
+ return {/* ciała odłożone do pul (poza sceną) i liczba wszystkich zrobionych: test wycieków */get spare(){return [...Object.values(pool).flat().map(i=>i.obj),...Object.values(flyers).flatMap(f=>f?.spare||[]),...plates().flatMap(x=>x.free.map(p=>p.g))]},get bodies(){return Object.values(made).reduce((a,x)=>a+x,0)+Object.values(flyers).reduce((a,f)=>a+(f?.made||0),0)+plates().reduce((a,x)=>a+x.made,0)},take,give,drive,react,debris,key,flyers,flock,get serpent(){return waz},alt,lib,trees,beasts,get beast(){return beasts.predator_nemea},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
 }

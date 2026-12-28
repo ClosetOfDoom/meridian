@@ -27,6 +27,7 @@ import {style} from './motion/style.js';
 import {solids} from './motion/solid.js';
 import {cameraRig} from './motion/camera-rig.js';
 import {structures} from './motion/structure.js';
+import {ostance,pokrywa} from './motion/ostance.js';
 import {eruption} from './motion/coronal.js';
 import {lowGuard} from './motion/guard.js';
 import {solInvictus,LEGACY} from './motion/sol-invictus.js';import {swordStance} from './motion/sword-stance.js';import {aerial} from './motion/aerial.js'; // SOL INVICTUS: miecz i szermierka (?miecz=stary = poprzedni)
@@ -1813,8 +1814,11 @@ for(const b of defs){
  await Promise.all(['crystal','boulder','pillar','mushroom'].map(async n=>{T[n]=await loadProp(n)}));
  // ZIELONA2: lekka geometria rekwizytów poza 430 j. (motion/prop-lod.js); ?proplod=0 = pełna wszędzie (porównania)
  if(new URLSearchParams(location.search).get('proplod')!=='0')await Promise.all(Object.keys(T).map(async n=>{const l=await loadProp(n,'assets/forge/prop_lod/'+n+'.glb');if(l&&T[n])T[n].lod=l.geo}));
+ const OST={};await Promise.all(['ZIELONA','LODOWA','PIASKOWA'].map(async n=>{OST[n]=await ostance(n,G.renderer)}));
  const CF={tree:.2,mushroom:.42,boulder:.8,crystal:.55,pillar:.7};
- const mk=(n,tint,glow,b,part,solid)=>{const t=T[n];if(!t)return null;const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);relief(toon,{normal:t.no,rough:t.ro,gloss:.9});const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:!solid&&(n==='tree'||n==='mushroom'||n==='crystal')?clearView(mat,H,1):mat}};
+ const mk=(n,tint,glow,b,part,solid)=>{const t=T[n];if(!t)return null;
+  const o=OST[b.n]?.[n];if(o){const toon=new THREE.MeshToonMaterial({map:o.map,color:o.opis.tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:o.map,emissiveIntensity:n==='tree'?o.opis.drzewo:o.opis.glow,alphaTest:n==='tree'?.5:0,side:n==='tree'?THREE.DoubleSide:THREE.FrontSide});if(part!==undefined)split(toon,b.propLod.u,part);relief(toon,{amp:.004,gloss:n==='crystal'&&b.n==='LODOWA'?.9:.3});return {geo:o.geo,lod:o.lod,wid:t.wid,mat:cutify(pokrywa(toon,o.opis.pokrywa,o.H),b.cutU)}}
+  const toon=new THREE.MeshToonMaterial({map:t.map,color:tint,gradientMap:G.toonGrad,emissive:0xffffff,emissiveMap:t.map,emissiveIntensity:glow});if(part!==undefined)split(toon,b.propLod.u,part);relief(toon,{normal:t.no,rough:t.ro,gloss:.9});const mat=cutify(toon,b.cutU);return {geo:t.geo,lod:t.lod,wid:t.wid,mat:!solid&&(n==='tree'||n==='mushroom'||n==='crystal')?clearView(mat,H,1):mat}};
  // [model, tint, glow, wysokość, liczba(x3)]
  const kinds={
   // w pradawnym lesie dawne rekwizyty przygasają do barw kory, mchu i kapeluszy (te same miejsca, rozmiary i kolizje); ?las=0 = dawny blask

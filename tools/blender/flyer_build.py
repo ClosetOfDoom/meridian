@@ -1,6 +1,6 @@
 """STUDIO STWORZEŃ – rodzina latająca (podniebne płaszczki): kadłub z pola odległości, ramię i trzy palce niosące błonę, nogi z pazurami, ogon z ośmiu ogniw.
-Jeden szkielet i jeden zestaw klipów, trzy budowy: las (ZIELONA, NEMEA), pustynia (PIASKOWA, SARGA), lod (LODOWA, VELIN). Malowanie wprost z położenia na skrzydle i kadłubie, bez wypalania.
-blender -b --factory-startup --python tools/blender/flyer_build.py -- --forma las|pustynia|lod --work <katalog> [--glb plik.glb] [--blend plik.blend] [--res 1024]
+Jeden szkielet i jeden zestaw klipów, sześć budów, po jednej na świat: las (ZIELONA), nemea, pustynia (PIASKOWA), sarga, lod (LODOWA), velin. Malowanie wprost z położenia na skrzydle i kadłubie, bez wypalania.
+blender -b --factory-startup --python tools/blender/flyer_build.py -- --forma las|pustynia|lod|nemea|sarga|velin --work <katalog> [--glb plik.glb] [--blend plik.blend] [--res 1024]
 Całość z optymalizacją: sh tools/assets/flyer-build.sh <forma>. Układ jak w creature_shape: x lewa, f przód, z góra; rozpiętość i długość jak u dawnych płaszczek z motion/aerie.js."""
 import os, sys, math, time
 sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,7 +24,14 @@ FORMS = dict(
  pustynia=dict(tip=V(11.4, -4.9, 0), mid=V(9.3, -.7, .35), t2=V(7.0, -4.1, -.1), t3=V(4.0, -3.9, -.1), hip=V(.55, -3.3, 0), wr=V(6.7, 1.9, .55), el=V(3.4, 2.2, .5), scal=.26, rag=.34, tail=6.2, fat=1.06,
   col=C_(grzbiet='#6e3a26', bok='#b5703c', brzuch='#f0dcae', blona='#c08048', blona2='#e9bf7c', skraj='#7a3220', kosc='#5a3024', znak='#ffb347', oko='#ffd23a', rog='#4a3a34', pazur='#231c1a'), glow=V(1., .42, .08)),
  lod=dict(tip=V(11.6, -2.6, .15), mid=V(9.4, .3, .4), t2=V(8.6, -3.7, -.1), t3=V(5.0, -4.7, -.1), hip=V(.55, -3.6, 0), wr=V(6.6, 1.7, .55), el=V(3.5, 1.95, .5), scal=.12, rag=0, tail=9.4, fat=1.12,
-  col=C_(grzbiet='#4b6a8c', bok='#8fb2cc', brzuch='#f2f6f4', blona='#6f9fc4', blona2='#d6ecf4', skraj='#f7fbff', kosc='#34506e', znak='#9fe8ff', oko='#aef4ff', rog='#cfeffa', pazur='#25303c'), glow=V(.3, .8, 1.)))
+  col=C_(grzbiet='#4b6a8c', bok='#8fb2cc', brzuch='#f2f6f4', blona='#6f9fc4', blona2='#d6ecf4', skraj='#f7fbff', kosc='#34506e', znak='#9fe8ff', oko='#aef4ff', rog='#cfeffa', pazur='#25303c'), glow=V(.3, .8, 1.)),
+ # drugie światy: ten sam szkielet i klipy, własny obrys skrzydła, grzebień, ogon i malowanie
+ nemea=dict(tip=V(10.0, -4.0, .1), mid=V(9.0, .3, .4), t2=V(8.5, -5.2, -.15), t3=V(4.3, -9.8, -.25), hip=V(.55, -3.5, 0), wr=V(6.3, 2.1, .55), el=V(3.4, 2.2, .5), scal=.33, rag=0, tail=9.2, fat=.96,
+  col=C_(grzbiet='#2c1a3a', bok='#7a3352', brzuch='#f0d3a8', blona='#43235f', blona2='#b04a78', skraj='#45dcc0', kosc='#221430', znak='#62ffe0', oko='#c8ff5a', rog='#f0b48c', pazur='#1c141c'), glow=V(.12, 1., .8)),
+ sarga=dict(tip=V(10.3, -3.4, 0), mid=V(8.7, .7, .35), t2=V(8.6, -5.4, -.1), t3=V(5.0, -6.2, -.1), hip=V(.6, -2.9, 0), wr=V(5.9, 2.6, .55), el=V(3.2, 2.0, .5), scal=.46, rag=.2, tail=4.8, fat=1.22,
+  col=C_(grzbiet='#463430', bok='#84543c', brzuch='#e2b984', blona='#523630', blona2='#a4532c', skraj='#261b1a', kosc='#35261f', znak='#ff8a2a', oko='#ffb02a', rog='#8a7466', pazur='#141012'), glow=V(1., .34, .05)),
+ velin=dict(tip=V(12.7, -7.2, 0), mid=V(9.6, -.9, .4), t2=V(7.3, -3.0, -.1), t3=V(3.9, -3.1, -.1), hip=V(.55, -3.0, 0), wr=V(6.6, 2.0, .55), el=V(3.4, 1.9, .5), scal=.3, rag=0, tail=8.8, fat=.92,
+  col=C_(grzbiet='#22344c', bok='#5f7f8c', brzuch='#efe6d4', blona='#2c4a62', blona2='#8fbcb8', skraj='#f0e4f4', kosc='#1d2c42', znak='#c8a4ff', oko='#ffe08a', rog='#e4dcf0', pazur='#1c2430'), glow=V(.72, .45, 1.)))
 O = FORMS[FORMA]; C = O['col']; SHO = V(.95, 1.05, .25); TL = O['tail']
 # ————————————————————————————— szkielet —————————————————————————————
 JT = {'Hips': (V(0, -1.2, 0), V(0, -3.2, 0)), 'Chest': (V(0, -1.2, 0), V(0, 1.6, .1)), 'Neck': (V(0, 1.6, .1), V(0, 3.0, .45)), 'Head': (V(0, 3.0, .45), V(0, 5.1, .2)), 'Jaw': (V(0, 3.35, .15), V(0, 4.9, -.02))}
@@ -118,7 +125,7 @@ def build(lod):
         for sx, ln in ((-.5, .8), (0, 1), (.5, .8)): P.cone(H, to + V(sx * .12, -.05, .04), V(sx, 1, -.35), Z, .8 * ln, .12, {'Foot_L': 1.}, 'claw', (5, 4)[lod], (3, 2)[lod], .7)
         P.cone(H, an + V(0, -.05, 0), V(0, -1, -.5), Z, .5, .1, {'Foot_L': 1.}, 'claw', 4, 2, .6)
     # ogon
-    k = (21, 11, 6)[lod]; ts = np.linspace(0, 1, k); q = [V(0, -3.75 - (TL + .15) * t, -.16 * t) for t in ts]; tube(M, q, list(np.interp(ts, [0, .08, .4, 1], [.44, .36, .22, .035])), lambda i: tail_w(q[i][1]), 'arm', (9, 6, 4)[lod])
+    k = (21, 11, 6)[lod]; ts = np.linspace(0, 1, k); t0 = .3 if FORMA in ('nemea', 'sarga', 'velin') else 0; q = [V(0, -3.75 + t0 * (1 - t) - (TL + .15) * t, -.16 * t) for t in ts]; tube(M, q, list(np.interp(ts, [0, .08, .4, 1], [.56, .5, .36, .3] if FORMA == 'sarga' else [.48 if t0 else .44, .36, .22, .035])), lambda i: tail_w(q[i][1]), 'arm', (9, 6, 4)[lod])
     sg = (5, 3, 2)[lod]; te = {'Tail8': 1.}; at = lambda t: V(0, -3.9 - TL * t, -.16 * t)
     LF = lambda u: np.interp(u, [0, .2, .5, .8, 1], [.3, .8, 1, .6, 0])
     if FORMA == 'las':      # liść na końcu ogona i dwie pary listków
@@ -127,6 +134,16 @@ def build(lod):
     elif FORMA == 'pustynia':       # rozwidlony ster
         for d in (V(.62, -1, .05),): blade(H, at(.9), d, Z, 2.5, .85, te, sg, bend=.05, thick=.07, kind='leaf', wide=lambda u: np.interp(u, [0, .2, .55, 1], [.7, 1, .62, 0]))
         blade(M, at(.52), V(0, -1, .9), X, 1.1, .7, tail_w(at(.52)[1]), sg, bend=.1, thick=.08, kind='leaf')
+    elif FORMA == 'nemea':       # dwa pióra jak u rajskiego ptaka i świecące listki wzdłuż ogona
+        blade(H, at(.9), V(.34, -1, .05), Z, 4.4, 1.25, te, sg + 3, bend=-.08, thick=.05, kind='leaf', wide=lambda u: np.interp(u, [0, .12, .58, .76, .9, 1], [.22, .16, .2, 1, .9, 0]))
+        for t in ((.34, .5, .66) if lod < 2 else (.5,)): blade(H, at(t), V(1, -.75, .1), Z, 1.0, .6, tail_w(at(t)[1]), 3, bend=.1, thick=.09, kind='leaf', wide=LF)
+    elif FORMA == 'sarga':       # krótki maczugowaty ogon z kolcami
+        for t, L_ in ((1., 1.3), (.86, 1.15), (.72, .85)): blade(H, at(t), V(1, -.55, .12), Z, L_, .62, tail_w(at(t)[1]), 2, bend=.16, thick=.42, kind='horn')
+        blade(M, at(.98), V(0, -1, .1), Z, 1.5, .8, te, 2, bend=.05, thick=.45, kind='horn')
+        for t in (.5, .75)[:2 if lod < 2 else 0]: blade(M, at(t) + V(0, 0, .2), V(0, -1, 1.1), X, .9, .5, tail_w(at(t)[1]), 2, bend=.1, thick=.3, kind='horn')
+    elif FORMA == 'velin':       # lira: dwa sierpy rozchodzące się i schodzące ku sobie
+        k_ = (8, 5, 3)[lod]; tq = curve([at(.93), at(1) + V(.95, -.8, .05), at(1) + V(1.5, -2.2, .1), at(1) + V(1.05, -3.9, .2)], k_); tube(H, tq, list(np.interp(np.linspace(0, 1, k_), [0, .3, .6, 1], [.1, .3, .36, .02])), te, 'leaf', (6, 4, 3)[lod], (Z, .22))
+        blade(M, at(.9), V(0, -1, .05), Z, 1.7, .55, te, sg, bend=.05, thick=.07, kind='leaf', wide=LF)
     else:       # dwie długie wstęgi i lodowe łuski
         blade(H, at(.86), V(.2, -1, .02), Z, 3.6, .5, te, sg + 1, bend=.06, thick=.05, kind='leaf', wide=lambda u: np.interp(u, [0, .15, .6, 1], [.5, .8, 1, 0]))
         for t in ((.2, .38, .56, .74) if lod < 2 else (.4,)): blade(M, at(t) + V(0, 0, .12), V(0, -1, .8), X, .95 - .4 * t, .42, tail_w(at(t)[1]), 2, bend=.1, thick=.2, kind='horn')
@@ -138,6 +155,16 @@ def build(lod):
     elif FORMA == 'pustynia':
         tq = curve([V(0, 4.1, .72), V(0, 3.5, 1.25), V(0, 2.4, 1.75), V(0, 1.1, 1.95)], (8, 5, 3)[lod]); tube(M, tq, list(np.interp(np.linspace(0, 1, len(tq)), [0, .2, .55, 1], [.14, .36, .3, 0])), hd, 'horn', (8, 6, 4)[lod], (X, .34))
         blade(H, V(.42, 3.5, .72), V(.5, -1, .35), V(0, .3, 1), 1.5, .34, hd, (4, 2, 2)[lod], bend=.1, thick=.35, kind='horn')
+    elif FORMA == 'nemea':       # kołnierz z płatków storczyka wokół karku i niska grzywka
+        for i, (dx, dz, L_, wd) in enumerate(((.55, 1., 1.75, 1.0), (1., .42, 2.0, 1.15), (.95, -.3, 1.45, .9))[:(3, 3, 2)[lod]]): blade(H, V(.3 + .1 * (i > 0), 3.3, .75 - .3 * i), V(dx, -.75, dz), unit(V(.35 * dz, .9, .55)), L_, wd, hd, (5, 3, 2)[lod], bend=.22, thick=.05, kind='leaf', wide=LF)
+        blade(M, V(0, 3.55, .92), V(0, -.75, 1), X, 1.0, .6, hd, (3, 2, 2)[lod], bend=.15, thick=.12, kind='leaf', wide=LF)
+    elif FORMA == 'sarga':       # dwa grube rogi wygięte do przodu, kolce policzków, hak na dziobie
+        k_ = (8, 5, 3)[lod]; tq = curve([V(.34, 3.35, .8), V(.95, 2.75, 1.35), V(1.35, 3.1, 2.0), V(1.15, 4.0, 2.2)], k_); tube(H, tq, list(np.interp(np.linspace(0, 1, k_), [0, .5, 1], [.3, .22, .02])), hd, 'horn', (7, 5, 3)[lod])
+        blade(H, V(.5, 3.45, .25), V(1, -.75, -.1), V(0, .3, 1), 1.1, .5, hd, 2, bend=.1, thick=.4, kind='horn')
+        if lod < 2: blade(M, V(0, 4.8, .3), V(0, .9, -.55), X, .8, .36, hd, 3, bend=-.3, thick=.42, kind='claw')
+    elif FORMA == 'velin':       # wysoki żagiel na ciemieniu i dwie kosy do tyłu, jak u drapieżnika VELINA
+        blade(M, V(0, 3.45, .75), V(0, -.62, 1), X, 2.5, 2.1, hd, (6, 4, 2)[lod], bend=.2, thick=.05, kind='leaf', wide=lambda u: np.interp(u, [0, .15, .45, .8, 1], [.75, 1, .92, .45, 0]))
+        k_ = (7, 4, 3)[lod]; tq = curve([V(.36, 3.4, .72), V(.8, 2.7, 1.0), V(1.1, 1.6, .95), V(1.0, .5, .55)], k_); tube(H, tq, list(np.interp(np.linspace(0, 1, k_), [0, .4, 1], [.15, .13, .01])), hd, 'horn', (5, 4, 3)[lod])
     else:
         for i, (x, L_, sx) in enumerate(((0, 1.5, 0), (.2, 1.25, .28), (.34, .9, .6))[:(3, 3, 1)[lod]]):
             Q = H if x else M; tq = curve([V(x, 3.45, .95 - x * .4), V(x + sx * .4, 3.1, .95 + L_ * .5), V(x + sx, 2.5, .9 + L_)], (5, 3, 2)[lod]); tube(Q, tq, list(np.linspace(.15, .0, len(tq))), hd, 'horn', (5, 4, 3)[lod])
@@ -150,7 +177,7 @@ def build(lod):
     # grzebień grzbietu
     fs_ = np.linspace(2.3, -3.2, (9, 5, 0)[lod]) if lod < 2 else []
     for f in fs_:
-        c = V(0, f, AX(f)); p = CS.cast(field, c[None], Z[None], 2.4)[0]; L_ = np.interp(f, [-3.2, 0, 1.4, 2.3], [.3, .62, .8, .4]); blade(M, p - V(0, 0, .06), V(0, -1, .75), X, L_, .34, body_w(f), 2, bend=.15, thick=.16, kind='leaf' if FORMA == 'las' else 'horn')
+        c = V(0, f, AX(f)); p = CS.cast(field, c[None], Z[None], 2.4)[0]; L_ = np.interp(f, [-3.2, 0, 1.4, 2.3], [.3, .62, .8, .4]); blade(M, p - V(0, 0, .06), V(0, -1, .75), X, L_, .34, body_w(f), 2, bend=.15, thick=.16, kind='leaf' if FORMA in ('las', 'nemea') else 'horn')
     G.parts(H, True); G.parts(M, False); return G
 # ————————————————————————————— malowanie —————————————————————————————
 def paint():
@@ -169,6 +196,15 @@ def paint():
             for e_, r_ in ((V(7.1, -1.7, 0), .85), (V(4.6, -2.7, 0), .62), (V(9.2, -2.1, 0), .5)): d = np.hypot(p[:, 0] - e_[0], p[:, 1] - e_[1]) / r_; c = mix(c, C['grzbiet'], 1 - sm(.92, 1.05, d)); c = mix(c, C['skraj'], np.exp(-((d - .78) / .1) ** 2)); s = 1 - sm(.32, .48, d); c = mix(c, C['znak'], s); g = np.maximum(g, s * .7 + np.exp(-((d - .78) / .1) ** 2) * .25)
         elif FORMA == 'pustynia':       # pasy jak warstwy skały, ciemny postrzępiony skraj, żar w pęknięciach
             b = sm(.2, .6, np.sin((v + .06 * w) * 21 + u * 3)); c = mix(c, C['skraj'], b * sm(.25, .5, v) * .5); c = mix(c, C['skraj'], (1 - sm(.12, .75, edge + .3 * w2)) * .9); cr = (1 - sm(0, .045, np.abs(noise(p * [1.4, 1.4, 0] + 4)))) * sm(.8, 2.4, p[:, 0]) * sm(.25, .55, w + .35); c = mix(c, C['znak'], cr * .5); g = cr * .4; h = h - cr * .5
+        elif FORMA == 'nemea':       # płatek storczyka: różowe serce, turkusowe żyłki i rząd świecących kropel przy krawędzi
+            c = mix(c, C['grzbiet'], np.exp(-((edge - .95) / .4) ** 2) * .75); c = mix(c, C['skraj'], (1 - sm(.1, .32, edge + .12 * w2)) * .95); vg = vein * sm(.35, .7, v); c = mix(c, C['skraj'], vg * .55)
+            dr = np.abs(((u * 26) % 1) - .5) * 2; d = np.hypot(dr * .42, (edge - .95)) ; s = 1 - sm(.15, .26, d); s = s * (u > .1) * (u < .96); c = mix(c, C['znak'], s); g = np.maximum(s * .85, vg * .3)
+        elif FORMA == 'sarga':       # osmalone skrzydło: ciemne lotki, żar bijący od nadgarstka, popielaty nalot
+            ft = np.abs(((an * 7 + .15 * w) % 1) - .5) * 2; c = mix(c, C['grzbiet'], sm(.45, .95, ft) * sm(.8, 2.2, rr) * .65); c = mix(c, C['skraj'], (1 - sm(.3, 1.5, edge + .5 * w2 + .3 * ft)) * .95); c = mix(c, C['rog'], sm(.15, .55, w2) * .3)
+            cr = (1 - sm(0, .05, np.abs(noise(p * [1.1, 1.1, 0] + 9)))) * (1 - sm(1.2, 4.2, rr)) * sm(.35, .7, arm); c = mix(c, C['znak'], cr * .8); g = cr * .6; h = h - cr * .5
+        elif FORMA == 'velin':       # smugi mgły w poprzek skrzydła, jasny brzeg i księżyce
+            b = sm(-.1, .8, np.sin(edge * 3.4 + .9 * w + u * 2)); c = mix(c, C['blona2'], b * .45); c = mix(c, C['skraj'], (1 - sm(.12, .5, edge + .12 * w2)) * .95)
+            for e_, r_ in ((V(5.0, -.6, 0), .62), (V(7.6, -.9, 0), .5), (V(9.7, -2.9, 0), .38)): d = np.hypot(p[:, 0] - e_[0], p[:, 1] - e_[1]) / r_; d2 = np.hypot(p[:, 0] - e_[0] - .35 * r_, p[:, 1] - e_[1] - .3 * r_) / r_; c = mix(c, C['kosc'], (1 - sm(1.0, 1.35, d)) * .7); s = (1 - sm(.82, .95, d)) * sm(.72, .86, d2); c = mix(c, C['znak'], s); g = np.maximum(g, s * .75)
         else:       # szron: mleczne plamy, granatowe palce, jasny brzeg z gwiazdami
             c = mix(c, C['blona2'], sm(.0, .4, w2 + .2) * .5); c = mix(c, C['skraj'], (1 - sm(.25, 1.1, edge + .35 * w2)) * .95); b = np.exp(-((edge - 1.45 - .2 * w) / .22) ** 2); c = mix(c, C['grzbiet'], b * .75); st = (1 - sm(.12, .2, cells(p * [1.5, 1.5, 0] + 2))) * sm(.9, 1.4, edge) * (1 - root) * sm(.3, .6, arm); c = mix(c, C['znak'], st); g = st * .8
         tr = (1 - sm(.15, .5, ribs)) * .0; return c * (1 + .16 * w2)[:, None], g + tr, h, .62 + .1 * w
@@ -181,7 +217,7 @@ def paint():
     def arm(u, v): n = N(u * 4, v * 10, 1); st = sm(.6, .95, np.sin(v * 90 + 4 * n)); return mix(one(u) * C['kosc'], C['grzbiet'], sm(-.2, .5, n)) * (1 - .25 * st)[:, None], u * 0, -st * .5 + n * .3, .7 + 0 * u
     def leaf(u, v):
         n = N(u, v, 2); e = np.abs(u - .5) * 2; rib = 1 - sm(.03, .1, np.abs(u - .5)); br = sm(.84, .96, np.abs(((v * 8 - e * 2) % 1) - .5) * 2) * (1 - sm(.6, .95, e)) * .6; c = mix(one(u) * C['blona'], C['blona2'], sm(.2, .9, v + .2 * n)); c = mix(c, C['skraj'], sm(.7, .95, np.maximum(e, v * 1.02)) * .9); vn = np.maximum(rib, br); c = mix(c, C['kosc'], vn * .5); return c, sm(.86, .98, v) * .25 + vn * .14, vn * .7, .65 + 0 * u
-    def horn(u, v): n = N(u, v, 3); r = np.sin(v * 46 + 3 * n); c = mix(one(u) * C['kosc'], C['rog'], sm(.1, .7, v + .2 * n)) * (1 + .16 * r)[:, None]; g = (1 - sm(.1, .6, v)) * .18 if FORMA == 'lod' else u * 0; return c, g, r * .5, .45 + 0 * u
+    def horn(u, v): n = N(u, v, 3); r = np.sin(v * 46 + 3 * n); c = mix(one(u) * C['kosc'], C['rog'], sm(.1, .7, v + .2 * n)) * (1 + .16 * r)[:, None]; g = (1 - sm(.1, .6, v)) * .18 if FORMA == 'lod' else sm(.1, .5, 1 - v) * sm(.75, .95, r) * .5 if FORMA == 'sarga' else u * 0; return c, g, r * .5, .45 + 0 * u
     def claw(u, v): n = N(u, v, 4); return mix(one(u) * C['pazur'], C['rog'], sm(.45, 1, v + .1 * n)), u * 0, n * .3, .35 + 0 * u
     def leg(u, v): n = N(u * 2, v * 4, 5); s = sm(.4, .9, np.sin(v * 60) * np.cos(u * 25)); return mix(one(u) * C['bok'], C['kosc'], sm(.25, .8, v)) * (1 - .22 * s)[:, None], u * 0, -s * .5, .7 + 0 * u
     def jaw(u, v): n = N(u, v, 6); up = 1 - sm(.3, .42, v); c = mix(one(u) * C['brzuch'], C['bok'], .3 + .5 * n); return mix(c, lin(srgb('#8a3346')), up), u * 0, n * .2, .7 - .3 * up

@@ -236,5 +236,9 @@ ROD = {
  'zwir': (runo, 1, [dict(seed=151, jak='plask', n=4, r=1.5, z=2.7, kafel='zwir')]),
  'luk': (luk, 3, [dict(seed=1)]), 'swiatynia': (swiatynia, 3, [dict(seed=1)]), 'oaza': (oaza, 3, [dict(seed=1)]), 'wydmy': (wydmy, 3, [dict(k=1), dict(k=2)]), 'mesa': (mesa, 3, [dict(seed=1)]), 'szczelina': (szczelina, 3, [dict(seed=1)]),
 }
-PLIK = {'olbrzym': ['butla', 'iglica', 'grzyb'], 'srednie': ['kolczan', 'kaktus', 'palma'], 'podszyt': ['mlode', 'kloda', 'glaz', 'szalwia', 'agawa', 'beczka', 'wydmuch', 'trawa', 'drin', 'kwiat', 'zwir'], 'miejsca': ['luk', 'swiatynia', 'oaza', 'wydmy', 'mesa', 'szczelina']}
+# rekwizyty calej planety (tools/assets/las/ostance_lib.py): glaz i iglica z warstw piaskowca, ostrza selenitu, grzyb skalny
+import ostance_lib as O
+_SK = {0: ('kora_b', (1, 1, 1), 13., 62., 0.)}; _SE = {0: ('blady', (1.0, .93, .82), 16., 34., 0.)}
+ROD.update(oboulder=(O.ostaniec(O.pole_glazu, _SK, 1.25), 2, [dict(seed=6)]), ocrystal=(O.ostaniec(O.pole_igiel, _SE, 1.45), 2, [dict(seed=23, H=60., r=9.2, n=11)]), opillar=(O.ostaniec(O.pole_slupa, _SK, 1.9), 2, [dict(seed=9, H=95., r=12.)]), omushroom=(O.ostaniec(O.pole_grzyba, _SK, 1.35), 2, [dict(seed=2)]))
+PLIK = {'ostance': ['oboulder', 'ocrystal', 'opillar', 'omushroom'], 'olbrzym': ['butla', 'iglica', 'grzyb'], 'srednie': ['kolczan', 'kaktus', 'palma'], 'podszyt': ['mlode', 'kloda', 'glaz', 'szalwia', 'agawa', 'beczka', 'wydmuch', 'trawa', 'drin', 'kwiat', 'zwir'], 'miejsca': ['luk', 'swiatynia', 'oaza', 'wydmy', 'mesa', 'szczelina']}
 main('piaskowa', ROD, PLIK)

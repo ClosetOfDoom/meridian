@@ -6,7 +6,7 @@
    Bryła, która stanęła, wychodzi z symulacji (żadnych uśpionych ciał w świecie fizyki); kłody i pniaki zostają, okruchy zapadają się w grunt. */
 import * as T from 'three';
 import {shatterSteps,spread,dissectSteps,finish,section,stub,rings,JAG} from './fracture.js';
-export const RULE={phys:620,far:2600,perFrame:10,bodies:90,rest:120,logs:16,stumps:40,chunkLife:22,live:160,hz:60,site:85};
+export const RULE={phys:620,far:2600,perFrame:10,bodies:90,rest:120,logs:16,stumps:40,chunkLife:22,live:150,hz:60,site:85};
 const {clamp,smoothstep}=T.MathUtils,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0),ONE=V(1,1,1);
 let R=null,loading=null;
 export function breakage(G,F){
@@ -170,13 +170,14 @@ export function breakage(G,F){
     if(x.kind!=='tree'){ // siatka gruntu to powierzchnia bez wnętrza: bryła wbita w ziemię albo wyrzucona poza siatkę wraca na prawdziwy grunt
      if(x.c0)a.copy(x.c0).multiply(x.e.s).applyQuaternion(x.q).add(x.p);else a.copy(x.p);const n=b0.copy(a).sub(s.b.ctr),r=n.length();n.divideScalar(r);const lift=height(s.b,n)+Math.min(x.r*.22,3)-r;
      if(-lift<x.r&&!x.roll){x.roll=true;x.body.setAngularDamping(x.kind==='chunk'?2.4:1.2);x.body.setLinearDamping(.55)} // opór toczenia: kanciasta bryła w piachu i trawie szybko staje
+     else if(x.roll===true&&x.t>4){x.roll=2;x.body.setAngularDamping(7);x.body.setLinearDamping(1.8)} // na długim stoku grzęźnie, zamiast toczyć się bez końca
      if(lift>0){x.p.addScaledVector(n,lift);const T0=toSite(s,x.p,c0);x.body.setTranslation(T0,true);const l=d0.set(v.x,v.y,v.z),y=l.y;l.multiplyScalar(.72);l.y=Math.max(0,-y*.15);x.body.setLinvel(l,true);x.body.setAngvel({x:w.x*.7,y:w.y*.7,z:w.z*.7},true)}}
     if(x.kind==='tree'){a.copy(Y).applyQuaternion(x.q);const c=a.dot(x.e.up);if(c<.94&&c>.2)for(let i=0;i<x.crowns.length;i++){const o=x.crowns[i];if(!o.on||!o.col||c>o.lim)continue; // konar, który pierwszy sięgnął ziemi, pęka pod ciężarem pnia, zamiast go podpierać
        a.copy(o.c.c).multiply(x.e.s).applyQuaternion(x.q).add(x.p);const n=b0.copy(a).sub(s.b.ctr),r=n.length();n.divideScalar(r);if(r-height(s.b,n)<o.c.r*x.e.s.y*.8){leaves(a,x.e.d,o.c.r*x.e.s.y,.8);tear(x,i);sound('trzask',a,.4,1.35)}}
      // pień na drzazgach nie zatrzymuje się i nie wraca: po oderwaniu przedniej kępy środek ciężkości bywa za pniakiem
      if(x.joint&&c>.45){const l=.28+.5*(1-c);if(b0.set(w.x,w.y,w.z).dot(c0.copy(x.axis).applyQuaternion(s.qi))<l)swing(x,l)}
      if(c<.42&&!x.lies){x.lies=true;x.body.setAngularDamping(5);x.body.setLinearDamping(1.6)} // leżący pień hamują konary wbite w ziemię: bez tego toczyłby się i obracał po stoku
-     if(x.joint&&(c<(x.y*x.e.s.y>7?.16:-.55)||x.t>9)) /* niskie cięcie: pień trzyma się pniaka drzazgami, więc nie obraca się na stoku; wysokie: spada z pniaka */ {s.w.removeImpulseJoint(x.joint,true);x.joint=null}
+     if(x.joint&&(c<(x.y*x.e.s.y>10?.16:-.55)||x.t>9)) /* niskie cięcie: pień trzyma się pniaka drzazgami, więc nie obraca się na stoku; wysokie: spada z pniaka */ {s.w.removeImpulseJoint(x.joint,true);x.joint=null}
      if(c<.55&&x.sp-sp>16&&x.hit<3){b0.copy(a).multiplyScalar(x.tip*.75).add(x.p);thud(x,b0,clamp((x.sp-sp)/60,.3,1.3));detach(x)}}
     else if(x.sp-sp>18&&x.hit<2)thud(x,x.p,clamp((x.sp-sp)/70,.2,1));
     x.calm=sp<2.2?(x.calm||0)+1/RULE.hz:0;

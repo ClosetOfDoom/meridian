@@ -7,7 +7,7 @@ Zlecenie Filipa z 28.12.2026, baza b67058c (tag `punkt-zywe-swiaty`, kopia `_arc
 Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje integrator.
 
 ## 1. Światy (NEMEA to najniższy dopuszczalny poziom; żadnego przekolorowywania tych samych roślin)
-- [~] ZIELONA, pradawny las strefy umiarkowanej: ogromne liściaste drzewa, ruiny w mchu, paprocie i kwiaty, rzeki i wodospady, polany, górskie jeziora, leśne osady, poranna mgła, spokojne stada
+- [x] ZIELONA, pradawny las strefy umiarkowanej: ogromne liściaste drzewa, ruiny w mchu, paprocie i kwiaty, rzeki i wodospady, polany, górskie jeziora, leśne osady, poranna mgła, spokojne stada
 - [ ] NEMEA, pierwotna dżungla: odsłonięte korzenie, liany, warstwowe korony, burze, świecące organizmy nocą, drapieżniki terytorialne, osady na palach, bagna i zalany las
 - [x] LODOWA, świat lodowców: popękany lód, zamarznięte wodospady, ośnieżone iglaste, śnieg niesiony wiatrem, jaskinie lodowe, zorza, zwierzęta w futrach, ślady i odkształcany śnieg, śliska powierzchnia
   - tajga, śnieżne pole, lodowiec, grota z pogłosem, zamarznięty wodospad, szkielet lewiatana, zorza; testy `wild/lodowa-*` (cztery) i kadry obejrzane
@@ -15,20 +15,20 @@ Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje inte
 - [~] SARGA i VELIN: własna ekologia, geologia, pogoda, stworzenia i architektura, zgodne z istniejącą fabułą
   - VELIN jest: torfowiska, las skrzypów, smoczy gaj, latarnia, bazaltowe organy, parujące tarasy, mgła i deszcz; testy `wild/velin-*`. SARGA jeszcze nie
 - [~] Na każdej planecie co najmniej trzy odległe od siebie miejsca warte odkrycia (18)
-  - LODOWA, VELIN i ZIELONA po 3 (Pramatka, Milczący Akwedukt, Lustro Nieba); razem 9 z 18
+  - LODOWA, VELIN i po 3, ZIELONA 4 (Pramatka, Milczący Akwedukt, Lustro Nieba, Wiszący Gród z mieszkańcami); zostają PIASKOWA, SARGA, NEMEA
 
 ## 2. Studio stworzeń
 - [~] Audyt wszystkich zwierząt i wrogów
-  - `docs/CREATURE-AUDIT.md`; wrogowie dwunożni i opancerzeni w pracy
+  - `docs/CREATURE-AUDIT.md`; bossów i strażników jeszcze nie
 - [~] Rodziny szkieletów: duże i małe czworonogi, latające, wężowe, wodne, dwunożne, ciężko opancerzone
-  - są: czworonogi, latające, wężowe i wodne (strumieniec); brakuje dwunożnych i ciężko opancerzonych
+  - są: czworonogi, latające, wężowe i wodne (strumieniec), dwunożni i ciężko opancerzeni (zbir, brutal; `walka/najezdzcy`)
 - [ ] Każdy ważny gatunek: sylwetka, chód, żerowanie, reakcja na zagrożenie, kontakt z otoczeniem, ataki, reakcje na cios z kierunku, śmierć albo obezwładnienie
 - [ ] Różnice osobników: wiek, wielkość, barwa, znaki, temperament
 
 ## 3. Walka w powietrzu
 - [~] cięcia kierunkowe, serie, ataki zachowujące pęd, pościg, krótkie mignięcia, przechwycenie, uniki z obrotem, ruch obronny pierścienia, parady, nurkowanie, przejścia powietrze–ziemia, podbicie z ziemi w powietrze
   - c0a7ede, test `walka/powietrze`; brak jeszcze nagrania
-- [ ] jeden czytelny system celu: ekran, odległość, widoczność, zagrożenie, przewidywanie ruchu, dotychczasowy cel, zasłonięcie, ręczny wybór; bez przeskakiwania na obce cele
+- [x] jeden czytelny system celu: ekran, odległość, widoczność, zagrożenie, przewidywanie ruchu, dotychczasowy cel, zasłonięcie, ręczny wybór; bez przeskakiwania na obce cele
 - [ ] każda broń: zgodny obraz, kolizja i obrażenia
 
 ## 4. Odczucie ciosu

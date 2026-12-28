@@ -15,7 +15,8 @@ const V=(...a)=>new T.Vector3(...a),{smoothstep:sm,clamp}=T.MathUtils;
 export const MIEJSCA={
  ZIELONA:[{geo:'pramatka0',name:'PRAMATKA',sub:'Najstarsze drzewo światów. Do pustego pnia prowadzą dwie bramy',d:[.90344,.39129,.17519],obrot:1.309,r:92,g:1.2,H:138,dal:9000},
   {geo:'akwedukt0',name:'MILCZĄCY AKWEDUKT',sub:'Ci, którzy go wznieśli, odeszli. Woda wciąż płynie',d:[.84048,.02218,-.54139],obrot:2.618,r:80,g:1.2,H:50},
-  {geo:'lustro0',name:'LUSTRO NIEBA',sub:'Górskie jezioro w skalnej podkowie. Za wodospadem jest grota',d:[.94886,-.13908,.28343],obrot:1.833,r:92,g:.5,H:50}],
+  {geo:'lustro0',name:'LUSTRO NIEBA',sub:'Górskie jezioro w skalnej podkowie. Za wodospadem jest grota',d:[.94886,-.13908,.28343],obrot:1.833,r:92,g:.5,H:50},
+  {geo:'grod0',name:'WISZĄCY GRÓD',sub:'Leśni ludzie mieszkają w koronach, żeby nie ranić korzeni',d:[.98926,.14209,.0342],obrot:1.833,r:92,g:.8,H:76}],
  LODOWA:[{geo:'grota0',name:'BŁĘKITNA GROTA',sub:'Jaskinia w czole lodowca, w głębi świetlik',d:[.31494,.2432,-.91743],obrot:-1.836,r:92,g:1,H:51},
   {geo:'lodospad0',name:'WIECZNY WODOSPAD',sub:'Rzeka zatrzymana w skoku przez mróz',d:[.12068,.56243,-.81799],obrot:-1.495,r:92,g:1.4,H:66},
   {geo:'zebra0',name:'ŻEBRA LEWIATANA',sub:'Szkielet z czasów, gdy lód był morzem',d:[-.35724,.66704,-.65378],obrot:-1.804,r:98,g:1.6,H:37}],
@@ -62,10 +63,21 @@ export function miejsca(G,F,{ground,mark}){
  function woda(b,d){const L=by.get(b);if(L)for(const m of L){const t=m.dane?.tafla;if(!t||d.dot(m.n)<m.cos||b.absT>0||b.cutT>0)continue;local(m,d,l);if(Math.hypot(l.x-t[0],l.z-t[2])<t[3])return base(m)+t[1]}return 0}
  const fale=new Map(); // źródła szumu: stopy wodospadów miejsc w świecie
  function wodospady(b){if(!fale.get(b)?.length)fale.set(b,(by.get(b)||[]).filter(m=>m.dane?.woda).flatMap(m=>m.dane.woda.map(w=>({m,w,p:V()}))));const L=fale.get(b);for(const f of L)f.p.copy(f.m.n).multiplyScalar(base(f.m)+f.w[5]).addScaledVector(f.m.X,f.w[0]).addScaledVector(f.m.Z,f.w[2]).add(b.ctr);return L}
+ // MIESZKAŃCY miejsca (dane.ludzie = punkty [x,z] między ogniskiem a chatami; ludzi o jedną trzecią mniej niż punktów, żeby było dokąd iść): bez osady Pogranicza, więc bez stanu w zapisie gry.
+ // Strefa planety przestawia swój układ wraz z bohaterem; ludzie wracają wtedy na to samo miejsce w świecie (m.stan).
+ function mieszkancy(b,n,inv){const m=(by.get(b)||[]).find(m=>m.dane?.ludzie&&m.n.distanceTo(n)*b.R<420);if(!m||b.absT>0||b.cutT>0)return [];
+  const P=m.dane.ludzie,w=(x,z)=>q.copy(m.n).multiplyScalar(base(m)).addScaledVector(m.X,x).addScaledVector(m.Z,z).add(b.ctr).applyMatrix4(inv),pkt=P.map(([x,z])=>{w(x,z);return [q.x,q.z]});w(0,0);const srodek=[q.x,q.z];m.stan??=[];
+  return P.slice(0,Math.ceil(P.length*2/3)).map((_,j)=>{const s=m.stan[j]??={w:null,cel:j,do:6+j*3.7};let x=pkt[j][0],z=pkt[j][1];if(s.w){const v=l.copy(s.w).applyMatrix4(inv);x=v.x;z=v.z}
+   return {id:900+j,x,z,home:{x,z},person:true,osada:s,pkt,srodek,phase:j*1.86,yaw:0,walk:0,sc:.94+(j*.37%1)*.17}})}
+ // krok mieszkańca: postój przy ognisku albo chacie (rozmowa z sąsiadem), potem spokojnym krokiem do innego, wolnego punktu
+ function krok(o,t,dt,people){const s=o.osada;if(o.world)(s.w??=V()).copy(o.world);const c=o.pkt[s.cel],d=Math.hypot(c[0]-o.x,c[1]-o.z);o.pose=null;o.face=null;
+  if(d<1.6){s.do-=dt;let k=null;for(const p of people)if(p.osada&&p!==o&&Math.hypot(p.x-o.x,p.z-o.z)<20&&(!k||p.id<k.id))k=p;const g=k&&(o.id+Math.floor(t/9))%3?[k.x,k.z]:o.srodek;o.face=Math.atan2(g[0]-o.x,g[1]-o.z);if(k)o.pose=(Math.floor(t/3.4)+o.id)%2?'talk':'listen';
+   if(s.do<=0){const zaj=new Set(people.filter(p=>p.osada).map(p=>p.osada.cel));for(let i=1;i<o.pkt.length;i++){const e=(s.cel+i*3+o.id)%o.pkt.length;if(!zaj.has(e)){s.cel=e;break}}s.do=9+(o.id*7.3+t)%14}return [o.x,o.z,0]}
+  return [c[0],c[1],5]}
  function update(){for(const m of list){const b=m.b,off=b.absT>0||b.cutT>0||!F.planets.includes(b)||!m.dane,D=off?1e9:H.pos.distanceTo(q.copy(b.ctr).addScaledVector(m.n,base(m)));m.D=D;
    m.mark??=mark?.(m.name,V());if(m.mark){m.mark.o.consumed=off||F.near!==b&&F.landed!==b||D<m.r+260||D>(m.dal||6000);if(!m.mark.o.consumed)m.mark.pos.copy(b.ctr).addScaledVector(m.n,base(m)+(m.H||60)+20)}
    if(off)continue;if(D>1800)m.told=false;else if(!m.told&&D<m.r+30&&S.mode==='free'&&!S.over){m.told=true;m.znane=true;G.msg(m.name,m.sub)}}}
- return {list,of,masywy:b=>ciche.filter(m=>m.b===b),over,blocked,cols,cave,update,base,local,woda,wodospady}
+ return {list,of,masywy:b=>ciche.filter(m=>m.b===b),over,blocked,cols,cave,update,base,local,woda,wodospady,mieszkancy,krok}
 }
 // obraz w strefie planety: trzy poziomy szczegółu, cień, ten sam materiał co las
 export function widokMiejsc(G,F,b,root,las,inv,swiatlo){

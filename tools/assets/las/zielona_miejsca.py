@@ -1,11 +1,12 @@
-# ZIELONA: trzy odkrywalne miejsca. PRAMATKA (olbrzymie drzewo z pustym pniem), MILCZACY AKWEDUKT (omszale, zawalone arkady), LUSTRO NIEBA (skalna podkowa z wodospadami i jeziorem).
+# ZIELONA: cztery odkrywalne miejsca. WISZACY GROD (domy w koronach debow), PRAMATKA (olbrzymie drzewo z pustym pniem), MILCZACY AKWEDUKT (omszale, zawalone arkady), LUSTRO NIEBA (skalna podkowa z wodospadami i jeziorem).
 # Bryly z pol odleglosci (bryly_lib.py), korona i drzewa na murach z generatora lasu (rosliny_lib.lisciaste), bluszcz i zwisy z kart atlasu ZIELONEJ.
 import math
 import numpy as np
-from rosliny_lib import G, UP, nrm, lerp, smooth, gen, hor, karta, basis, lisciaste
+from rosliny_lib import G, UP, tube, nrm, lerp, smooth, gen, hor, karta, basis, lisciaste
 import bryly_lib as B
 szum = B.szum
-MAT = {0: ('kora_b', (.98, 1, .95), 13., 40., 0.), 1: ('kora_d', (.86, .84, .80), 5.6, 30., 0.), 2: ('kora_b', (1.12, 1.08, .96), 8., 30., 0.), 3: ('kora_d', (.52, .47, .42), 5.6, 30., 0.)}
+MAT = {0: ('kora_b', (.98, 1, .95), 13., 40., 0.), 1: ('kora_d', (.86, .84, .80), 5.6, 30., 0.), 2: ('kora_b', (1.12, 1.08, .96), 8., 30., 0.), 3: ('kora_d', (.52, .47, .42), 5.6, 30., 0.),
+       4: ('kora_w', (.62, .43, .21), 5., 11., 0.), 5: ('kora_w', (.50, .36, .24), 3.4, 14., 0.), 6: ('kora_b', (2.3, 1.35, .50), 4., 9., .85)}   # strzecha, drewno ciosane, swiatlo
 def miejsce(g, f, lo, hi, h, lod, extra):
     V, N, t = B.siatka_pola(g, f, lo, hi, (h, h * 1.75, h * 3)[lod], MAT); st = dict(H=round(float(V[:, 1].max()), 1), r=1., zasieg=round(float(np.hypot(V[:, 0], V[:, 2]).max()), 1), korona=0, cokol=1.)
     if lod == 0: st['miejsce'] = dict(B.mapa(f, lo, hi), **extra)
@@ -68,6 +69,58 @@ def akwedukt(s, lod):
     for fam, i, x, y, z, sk, o in (('jarzab', 0, -31, 41.4, .6, .55, 1.), ('jarzab', 0, 45, 27.4, 1.2, .62, 2.5), ('mlode', 1, -8, 43, -2, .8, .4), ('mlode', 0, -50, 41.4, 0, .7, 2.), ('mlode', 2, 52, 27, -2, .7, .7), ('brzoza', 0, 19, 1.0, -4, .5, 2.)):
         fn, _, od = ROD[fam]; z_, k = fn(od[i], min(2, lod + 1)); doklej(g, z_, (x, y, z), sk, o)
     zarost(g, V, N, lod, 41, 120, lambda v, n: (np.abs(n[:, 1]) < .35) & (v[:, 1] > 1) & (szum(v / 13., 13) > .08), 'bluszcz', 4.6, 3.2); zarost(g, V, N, lod, 42, 60, lambda v, n: (np.abs(n[:, 1]) < .5) & ((np.abs(v[:, 1] - 42.5) < 1.2) | (np.abs(v[:, 1] - 27) < 1.0)) & (np.abs(v[:, 2]) > 3), 'brz1', 4.0, 3.0, .62, (.84, .94, .72)); return g, st
+
+# ------------------------------------------------------------------------------------------------- WISZACY GROD
+DRZEWA = [(-31, -20, 17., 1.02, .4), (24, -33, 21., 1.10, 1.9), (37, 15, 16., .98, 3.1), (-27, 31, 19.5, 1.05, 4.4)]   # x, z, wysokosc platformy, skala debu, obrot
+CHATY = [(-3, -43, 7.6), (47, -13, 6.8), (8, 41, 7.4), (-47, 6, 7.0)]                                              # x, z, promien; drzwi ku ognisku
+def pole_grodu(P):
+    """cztery platformy dookola zywych debow, na kazdej domek, miedzy nimi mosty linowe; na ziemi chaty pod strzecha i ognisko z lawami"""
+    x, y, z = P[..., 0], P[..., 1], P[..., 2]; w2 = szum(P / 2.4, 62); W = szum(P / 9., 61); duzo = 1e3 + 0 * x; drew, kam, strz, swi = duzo, duzo, duzo, duzo; mn = np.minimum; mx = np.maximum
+    def chata(px, pz, R, y0, H, kier, prog):   # okragla: sciana z bali, strzecha z okapem, drzwi, dwa okna, swiatlo w srodku
+        nonlocal drew, strz, swi, kam
+        X, Z = x - px, z - pz; q = np.hypot(X, Z); a = np.arctan2(X, Z); da = (a - kier + math.pi) % (2 * math.pi) - math.pi; Y = y - y0; bale = .28 * np.abs(np.cos(a * round(R * 3)))
+        dach = mx(np.abs(q * .72 + (Y - H - R * .86 - .8) * .69) - .92, mx(q - (R + 2.3), H - 2.4 - Y)); wn = mx(q - (R - .9), mx(Y - H, -Y)); dz = mx(mx(np.abs(da) * q - 1.9, Y - 5.6), mx(-Y, -np.cos(da) * q)); ok = duzo
+        for k in (1.75, -1.75): db = (da - k + math.pi) % (2 * math.pi) - math.pi; ok = mn(ok, mx(mx(np.abs(db) * q - 1.15, np.abs(Y - 3.9) - 1.1), -np.cos(db) * q))
+        sc = mx(mx(q - R + bale, -(q - R + .95)), mx(Y - H - .5, -prog - Y)); sc = mx(sc, -mn(dz, ok)); drew = mn(drew, sc); strz = mn(strz, dach + .16 * w2); ram = mx(mx(np.abs(np.abs(da) * q - 2.25) - .45, np.abs(q - R) - .75), mx(Y - 6.2, -Y - prog)); drew = mn(drew, ram); swi = mn(swi, B.elipsoida(P, (px, y0 + H - .9, pz), (1.0, 1.1, 1.0)))
+        drew = mn(drew, B.kapsula(P, (px, y0 + H + R * .8, pz), (px, y0 + H + R * .86 + 2.6, pz), .5, .25))
+    for i, (px, pz, h, s, o) in enumerate(DRZEWA):
+        X, Z = x - px, z - pz; q = np.hypot(X, Z); a = np.arctan2(Z, X); R = 11.2; desk = .10 * np.abs(np.cos(X * 1.9)); drew = mn(drew, mx(q - R - .3 * np.sin(a * 5 + i), np.abs(y - h + .45) - .5 + desk)); pniak = 5.0 * s; zew = math.atan2(px, pz)
+        for k in range(8): b = k * math.pi / 4 + .2; c = np.array([px, 0, pz]); drew = mn(drew, B.kapsula(P, c + hor(b) * pniak + UP * (h - 8.5), c + hor(b) * (R - 1.2) + UP * (h - .7), .62, .5))
+        cx, cz = px + math.sin(zew) * 7.6, pz + math.cos(zew) * 7.6; chata(cx, cz, 4.3, h - .1, 6.0, zew + math.pi * .72, .3); lp = np.array([px, h + 3.6, pz]) - np.array([math.sin(zew), 0, math.cos(zew)]) * (R - .5); swi = mn(swi, B.elipsoida(P, lp + UP * .7, (.95, 1.15, .95)))
+        j = (i + 1) % 4; A_ = np.array([px, h, pz]); D_ = np.array([DRZEWA[j][0], DRZEWA[j][2], DRZEWA[j][1]]); k = D_ - A_; L = math.hypot(k[0], k[2]); e = np.array([k[0], 0, k[2]]) / L; t = (X * e[0] + Z * e[2]); bok = X * -e[2] + Z * e[0]; u = np.clip((t - R + 1) / (L - 2 * R + 2), 0, 1); yy = A_[1] + k[1] * u - 4.6 * 4 * u * (1 - u) * .8; zak = mx(R - 1.2 - t, t - (L - R + 1.2)); most = mx(mx(np.abs(bok) - 1.9, np.abs(y - yy + .35) - .5 + .16 * (np.cos(t * 2.6) > .6)), zak); drew = mn(drew, most)
+    for px, pz, R in CHATY:
+        chata(px, pz, R, .2, 6.6, math.atan2(-px, -pz), 9.); q = np.hypot(x - px, z - pz); kam = mn(kam, mx(np.abs(q - R - .2) - .9, y - 1.3 - .5 * W) + .3 * w2 + 99 * (((np.arctan2(x - px, z - pz) - math.atan2(-px, -pz) + math.pi) % (2 * math.pi) - math.pi).__abs__() * q < 2.6))
+    q = np.hypot(x, z); a = np.arctan2(z, x); kam = mn(kam, mx(np.hypot(q - 3.2, y - .1) - .95 + .5 * np.abs(np.cos(a * 5)), -9 - y)); swi = mn(swi, B.elipsoida(P, (0, .1, 0), (2.0, 1.0, 2.0)) + .3 * w2)
+    for k in range(4): b = k * 1.5708 + .78; c = hor(b) * 1.7; drew = mn(drew, B.kapsula(P, c + UP * .3, hor(b) * .2 + UP * 2.3, .42)); c = hor(b) * 9.5; s_ = np.array([-math.sin(b), 0, math.cos(b)]) * 2.9; drew = mn(drew, B.kapsula(P, c - s_ + UP * .5, c + s_ + UP * .5, .85))
+    return B.suma((drew, 5), (kam, 0), (strz, 4), (swi, 6))
+def liny(g, lod):
+    """porecze platform, slupki, liny i wieszaki mostow, slupy lamp: rurki, bo siatka pola gubi tak cienkie rzeczy"""
+    R = 10.7; b_ = (7, 5, 3)[lod]; rura = lambda P, r, kol: tube(g, np.asarray(P, float), np.full(len(P), r), b_, 'kora_w', (0, 0), kol); dr, li = (.50, .37, .25), (.66, .52, .32)
+    for i, (px, pz, h, s, o) in enumerate(DRZEWA):
+        O = np.array([px, h, pz]); prz = [math.atan2(DRZEWA[j][1] - pz, DRZEWA[j][0] - px) for j in ((i + 1) % 4, (i + 3) % 4)]; wolne = lambda b: all(abs((b - p + math.pi) % (2 * math.pi) - math.pi) > .21 for p in prz); kat = np.linspace(0, 2 * math.pi, 97); seg = []
+        for y, r in ((2.8, .20), (1.5, .13)):
+            for b in list(kat) + [None]:
+                if b is not None and wolne(b): seg.append(O + hor(b) * R + UP * y); continue
+                if len(seg) > 2: rura(seg[::(1, 2, 4)[lod]] if len(seg) > 8 else seg, r, li)
+                seg = []
+        for k in range(18):
+            b = k * 2 * math.pi / 18
+            if wolne(b): c = O + hor(b) * R; rura([c - UP * .4, c + UP * 1.4, c + UP * 3.1], .24, dr)
+        for p in prz:
+            for m in (-.22, .22): c = O + hor(p + m) * R; rura([c - UP * .4, c + UP * 2, c + UP * 3.9], .32, dr)
+        zew = math.atan2(px, pz); c = O - np.array([math.sin(zew), 0, math.cos(zew)]) * R; rura([c, c + UP * 1.8, c + UP * 3.7], .26, dr)
+        j = (i + 1) % 4; k = np.array([DRZEWA[j][0], DRZEWA[j][2], DRZEWA[j][1]]) - O; L = math.hypot(k[0], k[2]); e = np.array([k[0], 0, k[2]]) / L; n = np.array([-e[2], 0, e[0]]); u = np.linspace(0, 1, (19, 11, 7)[lod]); f = lambda u, m, y: O + e * (10.2 + u * (L - 20.4)) + UP * (k[1] * u - 14.72 * u * (1 - u) + y) + n * m
+        for m in (-2.0, 2.0):
+            rura([f(v, m, 2.7 + .9 * (2 * v - 1) ** 2) for v in u], .19, li)
+            if lod < 2:
+                for v in u[1:-1]: rura([f(v, m, .0), f(v, m, 1.4), f(v, m, 2.7 + .9 * (2 * v - 1) ** 2)], .10, li)
+def grod(s, lod):
+    from zielona_rosliny import ROD
+    g = G(); st, V, N = miejsce(g, pole_grodu, (-60, -8, -60), (60, 40, 60), .95, lod, dict(jaskinia=[], para=[[0, 1.6, 0]], ogien=[0, 1.2, 0], ludzie=[[-6, 9], [7, 8], [9, -7], [-10, -6], [-20, 8], [16, 24], [30, -8], [-6, -26], [21, -11], [-16, -9], [2, 27], [-31, 6]])); fn, _, od = ROD['dab']; liny(g, lod)
+    for x, z, h, sk, o in DRZEWA: z_, k = fn(dict(od[0], bluszcz=1, prog=(.13, .17, .42)), max(1, lod)); doklej(g, z_, (x, 0, z), sk, o)
+    if lod == 0:   # pnie debow zatrzymuja jak bryla
+        for x, z, h, sk, o in DRZEWA: st['miejsce']['kola'].append([x, z, round(4.9 * sk, 1), 42.])
+    st['H'] = 74.; zarost(g, V, N, lod, 61, 70, lambda v, n: (np.abs(v[:, 1] - 16) < 6) & (n[:, 1] < -.2) & (szum(v / 9., 63) > 0), 'brz1', 3.2, 3.4, .5, (.86, .96, .72)); return g, st
 
 # ------------------------------------------------------------------------------------------------- LUSTRO NIEBA
 TAFLA = (0, 1.1, 4, 31.)   # x, y, z, promien jeziora
