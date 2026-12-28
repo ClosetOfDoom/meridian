@@ -10,8 +10,8 @@ const V=(...a)=>new T.Vector3(...a),{smoothstep:sm,clamp}=T.MathUtils;
 // d kierunek od środka planety, obrot wokół pionu (przód bryły = +z), r promień bez roślin, g zagłębienie w gruncie
 export const MIEJSCA={
  LODOWA:[{geo:'grota0',name:'BŁĘKITNA GROTA',sub:'Jaskinia w czole lodowca, w głębi świetlik',d:[.31494,.2432,-.91743],obrot:-1.836,r:92,g:1,H:51},
-  {geo:'lodospad0',name:'WIECZNY WODOSPAD',sub:'Rzeka zatrzymana w skoku przez mróz',d:[.12068,.56243,-.81799],obrot:-1.495,r:80,g:1.4,H:55},
-  {geo:'zebra0',name:'ŻEBRA LEWIATANA',sub:'Szkielet z czasów, gdy lód był morzem',d:[-.35724,.66704,-.65378],obrot:-1.804,r:92,g:1.6,H:37}]};
+  {geo:'lodospad0',name:'WIECZNY WODOSPAD',sub:'Rzeka zatrzymana w skoku przez mróz',d:[.12068,.56243,-.81799],obrot:-1.495,r:92,g:1.4,H:66},
+  {geo:'zebra0',name:'ŻEBRA LEWIATANA',sub:'Szkielet z czasów, gdy lód był morzem',d:[-.35724,.66704,-.65378],obrot:-1.804,r:98,g:1.6,H:37}]};
 export const BIOM={LODOWA:'lodowa',PIASKOWA:'piaskowa',SARGA:'sarga',VELIN:'velin',NEMEA:'nemea'};
 export function miejsca(G,F,{ground,mark}){
  const {H,S}=G,q=V(),l=V(),list=[];

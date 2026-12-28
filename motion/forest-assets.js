@@ -39,7 +39,8 @@ const KANT=`if(vLc.a>.5){float f=abs(dot(normalize(cross(dFdx(vLe),dFdy(vLe))),n
 // śnieg (LODOWA): leży na wszystkim, co patrzy w górę, od strony północy przykleja się do pni, u nasady zaspa
 const SNIEG=o=>`if(vLc.a<.5){vec3 mp=vMp;float w=.5+.25*(sin(mp.x*.9+1.7*sin(mp.y*.6))+sin(mp.y*1.1+1.4*sin(mp.x*.8+mp.z*.7))),wd=.5+.5*sin(mp.x*5.1+2.*sin(mp.z*4.3))*sin(mp.y*4.7+2.*sin(mp.z*5.1+mp.x*3.));
  float nn=dot(n,lasPn),uu=dot(n,lasUp),k=${o.gora}*smoothstep(.22,.80,uu)+${o.polnoc}*smoothstep(.55,.98,nn)*(.4+.6*w)+${o.nasada}*(1.-smoothstep(.1,2.6,vMp.z+1.2*w-.6))*smoothstep(-.4,.4,uu);
- float q=smoothstep(.40,.60,k+.42*(w-.5)+.22*(wd-.5));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.66,.76,.90),vec3(.86,.90,.95),.35+.65*clamp(uu,0.,1.))*(.93+.07*wd),q*.95);}`;
+ float q=smoothstep(.40,.60,k+.42*(w-.5)+.22*(wd-.5));// śnieg ma własną barwę: odcień kamienia lub kości z wierzchołka (do 1,9) nie może go rozjaśnić ponad biel, zostaje sam cień zagłębień
+ vec3 vt=max(vLc.rgb,vec3(.05));diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.66,.76,.90),vec3(.86,.90,.95),.35+.65*clamp(uu,0.,1.))*(.93+.07*wd)*min(1.,max(vt.r,max(vt.g,vt.b)))/vt,q*.95);}`;
 const MECH=o=>o.snieg?SNIEG(o):`if(vLc.a<.5){float lum=dot(diffuseColor.rgb,vec3(.33));
  vec3 mp=vMp*vec3(1.,1.,.8);float w=.5+.25*(sin(mp.x*1.3+1.7*sin(mp.z*.7))+sin(mp.y*1.5+1.4*sin(mp.z*.9+mp.x))),wd=.5+.5*sin(mp.x*6.1+2.*sin(mp.z*4.3))*sin(mp.y*5.7+2.*sin(mp.z*5.1+mp.x*3.));
  float nn=dot(n,lasPn),uu=dot(n,lasUp),k=${o.polnoc}*smoothstep(.05,.95,nn)*(1.-smoothstep(9.,40.,vMp.z))+${o.gora}*smoothstep(.30,.90,uu)+${o.nasada}*(1.-smoothstep(.2,5.,vMp.z));
@@ -65,10 +66,10 @@ export const DZIURA=['4.6','3.4','.84,.96','.84,.96'];
 // poswiata: barwa świecenia (laL.y wierzchołka); domyślnie turkus grzybów i pnączy
 const GLOW='vec3(.03,.62,.50)',mechKey=m=>m?'-mech'+(m.snieg?'S':'')+m.polnoc+m.gora+m.nasada:'';
 export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null,dziura=DZIURA,poswiata=GLOW}){
- const m=new T.MeshBasicMaterial({map:st.map,alphaTest:.5,side:T.DoubleSide}),own={lasR:{value:fade},lasH:{value:H}};m.userData.fade=fade;
+ const m=new T.MeshBasicMaterial({map:st.map,alphaTest:.5,side:T.DoubleSide}),own={lasR:{value:fade},lasH:{value:H}};m.userData.fade=fade;const niski=H<1.3; // zaspa i ściółka nie zasłaniają bohatera: bez dziury widoku
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,own);sh.uniforms.rlTr=RL.tr;
   const react=typ==='drzewo'?treeBend(sh):plantBend(sh,typ==='runo'?{k:.85,cut:true}:{k:.5});
-  sh.vertexShader=`attribute vec2 laW,laL;attribute vec4 laC;uniform vec3 lasCam,lasHero;uniform vec4 lasR,lasFoe;uniform float lasH,lasT,lasGrow,lasW;varying vec2 vLod;varying vec3 vLn,vLe,vLa,vLb;varying vec4 vLc;varying float vLg;${mech?'varying vec3 vMp;':''}
+  sh.vertexShader=`attribute vec2 laW,laL;attribute vec4 laC;uniform vec3 lasCam,lasHero;uniform vec4 lasR,lasFoe;uniform float lasH,lasT,lasGrow,lasW;varying vec2 vLod;varying vec3 vLn,vLe,vLa,vLb;varying vec4 vLc;varying float vLg,vFz;${mech?'varying vec3 vMp;':''}
 `+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   vec3 base=instanceMatrix[3].xyz;float ims=length(instanceMatrix[1].xyz);
   {vec3 q=base;q.y+=clamp(lasCam.y-base.y,0.,lasH*ims*.8);float ld=distance(q,lasCam);
@@ -84,9 +85,9 @@ export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null,dziura=DZIU
   ${react}
   transformed*=smoothstep(0.,1.,lasGrow*1.6-.6*fract(base.x*.137+base.z*.071));
   if(vLod.x<=0.||vLod.y>=1.)transformed*=0.;
-  vLc=laC*vec4(2.,2.,2.,1.);vLg=laL.y;vLn=mat3(modelMatrix)*mat3(instanceMatrix)*normal;${mech?'vMp=vec3(position.xz*ims,position.y*ims);':''}`).replace('#include <project_vertex>',`#include <project_vertex>
+  vLc=laC*vec4(2.,2.,2.,1.);vLg=laL.y;vFz=laW.y;vLn=mat3(modelMatrix)*mat3(instanceMatrix)*normal;${mech?'vMp=vec3(position.xz*ims,position.y*ims);':''}`).replace('#include <project_vertex>',`#include <project_vertex>
   vLe=mvPosition.xyz;vLa=(viewMatrix*vec4(lasHero,1.)).xyz+vec3(0.,2.6,0.);vLb=(viewMatrix*vec4(lasFoe.xyz,1.)).xyz+vec3(0.,1.6,0.);`);
-  sh.fragmentShader=`varying vec2 vLod;varying vec3 vLn,vLe,vLa,vLb;varying vec4 vLc;varying float vLg;uniform vec4 lasFoe;uniform sampler2D lasNm;uniform float rlTr;${mech?'varying vec3 vMp;uniform vec3 lasPn;':''}${TONE}`+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  sh.fragmentShader=`varying vec2 vLod;varying vec3 vLn,vLe,vLa,vLb;varying vec4 vLc;varying float vLg,vFz;uniform vec4 lasFoe;uniform sampler2D lasNm;uniform float rlTr;${mech?'varying vec3 vMp;uniform vec3 lasPn;':''}${TONE}`+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
   ${mech&&typ==='drzewo'?KANT:''}
   {float g=${GRAIN};if(g<1.-vLod.x||g>=1.-vLod.y)discard;
    // dziura widoku: rośliny przy odcinku kamera -> bohater rozpływają się wokół tej linii, reszta drzewa zostaje pełna
@@ -94,11 +95,13 @@ export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null,dziura=DZIU
    if(vLa.z<-.5){float s=dot(vLe,vLa)/dot(vLa,vLa),d=length(vLe-vLa*clamp(s,0.,1.)),R=mix(${dziura[0]},${dziura[1]},clamp(s,0.,1.));hole=(1.-smoothstep(R*.62,R,d))*${dziura[2]===dziura[3]?`(1.-smoothstep(${dziura[2]},s))`:`(1.-(vLc.a>.5?smoothstep(${dziura[3]},s):smoothstep(${dziura[2]},s)))`};}
    // ta sama dziura do bestii, z którą trwa walka: węższa przy obiektywie, przy niej na szerokość ciała
    if(lasFoe.w>.01&&vLb.z<-.5){float s=dot(vLe,vLb)/dot(vLb,vLb),d=length(vLe-vLb*clamp(s,0.,1.)),R=mix(2.2,5.4,clamp(s,0.,1.));hole=max(hole,lasFoe.w*(1.-smoothstep(R*.6,R,d))*(1.-smoothstep(.86,.98,s)));}
-   if(max(near,hole*1.03)>g)discard;}`).replace('#include <alphatest_fragment>',`{vec2 q=vMapUv*2048.;float lv=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));diffuseColor.a*=1.+.20*min(lv,4.);} // mipmapy zjadają pokrycie liści
+   // liście znikają całymi kartami (każda ma własną fazę), wzór zostaje tylko na wąskim brzegu; ziarno na całej gałęzi wyglądało jak zepsuta alfa
+   float zn=${niski?'0.':'max(near,hole*1.03)'};if(vLc.a>.5)zn=clamp((zn-.62*fract(vFz*7.31))/.38,0.,1.)*1.03;
+   if(zn>g)discard;}`).replace('#include <alphatest_fragment>',`{vec2 q=vMapUv*2048.;float lv=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));if(vLc.a>.5&&lv>.15)diffuseColor.a=texture2D(map,vMapUv,min(lv*.8,.9)).a;diffuseColor.a*=1.+.20*min(lv,4.);} // mipmapy zjadają pokrycie liści; alfa z gładszego poziomu: igły cieńsze od piksela nie rozsypują się w ziarno
   #include <alphatest_fragment>`).replace('#include <opaque_fragment>',`{vec3 n=normalize(vLn);${mech&&typ==='drzewo'?MECH(mech):''}outgoingLight=diffuseColor.rgb*vLc.rgb*lasTone(n,lasSun,lasUp)+vLg*${poswiata}*(.30+1.5*lasNight);}
   #include <opaque_fragment>
   if(rlTr>0.&&vLc.a>.5)gl_FragColor.a=mix(gl_FragColor.a,-.92*texture2D(lasNm,vMapUv).b,rlTr);`)};
- m.customProgramCacheKey=()=>'las-'+typ+(dziura===DZIURA?'':'-dz'+dziura)+mechKey(mech)+(poswiata===GLOW?'':poswiata);return m}
+ m.customProgramCacheKey=()=>'las-'+typ+(niski?'-n':'')+(dziura===DZIURA?'':'-dz'+dziura)+mechKey(mech)+(poswiata===GLOW?'':poswiata);return m}
 // ŁAMANIE (motion/breakage.js): ten sam wygląd co LOD0, ale dla zwykłej siatki: bez instancji, wiatru, przejść LOD i dziury widoku.
 //  u.uCut  wysokość przełomu w jednostkach geometrii (kłoda: wzdłuż osi x), u.uSide +1 zostaje część nad linią, -1 pod nią, u.uFade 0..1 znikanie wzorem
 //  Linia jest poszarpana szumem kąta wokół pnia. Gdy cięcie leży pod koroną, wszystko, co odstaje od pnia (zwisające gałęzie i liście), należy do góry.

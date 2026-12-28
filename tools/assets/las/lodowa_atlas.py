@@ -62,11 +62,12 @@ def pedy(P, n, kol, szron, zwis):
         for k in range(m): a_ += rng.uniform(-.16, .16) - zwis * math.cos(a_) * .0; P_.append(P_[-1] + Vector((math.cos(a_), math.sin(a_), 0)) * L / m)
         for u, v in zip(P_, P_[1:]):
             twig(mb, u, v, r, mul(kol, rng.uniform(.8, 1.15)), r * .85)
-            for _ in range(int(L * 34)):   # krysztalki szronu
-                t = rng.random(); w = u.lerp(v, t); b = a_ + rng.choice((-1, 1)) * rng.uniform(.5, 1.4)
-                if rng.random() < szron: leaf(mb, w + Vector((0, 0, .008)), (math.cos(b), math.sin(b), .3), Z, rng.uniform(.012, .026), .008, SZR, rng.uniform(.9, 1.1), .2, .1, p_zdzblo, 2, .4, cols=(-1, 0, 1))
+            if rng.random() < szron: o_ = Vector((-.35 * r, .55 * r, r * .8)); twig(mb, u + o_, v + o_, r * 1.05 + .0022, SZR[1] if isinstance(SZR, (list, tuple)) and not isinstance(SZR[0], (int, float)) else SZR, r * .9 + .002)   # ciagla otulina szronu: z daleka jasna linia, nie kropki
+            for _ in range(int(L * 26)):   # krysztalki szronu
+                t = rng.random(); w = u.lerp(v, t); b = a_ + rng.choice((-1, 1)) * rng.uniform(.25, .75)
+                if rng.random() < szron: leaf(mb, w + Vector((0, 0, .008)), (math.cos(b), math.sin(b), .3), Z, rng.uniform(.020, .038), .012, SZR, rng.uniform(.9, 1.1), .2, .1, p_zdzblo, 2, .4, cols=(-1, 0, 1))
         if g: [rozgalez(P_[k], a_ + s * rng.uniform(.45, .85), L * rng.uniform(.5, .72), r * .6, g - 1, z + rng.uniform(-.02, .03)) for k in (1, 2, 3, 4) for s in ((-1, 1) if rng.random() < .55 else (rng.choice((-1, 1)),))]
-    for i in range(n): rozgalez((rng.uniform(-.04, .04), -.47), 1.5708 + (i / max(1, n - 1) - .5) * P, rng.uniform(.52, .72), .0085, 2, rng.uniform(-.05, .05))
+    for i in range(n): rozgalez((rng.uniform(-.04, .04), -.47), 1.5708 + (i / max(1, n - 1) - .5) * P, rng.uniform(.52, .72), .0115, 2, rng.uniform(-.05, .05))
     return mb
 kafel('modrzew', pedy(1.5, 5, hexc(0x6b5340), .85, 0), True); kafel('wierzba', pedy(1.3, 9, hexc(0xa8432c), .28, 0), True)
 
