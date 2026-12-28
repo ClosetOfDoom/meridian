@@ -50,7 +50,7 @@ import {guardian} from './motion/guardian.js';
 import {orbits} from './motion/orbits.js';
 import {sunArc,disposeArc} from './motion/sunsteel.js';
 import {novaBlade,surfaceMaterial,PROP_MATERIAL} from './motion/nova-blade.js';
-import {breakage} from './motion/breakage.js';
+import {breakage} from './motion/breakage.js';import {aniso} from './motion/aniso.js';
 import {combatFeel} from './motion/combat-feel.js';
 import {solar,entry} from './motion/helios.js';
 import {stellarShot} from './motion/stellar-shot.js'; // §12: zasięg i lot strzały
@@ -1902,6 +1902,7 @@ F.wheel=abilityWheel(G,F); // koło zdolności pod klawiszem 5 (motion/ability-w
 F.clouds=cloudDeck(G,F); // kłęby chmur wokół kamery i tunel za bohaterem (motion/cloud-deck.js)
 F.react=groundReact(G,F); // opakowuje F.post; ostatnie w kolejce, po ruchu i walce
 if(F.breakage){const post=F.post;F.post=dt=>{post(dt);F.breakage.update(dt)}}
+{const post=F.post,sharp=aniso(G);F.post=dt=>{post(dt);sharp(dt)}}
 F.warm=warmup(G,F); // PERF: prekompilacja shaderów w tle po starcie (motion/warmup.js, ?warm=0 wyłącza)
 {const q=new URLSearchParams(location.search);if(q.get('test')==='1'&&q.get('yard')==='1')import('./motion/drydock.js').then(m=>{F.yard=m.yard(G,F,ring)})}
 addEventListener('keydown',e=>{

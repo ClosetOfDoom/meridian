@@ -1,6 +1,6 @@
 'use strict';
 /* Kadry porównawcze: te same miejsca i to samo ziarno w dowolnej wersji gry (produkcja, poprzednia, obecna), prawdziwy render z HUD-em.
-   node tools/qa/kadry.cjs <url> <katalog> [--only nazwa,nazwa] [--w 1920 --h 1080]
+   node tools/qa/kadry.cjs <url> <katalog> [--only nazwa,nazwa] [--w 1920 --h 1080] [--presety high,ultra]  (presety: to samo miejsce, kolejne ustawienia grafiki)
    Miejsca ustawia skrypt (teleport); czego starsza wersja nie ma, jest wypisane jako BRAK. */
 const fs=require('node:fs'),path=require('node:path');const {open}=require('../../test/chronicle/gracz.cjs');
 const [url,dir]=process.argv.slice(2),opt=(k,d)=>{const i=process.argv.indexOf('--'+k);return i<0?d:process.argv[i+1]};
@@ -40,5 +40,6 @@ const V={
   window.fall=async()=>{if(window.FL!==undefined)return FL;const m=await import('./motion/verdure.js').catch(()=>null),b=P('ZIELONA');window.FL=null;if(!m?.landmarks)return null;const L=m.landmarks(b,F.heightAt);for(let i=0;i<24&&!FL;i++){const n=G.sunDir.clone().add(v3(Math.cos(i)*.09*i**.5,Math.sin(i*1.7)*.09*i**.5,Math.sin(i)*.09*i**.5)).normalize();FL=L.near(n,1500).find(c=>c.kind==='fall')||null}return FL};
   window.stand=async(c,x,z,lx,lz)=>{const b=P('ZIELONA'),W=(x,z)=>v3(x,b.R,z).transformDirection(c.frame),d=W(x,z);F.restorePos({pl:b.n,rel:d.clone().multiplyScalar(1.02).toArray(),landed:true,h:1});G.S.hover=false;await sec(6);const t=W(lx,lz).multiplyScalar(F.heightAt(b,W(lx,lz))).add(b.ctr);await (async()=>{for(let i=0;i<120;i++){B.turn(t,.12);await fr()}})()}});
  const only=opt('only','').split(',').filter(Boolean);
- for(const [n,f] of Object.entries(V)){if(only.length&&!only.includes(n))continue;const r=await p.evaluate('('+f+')()').catch(e=>'BŁĄD '+e.message.slice(0,160));if(r){console.log(n,r);continue}await p.screenshot({path:path.join(dir,n+'.jpg'),type:'jpeg',quality:90});console.log(n,'ok')}
+ for(const [n,f] of Object.entries(V)){if(only.length&&!only.includes(n))continue;const r=await p.evaluate('('+f+')()').catch(e=>'BŁĄD '+e.message.slice(0,160));if(r){console.log(n,r);continue}const ps=opt('presety','').split(',').filter(Boolean);
+  for(const q of ps.length?ps:['']){if(q){await p.evaluate(async q=>{G.gfx.setPreset(q,false);await sec(4)},q)}await p.screenshot({path:path.join(dir,n+(q?'-'+q:'')+'.jpg'),type:'jpeg',quality:q?94:90})}console.log(n,'ok')}
  console.log(s.errors.length?'BŁĘDY '+s.errors.slice(0,4).join(' | '):'0 błędów strony');await s.close();process.exit(s.errors.length?1:0)})().catch(e=>{console.error(e);process.exit(1)});
