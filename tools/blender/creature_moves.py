@@ -48,8 +48,8 @@ def gait(ph, off, duty, A, lift, **kw):
         i = 0 if k[0] == 'F' else 1; r = foot(ph - off[k], duty[i], A[i], lift[i], kw.get('bias', (0, 0))[i], *kw.get('pitch', ((40, 62), (34, 50)))[i])
         for a, v in r.items(): q[k + a] = v
     return q
-def Kit(S, GUARD=None, k=1., gain=None, CYCLE=None, WALK=None, FLOOR=.235, LIE=(0, 0)):
-    """zestaw ruchów gatunku: solve(poza) -> kości; fit(klucz) -> klucz repertuaru przeliczony na postawę, wielkość i temperament gatunku"""
+def Kit(S, GUARD=None, k=1., gain=None, CYCLE=None, WALK=None, FLOOR=.235, LIE=(0, 0), SHUT=0):
+    """zestaw ruchów gatunku: solve(poza) -> kości; fit(klucz) -> klucz repertuaru przeliczony na postawę, wielkość i temperament gatunku; SHUT: o ile stopni domknąć żuchwę wymodelowaną z uchylonym pyskiem"""
     GUARD = {**{f + a: 0 for f in FEET for a in 'xf'}, **GUARD} if GUARD else REF; gain = gain or {}; same = GUARD is REF and k == 1 and not gain; CYCLE = CYCLE or dict(walk=4.6, stalk=4.6, trot=6.0, prowl=6.0, run=10.4); WALK = WALK or dict(HL=0, FL=.24, HR=.5, FR=.74); CLAMP = {}
     B = lambda p: (np.asarray(p, float) + [0, S.SHIFT, 0]) * [1, -1, 1]
     REST = {n: B(h) for n, (h, t) in S.JT.items()}; END = {n: B(t) for n, (h, t) in S.JT.items()}; REST['Root'] = np.zeros(3)
@@ -64,7 +64,7 @@ def Kit(S, GUARD=None, k=1., gain=None, CYCLE=None, WALK=None, FLOOR=.235, LIE=(
         put('Hips', rot(q['hp'], q['hy'], q['hr']))
         for n, k in (('Spine1', .3), ('Spine2', .36), ('Chest', .34)): put(n, rot(q['sp'] * k, q['sy'] * k, q['sr'] * k))
         for n, k in (('Neck1', .52), ('Neck2', .48)): put(n, rot(q['np'] * k, q['ny'] * k, q['nr'] * k))
-        put('Head', world=rot(q['dp'], q['dy'], q['dr'])); put('Jaw', rot(-q['jw'])); put('ManeN', rot(-28 * q['mn'])); put('ManeS', rot(-24 * q['mn']))
+        put('Head', world=rot(q['dp'], q['dy'], q['dr'])); put('Jaw', rot(SHUT - q['jw'] if SHUT else -q['jw'])); put('ManeN', rot(-28 * q['mn'])); put('ManeS', rot(-24 * q['mn']))
         for s, m in (('L', 1), ('R', -1)): put('Ear' + s, rot(-34 * q['ea'], 0, 12 * m * q['ea']))
         for i in range(6): put('Tail%d' % (i + 1), rot(-q['tc'] * (.6 + .25 * i) - (q['tp'] if i == 0 else 0), (q['ty'] if i < 2 else q['ty'] * .7) + q['tw'] * (.5 + .22 * i) * math.sin(2 * math.pi * q['tph'] - i * .75)))
         for k in FEET:

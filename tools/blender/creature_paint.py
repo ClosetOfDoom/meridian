@@ -35,9 +35,9 @@ def cells(p):
     return best
 def lock(kind, u, v):
     """karta sierści: krycie (kosmyki rozchodzące się ku końcom) i jasność wzdłuż włosa; barwę niosą barwy wierzchołków. Zwraca (kolor, szorstkość, świecenie, wysokość, krycie)"""
-    j = int(kind[-1]) if kind[-1].isdigit() else 0; z0 = u * 0; n = 5 + j; x = u + .03 * np.sin(v * 5 + j * 2.1) + .02 * noise(np.stack([u * 5, v * 3, z0 + j * 3.7], -1)); c = x * n; i = np.floor(c); fr = np.abs(c - i - .5) * 2
+    j = int(kind[-1]) if kind[-1].isdigit() else 0; z0 = u * 0; n = 7 + j; x = u + .03 * np.sin(v * 5 + j * 2.1) + .02 * noise(np.stack([u * 5, v * 3, z0 + j * 3.7], -1)); c = x * n; i = np.floor(c); fr = np.abs(c - i - .5) * 2
     r = np.modf(np.abs(np.sin((i + 1.3) * 12.9898 + j * 78.233) * 43758.5453))[0]; edge = np.abs(u - .5) * 2; top = 1 - .3 * edge ** 2.2 - .4 * r          # zewnętrzne i losowe kosmyki krótsze
-    q = v / np.maximum(top, .05); wid = 1 - sm(.22, 1.0, q) * .86; a = np.where(v < .1, 1., (wid > fr * (1 - .12 * noise(np.stack([u * 40, v * 6, z0], -1)))) * (q < .985)); a = a * (edge < .985 - .1 * v)      # końce tępe: cieńsze niż piksel migotałyby
+    q = v / np.maximum(top, .05); wid = 1 - sm(.22, 1.0, q) * .74; a = np.where(v < .1, 1., (wid > fr * (1 - .12 * noise(np.stack([u * 40, v * 6, z0], -1)))) * (q < .985)); a = a * (edge < .985 - .1 * v)      # końce tępe: cieńsze niż piksel migotałyby
     st = noise(np.stack([x * 46, v * 2.2, z0 + j], -1)); st2 = noise(np.stack([x * 90, v * 4, z0 + 5 + j], -1)); deep = sm(.6, 1, fr) * sm(.1, .4, v)
-    g = np.clip((.6 + .4 * sm(0, .66, v)) * (1 + .13 * st + .08 * st2) * (1 - .22 * deep) + .08 * sm(.6, 1, v), 0, 1); o = np.ones(u.shape + (3,))
+    g = np.clip((.6 + .4 * sm(0, .66, v)) * (1 + .2 * st + .12 * st2) * (1 - .3 * deep) + .08 * sm(.6, 1, v), 0, 1); o = np.ones(u.shape + (3,))
     return o * g[..., None] ** 1.6, z0 + .86 - .1 * st, o * 0, (1 - fr) * .5 + st * .3, a

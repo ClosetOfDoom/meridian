@@ -51,7 +51,7 @@ HEAD = [
  (h(.21, 4.3, 4.24), h(.2, 4.56, 4.18), .31, .27, None, .12, 1), (h(0, 4.72, 4.5), h(0, 4.8, 4.4), .17, .12, (X, 1.45), .06, 0),
 ]
 JAW = [(h(.3, 3.36, 4.04), h(.22, 4.4, 3.84), .21, .2, None, .14, 1), (h(0, 3.36, 3.93), h(0, 4.4, 3.74), .31, .27, None, .16, 0), (h(0, 4.4, 3.76), h(0, 4.52, 3.84), .27, .21, None, .1, 0)]
-EYE = (h(.36, 3.98, 4.62), .125); LID = (h(.5, 3.82, 4.78), h(.26, 4.18, 4.68), .085, .07)
+EYE = (h(.375, 3.98, 4.6), .108); LID = (h(.5, 3.8, 4.74), h(.27, 4.2, 4.66), .1, .085)
 TAILP = [(TAIL[i], TAIL[i + 1], .36 - .035 * i, .36 - .035 * (i + 1), None, .02, 0) for i in range(6)]
 NST = [(3.0, 4.34, 8), (3.18, 4.45, 4), (3.36, 4.52, 0), (3.53, 4.55, 0), (3.69, 4.55, 0), (3.83, 4.54, 0), (3.96, 4.52, -2), (4.09, 4.49, -4), (4.22, 4.45, -7), (4.36, 4.4, -9), (4.5, 4.36, -11), (4.64, 4.33, -12), (4.76, 4.32, -12)]
 ST = [(-2.42, 3.15, 8), (-2.2, 3.12, 0), (-1.92, 3.1, 0), (-1.64, 3.1, 0), (-1.34, 3.12, 0), (-1.04, 3.16, 0), (-.74, 3.2, 0), (-.42, 3.26, 0), (-.08, 3.32, 0), (.24, 3.36, 0),
@@ -80,11 +80,11 @@ def coat_rule(scale=1., thin=1.):
     def rule(p, n):
         x, f, z = p.T; hd = sm(3.0, 3.35, f); top = sm(-.1, .75, n[:, 2]); low = 1 - sm(2.1, 2.9, z); belly = sm(.2, .8, -n[:, 2]) * (1 - hd); mantle = sm(-.3, .9, f) * (1 - hd) * sm(2.9, 3.9, z); ruff = np.exp(-((f - 2.75) / .42) ** 2) * (1 - hd * .3)
         leg = (1 - sm(1.7, 2.3, z)) * (x > .3); tail = 1 - sm(-2.6, -2.2, f)
-        L = .62 + .5 * mantle + .32 * ruff + .42 * np.exp(-((z - 2.35) / .45) ** 2) * (1 - leg) * (1 - hd); L = L * (1 - .45 * hd) * (1 - .42 * leg) + .1 * tail
+        L = .62 + .5 * mantle + .32 * ruff + .42 * np.exp(-((z - 2.35) / .45) ** 2) * (1 - leg) * (1 - hd); q = hinv(p); snout = sm(3.3, 3.9, q[:, 1]); L = L * (1 - .36 * hd) * (1 - .45 * snout) * (1 - .42 * leg) + .1 * tail
         d = np.stack([.1 + 0 * x, -1 + .75 * low - .35 * hd, -.45 - .8 * (1 - top) - 1.1 * low], 1); d[:, 2] = np.where(top > .6, -.12, d[:, 2]); d[tail > .5] = [0, -.4, -1]
-        d = d + hd[:, None] * np.array([.35, -.4, .1]); r = (.23 + .1 * (L - .5)) * thin; r = r * (1 - .1 * leg)
-        q = hinv(p); bare = (q[:, 1] > 3.86) | ((q[:, 1] > 3.62) & (q[:, 2] > 4.3) & (x > .18)) | ((q[:, 1] > 3.35) & (np.abs(q[:, 2] - 4.72) < .22) & (x > .3)) | (z < .55) | (belly > .85) | (x < .015); r = np.where(bare, 0, r)
-        return dict(r=r, L=L * scale, W=(.36 + .16 * mantle + .06 * ruff) * scale ** .5 * (1 + .25 * (thin - 1)), d=d, lift=.26 + .16 * mantle + .2 * ruff + .06 * leg, sag=.22 + .2 * (1 - top), cup=.34)
+        d = d + hd[:, None] * np.array([.35, -.4, .1]); r = (.23 + .1 * (L - .5)) * thin; r = r * (1 - .1 * leg) * (1 - .3 * tail) * (1 - .12 * hd) * (1 - .3 * snout)
+        bare = (q[:, 1] > 4.2) | ((q[:, 1] > 3.7) & (q[:, 2] < 4.55)) | ((q[:, 1] > 3.7) & (x > .3)) | ((q[:, 1] > 3.35) & (np.abs(q[:, 2] - 4.72) < .22) & (x > .3)) | (z < .4) | (belly > .85) | (x < .015); r = np.where(bare, 0, r)
+        return dict(r=r, L=L * scale, W=(.36 + .16 * mantle + .06 * ruff) * (1 - .35 * snout) * scale ** .5 * (1 + .25 * (thin - 1)), d=d, lift=.26 + .16 * mantle + .2 * ruff + .06 * leg + .12 * hd - .2 * snout, sag=.22 + .2 * (1 - top), cup=.34)
     return rule
 def shard(P_, base, d, n, L, r, w, sides):
     """lodowy odłamek: graniastosłup o skośnym szczycie"""
@@ -92,7 +92,7 @@ def shard(P_, base, d, n, L, r, w, sides):
 def accessories(lod, skin):
     H, C = P.Parts(S.RECT), P.Parts(S.RECT); rng = np.random.RandomState(7); hd, jw = {'Head': 1.}, {'Jaw': 1.}
     # sierść
-    pal = lambda p, n: body(p, n, np.ones(len(p)), 0)[0] * 1.3
+    pal = lambda p, n: np.where((hinv(p)[:, 1] > 3.12)[:, None], body(p, n, np.ones(len(p)), 1)[0], body(p, n, np.ones(len(p)), 0)[0]) * 1.3
     if lod < 2: P.coat(H, S, skin, coat_rule((1, 1.25)[lod], (1, 1.75)[lod]), pal, 5, (26000, 9000)[lod], (2, 1)[lod], field=FIELD)
     else: P.coat(H, S, skin, coat_rule(1.5, 3.1), pal, 5, 4000, 1, field=FIELD)
     # odłamki lodu na garbie i karku
@@ -103,9 +103,9 @@ def accessories(lod, skin):
         if lod == 2 or (lod and i % 2): continue
         p, n = S.surface(f, th); shard(H, p, unit(n + V(.2, -.75, .2)), V(0, 1, 0), L, r, mane_w(f), (6, 5)[lod])
     # brwi: rogowe płyty opadające do nosa
-    blade(H, h(.2, 4.2, 4.86), V(.5, -1, .3), V(-.1, .1, 1), .92, .4, hd, (3, 2, 2)[lod], bend=.12, thick=.3, kind='brow', wide=lambda u: np.interp(u, [0, .25, .6, 1], [.55, 1, .8, 0]))
+    blade(H, h(.2, 4.34, 4.74), V(.36, -1, .24), V(-.12, .12, 1), 1.12, .46, hd, (3, 2, 2)[lod], bend=.12, thick=.3, kind='brow', wide=lambda u: np.interp(u, [0, .25, .6, 1], [.55, 1, .8, 0]))
     # uszy: krótkie, okrągłe, w futrze
-    blade(H, h(.42, 3.04, 4.95), V(.55, -.35, .8), V(.35, .85, -.1), .5, .52, {'EarL': .85, 'Head': .15}, (3, 2, 2)[lod], bend=.05, thick=.1, kind='ear', cup=.4, wide=lambda u: np.interp(u, [0, .3, .65, .9, 1], [.8, 1, .95, .5, 0]))
+    blade(H, h(.42, 3.04, 4.95), V(.55, -.35, .8), V(.35, .85, -.1), .5, .5, {'EarL': .85, 'Head': .15}, (5, 3, 2)[lod], bend=.05, thick=.1, kind='ear', cup=.4, wide=lambda u: np.interp(u, [0, .3, .6, .8, 1], [.85, 1, .92, .68, 0]))
     # kły jak szufle: z żuchwy na boki i w górę, ścierają lód
     t = curve([h(.24, 4.36, 3.96), h(.36, 4.62, 4.02), h(.45, 4.84, 4.3), h(.42, 4.92, 4.68)], (6, 4, 3)[lod]); tube(H, t, list(np.interp(np.linspace(0, 1, len(t)), [0, .35, .8, 1], [.115, .125, .075, 0])), jw, 'tooth', (7, 5, 4)[lod], (X, .8))
     if lod < 2:
@@ -136,7 +136,7 @@ def body(p, n, ao, tag):
     rough = .82 + .06 * w; glow = 0 * x; mouth = 0 * x; lip = 0 * x; nose = 0 * x
     if tag == 1:
         c = mix(c, C['bok'] * .85, hd); blaze = (1 - sm(.1, .27, x + .05 * w2)) * sm(4.5, 4.75, q[..., 2]) * (1 - sm(4.25, 4.55, q[..., 1])); c = mix(c, C['szron'], hd * blaze * .85)
-        ch = (1 - sm(.14, .4, seg(q + .06 * w2[..., None], V(.55, 3.6, 4.25), V(.6, 3.1, 4.2)))); c = mix(c, C['kraw'], hd * ch * .6); c = mix(c, C['pysk'], hd * sm(3.95, 4.3, q[..., 1] + .1 * w2) * .9); e = np.linalg.norm(p - S.EYE[0], axis=-1); c = mix(c, C['warga'], hd * (1 - sm(.14, .32, e + .05 * w2)) * .9)
+        ch = (1 - sm(.14, .4, seg(q + .06 * w2[..., None], V(.55, 3.6, 4.25), V(.6, 3.1, 4.2)))); c = mix(c, C['kraw'], hd * ch * .22); c = mix(c, C['pysk'], hd * sm(3.95, 4.3, q[..., 1] + .1 * w2) * .9); e = np.linalg.norm(p - S.EYE[0], axis=-1); c = mix(c, C['warga'], hd * (1 - sm(.14, .32, e + .05 * w2)) * .9)
         nose = (1 - sm(.2, .3, x)) * sm(4.7, 4.8, q[..., 1]) * sm(4.3, 4.4, q[..., 2]); c = mix(c, C['warga'] * .5, nose); mouth = sm(3.3, 3.5, q[..., 1]) * (1 - sm(-.72, -.45, up)) * (1 - sm(4.05, 4.16, q[..., 2])) * (1 - sm(.3, .4, q[..., 0])); lip = sm(3.45, 3.6, q[..., 1]) * (1 - sm(3.98, 4.12, q[..., 2])) * (1 - mouth)
     if tag == 2: c = mix(np.broadcast_to(C['pysk'], p.shape), C['bok'], 1 - sm(3.5, 4.1, q[..., 1])); mouth = sm(.35, .62, up); lip = sm(.02, .25, up) * (1 - mouth)
     c = mix(c, C['warga'], lip * .9); c = mix(c, C['paszcza'], mouth)
@@ -148,11 +148,11 @@ def strip(kind, u, v):
     if kind[:3] == 'fur': return lock(kind, u, v)
     if kind == 'ice':     # odłamek: ciemniejszy i świecący u nasady, mleczne krawędzie, pęknięcia w środku
         fac = np.abs(((u * 6) % 1) - .5) * 2; cr = 1 - sm(.0, .09, np.abs(noise(np.stack([u * 9, v * 7, z0 + 3], -1)))); c = mix(one * C['lod'] * .55, C['lod2'], np.clip(sm(.35, 1, v) * .75 + sm(.86, 1, fac) * .6 + .3 * cr * sm(.2, .5, v) + .12 * nz, 0, 1)); g = (1 - sm(.1, .75, v)) * .42 + cr * .18; em = g[..., None] * ICE; ro = z0 + .22; ht = cr * .5 + st * .1
-    elif kind == 'brow': c = mix(one * C['kosc2'] * .35, C['kosc2'], sm(.2, 1, v + .2 * nz)) * (1 + .3 * noise(np.stack([v * 16, u * 2, z0], -1)))[..., None]; c = mix(c, C['szron2'], sm(.55, .9, nz + v * .5) * .5); ro = ro * .8
+    elif kind == 'brow': c = mix(one * C['warga'], C['bok'] * .8, sm(.15, .8, v + .25 * nz)) * (1 + .4 * st)[..., None]; c = mix(c, C['szron'], sm(.35, .75, nz + v * .55) * sm(.3, .6, v) * .8); ro = z0 + .8
     elif kind == 'toe': c = mix(one * C['lapa'], C['grunt'], .5 + nz) * (1 + .22 * st)[..., None]; pad = np.exp(-u ** 2 / .004) + np.exp(-(1 - u) ** 2 / .004); c = mix(c, C['warga'], pad * .8) * (.6 + .4 * sm(0, .4, v))[..., None]
-    elif kind == 'ear': c = mix(one * C['bok'], C['ucho'], (1 - sm(.3, .7, e)) * sm(.05, .3, v)) * (1 + .25 * st)[..., None]; c = mix(c, C['szron'], sm(.7, .98, np.maximum(e, v)) * .7)
+    elif kind == 'ear': c = mix(one * C['bok'], C['ucho'], (1 - sm(.3, .7, e)) * sm(.05, .3, v)) * (1 + .25 * st)[..., None]; c = mix(c, C['grunt'] * .8, sm(.6, .95, np.maximum(e, v)))
     elif kind == 'eye':
-        r = np.hypot(u - .5, v - .5) * 2; a = np.arctan2(v - .5, u - .5); pup = 1 - sm(.24, .32, r); iris = 1 - sm(.7, .8, r); c = mix(one * C['warga'] * .5, C['oko'] * (.6 + .5 * noise(np.stack([a * 9, r * 3, z0], -1)))[..., None], iris); c = mix(c, C['lod'] * .4, iris * sm(.5, .78, r) * .8); c = mix(c, one * .004, pup); em = (iris * (1 - pup) * (1 - .4 * sm(.4, .8, r)))[..., None] * np.array([.35, .85, 1.]); ro = z0 + .15; ht = z0
+        r = np.hypot(u - .5, v - .5) * 2; a = np.arctan2(v - .5, u - .5); pup = 1 - sm(.13, .2, r); iris = 1 - sm(.4, .62, r); ray = .75 + .5 * noise(np.stack([a * 9, r * 3, z0], -1)); c = mix(one * C['warga'] * .3, C['lod'] * ray[..., None] * .8, iris); c = mix(c, one * .004, pup); em = (iris * (1 - pup) * ray * np.interp(r, [0, .2, .42, .6], [1, 1, .55, .1]))[..., None] * np.array([.12, .62, 1.]) * .8 + ((1 - sm(.05, .09, np.hypot(u - .42, v - .62))))[..., None] * .5; ro = z0 + .15; ht = z0
     elif kind == 'claw': c = mix(one * C['pazur'], C['kosc2'] * .7, sm(.55, 1, v)) * (1 + .15 * st)[..., None]; ro = z0 + .32
     elif kind == 'tooth': c = mix(one * C['kosc2'] * .8, C['kosc'], sm(.05, .5, v + .15 * nz)) * (1 + .12 * noise(np.stack([v * 20, u * 3, z0], -1)))[..., None]; ro = z0 + .3; ht = ht * .4
     else: c = one * C['warga'] * (1 + .3 * nz)[..., None]

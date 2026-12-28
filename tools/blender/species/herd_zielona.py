@@ -41,7 +41,8 @@ HEAD = [
  (h(0, 3.6, 4.8), h(0, 4.75, 4.32), .1, .075, (X, 1.3), .1, 0), (h(.34, 3.2, 4.25), h(.3, 3.75, 4.12), .22, .15, (X, .7), .12, 1),
  (h(.44, 3.5, 4.8), h(.32, 4.0, 4.66), .1, .075, None, .08, 1), (h(.16, 4.62, 4.12), h(.15, 4.8, 4.06), .115, .1, None, .06, 1), (h(0, 4.86, 4.22), h(0, 4.92, 4.12), .085, .07, (X, 1.4), .04, 0),
 ]
-JAW = [(h(.24, 3.4, 4.0), h(.15, 4.55, 3.78), .085, .07, None, .08, 1), (h(0, 3.4, 3.92), h(0, 4.55, 3.74), .13, .09, None, .1, 0), (h(0, 4.6, 3.76), h(0, 4.74, 3.8), .09, .075, None, .06, 0)]
+JD = .13        # żuchwa podniesiona do zamknięcia pyska
+JAW = [(h(.24, 3.4, 4.0 + JD * .4), h(.15, 4.55, 3.78 + JD), .085, .07, None, .08, 1), (h(0, 3.4, 3.92 + JD * .4), h(0, 4.55, 3.74 + JD), .13, .09, None, .1, 0), (h(0, 4.6, 3.76 + JD), h(0, 4.74, 3.8 + JD), .09, .075, None, .06, 0)]
 EYE = (h(.47, 3.82, 4.58), .098); LID = (h(.56, 3.66, 4.78), h(.44, 4.04, 4.72), .05, .04)
 TAILP = [(TAIL[i], TAIL[i + 1], .13 - .012 * i, .13 - .012 * (i + 1), None, .02, 0) for i in range(6)]
 hz = lambda f, z: tuple(h(0, f, z)[1:])
@@ -56,7 +57,7 @@ S = Anatomy(AXIAL, TAIL, FL, HL, SHIFT=0., horns=True, HORNS=(h(.26, 3.18, 4.98)
             FEND=V(.44, 1.05, .16), HEND=V(.42, -1.34, .16),
             FSTAT=[(0, .86), (1, .12), (1, .34), (1, .58), (1, .8), (1, .94), (2, .07), (2, .3), (2, .58), (2, .82), (2, .96)],
             HSTAT=[(0, .76), (0, .92), (1, .06), (1, .22), (1, .42), (1, .62), (1, .8), (1, .94), (2, .06), (2, .2), (2, .42), (2, .64), (2, .84), (2, .97)],
-            JST=[hz(*q) for q in [(3.36, 3.98), (3.54, 3.95), (3.72, 3.92), (3.9, 3.88), (4.08, 3.85), (4.26, 3.82), (4.42, 3.79), (4.56, 3.78), (4.68, 3.78), (4.78, 3.79)]],
+            JST=[hz(q[0], q[1] + JD * min(1, .4 + (q[0] - 3.36) * .5)) for q in [(3.36, 3.98), (3.54, 3.95), (3.72, 3.92), (3.9, 3.88), (4.08, 3.85), (4.26, 3.82), (4.42, 3.79), (4.56, 3.78), (4.68, 3.78), (4.78, 3.79)]],
             SPINE=[('Hips', -.85), ('Spine1', -.15), ('Spine2', .55), ('Chest', 1.22), ('Neck1', 1.92), ('Neck2', 2.42), ('Head', 9)])
 # ————————————————————————————— dodatki —————————————————————————————
 S.STRIP = .3
@@ -82,12 +83,12 @@ def antler(Q, lod):
     w = {'HornL': 1.}; b = h(.24, 3.2, 4.9); n = (9, 5, 4)[lod]; s = (6, 4, 3)[lod]
     M = curve([b, b + V(.1, -.12, .34), b + V(.38, -.34, .78), b + V(.62, -.3, 1.28), b + V(.62, .02, 1.72)], n); tube(Q, M, list(np.interp(np.linspace(0, 1, n), [0, .06, .5, 1], [.105, .085, .06, .022])), w, 'bark', s)
     tips = [(M[-1], M[-1] - M[-2])]; at = lambda u: M[min(int(u * (n - 1) + .5), n - 1)]
-    for u, d, L in ((.24, V(.12, .75, .6), .62), (.5, V(.7, -.35, .55), .56), (.72, V(-.3, -.55, .7), .5)) if lod < 2 else ((.24, V(.12, .75, .6), .62),):
+    for u, d, L in ((.24, V(.12, .75, .6), .74), (.46, V(.75, -.35, .5), .68), (.62, V(.1, .7, .75), .6), (.78, V(-.4, -.6, .6), .5)) if lod < 2 else ((.24, V(.12, .75, .6), .62),):
         a = at(u); d = unit(d); m = (4, 3, 2)[lod]; T = curve([a, a + d * L * .55 + V(0, 0, .04), a + d * L + V(0, 0, .16)], m); tube(Q, T, list(np.linspace(.05, .016, m)), w, 'bark', (5, 3, 3)[lod]); tips.append((T[-1], T[-1] - T[-2]))
     rng = np.random.RandomState(4)
     for t, d in tips:
-        for i in range((3, 1, 1)[lod]):
-            a = i * 2.2 + rng.rand(); q = unit(unit(d) + .8 * V(np.cos(a), np.sin(a), .1)); blade(Q, t - unit(d) * .03, q, unit(np.cross(q, V(.3, .8, .2))), .3 + .08 * rng.rand(), (.17, .24, .3)[lod], w, (2, 1, 1)[lod] if lod else 2, bend=.3, thick=.06, kind='leaf')
+        for i in range((4, 2, 1)[lod]):
+            a = i * 1.7 + rng.rand(); q = unit(unit(d) + .8 * V(np.cos(a), np.sin(a), .1)); blade(Q, t - unit(d) * .03, q, unit(np.cross(q, V(.3, .8, .2))), .34 + .12 * rng.rand(), (.2, .3, .42)[lod], w, (2, 1, 1)[lod] if lod else 2, bend=.3, thick=.06, kind='leaf')
 def accessories(lod, skin):
     H, C = P.Parts(S.RECT), P.Parts(S.RECT); hd = {'Head': 1.}
     pal = lambda p, n: body(p, n, np.ones(len(p)), 0)[0] * 1.3
@@ -99,10 +100,15 @@ def accessories(lod, skin):
         blade(C, p - up * .04, unit(up * .8 + bk * .75), V((-1) ** k, 0, 0), L, .22 * (1, 1.4, 2.2)[lod], neck_w(f), (3, 2, 1)[lod] if lod < 2 else 2, bend=.2, thick=.08, kind='leaf')
         if lod < 2:
             p, nn, bk, f = ring(i, j - i, 26); blade(H, p - nn * .03, unit(nn * .55 + bk * .85 + V(.15, 0, -.1)), nn, L * .8, .2 * (1, 1.4)[lod], neck_w(f), (2, 2)[lod], bend=-.05, thick=.07, kind='leaf')
+    # ogród na grzbiecie: niskie paprocie od kłębu po krzyż, coraz drobniejsze
+    fs = np.linspace(1.0, -1.45, (11, 6, 3)[lod])
+    for k, f in enumerate(fs):
+        p, nn = S.surface(f, 0); p = p.copy(); p[0] = 0; L = np.interp(f, [-1.45, -.6, .5, 1.0], [.2, .34, .44, .36]); w = S.spine_w(f)
+        for sx, el, m in ((0, .75, 1), (1, .5, 1.05), (-1, .5, 1.05))[:(3, 3, 1)[lod]]: blade(C, p + V(sx * .03, 0, -.03), V(sx * .8, -.75, el), unit(V(-sx * .4, .4, 1)), L * m, .17 * (1, 1.5, 2.6)[lod], w, 2, bend=-.25, thick=.07, kind='leaf')
     antler(H, lod)
     # uszy jak liście
     blade(H, h(.4, 3.12, 4.86), V(.92, -.34, .4), V(.1, .9, .5), .74, .36, {'EarL': .85, 'Head': .15}, (4, 2, 2)[lod], bend=-.12, thick=.05, kind='ear', cup=.42, wide=lambda u: np.interp(u, [0, .15, .45, .8, 1], [.34, .75, 1, .55, 0]))
-    if lod < 2: eye(H, S.EYE[0] + V(.012, .008, 0), S.EYE[1] * 1.04, V(.93, .34, .12), hd, (10, 7)[lod], (3, 2)[lod])
+    if lod < 2: eye(H, S.EYE[0] + V(-.034, -.004, 0), S.EYE[1] * 1.04, V(.93, .34, .12), hd, (10, 7)[lod], (3, 2)[lod])
     # racice: dwie na nogę, każda na swoim palcu
     for b, t, wi, wo in ((FL['ball'], FL['tip'], 'ToeIn_L', 'ToeOut_L'), (HL['ball'], HL['tip'], 'ToeHIn_L', 'ToeHOut_L')):
         if lod == 2: hoof(H, V(b[0], b[1], .24), V(t[0], t[1] - .08, 0), .19, {wi: .5, wo: .5}, 0, 4); continue
@@ -119,11 +125,11 @@ def body(p, n, ao, tag):
     leg = 1 - sm(1.2, 2.5, z + .2 * w); c = mix(np.broadcast_to(C['rudy'], p.shape), C['grzbiet'], sm(.62, .98, a + .14 * w)); c = mix(c, C['brzuch'], (1 - sm(.12, .4, a + .1 * w)) * (1 - leg) * (1 - .5 * sm(.2, .5, np.abs(x)) * sm(2.4, 3, z)))
     thr = sm(1.0, 1.4, f) * sm(.35, .8, n[..., 1]) * (1 - hd); c = mix(c, C['brzuch'], thr * .85); c = mix(c, C['noga'], leg * .92); c = mix(c, C['brzuch'], (1 - sm(-1.95, -1.65, f)) * sm(2.6, 3.0, z) * .85)       # lustro
     # cętki w rzędach jak światło przez liście; na kłębie i zadzie świecą słabo o zmroku
-    s1 = cells(p * np.array([1.6, 2.5, 2.5]) + 3.1); zone = sm(.3, .5, a) * (1 - sm(.9, 1.05, a)) * (1 - leg) * sm(-1.9, -1.5, f) * (1 - sm(1.0, 1.5, f)); d = (1 - sm(.2, .3, s1 + .05 * w2)) * zone; c = mix(c, C['plama'], d * .85); glow = d * sm(.5, .7, a) * .22
-    st = sm(.86, 1.02, a + .03 * w) * (1 - sm(.0, .12, np.abs(x))); c = mix(c, C['mech'], st * .7 * (1 - hd)); rough = .8 + .05 * w; mouth = 0 * x; lip = 0 * x; nose = 0 * x
+    s1 = cells(p * np.array([1.6, 2.5, 2.5]) + 3.1); zone = sm(.3, .5, a) * (1 - sm(.9, 1.05, a)) * (1 - leg) * sm(-1.9, -1.5, f) * (1 - sm(1.0, 1.5, f)); d = (1 - sm(.22, .32, s1 + .05 * w2)) * zone; c = mix(c, C['plama'], d * .85); glow = d * sm(.5, .7, a) * .22
+    st = sm(.8, .98, a + .16 * w + .06 * w2) * (1 - sm(.26, .5, np.abs(x) + .1 * w2)) * sm(-1.75, -1.4, f); c = mix(c, C['mech'] * (.75 + .5 * sm(-.2, .4, w2))[..., None], st * .92 * (1 - hd)); rough = .8 + .05 * w; mouth = 0 * x; lip = 0 * x; nose = 0 * x
     if tag == 1:
         c = mix(np.broadcast_to(C['rudy'], p.shape) * .95, C['grzbiet'], (1 - sm(.12, .3, q[..., 0] + .1 * w2)) * sm(4.4, 4.7, q[..., 2]) * .9); ch = 1 - sm(4.05, 4.25, q[..., 2] + .1 * w); c = mix(c, C['brzuch'], ch * .85); c = mix(c, C['pysk'], sm(4.35, 4.7, q[..., 1] + .1 * w2) * .9)
-        e = np.linalg.norm(p - S.EYE[0], axis=-1); c = mix(c, C['brzuch'], (1 - sm(.15, .24, e + .02 * w2)) * .8); c = mix(c, C['warga'], 1 - sm(.1, .14, e)); nose = sm(4.8, 4.88, q[..., 1]) * sm(4.05, 4.14, q[..., 2]); c = mix(c, C['warga'], nose)
+        e = np.linalg.norm(p - S.EYE[0], axis=-1); c = mix(c, C['brzuch'], (1 - sm(.13, .26, e + .02 * w2)) * .5); c = mix(c, C['warga'], 1 - sm(.1, .14, e)); nose = sm(4.8, 4.88, q[..., 1]) * sm(4.05, 4.14, q[..., 2]); c = mix(c, C['warga'], nose)
         mouth = sm(3.6, 3.8, q[..., 1]) * (1 - sm(-.8, -.55, up)) * (1 - sm(4.0, 4.08, q[..., 2])) * (1 - sm(.2, .3, q[..., 0])); lip = sm(4.2, 4.4, q[..., 1]) * (1 - sm(3.93, 4.02, q[..., 2])) * (1 - mouth)
     if tag == 2: c = mix(np.broadcast_to(C['brzuch'], p.shape), C['pysk'], sm(4.3, 4.6, q[..., 1])); mouth = sm(.45, .7, up); lip = sm(.1, .4, up) * (1 - mouth)
     c = mix(c, C['warga'], lip * .7); c = mix(c, C['paszcza'], mouth)
@@ -146,7 +152,7 @@ def strip(kind, u, v):
     return c, ro, em, ht
 # ————————————————————————————— klipy —————————————————————————————
 GUARD = dict(hz=-.06, hp=0, np=0, dp=-14, tp=0, tc=0, FLf=.06, FRf=-.1, HLf=-.16, HRf=.08, ea=.05, mn=.05)
-KIT = Mv.Kit(S, GUARD, k=.8, gain={**{a + 'z': .8 for a in Mv.FEET}}, FLOOR=.265, LIE=(-.25, 0))
+KIT = Mv.Kit(S, GUARD, k=.8, gain={**{a + 'z': .8 for a in Mv.FEET}}, FLOOR=.265, LIE=(-1.15, 0), SHUT=9)
 low = dict(hz=-.62, hf=-.12, hp=-13, sp=-13, FLf=.62, FRf=-.05, HLf=-.2, HRf=.16, FLx=.1, FRx=.12, FLp=0, FRp=0)
-KIT.CLIPS = Mv.Grazer(KIT, 0., dict(walk=3.7, trot=5.4, run=9.4), lift=(.5, .4), bound=.55, EAT={**low, "np": -98, "dp": -56}, DRINK={**low, "hz": -.72, "np": -100, "dp": -44, 'FLx': .26, 'FRx': .28, 'FRf': .5}, HEADUP=dict(np=9, dp=2),
+KIT.CLIPS = Mv.Grazer(KIT, 0., dict(walk=3.7, trot=5.4, run=9.4), lift=(.5, .4), bound=.55, EAT={**low, "np": -87, "dp": -54}, DRINK={**low, "hz": -.72, "np": -91, "dp": -44, 'FLx': .26, 'FRx': .28, 'FRf': .5}, HEADUP=dict(np=9, dp=2),
                       REST=dict(hz=-2.42, hf=0, hp=2, sp=-3, np=-6, dp=-12, dy=10, FLf=-.55, FRf=-.35, FLz=-.12, FRz=-.12, FLp=88, FRp=88, FLt=80, FRt=80, HLf=.85, HRf=1.0, HLz=-.08, HRz=-.08, HLp=-72, HRp=-72, HLt=0, HRt=0, HLx=.22, HRx=.3, FLx=.06, FRx=.06))
