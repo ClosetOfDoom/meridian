@@ -209,8 +209,8 @@ Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygl
 | dzika bestia (`free.js`) | wąż z grzywą, czytelny z daleka | 4 klipy i fala po kręgosłupie | klip Rage, puls żaru, ryk, 1,25 s | **nowe**: ugina się w trafionej kości | **nowe**: wiotczeje od ogona, rozpad w 4,2 s |
 | Władca Otchłani (`summonBoss`) | ta sama, większa i czerwona | jak wyżej | 1,6 s | jak wyżej | jak wyżej |
 | Lewiatan (`abyss.js`) | ten sam model, łuski i płyty | ciało po torze głowy | 0,75–1,6 s zależnie od ataku, znak na torze | **poprawione**: fala rusza z trafionego stawu w obie strony (dawniej zawsze od karku) | własna scena, bez zmian |
-| Apep (`game.js`) | rzeźbiona głowa, ciało z prostych segmentów | łańcuch za głową | żar biegnący po ciele, kaptur, 1,1 s | **nowe**: odrzut i obrót głowy, trafiony segment pęka | **nowe**: ciało pęka od ogona, głowa gaśnie i pęka po 1,75 s (dawniej znikała od razu) |
-| Fenrir (`game.js`) | sama głowa w masce i łańcuchach | unosi się, śledzi bohatera | żar, uszy, paszcza, 1 s; pierścień 1,1 s | **nowe**: odrzut i obrót głowy | **nowe**: łeb opada na stronę ciosu, pęka w lód po 1,9 s (dawniej znikał od razu) |
+| Apep (`game.js`) | rzeźbiona głowa, **nowe**: łuskowe ciało z brzuchem, grzbietem, złotą obręczą co trzeci segment i ogonem | łańcuch za głową | żar biegnący po ciele, kaptur, 1,1 s | **nowe**: odrzut i obrót głowy, trafiony segment pęka | **nowe**: ciało pęka od ogona, głowa gaśnie i pęka po 1,75 s (dawniej znikała od razu) |
+| Fenrir (`game.js`) | głowa w masce, **nowe**: futrzany kark, barki i łapy wyrywające się z lodu, żelazne okucia, łańcuchy z ogniw | unosi się, śledzi bohatera | żar, uszy, paszcza, 1 s; pierścień 1,1 s | **nowe**: odrzut i obrót głowy | **nowe**: łeb opada na stronę ciosu, pęka w lód po 1,9 s (dawniej znikał od razu) |
 | strażnicy gwiazdozbiorów (9, `guardian.js`) | każdy inny | postawa, oddech, wzrok, gesty, obrót krokami | nie walczą | nie walczą | nie walczą |
 
 - Strażnicy są postaciami do rozmowy: kod nie daje im HP, ataków ani śmierci, więc tych kolumn nie ma czego uzupełniać.
@@ -218,7 +218,16 @@ Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygl
 - Śmierć Apepa i Fenrira mieści się przed wybuchem planety (odliczanie 2,6 s bez zmian). Pocisk trafiający martwego Apepa dalej ginie na głowie, ale nie odejmuje HP i nie gra fanfary wygranej drugi raz. Nagród, zabić ani zapisu to nie zmienia.
 - Test `walka/bossy`; kadry `node tools/qa/bossy-kadry.cjs <url> <katalog> <przedrostek> [--only fenrir,apep,bestia,lewiatan]`.
 
-Braki, których nie ruszano: ciało Apepa to nadal proste bryły bez wspólnej skóry; Fenrir nie ma tułowia; dzika bestia i Lewiatan mają jeden model; martwa głowa nie jest przeszkodą dla bohatera; po śmierci Apepa w miejscu jego głowy zostaje niewidoczny punkt zatrzymujący pociski (stary błąd, do decyzji razem z logiką kampanii).
+### Ciała Apepa i Fenrira (`motion/boss-forms.js`, `tools/assets/bossy`)
+
+- Sam obraz: położenia, promienie trafień (głowa Apepa 56, segmenty 26→7, Fenrir 64, z osłoną 108), HP i ataki liczy dalej `game.js`.
+- Apep: brzeg segmentu to punkt w połowie drogi między sąsiadami, więc styki nie mają szczelin (zmierzone do zgięcia 0,43 rad na segment). Szerokość łusek = kula trafień (do 4%); obręcze i kolce wystają poza nią. Obok zniszczonego segmentu widać żarzący się przekrój. 3 rysowania instancji.
+- Fenrir: siatka na sześciu kościach szyi prowadzonych krzywą od barków do głowy, więc kark nadąża za głową w każdą stronę. Łańcuchy biegną od okuć do żywych pieczęci i znikają razem z nimi. Tułów, szyja i lód NIE są przeszkodą ani celem: pocisk przez nie przelatuje, liczy się tylko głowa.
+- Kampania nie ma `warmup.js`, dlatego `rozgrzej()` przygotowuje tekstury, programy i siatki przed walką.
+- Budowa: `sh tools/assets/bossy/budowa.sh [apep,fenrir]`. Test `walka/bossy-ciala`. Kadry: `bossy-kadry.cjs … --only apepCialo,fenrirCialo`.
+- Bez pliku GLB wracają dawne bryły i walce.
+
+Braki, których nie ruszano: ogon Apepa miejscami idzie pod powierzchnią planety (dawny tor); dzika bestia i Lewiatan mają jeden model; martwa głowa nie jest przeszkodą dla bohatera; po śmierci Apepa w miejscu jego głowy zostaje niewidoczny punkt zatrzymujący pociski (stary błąd, do decyzji razem z logiką kampanii).
 
 ### Nowy gatunek
 

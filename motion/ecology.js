@@ -113,13 +113,12 @@ export function ecology(G,F,FS){
   for(const p of alive(r.units)){
    if(!prey.length)break;const tgt=wr||prey[(Math.random()*prey.length)|0];
    if(p.m.position.distanceTo(tgt.m.position)<2600){
-    if(near){FS.tracer(p.m.position,tgt.m.position,0xff4a30,40)}
-    if(Math.random()<.75)FS.hit(tgt,.4,p.m.position,'laser','npc',true)}}
+    FS.volley(p,tgt,0xff4a30,.4,.75,near)}}
   /* rajd fabularny: eskorta przez pierwsze 18 s osłania ładunek i nie strzela, dopóki gracz się nie włączy (inaczej kończyła walkę w 4 s) */
   if(r.story&&!r.helped&&r.attackT<18)return;
   const raiders=alive(r.units);
   for(const d of def){if(!raiders.length)break;const tgt=raiders[(Math.random()*raiders.length)|0];
-   if(d.m.position.distanceTo(tgt.m.position)<2600){if(near)FS.tracer(d.m.position,tgt.m.position,0x7fe8ff,40);if(Math.random()<.85)FS.hit(tgt,.55,d.m.position,'laser','npc',true)}}
+   if(d.m.position.distanceTo(tgt.m.position)<2600)FS.volley(d,tgt,0x7fe8ff,.55,.85,near)}
   /* konwój przepadł */
   if(!alive(cv.units).filter(u=>u.type!=='fighter').length&&!cv.lostT){cv.lostT=t;stats.lost++;if(r.pos.distanceTo(H.pos)<40000)G.msg('KONWÓJ ZNISZCZONY',cv.A.n+' → '+cv.B.n);r.state='flee';r.flee=0}}
  function resolve(r){
