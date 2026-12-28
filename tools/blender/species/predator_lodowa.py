@@ -57,7 +57,9 @@ NST = [(3.0, 4.34, 8), (3.18, 4.45, 4), (3.36, 4.52, 0), (3.53, 4.55, 0), (3.69,
 ST = [(-2.42, 3.15, 8), (-2.2, 3.12, 0), (-1.92, 3.1, 0), (-1.64, 3.1, 0), (-1.34, 3.12, 0), (-1.04, 3.16, 0), (-.74, 3.2, 0), (-.42, 3.26, 0), (-.08, 3.32, 0), (.24, 3.36, 0),
       (.55, 3.4, 0), (.86, 3.42, 0), (1.18, 3.44, 0), (1.5, 3.5, 0), (1.82, 3.58, 0), (2.1, 3.64, 0), (2.37, 3.68, 0), (2.62, 3.71, 0), (2.87, 3.74, 0)] + [(h(0, f, z)[1], h(0, f, z)[2], t) for f, z, t in NST]
 hz = lambda f, z: tuple(h(0, f, z)[1:])
-S = Anatomy(AXIAL, TAIL, FL, HL, SHIFT=-.4, TORSO=TORSO, FORE=FORE, HIND=HIND, NECK=NECK, HEAD=HEAD, JAW=JAW, LID=LID, TAILP=TAILP, EYE=EYE, ST=ST, HEAD_FROM=19,
+EXTRA = {'VarA': ('ManeS', V(0, .9, 4.3), V(0, .6, 5.0)), 'VarAn': ('ManeN', V(0, 2.0, 4.1), V(0, 1.7, 4.8)),       # LODOWA: odłamki lodu na grzbiecie
+         'VarB_L': ('Head', h(.3, 3.3, 4.7), h(.9, 2.8, 5.4)), 'VarBn': ('Neck1', V(0, 2.1, 4.0), V(0, 1.9, 4.8)), 'VarB': ('Chest', V(0, 1.0, 4.2), V(0, .7, 5.0)), 'VarBh': ('Spine1', V(0, -.8, 3.6), V(0, -1.1, 4.4))}   # VELIN: podkowa rogów i żagiel
+S = Anatomy(AXIAL, TAIL, FL, HL, EXTRA=EXTRA, SHIFT=-.4, TORSO=TORSO, FORE=FORE, HIND=HIND, NECK=NECK, HEAD=HEAD, JAW=JAW, LID=LID, TAILP=TAILP, EYE=EYE, ST=ST, HEAD_FROM=19,
             FP=(10, 14, 6, 9), HP=(1, 5, 6, 9), TOE=.19, CAST=2.35, LEGCAST=.98, HEAD_K=.4, MOUTH=(hz(3.42, 0)[0], .48), SPINE_WD=.46,
             LEGW=dict(fore=(.32, .26, .13), hind=(.34, .25, .13)), TAILW=(.2, .14, .14, .14, .14, .14), TAIL0=V(0, -1.5, 3.2),
             TRUNKW=dict(f=(-2.8, 2.7), sc=(.8, .4, 1.15, .15, .6), ua=(.95, .5, 1.05, .28, .8), th=(.97, .55, 1.2, .2, .7, 3.0, 3.7), sh=(.2, .9, .35)),
@@ -69,7 +71,7 @@ S = Anatomy(AXIAL, TAIL, FL, HL, SHIFT=-.4, TORSO=TORSO, FORE=FORE, HIND=HIND, N
             SPINE=[('Hips', -1.0), ('Spine1', -.1), ('Spine2', .75), ('Chest', 1.85), ('Neck1', 2.5), ('Neck2', 3.15), ('Head', 9)])
 # ————————————————————————————— dodatki —————————————————————————————
 S.STRIP = .3
-S.RECT = dict(ice=(.005, .005, .115, .115), toe=(.125, .005, .15, .115), ear=(.285, .005, .11, .115), eye=(.405, .005, .115, .115), claw=(.53, .005, .06, .115), tooth=(.6, .005, .08, .115), brow=(.69, .005, .1, .115), sole=(.8, .005, .195, .115),
+S.RECT = dict(ice=(.005, .005, .115, .115), toe=(.125, .005, .15, .115), ear=(.285, .005, .11, .115), eye=(.405, .005, .115, .115), claw=(.53, .005, .06, .115), tooth=(.6, .005, .08, .115), brow=(.69, .005, .1, .115), sail=(.795, .005, .13, .115), sole=(.935, .005, .06, .115),
               fur0=(.005, .128, .32, .166), fur1=(.34, .128, .32, .166), fur2=(.675, .128, .32, .166))
 BACK = V(0, -1, 0)
 def mane_w(f):
@@ -89,6 +91,15 @@ def coat_rule(scale=1., thin=1.):
 def shard(P_, base, d, n, L, r, w, sides):
     """lodowy odłamek: graniastosłup o skośnym szczycie"""
     d = unit(d); n = unit(n - d * (n @ d)); tube(P_, [base - d * L * .22, base + d * L * .5, base + d * L * .74, base + d * L + n * r * .3], [r * .78, r, r * .74, 0], w, 'ice', sides)
+def velin(H, C, lod):
+    """odmiana VELIN: żagiel z kolcami od karku po krzyż i para długich rogów zagiętych jak kosa; na LODOWEJ gra chowa te kości, a na VELIN chowa odłamki lodu"""
+    def fin(a, b, hs, w, n):
+        fs = np.linspace(a, b, n); P0 = [S.surface(f, 0)[0] * V(0, 1, 1) for f in fs]; u = np.linspace(0, 1, n); R = np.interp(u, np.linspace(0, 1, len(hs)), hs)
+        R = R * np.where(np.arange(n) % 2, 1., .8); R[0] = R[-1] = .05; tube(C, [p - V(0, 0, .12) for p in P0], list(R), {w: 1.}, 'sail', (8, 6, 4)[lod], (X, .075))
+    fin(2.75, 1.7, [.25, .8, 1.0, .5], 'VarBn', (7, 5, 4)[lod]); fin(1.75, -.25, [.5, 1.35, 1.75, 1.6, .8], 'VarB', (11, 7, 5)[lod]); fin(-.2, -2.0, [.6, 1.05, .8, .35, .1], 'VarBh', (7, 5, 4)[lod])
+    b = h(.36, 3.28, 4.9); n = (12, 7, 4)[lod]; M = curve([b, b + V(.42, -.3, .42), b + V(.95, -.75, .62), b + V(1.38, -1.0, .95), b + V(1.42, -.85, 1.55), b + V(1.12, -.45, 2.0)], n)
+    tube(H, M, list(np.interp(np.linspace(0, 1, n), [0, .15, .5, .85, 1], [.23, .25, .19, .09, 0])), {'VarB_L': 1.}, 'ice', (7, 5, 4)[lod])
+    if lod < 2: cone(H, M[(4, 2)[lod]], V(.8, .5, .7), V(0, 1, 0), .6, .1, {'VarB_L': 1.}, 'ice', (6, 4)[lod], 2, .5)
 def accessories(lod, skin):
     H, C = P.Parts(S.RECT), P.Parts(S.RECT); rng = np.random.RandomState(7); hd, jw = {'Head': 1.}, {'Jaw': 1.}
     # sierść
@@ -98,10 +109,11 @@ def accessories(lod, skin):
     # odłamki lodu na garbie i karku
     for i, (f, L, r, sx) in enumerate([(2.15, .55, .14, .16), (1.72, .85, .19, -.12), (1.25, 1.15, .24, .1), (.78, .95, .21, -.14), (.32, .7, .17, .12), (-.12, .48, .13, -.08)]):
         if lod == 2 and i in (0, 5): continue
-        p, n = S.surface(f, 0); p = p.copy(); p[0] = 0; shard(C, p, V(sx, -.62, 1), V(0, 1, 0), L, r, mane_w(f), (6, 5, 4)[lod])
+        p, n = S.surface(f, 0); p = p.copy(); p[0] = 0; shard(C, p, V(sx, -.62, 1), V(0, 1, 0), L, r, {'VarAn' if f > 1.6 else 'VarA': 1.}, (6, 5, 4)[lod])
     for i, (f, th, L, r) in enumerate([(1.95, 17, .5, .12), (1.45, 20, .72, .16), (1.0, 21, .62, .15), (.52, 19, .5, .12)]):
         if lod == 2 or (lod and i % 2): continue
-        p, n = S.surface(f, th); shard(H, p, unit(n + V(.2, -.75, .2)), V(0, 1, 0), L, r, mane_w(f), (6, 5)[lod])
+        p, n = S.surface(f, th); shard(H, p, unit(n + V(.2, -.75, .2)), V(0, 1, 0), L, r, {'VarAn' if f > 1.6 else 'VarA': 1.}, (6, 5)[lod])
+    velin(H, C, lod)
     # brwi: rogowe płyty opadające do nosa
     blade(H, h(.2, 4.34, 4.74), V(.36, -1, .24), V(-.12, .12, 1), 1.12, .46, hd, (3, 2, 2)[lod], bend=.12, thick=.3, kind='brow', wide=lambda u: np.interp(u, [0, .25, .6, 1], [.55, 1, .8, 0]))
     # uszy: krótkie, okrągłe, w futrze
@@ -148,6 +160,8 @@ def strip(kind, u, v):
     if kind[:3] == 'fur': return lock(kind, u, v)
     if kind == 'ice':     # odłamek: ciemniejszy i świecący u nasady, mleczne krawędzie, pęknięcia w środku
         fac = np.abs(((u * 6) % 1) - .5) * 2; cr = 1 - sm(.0, .09, np.abs(noise(np.stack([u * 9, v * 7, z0 + 3], -1)))); c = mix(one * C['lod'] * .55, C['lod2'], np.clip(sm(.35, 1, v) * .75 + sm(.86, 1, fac) * .6 + .3 * cr * sm(.2, .5, v) + .12 * nz, 0, 1)); g = (1 - sm(.1, .75, v)) * .42 + cr * .18; em = g[..., None] * ICE; ro = z0 + .22; ht = cr * .5 + st * .1
+    elif kind == 'sail':       # żagiel: promienie od grzbietu, między nimi błona, która świeci przy krawędzi; u biegnie wokół przekroju, v wzdłuż grzbietu
+        t = np.abs(np.sin(u * 2 * np.pi)); ry = np.abs(((v * 11) % 1) - .5) * 2; c = mix(one * C['grunt'] * .7, C['lod'] * .7, sm(.2, .8, t + .2 * nz)); c = mix(c, C['lod2'], sm(.8, 1, t + .12 * nz) * .8); c = mix(c, C['warga'], sm(.72, .95, ry) * .75); sp = 1 - sm(.12, .2, cells(np.stack([t * 4, v * 26, z0], -1))); c = mix(c, C['lod2'], sp * .6); em = (sp * .5 + sm(.82, 1, t) * .22)[..., None] * ICE; ro = z0 + .5; ht = sm(.72, .95, ry) * .7
     elif kind == 'brow': c = mix(one * C['warga'], C['bok'] * .8, sm(.15, .8, v + .25 * nz)) * (1 + .4 * st)[..., None]; c = mix(c, C['szron'], sm(.35, .75, nz + v * .55) * sm(.3, .6, v) * .8); ro = z0 + .8
     elif kind == 'toe': c = mix(one * C['lapa'], C['grunt'], .5 + nz) * (1 + .22 * st)[..., None]; pad = np.exp(-u ** 2 / .004) + np.exp(-(1 - u) ** 2 / .004); c = mix(c, C['warga'], pad * .8) * (.6 + .4 * sm(0, .4, v))[..., None]
     elif kind == 'ear': c = mix(one * C['bok'], C['ucho'], (1 - sm(.3, .7, e)) * sm(.05, .3, v)) * (1 + .25 * st)[..., None]; c = mix(c, C['grunt'] * .8, sm(.6, .95, np.maximum(e, v)))

@@ -49,7 +49,8 @@ hz = lambda f, z: tuple(h(0, f, z)[1:])
 ST = [(-2.2, 3.3, 8), (-2.0, 3.28, 0), (-1.75, 3.27, 0), (-1.5, 3.28, 0), (-1.22, 3.3, 0), (-.95, 3.33, 0), (-.67, 3.36, 0), (-.38, 3.4, 0), (-.08, 3.42, 0), (.18, 3.43, 0),
       (.42, 3.44, 0), (.68, 3.46, 0), (.94, 3.48, 0), (1.2, 3.54, 0), (1.44, 3.6, 0), (1.66, 3.66, 0), (1.87, 3.7, 0), (2.07, 3.74, 0), (2.26, 3.77, 0)] + \
      [(*hz(f, z), t) for f, z, t in [(3.02, 4.38, 4), (3.2, 4.42, 2), (3.38, 4.44, 0), (3.55, 4.44, 0), (3.71, 4.42, 0), (3.86, 4.4, -2), (4.0, 4.37, -4), (4.14, 4.33, -7), (4.28, 4.29, -9), (4.42, 4.26, -11), (4.56, 4.23, -12), (4.69, 4.21, -13), (4.81, 4.2, -13)]]
-S = Anatomy(AXIAL, TAIL, FL, HL, SHIFT=-.05, horns=True, HORNS=(h(.3, 3.3, 4.95), h(1.7, 3.6, 4.6)), TORSO=TORSO, FORE=FORE, HIND=HIND, NECK=NECK, HEAD=HEAD, JAW=JAW, LID=LID, TAILP=TAILP, EYE=EYE, ST=ST, HEAD_FROM=19,
+EXTRA = {'VarB_L': ('Head', h(.2, 3.35, 4.75), h(.6, 3.0, 5.6)), 'VarB': ('Chest', V(0, .7, 4.0), V(0, .5, 4.9)), 'VarBh': ('Spine1', V(0, -.6, 3.8), V(0, -.8, 4.6))}     # VELIN: poroże z kryształu i niski żagiel
+S = Anatomy(AXIAL, TAIL, FL, HL, EXTRA=EXTRA, SHIFT=-.05, horns=True, HORNS=(h(.3, 3.3, 4.95), h(1.7, 3.6, 4.6)), TORSO=TORSO, FORE=FORE, HIND=HIND, NECK=NECK, HEAD=HEAD, JAW=JAW, LID=LID, TAILP=TAILP, EYE=EYE, ST=ST, HEAD_FROM=19,
             FP=(10, 14, 6, 9), HP=(1, 5, 6, 9), TOE=.12, CAST=2.0, LEGCAST=.8, HEAD_K=.3, MOUTH=(hz(3.5, 0)[0], .4), SPINE_WD=.4, NECK2=(.18, .2),
             LEGW=dict(fore=(.28, .2, .12), hind=(.3, .2, .12)), TAILW=(.18, .11, .11, .11, .11, .11), TAIL0=V(0, -1.5, 3.3),
             TRUNKW=dict(f=(-2.5, 2.1), sc=(.8, .34, .98, .12, .5), ua=(.95, .42, .9, .24, .66), th=(.97, .5, 1.08, .16, .6, 3.0, 3.7), sh=(.18, .78, .35)),
@@ -61,7 +62,7 @@ S = Anatomy(AXIAL, TAIL, FL, HL, SHIFT=-.05, horns=True, HORNS=(h(.3, 3.3, 4.95)
             SPINE=[('Hips', -.95), ('Spine1', -.15), ('Spine2', .6), ('Chest', 1.42), ('Neck1', 1.96), ('Neck2', 2.44), ('Head', 9)])
 # ————————————————————————————— dodatki —————————————————————————————
 S.STRIP = .3
-S.RECT = dict(horn=(.005, .005, .25, .115), ear=(.27, .005, .11, .115), eye=(.395, .005, .115, .115), hoof=(.525, .005, .15, .115), sole=(.8, .005, .195, .115),
+S.RECT = dict(horn=(.005, .005, .25, .115), ear=(.27, .005, .11, .115), eye=(.395, .005, .115, .115), hoof=(.525, .005, .15, .115), crys=(.685, .005, .11, .115), sail=(.8, .005, .13, .115), sole=(.935, .005, .06, .115),
               fur0=(.005, .128, .32, .166), fur1=(.34, .128, .32, .166), fur2=(.675, .128, .32, .166))
 FIELD = lambda p: S.body_sdf(p, carve=False)
 def coat_rule(k=1., thin=1.):
@@ -80,6 +81,12 @@ def accessories(lod, skin):
     # rogi: gruba nasada na czole, łuk w dół przy policzku, końce na boki i w górę
     n = (12, 6, 4)[lod]; b = h(.13, 3.42, 5.02); M = curve([b, b + V(.42, -.02, .08), b + V(.82, .06, -.3), b + V(1.12, .3, -.62), b + V(1.5, .62, -.46), b + V(1.72, .78, .06)], n)
     tube(H, M, list(np.interp(np.linspace(0, 1, n), [0, .12, .35, .7, .92, 1], [.27, .28, .225, .15, .06, .0])), hn, 'horn', (9, 6, 4)[lod], (unit(V(.1, 1, .5)), .78))
+    # VELIN: wysokie poroże w kształcie liry z odnogami i żagiel na kłębie
+    b = h(.17, 3.36, 4.9); M = curve([b, b + V(.38, -.18, .5), b + V(.78, -.42, 1.05), b + V(.92, -.5, 1.75), b + V(.66, -.3, 2.45), b + V(.5, .05, 2.95)], n); vb = {'VarB_L': 1.}
+    tube(H, M, list(np.interp(np.linspace(0, 1, n), [0, .12, .5, .85, 1], [.17, .18, .13, .07, 0])), vb, 'crys', (8, 5, 4)[lod])
+    for t, d, L in ((.3, V(.75, .55, .45), .85), (.52, V(.9, -.2, .55), .95), (.72, V(.8, .3, .8), .7))[:(3, 3, 1)[lod]]: P.cone(H, M[int(t * (n - 1))], d, V(0, 1, 0), L, .1, vb, 'crys', (6, 4, 3)[lod], (3, 2, 1)[lod], .5)
+    for a, e, hs, w, m in ((1.75, -.05, [.3, .95, 1.2, .9, .4], 'VarB', (13, 7, 4)[lod]), (0., -1.75, [.45, .8, .6, .3, .1], 'VarBh', (9, 5, 4)[lod])):
+        pp = [S.surface(f, 0)[0] * V(0, 1, 1) - V(0, 0, .1) for f in np.linspace(a, e, m)]; R = np.interp(np.linspace(0, 1, m), np.linspace(0, 1, len(hs)), hs) * np.where(np.arange(m) % 2, 1., .82); R[0] = R[-1] = .05; tube(C, pp, list(R), {w: 1.}, 'sail', (10, 6, 4)[lod], (X, .08))
     blade(H, h(.5, 3.08, 4.66), V(.95, -.3, -.12), V(.1, .8, .5), .6, .3, {'EarL': .85, 'Head': .15}, (3, 2, 2)[lod], bend=-.1, thick=.08, kind='ear', cup=.4)
     if lod < 2: eye(H, S.EYE[0] + V(.012, .01, 0), S.EYE[1] * 1.04, V(.92, .36, .1), hd, (10, 7)[lod], (3, 2)[lod])
     for b_, t, wi, wo in ((FL['ball'], FL['tip'], 'ToeIn_L', 'ToeOut_L'), (HL['ball'], HL['tip'], 'ToeHIn_L', 'ToeHOut_L')):
@@ -107,6 +114,10 @@ def strip(kind, u, v):
     z0 = u * 0; one = np.ones(u.shape + (3,)); nz = fbm(np.stack([u * 7, v * 5, z0 + len(kind) * 1.7], -1)); st = noise(np.stack([u * 34, v * 3, z0], -1)); e = np.abs(u - .5) * 2; em = one * 0; ht = st * .4; ro = z0 + .7
     if kind[:3] == 'fur': return lock(kind, u, v)
     if kind == 'horn': rg = np.sin(v * 70 + 3 * nz) * (1 - sm(.35, .75, v)); c = mix(one * C['rog2'], C['rog'], sm(.0, .3, v + .15 * nz)); c = mix(c, C['rogk'], sm(.72, .96, v)) * (1 + .12 * rg + .14 * st)[..., None]; c = mix(c, C['szron'], sm(.1, .4, nz) * (1 - sm(.25, .5, v)) * .5); ro = z0 + .5; ht = rg * .5 + .3 * st
+    elif kind == 'crys':       # poroże: ciemna nasada, mleczne końce, światło w pęknięciach
+        fac = np.abs(((u * 6) % 1) - .5) * 2; cr = 1 - sm(.0, .08, np.abs(noise(np.stack([u * 7, v * 9, z0 + 3], -1)))); c = mix(one * lin(srgb('#2c3a58')), C['lod'], np.clip(sm(.15, .95, v) * .8 + sm(.86, 1, fac) * .35 + .12 * nz, 0, 1)); em = (cr * .3 + sm(.75, 1, v) * .3)[..., None] * ICE; ro = z0 + .22; ht = cr * .5 + st * .1
+    elif kind == 'sail':
+        t = np.abs(np.sin(u * 2 * np.pi)); ry = np.abs(((v * 9) % 1) - .5) * 2; c = mix(one * lin(srgb('#2a3350')), lin(srgb('#5b8fb8')), sm(.2, .8, t + .2 * nz)); c = mix(c, C['lod'], sm(.8, 1, t + .12 * nz) * .8); c = mix(c, C['ciemny'], sm(.72, .95, ry) * .7); sp = 1 - sm(.12, .2, cells(np.stack([t * 4, v * 22, z0], -1))); em = (sp * .45 + sm(.82, 1, t) * .2)[..., None] * ICE; ro = z0 + .5; ht = sm(.72, .95, ry) * .7
     elif kind == 'ear': c = mix(one * C['braz'], C['chrapy'], (1 - sm(.3, .7, e)) * sm(.05, .3, v)) * (1 + .2 * st)[..., None]
     elif kind == 'eye':
         r = np.hypot(u - .5, v - .5) * 2; pup = 1 - sm(.0, 1.0, np.hypot((u - .5) / .3, (v - .5) / .13) ** 4); c = mix(one * C['oko'], C['zloto'] * .7, (1 - sm(.4, .85, r)) * .7); c = mix(c, one * .004, pup); em = ((1 - sm(.05, .09, np.hypot(u - .42, v - .62))))[..., None] * np.array([.5, .5, .5]); ro = z0 + .12; ht = z0

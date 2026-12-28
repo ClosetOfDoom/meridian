@@ -16,7 +16,7 @@ const FADE={wind:.13,leap:.04,leapclaw:.04,leapclawL:.04,land:.05,back:.1,evadeL
 const LOOP={idle:1,look:1,walk:1,trot:1,run:1,stalk:1,prowl:1,turnL:1,turnR:1,eat:1,rest:1,drink:1};
 // kości skalowane razem: nazwa grupy -> kości (SP.traits zwraca mnożniki grup)
 const GROUP={head:['Head','Jaw','EarL','EarR','HornL','HornR'],jaw:['Jaw'],ear:['EarL','EarR'],horn:['HornL','HornR'],mane:['ManeN','ManeS'],neck:['Neck1','Neck2'],tail:['Tail1','Tail2','Tail3','Tail4','Tail5','Tail6'],
- leg:['UpperArm','Forearm','Paw','ToeIn','ToeOut','Thigh','Shin','Hock','ToeHIn','ToeHOut'],paw:['Paw','ToeIn','ToeOut','Hock','ToeHIn','ToeHOut']};
+ leg:['UpperArm','Forearm','Paw','ToeIn','ToeOut','Thigh','Shin','Hock','ToeHIn','ToeHOut'],varA:['VarA'],varB:['VarB'],varAn:['VarAn'],varBn:['VarBn','VarBh'],paw:['Paw','ToeIn','ToeOut','Hock','ToeHIn','ToeHOut']};
 
 // ————— kwaterniony na tablicach —————
 function mul(o,i,a,j,b,k){const ax=a[j],ay=a[j+1],az=a[j+2],aw=a[j+3],bx=b[k],by=b[k+1],bz=b[k+2],bw=b[k+3];o[i]=ax*bw+aw*bx+ay*bz-az*by;o[i+1]=ay*bw+aw*by+az*bx-ax*bz;o[i+2]=az*bw+aw*bz+ax*by-ay*bx;o[i+3]=aw*bw-ax*bx-ay*by-az*bz}
@@ -123,6 +123,9 @@ export function creature(G,gltf,SP){
   for(let k=0;k<8;k++)R[k]=clamp(R[k],-1.1,1.1)}
  // ————— stan —————
  let pick='idle',at=0;
+ // chód dla prędkości; próg wejścia wyższy niż wyjścia, więc klipy nie migoczą. '' = stoi
+ const chod=(st,v,i)=>{if(!(v>(GAITS[st]?.35:.7)))return '';if(PREY){const r=st==='run'?SP.run*.82:SP.run,t=st==='trot'||st==='run'?SP.trot*.84:SP.trot;return v>r?'run':v>t?'trot':'walk'}
+  const low=i.low>.35,r=st==='run'?12:14.2,t=st==='trot'||st==='prowl'||st==='run'?6.2:7.4;return v>r&&i.back<.5?'run':v>t?(low?'prowl':'trot'):low?'stalk':'walk'};
  function choose(i,o,act,v,dt){
   const m=o.mind,ma=m?.act||'';
   if(act==='down'){if(!i.dead){i.dead=1;i.dt=0;const d=o.dth;i.side=d?(Math.cos(i.yaw)*d.x-Math.sin(i.yaw)*d.z>0?'death':'deathR'):i.seed>.5?'death':'deathR';i.knock=i.stag=null;i.rx.length=0}i.dt=o.dth?o.dth.t:i.dt+dt;pick=i.side;at=Math.min(1,i.dt/clips.death.T);return}
@@ -144,9 +147,7 @@ export function creature(G,gltf,SP){
   if(ma==='back'&&(v>4||i.st==='back')&&i.backT<clips.back.T){i.backT+=dt;pick='back';at=Math.min(1,i.backT/clips.back.T);return}if(ma!=='back')i.backT=0;
   if(ma==='evade'){pick=Math.cos(i.yaw)*m.ax-Math.sin(i.yaw)*m.az>0?'evadeL':'evadeR';at=clamp(1-m.at/.3,0,1)*.86;return}
   if(ma==='feint'&&v<4){pick='feint';at=clamp(1-m.at/.5,0,1);return}
-  // ruch: próg wejścia wyższy niż wyjścia, więc klipy nie migoczą
-  const g=GAITS[i.st],low=i.low>.35;
-  if(v>(g?.35:.7)){const r=i.st==='run'?12:14.2,t=i.st==='trot'||i.st==='prowl'||i.st==='run'?6.2:7.4;pick=v>r&&i.back<.5?'run':v>t?(low?'prowl':'trot'):low?'stalk':'walk';at=-1;i.idleT=4+4*i.seed;return}
+  if(pick=chod(i.st,v,i)){at=-1;i.idleT=4+4*i.seed;return}
   if(o.pose==='graze'){pick='eat';at=-2;return}if(o.pose==='rest'){pick='rest';at=-2;return}
   if(Math.abs(i.w)>(i.st==='turnL'||i.st==='turnR'?.35:.7)){pick=i.w>0?'turnL':'turnR';at=-1;return}
   // bezruch: co kilka sekund węszenie i rozejrzenie się; podczas szukania zaraz po zatrzymaniu
@@ -155,7 +156,7 @@ export function creature(G,gltf,SP){
   pick='idle';at=-2}
  // roślinożerca: chód–kłus–cwał, wypas, picie, nasłuchiwanie, leżenie; płochliwość (bold) decyduje, jak często podnosi głowę
  function grazer(i,o,act,v,dt){
-  const g=GAITS[i.st];if(v>(g?.35:.7)){const r=i.st==='run'?SP.run*.82:SP.run,t=i.st==='trot'||i.st==='run'?SP.trot*.84:SP.trot;pick=v>r?'run':v>t?'trot':'walk';at=-1;i.alT=0;return}
+  if(pick=chod(i.st,v,i)){at=-1;i.alT=0;return}
   if(Math.abs(i.w)>(i.st==='turnL'||i.st==='turnR'?.35:.7)&&act!=='rest'){pick=i.w>0?'turnL':'turnR';at=-1;return}
   if(act==='rest'){pick='rest';at=-2;return}
   if(act==='graze'&&!(o.scare>0)){ // co kilka kęsów głowa w górę: nie całe stado naraz
@@ -183,7 +184,7 @@ const NOROAR={T:0};
   if(o.rx){const r=o.rx;r.hold=Math.max(0,(r.hold||0)-dt1);r.t=(r.t||0)+dt;if(r.t>=(r.dur||.35))o.rx=i.seen=null}
   const hop=o.hop||0,gy=y-(act==='down'?0:hop),dx=x-i.x,dz=z-i.z,go=Math.hypot(dx,dz),v=dt1>0?go/dt1/s:0,m=o.mind;
   i.w+=(clamp(wrap(yaw-i.yaw)/Math.max(dt1,1e-3),-6,6)-i.w)*e(9);const dyaw=wrap(yaw-i.yaw);
-  const acc=(v-i.v);i.v+=acc*e(8);i.lean+=(clamp(-acc*.02*(i.back>.5?-1:1),-.12,.12)*(o.warn>0?.4:1)-i.lean)*e(6);i.low+=((o.low||0)-i.low)*e(9);i.thr+=((o.thr||0)-i.thr)*e(14);
+  const acc=(v-i.v),v0=i.v;i.v+=acc*e(8);i.lean+=(clamp(-acc*.02*(i.back>.5?-1:1),-.12,.12)*(o.warn>0?.4:1)-i.lean)*e(6);i.low+=((o.low||0)-i.low)*e(9);i.thr+=((o.thr||0)-i.thr)*e(14);
   const vy=dt1>0?(hop-i.hop)/dt1:0;i.vy+=(vy-i.vy)*e(20);i.hop=hop;
   // kierunek kroku względem ciała; powyżej ok. 105° krok wstecz (faza cofa się)
   if(go>1e-4&&dt1>0&&v>.3){let a=wrap(Math.atan2(dx,dz)-yaw);const back=Math.abs(a)>(i.back?1.45:1.95)?1:0;if(back)a=wrap(a+Math.PI);if(back!==i.back){i.back=back;i.th=a}else i.th+=wrap(a-i.th)*e(12);i.th=clamp(wrap(i.th),-1.95,1.95)}
@@ -191,12 +192,17 @@ const NOROAR={T:0};
   // alarm: ryk pierwszego, który zauważył bohatera (warstwa głowy i szyi, nie wstrzymuje decyzji)
   if(i.fight&&!i.seenFight){i.seenFight=true;if(!m.told){i.roarT=0;i.rw=1;i.mute=0}}else if(!m||m.st===0)i.seenFight=false;
   choose(i,o,act,i.v,dt);
-  const c=clips[pick],G0=GAITS[pick];
+  const c=clips[pick],G0=GAITS[pick],st0=i.st;
   if(pick!==i.st||i.fresh||i.re){i.re=false; // zmiana stanu: różnica pozy gaśnie na tle nowego klipu
-   const was=i.st;if(G0&&GAITS[was]&&(pick==='run')!==(was==='run'))i.ph+=.5;else if(G0&&!GAITS[was]&&!was.startsWith('turn'))i.ph=Math.sin(i.th)>.3||i.seed>.5?.02:.52;if(pick==='idle')i.u=0;
+   const was=i.st;if(pick==='idle')i.u=0;
    i.st=pick;i.fade=i.fresh?1:0;i.fT=i.dead?.1:FADE[was==='death'||was==='deathR'?'rest':pick]??.2;i.t=0;i.sw=!i.fresh}
   let u=at,ks=1;
-  if(at===-1&&G0){ks=clamp(.62+.42*i.v/(G0.v*i.ks),.62,1.22);i.ph+=(i.back?-1:1)*go/(s*G0.L*ks*i.ks);u=i.ph}
+  // faza kroku liczona w odcinkach 1/120 s (prędkość, progi chodów i długość kroku), więc rozbieg wygląda tak samo przy 30 i 120 Hz
+  if(at===-1&&G0){const n=Math.max(1,Math.round(dt1*120)),d=(i.back?-1:1)*go/(s*i.ks*n);let g=st0;
+   for(let j=1;j<=n;j++){const vj=v-(v-v0)*Math.exp(-8*dt1*j/n),h=j===n?pick:chod(g,vj,i),A=GAITS[h],B=GAITS[g];if(!A)continue;
+    if(h!==g){if(B&&(h==='run')!==(g==='run'))i.ph+=.5;else if(!B&&!g.startsWith('turn'))i.ph=Math.sin(i.th)>.3||i.seed>.5?.02:.52;g=h}
+    ks=clamp(.62+.42*vj/(A.v*i.ks),.62,1.22);i.ph+=d/(A.L*ks)}
+   u=i.ph}
   else if(at===-1){i.ph+=Math.abs(dyaw)/(80*Math.PI/180);u=i.ph}
   else if(at===-2){i.u+=dt/c.T*(pick==='idle'&&i.fight?1.35:1);u=i.u}
   i.t+=dt;const fr=sample(c,u,!!LOOP[pick],smp,smh);
@@ -263,7 +269,7 @@ const NOROAR={T:0};
    turn(tv,3,d2,0,OF[k][0],OF[k][1],OF[k][2]);over=Math.max(over,solve(L,LN[k],tx-tv[3],ty-tv[4],tz-tv[5],f));
    W[L[2]*4]=ft[0];W[L[2]*4+1]=ft[1];W[L[2]*4+2]=ft[2];W[L[2]*4+3]=ft[3];for(const t of [L[3],L[4]]){mul(d2,0,dq,0,clipQ(i,t),0);W.set(d2,t*4)}
   }
-  i.drop+=(clamp(over,0,.9)-i.drop)*e(over>i.drop?16:5);
+  if(i.plain)i.drop+=(clamp(over,0,.9)-i.drop)*e(over>i.drop?16:5);else i.drop+=over>.01?(clamp(i.drop+over,0,.7)-i.drop)*e(16):-i.drop*e(G0?1.2:4) // braki zasięgu nogi zbierają się w ugięciu bioder na cały krok, więc stopa nie odrywa się pod koniec podporu
   // ————— zapis —————
   for(let b=0;b<N;b++){const B=i.bones[b],p=par[b];if(p<0){B.quaternion.set(W[0],W[1],W[2],W[3]);continue}mulInv(tq,0,W,p*4,W,b*4);B.quaternion.set(tq[0],tq[1],tq[2],tq[3])}
   {const p=par[HIPS],a=HIPS*3;iq[0]=-W[p*4];iq[1]=-W[p*4+1];iq[2]=-W[p*4+2];iq[3]=W[p*4+3];turn(tv,0,iq,0,P[a]-P[p*3],P[a+1]-P[p*3+1],P[a+2]-P[p*3+2]);const e=bs[p];i.bones[HIPS].position.set(tv[0]/e,tv[1]/e,tv[2]/e)}

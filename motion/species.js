@@ -16,21 +16,31 @@ const SARGA_COATS=[[[.62,.56,.6],[.36,.34,.38],[1.6,.3,.04]],[[.8,.42,.4],[.52,.
 // roślinożercy: [barwa całości, ciemne partie, jasne partie]
 const DEER=[[[1,1,1],[1,1,1]],[[.82,.78,.74],[.95,1.05,.9]],[[1.12,.92,.72],[1.05,.98,.85]],[[.78,.86,.7],[.9,1.05,.85]],[[1.05,.8,.8],[1.02,.95,.95]]];
 const MUSK=[[[1,1,1],[1,1,1]],[[.72,.62,.6],[.85,.76,.7]],[[1.1,1.12,1.15],[1.12,1.15,1.2]],[[.86,.74,.62],[1.05,.9,.7]]],MUSK_VELIN=[[[.72,.86,1.12],[.8,.92,1.08]],[[.5,.6,.86],[.95,1,1.1]],[[.86,.8,1.1],[.86,.86,1.06]]];
+// wilczur: [barwa całości, ciemne partie, jasne partie]
+const WOLF=[[[1,1,1],[1,1,1]],[[.8,.86,.95],[.82,.9,1]],[[.62,.62,.72],[.7,.72,.8]],[[1.15,.92,.75],[1.05,.95,.82]],[[.85,.7,.6],[.95,.86,.76]]];
+const TAPIR=[[[1,1,1],[1,1,1]],[[.7,.74,.9],[.92,1,.9]],[[1.18,.9,.7],[1.05,.98,.86]],[[.8,.95,.72],[.98,1.04,.84]]];
+const CAMEL=[[[1,1,1],[1,1,1]],[[.86,.7,.62],[1.02,.86,.74]],[[1.1,1.06,.92],[1.05,1.06,1.02]],[[.9,.86,.8],[.96,.9,.8]]],CAMEL_SARGA=[[[.62,.5,.5],[.46,.4,.42]],[[.8,.44,.38],[.62,.42,.38]],[[.5,.5,.58],[.62,.58,.62]]];
 // wiek w stadzie (jak dotąd: pierwszy to przywódca, trzy młode, reszta dorosła). Młode: krótki tułów i szyja, duża głowa i uszy, długie nogi z grubymi stawami, zawiązki rogów
 const age=o=>o.id===0?'lead':o.id>5&&o.id%4===2?'young':'adult',cow=(o,s)=>rnd(s,31)<.55;
 // który gatunek żyje na którym świecie; brak wpisu = dotychczasowe moby i zwierzęta
-export const ROSTER={ZIELONA:{wild:'predator_nemea',herd:'herd_zielona'},NEMEA:{wild:'predator_nemea'},LODOWA:{wild:'predator_lodowa',herd:'herd_lodowa'},VELIN:{wild:'predator_lodowa',herd:'herd_lodowa'},PIASKOWA:{wild:'predator_piaskowa'},SARGA:{wild:'predator_piaskowa'}};
+export const ROSTER={ZIELONA:{wild:'predator_zielona',herd:'herd_zielona'},NEMEA:{wild:'predator_nemea',herd:'herd_nemea'},LODOWA:{wild:'predator_lodowa',herd:'herd_lodowa'},VELIN:{wild:'predator_lodowa',herd:'herd_lodowa'},PIASKOWA:{wild:'predator_piaskowa',herd:'herd_piaskowa'},SARGA:{wild:'predator_piaskowa',herd:'herd_piaskowa'}};
 export const SPECIES={
  predator_nemea:{name:'predator_nemea',file:'assets/forge/predator_nemea/predator_nemea.glb',role:'predator',lods:[46,120],
   gaits:{walk:{L:4.6,v:5},stalk:{L:4.6,v:5.75},trot:{L:6,v:9.4},prowl:{L:6,v:9.6},run:{L:10.4,v:20}},
   attacks:{far:['leap','leapclaw','leapclawL'],near:['bite','claw']},
   traits(o,s){const k=(o.id|0)%5;return {vs:o.heavy??((o.id|0)%2===1)?1.1:.93+.09*((o.id*.755)%1),coat:jitter(NEMEA_COATS[k],s,1,.05),glow:NEMEA_GLOW[k],
    head:between(s,2,.95,1.06),mane:between(s,3,.82,1.24),ear:between(s,4,.85,1.2),tail:between(s,5,.92,1.1),leg:between(s,6,.97,1.04),neck:between(s,7,.96,1.07)}}},
+ predator_zielona:{name:'predator_zielona',file:'assets/forge/predator_zielona/predator_zielona.glb',role:'predator',lods:[42,105],eye:3.9,marks:1,anger:[1.9,.5,.08],look:{ink:.1,self:.27,rim:.4},
+  gaits:{walk:{L:4.7,v:5.4},stalk:{L:4.7,v:5.7},trot:{L:6.6,v:10},prowl:{L:6.6,v:10.2},run:{L:11.6,v:22}},
+  attacks:{far:['leap','leapclaw','leap','leapclawL'],near:['bite','claw']},
+  traits(o,s){const c=WOLF[(o.id|0)%WOLF.length];return {vs:(o.heavy??((o.id|0)%2===1)?1.06:.93)+between(s,1,0,.05),dark:jitter(c[0],s,2,.1),light:jitter(c[1],s,3,.07),glow:[1,.7,.12],spot:[s*40,between(s,8,.8,1.6),between(s,9,0,.25),0],
+   head:between(s,4,.95,1.05),mane:between(s,5,.85,1.25),ear:between(s,6,.88,1.18),leg:between(s,7,.96,1.04),tail:between(s,8,.88,1.15),neck:between(s,9,.96,1.05)}}},
+ // LODOWA: niedźwiedź z odłamkami lodu na garbie (VarA*); VELIN: wyższy, z żaglem, rogami jak kosa i długim ogonem (VarB*)
  predator_lodowa:{name:'predator_lodowa',file:'assets/forge/predator_lodowa/predator_lodowa.glb',role:'predator',lods:[44,110],eye:3.5,marks:1,anger:[1.75,.26,.4],look:{ink:.12,self:.24,rim:.34},
   gaits:{walk:{L:4.2,v:4.6},stalk:{L:4.2,v:5.2},trot:{L:5.6,v:8.6},prowl:{L:5.6,v:8.8},run:{L:9,v:17}},
   attacks:{far:['leap','leapclaw','leapclawL'],near:['bite','claw']},
-  traits(o,s){const C=o.land==='VELIN'?VELIN_COATS:ICE_COATS,c=C[(o.id|0)%C.length];return {vs:(o.heavy??((o.id|0)%2===1)?1.08:.94)+between(s,1,0,.07),dark:jitter(c[0],s,2,.14),light:jitter(c[1],s,3,.09),glow:c[2],spot:[s*40,between(s,8,.5,1.1),between(s,9,0,.3),0],
-   head:between(s,4,.95,1.05),mane:between(s,5,.8,1.18),ear:between(s,6,.85,1.2),leg:between(s,7,.96,1.03),tail:between(s,8,.85,1.2),neck:between(s,9,.97,1.05)}}},
+  traits(o,s){const V=o.land==='VELIN',C=V?VELIN_COATS:ICE_COATS,c=C[(o.id|0)%C.length],q=V?.001:1,v=V?between(s,11,.88,1.12):.001;return {varA:q,varAn:q,varB:v,varBn:v,vs:(o.heavy??((o.id|0)%2===1)?1.02:.9)+between(s,1,0,.05),dark:jitter(c[0],s,2,.14),light:jitter(c[1],s,3,.09),glow:c[2],spot:[s*40,between(s,8,.5,1.1),between(s,9,0,.3),0],
+   head:between(s,4,.95,1.05),mane:between(s,5,.8,1.18),ear:between(s,6,.85,1.2),leg:(V?1.12:1)*between(s,7,.96,1.03),body:V?.95:1,tail:(V?1.45:1)*between(s,8,.85,1.2),neck:(V?1.1:1)*between(s,9,.97,1.05)}}},
  predator_piaskowa:{name:'predator_piaskowa',file:'assets/forge/predator_piaskowa/predator_piaskowa.glb',role:'predator',lods:[42,105],eye:2.1,marks:1,anger:[2,.34,.04],look:{ink:.1,self:.26,rim:.4},
   gaits:{walk:{L:2.7,v:3},stalk:{L:2.7,v:3.2},trot:{L:3.9,v:6.5},prowl:{L:3.9,v:7},run:{L:6.2,v:15.5}},
   attacks:{far:['leap','leapclaw','leap','leapclawL'],near:['bite','claw']},
@@ -41,9 +51,21 @@ export const SPECIES={
   traits(o,s){const a=age(o),c=DEER[(o.id*3+(o.pack?.id|0))%DEER.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.54,.64):a==='lead'?1.04:between(s,1,.84,.97),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.9,1.8),k?.1:between(s,5,0,.28),0],
    glow:[.35,1,.25],bold:k?.6:a==='lead'?1.5:between(s,6,.75,1.25),horn:k?.22:f?between(s,7,.42,.6):a==='lead'?1.22:between(s,7,.85,1.12),mane:k?.6:between(s,8,.85,1.25),ear:k?1.25:between(s,9,.9,1.12),
    head:k?1.24:between(s,10,.95,1.06),neck:k?.84:between(s,11,.95,1.07),leg:k?1.13:between(s,12,.95,1.05),paw:k?1.08:1,body:k?.94:1,tail:between(s,13,.85,1.2)}}},
+ // LODOWA: niski piżmowół z opadającymi rogami; VELIN: na wyższych nogach, z kryształowym porożem i żaglem na kłębie (VarB*)
  herd_lodowa:{name:'herd_lodowa',file:'assets/forge/herd_lodowa/herd_lodowa.glb',role:'prey',lods:[36,92],eye:3.4,marks:1,look:{ink:.1,self:.24,rim:.36},trot:6.4,run:12.5,
   gaits:{walk:{L:3.3,v:3.8},trot:{L:4.6,v:7.4},run:{L:7.6,v:15}},
   traits(o,s){const a=age(o),V=o.land==='VELIN',P=V?MUSK_VELIN:MUSK,c=P[(o.id*3+(o.pack?.id|0))%P.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.5,.6):a==='lead'?1.14:between(s,1,.9,1.04),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.5,1.2),between(s,5,0,.35),V?.8:0],
-   bold:k?.6:a==='lead'?1.6:between(s,6,.8,1.3),horn:k?.2:f?between(s,7,.62,.75):a==='lead'?1.16:between(s,7,.9,1.06),mane:between(s,8,.9,1.15),ear:k?1.3:between(s,9,.9,1.1),
-   head:k?1.2:between(s,10,.95,1.05),neck:k?.9:1,leg:k?1.16:between(s,12,.96,1.04),body:k?.92:1,tail:between(s,13,.85,1.15)}}},
+   glow:[.4,.45,1.1],bold:k?.6:a==='lead'?1.6:between(s,6,.8,1.3),horn:V?.001:k?.2:f?between(s,7,.62,.75):a==='lead'?1.16:between(s,7,.9,1.06),varB:!V?.001:k?.22:f?between(s,7,.52,.66):a==='lead'?1.12:between(s,7,.86,1.02),varBn:!V?.001:k?.22:f?.6:between(s,14,.85,1.1),mane:between(s,8,.9,1.15),ear:k?1.3:between(s,9,.9,1.1),
+   head:(k?1.2:between(s,10,.95,1.05))*(V?.94:1),neck:(k?.9:1)*(V?1.14:1),leg:(k?1.16:between(s,12,.96,1.04))*(V?1.14:1),body:(k?.92:1)*(V?.94:1),tail:between(s,13,.85,1.15)}}},
+ herd_nemea:{name:'herd_nemea',file:'assets/forge/herd_nemea/herd_nemea.glb',role:'prey',lods:[36,92],eye:4.6,marks:1,look:{ink:.1,self:.28,rim:.42},trot:6.7,run:13,
+  gaits:{walk:{L:3.6,v:4},trot:{L:5,v:8},run:{L:8.4,v:17}},
+  traits(o,s){const a=age(o),c=TAPIR[(o.id*3+(o.pack?.id|0))%TAPIR.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.52,.62):a==='lead'?1.1:between(s,1,.86,1),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.7,1.5),between(s,5,0,.25),0],
+   glow:[.1,1,.72],bold:k?.6:a==='lead'?1.5:between(s,6,.75,1.25),horn:k?.3:f?between(s,7,.55,.7):a==='lead'?1.2:between(s,7,.88,1.1),mane:between(s,8,.85,1.2),ear:k?1.25:between(s,9,.9,1.12),
+   head:k?1.2:between(s,10,.95,1.06),neck:k?.88:between(s,11,.95,1.06),leg:k?1.14:between(s,12,.95,1.05),paw:k?1.06:1,body:k?.93:1,tail:between(s,13,.85,1.2)}}},
+ // PIASKOWA: długie proste rogi; SARGA: krępa, na krótszych nogach, podkute rogi i bazaltowe płyty (kości VarB*), sierść jak popiół
+ herd_piaskowa:{name:'herd_piaskowa',file:'assets/forge/herd_piaskowa/herd_piaskowa.glb',role:'prey',lods:[36,92],eye:6.3,marks:1,look:{ink:.1,self:.28,rim:.42},trot:7,run:13.5,
+  gaits:{walk:{L:4.2,v:4.6},trot:{L:6,v:9},run:{L:9.8,v:19}},
+  traits(o,s){const a=age(o),V=o.land==='SARGA',P=V?CAMEL_SARGA:CAMEL,c=P[(o.id*3+(o.pack?.id|0))%P.length],k=a==='young',f=!k&&a!=='lead'&&cow(o,s);return {vs:k?between(s,1,.46,.54):a==='lead'?.98:between(s,1,.78,.9),dark:jitter(c[0],s,2,.07),light:jitter(c[1],s,3,.05),spot:[s*50,between(s,4,.7,1.5),between(s,5,0,.3),V?.62:0],
+   glow:[1,.36,.05],bold:k?.6:a==='lead'?1.5:between(s,6,.75,1.25),horn:V?.001:k?.16:f?between(s,7,.5,.66):a==='lead'?1.1:between(s,7,.82,1),varB:V?(k?.3:f?between(s,7,.62,.75):between(s,7,.95,1.15)):.001,varBn:V?(k?.35:between(s,8,.85,1.15)):.001,
+   mane:between(s,8,.9,1.15),ear:k?1.25:between(s,9,.9,1.12),head:k?1.22:(V?1.12:1)*between(s,10,.95,1.06),neck:k?.82:(V?.86:1)*between(s,11,.95,1.06),leg:(k?1.12:between(s,12,.95,1.05))*(V?.86:1),paw:V?1.12:1,body:k?.94:V?1.06:1,tail:between(s,13,.85,1.2)}}},
 };
