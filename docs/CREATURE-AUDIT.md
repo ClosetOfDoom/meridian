@@ -18,7 +18,7 @@ Stan po kroku 1. Dziki wróg i stado: 16 miejsc z ziarna w `motion/habitat.js` (
 | dziki drapieżnik | wszystkie światy | `foe-mind.js`, rola `predator` (zapowiedź 0,95 s, skok 0,27 s); poza zasięgiem bohatera `herd.js` (patrol, polowanie, posiłek) | duży czworonóg | studio, 3 gatunki |
 | najeźdźcy `mob_raider`, `mob_brute` | rajdy na osady NEMEI, SARGI, VELINA | `foe-mind.js`, role `raider` i `heavy`; wybór w `castKind` (`o.raid`) | dwunożny | bez zmian (zlecenie), brutal ma najgorszą skórę w grze |
 | stado | wszystkie światy | `herd.js`: stada po ok. 5, pastwiska, wodopój, noc na leżu, ucieczka | duży czworonóg | studio na 3 światach, na 3 stary `animal_herd` |
-| płaszczki nieba | światy z osadami i dzikie strefy | `motion/actors.js` (`sky.actors`), stan `hostile` | latające | proceduralne, bez szkieletu |
+| płaszczki nieba | światy z osadami i dzikie strefy | `motion/aerie.js` (`sky.actors`), pole `hostile` | latające | proceduralne, bez szkieletu |
 | Lewiatan | kosmos (`F.beasts`) i spotkanie Otchłani | `free.js`, `motion/pantheon-serpent.js`, `motion/abyss.js` | wężowe | własny model i ciało |
 | Apep | poziom fabularny PIASKOWEJ | `game.js` | wężowe | głowa z modelu, człony z kodu |
 | Fenrir | poziom fabularny LODOWEJ | `game.js` | duży czworonóg | głowa z modelu, bez szkieletu |
@@ -114,6 +114,18 @@ Po scaleniu grafiki 2 i światła dziennego (6032eae, dwa przebiegi, mediana): a
 - Osobnik (`traits(o, ziarno)`): wielkość, proporcje grup kości, barwa ciemnych i jasnych partii, plamy, świecenie, śmiałość. Młode mają większą głowę i uszy, dłuższe nogi, krótszy tułów i zawiązki rogów; przywódca jest największy. Ziarno liczy się z numeru zwierzęcia, więc zapis gry i układ świata się nie zmieniają.
 - Odmiana świata: `o.land` wybiera paletę, a czwarta liczba `spot` odbarwia podkład (popielata SARGA, szaroniebieski VELIN) bez drugiego pliku.
 - Cień pod stworzeniami ma miękki brzeg (`habitat.js`, partia `shadow`), wspólny także dla mieszkańców.
+
+### Koszt klatki, cztery sztuki z bliska, 1920×1080, RTX 5060 Laptop (28.12.2026)
+
+`node tools/qa/stwory-koszt.cjs <url> <planeta> <gatunek>`: stary i nowy model na przemian w tej samej grze, po 720 klatek; mediana / p95. Na maszynie pracowały równolegle inne testy, więc liczą się różnice, nie wartości bezwzględne.
+
+| | CPU gry przed → po | GPU przed → po |
+|---|---|---|
+| pancernik, SARGA | 2,9 / 4,5 → 2,8 / 4,0 ms | 5,15 / 9,3 → 5,19 / 9,2 ms |
+| drapieżnik lodowy, VELIN | 2,6 / 3,9 → 2,8 / 4,3 ms | 5,68 / 7,6 → 5,73 / 7,8 ms |
+| stado, VELIN | 2,5 / 3,9 → 2,6 / 4,2 ms | 5,38 / 5,9 → 5,52 / 6,0 ms |
+
+Pierwsza klatka, w której zwierzęta się pojawiają: 15–17 ms, najdłuższa z następnych 119: 22–38 ms (bez zwierząt w tym samym miejscu 35–74 ms). `herd_zielona` nie była mierzona osobno.
 
 ### Nowy gatunek
 
