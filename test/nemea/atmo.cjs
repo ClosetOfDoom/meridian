@@ -58,19 +58,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.evaluate(()=>{const a=F.life.zone.atmo,u=a.update;a.__cost={n:0,ms:0,max:0};a.update=function(...x){const t=performance.now();const r=u.apply(this,x);const d=performance.now()-t;a.__cost.n++;a.__cost.ms+=d;if(d>a.__cost.max)a.__cost.max=d;return r}});
   // bez polowań: upolowane zwierzę oddaje model do puli (motion/herd.js), liczba obiektów spada o jego kości, a to nie jest wyciek
   await p.evaluate(()=>{for(const o of F.life.zone.people)if(o.hostile&&!o.raid){o.mode='patrol';o.mt=1e9}});
-  // renderer liczy geometrię dopiero, gdy obiekt pierwszy raz wejdzie w kadr, więc to samo okrążenie idzie trzy razy: dwa rozgrzewają,
-  // trzecie mierzy; wyciek rośnie w każdym okrążeniu, pierwsze pokazanie nie
+  // renderer liczy geometrię dopiero, gdy obiekt pierwszy raz wejdzie w kadr, więc to samo okrążenie idzie cztery razy: dwa rozgrzewają,
+  // dwa następne mierzą; wyciek rośnie w każdym okrążeniu, pierwsze pokazanie nie
   const lap=async()=>{for(let k=0;k<6;k++){await p.evaluate(()=>F.life.hour(11));await goto(20+k*3,60-k*8,600)}}; // stała godzina: wieczorem mieszkańcy wchodzą do domów i oddają modele
   await lap();await lap();
   // próbne rysowanie obsady i wysyłka tekstur (motion/frontier.js) idą po jednym zadaniu setTimeout w przerwach między krokami testu;
   // gra tu stoi (__NORAF), więc czekanie, aż kolejka się opróżni, nie ukryje wycieku z klatek
   await p.evaluate(async()=>{const m=G.renderer.info.memory;let k='',n=0;for(let i=0;i<200&&n<20;i++){await new Promise(r=>setTimeout(r,100));const q=m.geometries+'/'+m.textures;n=q===k?n+1:0;k=q}});
-  const s0=await snap();await lap();
+  // Rozliczenie z pochodzenia: przyrost liczników wolno tłumaczyć tylko pierwszym pokazaniem obiektu, który istniał przed pomiarem (stary numer albo
+  // tekstura kości starego szkieletu, jedna na szkielet). Geometria lub tekstura utworzona w trakcie i nieoddana do końca pomiaru to wyciek.
+  await p.evaluate(()=>{const T=G.THREE,P=T.EventDispatcher.prototype,add=P.addEventListener,K=T.Skeleton.prototype,kosci=K.computeBoneTexture,id={g:new T.BufferGeometry().id,t:new T.Texture().id,o:new T.Object3D().id},nowe=new Map(),znane=new WeakSet(),mialy=new WeakSet(),w=window.__zas={pierwsze:{g:0,t:0},nowe,id};
+   G.scene.traverse(o=>{if(o.skeleton?.boneTexture)mialy.add(o.skeleton)});
+   K.computeBoneTexture=function(){const r=kosci.apply(this,arguments);if(this.bones[0]?.id<=id.o&&!mialy.has(this)){mialy.add(this);znane.add(this.boneTexture)}return r};
+   P.addEventListener=function(t,f){if(t==='dispose'&&(this.isBufferGeometry||this.isTexture)){const k=this.isTexture?'t':'g';if(this.id<=id[k]||znane.has(this))w.pierwsze[k]++;else{const o=this;nowe.set(o,k+':'+(o.name||o.type)+'#'+o.id);add.call(o,'dispose',()=>nowe.delete(o))}}return add.call(this,t,f)}});
+  const s0=await snap();await lap();await lap();
   const s1=await snap();
+  const zas=await p.evaluate(()=>({...__zas.pierwsze,wyciek:[...__zas.nowe.values()]}));console.log('pierwsze pokazania (geometrie, tekstury)',zas.g,zas.t,'utworzone i nieoddane',JSON.stringify(zas.wyciek));
   const cost=await p.evaluate(()=>{const c=F.life.zone.atmo.__cost;return {n:c.n,avg:c.ms/c.n,max:c.max}});
-  console.log('60 s: przed',JSON.stringify(s0),'po',JSON.stringify(s1),'koszt update',JSON.stringify(cost));
+  console.log('120 s: przed',JSON.stringify(s0),'po',JSON.stringify(s1),'koszt update',JSON.stringify(cost));
   ok(s1.objs===s0.objs&&s1.root===s0.root,'liczba obiektów sceny stała po 60 s ('+s0.objs+' → '+s1.objs+', root strefy '+s0.root+' → '+s1.root+')');
-  ok(s1.geo===s0.geo&&s1.tex===s0.tex,'geometrie i tekstury stałe ('+s0.geo+'/'+s0.tex+' → '+s1.geo+'/'+s1.tex+')');
+  ok(!zas.wyciek.length&&s1.geo-s0.geo<=zas.g&&s1.tex-s0.tex<=zas.t,'brak wycieku geometrii i tekstur, przyrost to wyłącznie pierwsze pokazania ('+s0.geo+'/'+s0.tex+' → '+s1.geo+'/'+s1.tex+')');
   ok(s1.prog===s0.prog,'brak kompilacji shaderów w trakcie gry (programy '+s0.prog+' → '+s1.prog+')');
   // na ostro: pierwsza klatka trybu z emisją bez nowych programów (program cząstek wspólny z NovaDust, poświata w prekompilacji strefy)
   ok(cost.avg<=.3,'koszt CPU update emiterów: średnio '+cost.avg.toFixed(4)+' ms (max '+cost.max.toFixed(3)+' ms) ≤ 0,3 ms');
