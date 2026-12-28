@@ -291,7 +291,7 @@ export function glen(G,root,b,bank,clock,light,lasy=()=>null){
   sk.ustaw(L);atmo?.place({fall:water,height,chimneys:[]});place()}
  // ta sama pozycja w świecie po przebudowie układu strefy
  function place(){if(now){root.updateMatrix();grp.matrix.copy(root.matrix).invert().multiply(now.frame);grp.matrixWorldNeedsUpdate=true}}
- return {las(){if(now)build(now,mode)},place,grp,water,atmo,get now(){return now},get inv(){return inv},local,
+ return {las(){if(now)build(now,mode)},place,grp,water,atmo,get now(){return now},get height(){return height},get inv(){return inv},local,
   select(list,n,lm){let best=null,d=now?now.n.distanceTo(n)*b.R-110:1e9;if(now&&d>1050){now=null;d=1e9}
    for(const c of list)if(c.kind==='fall'&&c!==now){const q=c.n.distanceTo(n)*b.R;if(q<900&&q<d){best=c;d=q}}
    if(best)build(best,lm);grp.visible=!!now;if(!now)atmo?.place(null)},
