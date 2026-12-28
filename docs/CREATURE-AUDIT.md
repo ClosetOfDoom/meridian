@@ -18,7 +18,7 @@ Stan po kroku 2. Dziki wróg i stado: 16 miejsc z ziarna w `motion/habitat.js` (
 | dziki drapieżnik | wszystkie światy | `foe-mind.js`, rola `predator` (zapowiedź 0,95 s, skok 0,27 s); poza zasięgiem bohatera `herd.js` (patrol, polowanie, posiłek) | duży czworonóg | studio, 4 gatunki |
 | najeźdźcy `mob_raider`, `mob_brute` | rajdy na osady NEMEI, SARGI, VELINA | `foe-mind.js`, role `raider` i `heavy`; wybór w `castKind` (`o.raid`) | dwunożny, ciężko opancerzony | gotowe: własny szkielet, pancerz i klipy (`motion/trooper.js`, opis niżej) |
 | stado | wszystkie światy | `herd.js`: stada po ok. 5, pastwiska, wodopój, noc na leżu, ucieczka | duży czworonóg | studio na 6 światach, 4 gatunki |
-| płaszczki nieba | światy z osadami i dzikie strefy | `motion/aerie.js` (`sky.actors`), pole `hostile` | latające | studio, 3 formy po dwie odmiany (`motion/flyer.js`); bez GLB wraca wersja z kodu |
+| płaszczki nieba | światy z osadami i dzikie strefy | `motion/aerie.js` (`sky.actors`), pole `hostile` | latające | studio, 6 form, po jednej na świat (`motion/flyer.js`); bez GLB wraca wersja z kodu |
 | Lewiatan | kosmos (`F.beasts`) i spotkanie Otchłani | `free.js`, `motion/pantheon-serpent.js`, `motion/abyss.js` | wężowe | własny model i ciało |
 | Apep | poziom fabularny PIASKOWEJ | `game.js` | wężowe | głowa z modelu, człony z kodu |
 | Fenrir | poziom fabularny LODOWEJ | `game.js` | duży czworonóg | głowa z modelu, bez szkieletu |
@@ -139,7 +139,7 @@ Faza kroku liczy się w podkrokach 1/120 s (`motion/creature.js`), więc 30, 60 
 
 ## Rodzina latająca (`motion/flyer.js`, `motion/aerie.js`)
 
-- `sh tools/assets/flyer-build.sh <las|pustynia|lod> <katalog roboczy>` buduje jedną z trzech form z `tools/blender/flyer_build.py`: 32 kości (ramię, przedramię, cztery palce skrzydła, nogi, osiem członów ogona, szczęka), 13 klipów, trzy LOD, ok. 0,5 MB. Dwa światy na formę, każdy z własną barwą.
+- `sh tools/assets/flyer-build.sh <las|nemea|pustynia|sarga|lod|velin> <katalog roboczy>` buduje jedną z sześciu form z `tools/blender/flyer_build.py`: 32 kości (ramię, przedramię, cztery palce skrzydła, nogi, osiem członów ogona, szczęka), 13 klipów, trzy LOD, ok. 0,5 MB. Każdy świat ma swoją formę, na wspólnym szkielecie i klipach: ZIELONA liść i czułki, NEMEA storczykowy kołnierz, wydłużone tylne płaty i dwa pióra ogona, PIASKOWA grzebień i postrzępiony skraj, SARGA rogi, głęboko wycięte krótkie skrzydła i ogon z kolcami, LODOWA lodowa korona i frędzle, VELIN żagiel na głowie, wąskie sierpowate skrzydła i ogon w kształcie liry. Barwy są w teksturach (dawniej macierz barw niebieszczyła brzuchy).
 - Klipy: `fly glide hover flee warn dive land perch rise hitL hitR death lie`. Zapowiedź 0,92 s, nurkowanie 102 j./s i 8 obrażeń pozostały z wersji proceduralnej.
 - Spokojne płaszczki siadają na wolnym, równym gruncie (osiem punktów pod ciałem i ogonem), zgodnie ze spadkiem, i zrywają się, gdy bohater jest bliżej niż 54 j. Zabita leży zgodnie ze spadkiem.
 

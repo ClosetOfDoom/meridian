@@ -1,18 +1,18 @@
 /* STUDIO STWORZEŃ – rodzina latająca: podniebne płaszczki (motion/aerie.js) z prawdziwym szkieletem skrzydeł (tools/blender/flyer_build.py).
-   Trzy budowy, każda na dwa światy; drugi świat pary różni się proporcjami kości, barwą i światłem. Tu jest tylko ciało: klipy, przechył w zakręcie, LOD, materiał.
+   Sześć budów, po jednej na świat (własny obrys skrzydeł, grzebień, ogon i malowanie), wspólny szkielet i klipy. Tu jest tylko ciało: klipy, przechył w zakręcie, LOD, materiał.
    Kto, kiedy i gdzie leci, atakuje i ginie, decyduje motion/aerie.js i motion/deaths.js. Bez pliku GLB zostają dawne płaszczki proceduralne. */
 import * as T from 'three';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {alive} from './relief.js';
-export const FLYERS={flyer_las:'assets/forge/flyer_las/flyer_las.glb',flyer_pustynia:'assets/forge/flyer_pustynia/flyer_pustynia.glb',flyer_lod:'assets/forge/flyer_lod/flyer_lod.glb'};
-// mix: wiersze macierzy barwy (r, g, b z tekstury -> barwa na tym świecie), glow: światło znaków, bones: proporcje
+export const FLYERS=Object.fromEntries(['las','nemea','pustynia','sarga','lod','velin'].map(k=>['flyer_'+k,`assets/forge/flyer_${k}/flyer_${k}.glb`]));
+// barwy są w teksturach każdej budowy; glow: światło znaków
 export const FLOCK={
- ZIELONA:{form:'flyer_las',mix:[1,0,0, 0,1,0, 0,0,1],glow:[.25,1,.6],bones:{}},
- NEMEA:{form:'flyer_las',mix:[.62,.42,0, .30,.16,.12, .1,.62,.55],glow:[.95,.25,1],bones:{Tail1:1.3,FinB:1.16,FinC:1.2,Head:1.08}},
- PIASKOWA:{form:'flyer_pustynia',mix:[1,0,0, 0,1,0, 0,0,1],glow:[1,.6,.18],bones:{}},
- SARGA:{form:'flyer_pustynia',mix:[.42,.06,0, .2,.2,0, .14,.2,.12],glow:[1.7,.42,.05],bones:{Head:1.24,Fore:.9,Tail1:.84,FinT:1.18}},
- LODOWA:{form:'flyer_lod',mix:[1,0,0, 0,1,0, 0,0,1],glow:[.35,.85,1.1],bones:{}},
- VELIN:{form:'flyer_lod',mix:[.5,0,.36, 0,.62,.1, .1,.1,.95],glow:[.75,.4,1.3],bones:{Tail1:1.28,FinA:1.1,Neck:1.18}}};
+ ZIELONA:{form:'flyer_las',glow:[.25,1,.6]},
+ NEMEA:{form:'flyer_nemea',glow:[.15,1.1,.9]},
+ PIASKOWA:{form:'flyer_pustynia',glow:[1,.6,.18]},
+ SARGA:{form:'flyer_sarga',glow:[1.7,.5,.07]},
+ LODOWA:{form:'flyer_lod',glow:[.35,.85,1.1]},
+ VELIN:{form:'flyer_velin',glow:[.9,.6,1.3]}};
 const LOOPS=new Set(['fly','glide','hover','flee','dive','perch','lie']),DIST=[75,190],clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function flyer(G,gltf,form){
  const src=gltf.scene,clips=Object.fromEntries(gltf.animations.map(a=>[a.name,a])),free=[];let made=0,mat0=null;
@@ -47,8 +47,8 @@ export function flyer(G,gltf,form){
   return i}
  function take(land){
   const D=FLOCK[land]||Object.values(FLOCK).find(f=>f.form===form),i=free.pop()||make();i.mixer.stopAllAction();i.st='';i.busy=i.roll=i.acc=i.life=0;i.yaw=null;i.mat.opacity=1;
-  i.u.uMix.value.set(...D.mix);i.u.uGlow.value.set(...D.glow);i.u.uFoe.value=i.u.uWarn.value=0;
-  for(const [n,b] of Object.entries(i.bones)){const k=D.bones[n.replace(/_[LR]$/,'')]||1;b.scale.setScalar(k)}
+  i.u.uMix.value.identity();i.u.uGlow.value.set(...D.glow);i.u.uFoe.value=i.u.uWarn.value=0;
+  for(const [n,b] of Object.entries(i.bones)){b.scale.setScalar(1)}
   i.root.position.set(0,0,0);i.root.rotation.set(0,0,0);return i}
  function give(i){i.root.removeFromParent();free.push(i)}
  const f=new T.Vector3();
