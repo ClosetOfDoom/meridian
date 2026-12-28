@@ -1,0 +1,52 @@
+// MIEJSCA: stałe, odkrywalne bryły planet (groty, zamarznięte wodospady, szkielety, łuki...). Położenia znalazło tools/qa/miejsca-szukaj.cjs
+// (równo na całej podstawie, sucho, z dala od dolin i siebie nawzajem); są stałe, więc nie zależą od drogi bohatera ani zapisu gry.
+// Kształt, koła kolizji, wierzch i strop pochodzą z jednego pola odległości (tools/assets/las/bryly_lib.py, opis `miejsce` w <biom>.json):
+//   kola [x,z,r,h]   walce, które zatrzymują w chodzie, kamerę i klingę
+//   siatka top/strop wierzch bryły (można na nim wylądować) i spód stropu nad pustką (pod nim bohater stoi na gruncie)
+//   jaskinia [x,y,z,r] kule wnętrza: cave(pos) -> 0..1 dla pogłosu
+import * as T from 'three';
+import {forestStores,plantMaterial,shadowMaterial} from './forest-assets.js';
+const V=(...a)=>new T.Vector3(...a),{smoothstep:sm,clamp}=T.MathUtils;
+// d kierunek od środka planety, obrot wokół pionu (przód bryły = +z), r promień bez roślin, g zagłębienie w gruncie
+export const MIEJSCA={
+ LODOWA:[{geo:'grota0',name:'BŁĘKITNA GROTA',sub:'Jaskinia w czole lodowca, w głębi świetlik',d:[.31494,.2432,-.91743],obrot:-1.836,r:92,g:1,H:51},
+  {geo:'lodospad0',name:'WIECZNY WODOSPAD',sub:'Rzeka zatrzymana w skoku przez mróz',d:[.12068,.56243,-.81799],obrot:-1.495,r:80,g:1.4,H:55},
+  {geo:'zebra0',name:'ŻEBRA LEWIATANA',sub:'Szkielet z czasów, gdy lód był morzem',d:[-.35724,.66704,-.65378],obrot:-1.804,r:92,g:1.6,H:37}]};
+export const BIOM={LODOWA:'lodowa',PIASKOWA:'piaskowa',SARGA:'sarga',VELIN:'velin',NEMEA:'nemea'};
+export function miejsca(G,F,{ground,mark}){
+ const {H,S}=G,q=V(),l=V(),list=[];
+ for(const b of F.planets)for(const s of MIEJSCA[b.n]||[]){const n=V(...s.d).normalize(),e=V(0,1,0).cross(n).normalize(),z=e.clone().cross(n),X=e.clone().multiplyScalar(Math.cos(s.obrot)).addScaledVector(z,-Math.sin(s.obrot)),Z=V().crossVectors(X,n);
+  list.push({...s,b,n,X,Z,cos:1-((s.r+140)/b.R)**2/2,st:forestStores[BIOM[b.n]],get dane(){return this.st?.info?.[this.geo]?.miejsce}})}
+ const of=b=>list.filter(m=>m.b===b),by=new Map();for(const m of list){if(!by.has(m.b))by.set(m.b,[]);by.get(m.b).push(m)}
+ const base=m=>{const p=m.b.pits;if(m.R0===undefined||m.pit!==p?.length){const k=m.b.pits;m.b.pits=null;m.R0=ground(m.b,m.n)-(m.g||0);m.b.pits=k;m.pit=p?.length}return m.R0};
+ // położenie kierunku d w układzie miejsca (x,z)
+ const local=(m,d,o)=>{const k=m.b.R/d.dot(m.n);return o.set(d.dot(m.X)*k,0,d.dot(m.Z)*k)};
+ const cell=(m,x,z)=>{const g=m.dane?.siatka;if(!g)return -1;const i=Math.round((x-g.x0)/g.krok),j=Math.round((z-g.z0)/g.krok);return i<0||j<0||i>=g.nx||j>=g.nz?-1:i*g.nz+j};
+ // Wierzch bryły jest gruntem tylko dla kogoś, kto jest nad nim: pod stropem i obok ściany zostaje zwykły grunt
+ function over(b,d,r){const L=by.get(b);if(!L)return r;
+  for(const m of L){if(d.dot(m.n)<m.cos)continue;const g=m.dane?.siatka;if(!g||b.absT>0||b.cutT>0)return r;local(m,d,l);const i=cell(m,l.x,l.z);if(i<0)return r;const top=g.top[i];if(!top)return r;
+   const stopy=H.pos.distanceTo(b.ctr)-base(m),c=g.strop[i];if(stopy<Math.max(c,top-Math.max(2.5,-(F.jv||0)/20)))return r;return Math.max(r,base(m)+top)}
+  return r}
+ const blocked=(b,d,zapas=0)=>{const L=by.get(b);if(L)for(const m of L)if(d.dot(m.n)>m.cos&&d.distanceTo(m.n)*b.R<m.r+zapas)return m;return null};
+ function cols(b,n,out,zas=260){for(const m of by.get(b)||[]){const D=m.n.distanceTo(n)*b.R;if(D>m.r+zas||!m.dane)continue;const R=base(m);for(const [x,z,r,h] of m.dane.kola){q.copy(m.n).multiplyScalar(R).addScaledVector(m.X,x).addScaledVector(m.Z,z).add(b.ctr);out.push(q.x,q.y,q.z,r,h)}}}
+ // 0 na zewnątrz .. 1 w głębi groty; w kanionie i dolinie między ścianami do 0,5
+ function cave(p){let k=0;for(const m of list){q.copy(p).sub(m.b.ctr);const R=q.length();if(R>m.b.R*1.1||q.dot(m.n)<m.cos*R||!m.dane)continue;const x=q.dot(m.X),z=q.dot(m.Z),y=R-base(m);for(const [a,b,c,r] of m.dane.jaskinia||[])k=Math.max(k,1-sm(Math.hypot(x-a,y-b,z-c),r*.45,r*1.05))}
+  if(k<.5)for(const v of F.vales?.list||[])if(p.distanceTo(q.copy(v.b.ctr).addScaledVector(v.n,v.b.R))<1100&&F.vales.corridor()===v)k=Math.max(k,.5);return k}
+ function update(){for(const m of list){const b=m.b,off=b.absT>0||b.cutT>0||!F.planets.includes(b)||!m.dane,D=off?1e9:H.pos.distanceTo(q.copy(b.ctr).addScaledVector(m.n,base(m)));m.D=D;
+   m.mark??=mark?.(m.name,V());if(m.mark){m.mark.o.consumed=off||F.near!==b&&F.landed!==b||D<m.r+260||D>6000;if(!m.mark.o.consumed)m.mark.pos.copy(b.ctr).addScaledVector(m.n,base(m)+(m.H||60)+20)}
+   if(off)continue;if(D>1800)m.told=false;else if(!m.told&&D<m.r+30&&S.mode==='free'&&!S.over){m.told=true;m.znane=true;G.msg(m.name,m.sub)}}}
+ return {list,of,over,blocked,cols,cave,update,base,local}
+}
+// obraz w strefie planety: trzy poziomy szczegółu, cień, ten sam materiał co las
+export function widokMiejsc(G,F,b,root,las,inv){
+ const st=forestStores[BIOM[b.n]],L=(F.miejsca?.of(b)||[]).filter(m=>st.geo[m.geo+'_l0']);if(!L.length)return null;
+ const mats=[],out=[],m4=new T.Matrix4(),w=new T.Matrix4(),p=V(),B=[[-2,-1,230,262],[230,262,640,720],[640,720,5200,6000]];
+ const sh=shadowMaterial(las.uniforms,st);mats.push(sh);const M=B.map(f=>{const m=plantMaterial(las.uniforms,{typ:'drzewo',fade:new T.Vector4(...f),H:1e4,st,mech:las.bio.mech,poswiata:las.bio.poswiata,dziura:['3.2','3.','.80,.93','.80,.93']});mats.push(m);return m});
+ for(const m of L){const o=[];for(let k=0;k<3;k++){const g=new T.InstancedMesh(st.geo[m.geo+'_l'+k],M[k],1);g.name='miejsce-'+m.geo+'_'+k;g.frustumCulled=false;g.matrixAutoUpdate=false;root.add(g);o.push(g)}
+  const c=new T.InstancedMesh(st.geo[m.geo+'_l1'],sh,1);c.name='miejsceCien-'+m.geo;c.frustumCulled=false;c.matrixAutoUpdate=false;c.layers.set(27);root.add(c);o.push(c);out.push([m,o])}
+ function place(){for(const [m,o] of out){w.makeBasis(m.X,m.n,m.Z).setPosition(p.copy(m.n).multiplyScalar(F.miejsca.base(m)).add(b.ctr));m4.copy(inv).multiply(w);for(const g of o){g.setMatrixAt(0,m4);g.instanceMatrix.needsUpdate=true}}}
+ const fr=new T.Frustum(),pm=new T.Matrix4(),k=new T.Sphere();
+ function update(light){const c=G.camera;fr.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const m of M)m.color.copy(light);
+  for(const [m,o] of out){k.center.copy(m.n).multiplyScalar(F.miejsca.base(m)+20).add(b.ctr);k.radius=m.r*1.5+30;const d=c.position.distanceTo(p.copy(m.n).multiplyScalar(F.miejsca.base(m)).add(b.ctr)),see=fr.intersectsSphere(k);for(let i=0;i<3;i++)o[i].visible=see&&d>B[i][0]-20&&d<B[i][3]+20;o[3].visible=H0(m)}}
+ const H0=m=>G.H.pos.distanceTo(k.center)<700;
+ place();return {place,update,out,dispose(){for(const [,o] of out)for(const g of o){g.removeFromParent();g.dispose()}for(const m of mats)m.dispose()}}}

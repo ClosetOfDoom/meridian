@@ -221,3 +221,17 @@ Getter in `frontier.js`; `null` when no tile forest is loaded or visible.
 - Limits: distant groves (beyond about 640 u) are not single trees and do not react; plants around a felled giant stay.
 
 Tests: `test/wild/las-zielona.cjs`, `test/wild/las-nemea.cjs`, shared checks in `test/wild/las-wspolne.cjs`. Views: `tools/qa/kadry.cjs --only zielona-…`, also with `?las=0`.
+
+## 11. Worlds with discoverable places: LODOWA (`sw-swiaty`)
+Same forest engine; the descriptor is `motion/biome-lodowa.js`, assets `assets/forge/las_lodowa` (`bash tools/assets/las/budowa.sh lodowa`). Four landscapes from `clearing()` and `lodowiec()`: taiga, open snow field, bare glacier with seracs, willow belt by the water. `mech:{snieg:true}` switches the bark/rock shader from moss to snow that lies on everything facing up. `poswiata` sets the glow colour of a biome.
+
+| Part | File | Notes |
+|---|---|---|
+| Shapes | `tools/assets/las/bryly_lib.py` | signed-distance library (columns, capsules, ellipsoids, smooth union), surface nets, AO, atlas UV; `mapa()` derives colliders, top height grid, ceiling grid from the same field |
+| Places | `lodowa_rosliny.py`: `grota`, `lodospad`, `zebra` → `miejsca.glb`, `miejsce` in `lodowa.json` | 3 LODs, 39-50k triangles near, 4-5k far |
+| Runtime | `motion/miejsca.js` | table `MIEJSCA`: direction, rotation, name; `F.miejsca.over` (hero can stand on top, or under a ceiling), `cols`, `blocked`, `cave(pos)` 0..1, markers and one message per visit. Directions are constants found by a search for flat, dry, sunlit ground, so nothing goes to the save file |
+| Zone | `habitat.js` | `zone.cave(pos)` for reverb, `zone.miejsca` (meshes), `zone.zorza` |
+| Aurora | `motion/zorza.js` | five additive curtains, one draw call, only when the sun is low; fades with cloud and fog |
+
+The frozen waterfall is `lodospad0`, never kind `fall`, so the waterfall sound does not pick it up. Real waterfalls stay `kind:'fall'`.
+Tests: `test/wild/las-lodowa.cjs` (`SWIAT_CZESC=las|miejsca`), shared `test/wild/swiat-wspolne.cjs`.

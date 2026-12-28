@@ -36,6 +36,7 @@ import {shipSystem} from './motion/ships.js';
 import {ecology} from './motion/ecology.js';
 import {frontier,frontierLife,elevation,globe} from './motion/frontier.js';
 import {valleys} from './motion/valleys.js';
+import {miejsca} from './motion/miejsca.js';
 import {casting,reveal,constellation} from './motion/corona.js';
 import {sunSpirit} from './motion/sun-spirit.js';
 import {startGrowth} from './motion/genesis.js';
@@ -98,9 +99,9 @@ function tH(b,d,raw){if(b.sanct)return b.heightAt(d)/b.R-1;if(b.eco){const h=ele
   const mm=sm(.02,.3,fbm(d.x*1.1+o*.3,d.y*1.1,d.z*1.1+o,2)),rg=1-Math.abs(fbm(d.x*3.4+o,d.y*3.4+o*.5,d.z*3.4,3)*2.4);
   let h=n*AMP+mm*Math.max(0,rg)*Math.max(0,rg)*AMP*2.4;h+=fbm(d.x*14+o,d.y*14,d.z*14+o,2)*AMP*.12;
   if(!raw&&b.sea!==undefined&&h<b.sea)h=b.sea;return h}
-const radial=(b,d)=>b.R*(1+tH(b,d)),rock=(b,d)=>ground(b,d,radial),heightAt=(b,d)=>F.vales?F.vales.over(b,d,rock(b,d)):rock(b,d),
+const radial=(b,d)=>b.R*(1+tH(b,d)),rock=(b,d)=>ground(b,d,radial),miejsce=(b,d,r)=>F.miejsca?F.miejsca.over(b,d,r):r,heightAt=(b,d)=>miejsce(b,d,F.vales?F.vales.over(b,d,rock(b,d)):rock(b,d)),
   // grunt pod stopami bohatera: jak heightAt, ale tylko on może stać na łuku skalnym (motion/valleys.js)
-  stand=(b,d)=>b.dolina?F.vales.over(b,d,rock(b,d),F.vales.feetOf(b)):heightAt(b,d);
+  stand=(b,d)=>b.dolina?miejsce(b,d,F.vales.over(b,d,rock(b,d),F.vales.feetOf(b))):heightAt(b,d);
 function cutify(mat,U,bo){const base=bo!==undefined?bo:mat.onBeforeCompile;mat.__base=base;mat.onBeforeCompile=sh=>{if(base&&base!==Object.getPrototypeOf(mat).onBeforeCompile)base(sh);sh.uniforms.uCut=U;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;').replace('#include <project_vertex>','#include <project_vertex>\n{vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvCW=(modelMatrix*wq).xyz;}');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCW;uniform vec4 uCut;').replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(dot(vCW,uCut.xyz)+uCut.w<0.)discard;')};mat.needsUpdate=true;return mat}
@@ -166,6 +167,7 @@ a*=smoothstep(.26,.6,face)*(1.-uDk*(1.-smoothstep(1500.,2700.,distance(vW,camera
 defs.forEach(mkP);
 F.planets=defs;F.orbits=F.orbits||orbits(G,defs);F.cosmos=F.cosmos||cosmos(G,F);F.tH=tH;F.heightAt=heightAt;
 F.vales=valleys(G,F,{ground:rock,mark:(name,pos)=>{const m={o:{R:180,consumed:true},el:mk(0,'#ffe08a'),pos,name};targets.push(m);return m}}); // DOLINY: kanion słońca i dolina lodowca
+F.miejsca=miejsca(G,F,{ground:rock,mark:(name,pos)=>{const m={o:{R:120,consumed:true},el:mk(0,'#bfe9ff'),pos,name};targets.push(m);return m}}); // MIEJSCA: odkrywalne bryły (motion/miejsca.js)
 // dno pod stopami przy brzegu (siatka planety rysuje dno na 85% głębokości): bohater brodzi zamiast stać na tafli
 F.floorAt=(b,d)=>{if(b.sanct)return b.floor(d);const h=stand(b,d);if(b.sea===undefined)return h;const r=tH(b,d,true);return r<b.sea?Math.min(h,b.R*(1+b.sea-(b.sea-r)*.85)):h};
 
@@ -399,6 +401,7 @@ function walk(dt){const start=H.pos.clone();const b=F.landed;const n=_n.copy(H.p
   F.jv-=b.g*dt;F.ja+=F.jv*dt;if(F.ja<0){F.ja=0;F.jv=0}
   const d=_d.copy(H.pos).sub(b.ctr).normalize();
   let hh=stand(b,d);const h0=hh,wallK=b.dolina&&F.vales.corridor()?h0+2.2:Infinity; /* przy ścianie kanionu próbka 3,4 j. obok leży na półce wysoko nad głową */{const fr=_p2.copy(F.hd).cross(d).normalize(),rr=3.4/b.R;for(let q=b.sanct?4:0;q<4;q++){const sx=q<2?(q?1:-1):0,sy=q>=2?(q===3?1:-1):0;T1.copy(d).addScaledVector(F.hd,sy*rr).addScaledVector(fr,sx*rr).normalize();const h2=stand(b,T1);if(h2>hh&&h2<wallK)hh=h2}}
+  if(F.gb===b&&F.gy!==undefined&&F.miejsca.blocked(b,d,12)){const e=hh-F.gy;if(e<-6||e>4&&F.ja>0){F.ja=Math.max(0,F.ja-e);F.gy=hh}} // krawędź bryły miejsca: spadek i lądowanie na wierzchu zamiast przeskoku
   if(F.gy===undefined||F.gb!==b||F.ja>.5)F.gy=hh;else F.gy=hh>F.gy?Math.max(h0,lerp(F.gy,hh,1-Math.exp(-dt*24))):lerp(F.gy,hh,clamp(dt*14,0,1)); /* krawędź terenu obok: wejście w kilku klatkach zamiast podskoku, nigdy pod grunt */F.gb=b;hh=F.gy;
   H.pos.copy(b.ctr).addScaledVector(d,hh+1.1+F.ja);
   F.hd.addScaledVector(d,-F.hd.dot(d)).normalize();const X=_p1.copy(d).cross(F.hd);
@@ -1897,7 +1900,7 @@ F.aerial=aerial(G,F);F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unf
 F.contact=bladeContact(G,F,{FS,ships:tgtsShips,beasts,beastOK,smash:smashAhead}); // KONTAKT: klinga, krawędź i fala ciosu
 if(/[?&]bladedebug=1/.test(location.search))F.contact.debug(true);
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
-{const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt);F.vales.update(dt)}}
+{const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt);F.vales.update(dt);F.miejsca.update(dt)}}
 F.vitals=vitals(G,F,{ships:tgtsShips,beasts,beastOK,FS,panel:mute});{const hud0=F.hud;F.hud=dt=>{hud0(dt);F.aim.update(dt);F.vitals.update(dt)};const post=F.post;F.post=dt=>{post(dt);F.deaths.update(dt)}}
 F.grav=gravityGrip(G,F); // GRAWITACJA: chwyt asteroid, Gwiezdny Lariat, Kradzież Pędu (motion/gravity-grip.js), opakowuje F.post i F.aureola
 F.wheel=abilityWheel(G,F); // koło zdolności pod klawiszem 5 (motion/ability-wheel.js)

@@ -29,7 +29,7 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  function inst(geo,mat,name,cap,on){const o=new T.InstancedMesh(geo,mat,cap);o.name=name;o.frustumCulled=false;o.matrixAutoUpdate=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.userData.smallGrass=true;(on||group).add(o);meshes.push(o);return o}
  const mats=new Set(),LO=[],fadeV=[];
  for(let i=0;i<KINDS.length;i++){const lv=level(i),B=BAND[lv],n=info[i].trojkaty.length,typ=OP[i].typ,row=[];
-  for(let l=0;l<n;l++){const f=new T.Vector4();fadeV.push([f,l?B[l-1]:ALW,n===1?B[B.length-1]:B[l]]);const m=plantMaterial(U,{typ,fade:f,H:H[i],st,dziura:OP[i].typ==='drzewo'?bio.dziura:undefined,mech:OP[i].mech===false?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});mats.add(m);row.push(inst(st.geo[KINDS[i]+'_l'+l],m,nameOf(i,l),bio.cap[lv][l]))}
+  for(let l=0;l<n;l++){const f=new T.Vector4();fadeV.push([f,l?B[l-1]:ALW,n===1?B[B.length-1]:B[l]]);const m=plantMaterial(U,{typ,fade:f,H:H[i],st,poswiata:bio.poswiata,dziura:OP[i].typ==='drzewo'?bio.dziura:undefined,mech:OP[i].mech===false?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});mats.add(m);row.push(inst(st.geo[KINDS[i]+'_l'+l],m,nameOf(i,l),bio.cap[lv][l]))}
   LO.push(row)}
  for(let l=1;l<3;l++)LO[0][0].add(LO[0][l]); // treeMeshy: dzieci = dalsze poziomy szczegółu
  // sześć rodzajów w jednej siatce: jedno wywołanie rysowania zamiast sześciu, rodzaj w atrybucie impK
@@ -157,7 +157,7 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  function bezKol(a){if(!cut.length)return a;const out=[];for(let i=0;i<a.length;i+=5){let jest=true;for(let j=0;j<cut.length&&jest;j+=5)if(Math.abs(a[i+3]-cut[j+3])<.01&&Math.abs(a[i]-cut[j])<.4&&Math.abs(a[i+1]-cut[j+1])<.4&&Math.abs(a[i+2]-cut[j+2])<.4)jest=false;if(jest)out.push(a[i],a[i+1],a[i+2],a[i+3],a[i+4])}return out}
  function restore(){GONE.clear();cut.length=0;trees.clear();first=lists=shadeDirty=true}
  const wzor=new Map();for(let i=0;i<RUNO;i++)wzor.set(st.geo[KINDS[i]+'_l0'],i);
- function fallMaterial(geo){const i=wzor.get(geo);if(i===undefined)return null;const m=fellMaterial(U,{st,H:H[i],r:info[i].r,korona:info[i].korona||0,os:i>=LOG&&i<STONE?'x':'y',mech:OP[i].mech===false||!bio.mech?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});m.color.copy(light);mats.add(m);m.addEventListener('dispose',()=>mats.delete(m));return m}
+ function fallMaterial(geo){const i=wzor.get(geo);if(i===undefined)return null;const m=fellMaterial(U,{st,H:H[i],r:info[i].r,korona:info[i].korona||0,os:i>=LOG&&i<STONE?'x':'y',poswiata:bio.poswiata,mech:OP[i].mech===false||!bio.mech?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});m.color.copy(light);mats.add(m);m.addEventListener('dispose',()=>mats.delete(m));return m}
  // jeden pusty trójkąt z tym materiałem: program kompiluje się razem ze strefą (frontier.js warm), nie w chwili pierwszego ciosu
  const proba=[...new Set(KINDS.slice(0,RUNO).map((k,i)=>OP[i].mech))].map((q,j)=>{const g0=st.geo[KINDS[OP.findIndex(o=>o.mech===q)]+'_l0'],g=new T.BufferGeometry();for(const [n,a] of Object.entries(g0.attributes))g.setAttribute(n,new T.BufferAttribute(new a.array.constructor(a.itemSize*3),a.itemSize,a.normalized));const o=new T.Mesh(g,fallMaterial(g0));o.name='lamanyWzor'+j;o.frustumCulled=false;o.userData.smallGrass=true;o.onAfterRender=()=>{o.visible=false};group.add(o);return o});
  // kotwica układu strefy zmieniła się: te same rośliny, nowe macierze

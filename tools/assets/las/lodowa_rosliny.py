@@ -21,7 +21,7 @@ def krzak(s, lod):
         if lod < 2: tube(g, np.array(P), np.linspace(.20, .06, m + 1) * s.get('gr', 1), (5, 3)[lod], 'kora_s', (np.linspace(0, .4, m + 1), .3), (.8, .75, .7))
         for j in ((2, 3, 4), (3, 4), (4,))[lod]:
             for k in range((3, 2, 2)[lod]): sz = s['karta'] * (1, 1.35, 1.9)[lod] * c.uniform(.85, 1.15); p = P[j] + c.normal(0, .25, 3) * s['karta'] * [1, .5, 1]; o = nrm(p - cc * [1, .5, 1]); X, Y = basis(nrm(o * .5 + UP * .8 + c.normal(0, .3, 3)), c.uniform(0, 6.28)); karta(g, p, X, Y, sz, sz, s['kafel'], lambda V: nrm(.6 * nrm(V - cc + 1e-6) + .5 * UP), np.array(s['odcien']) * lerp(.72, 1.08, np.clip(p[1] / H, 0, 1)), .3, c.random(), lod, .2, .3, c.random() < .5)
-    return g, dict(H=round(H, 1), r=.35, korona=round(H * .25, 1), zasieg=round(s['L'], 1), cokol=.5)
+    return g, dict(H=round(H, 1), r=s.get('rk', .35), korona=round(H * .25, 1), zasieg=round(s['L'], 1), cokol=.5)
 
 def kloda(s, lod):
     """powalony pien, w polowie zasypany; oba konce zlamane, kikuty galezi"""
@@ -54,7 +54,7 @@ def karty(s, lod):
     return g, dict(H=round(s.get('h', .3) * 1.1 + (s['z'] if s['jak'] == 'pion' else 0), 1), r=.2, zasieg=round(s['r'] + s['z'] * .5, 1), korona=0)
 
 # ------------------------------------------------------------------------------------------------- MIEJSCA
-MAT = {0: ('lod', (1, 1, 1), 15., 60., .10), 1: ('kora_b', (.92, .95, 1), 13., 52., 0.), 2: ('snieg', (1, 1, 1), 40., 40., 0.), 3: ('snieg', (.96, .86, .70), 9., 23., 0.)}
+MAT = {0: ('lod', (1, 1, 1), 15., 60., .10), 1: ('kora_b', (.92, .95, 1), 13., 52., 0.), 2: ('snieg', (1, 1, 1), 40., 40., 0.), 3: ('kora_b', (1.95, 1.72, 1.36), 7., 21., 0.)}
 szum = B.szum
 def miejsce(g, f, lo, hi, h, lod, extra=None):
     V, N, t = B.siatka_pola(g, f, lo, hi, (h, h * 1.75, h * 3)[lod], MAT); st = dict(H=round(float(V[:, 1].max()), 1), r=1., zasieg=round(float(np.hypot(V[:, 0], V[:, 2]).max()), 1), korona=0, cokol=1.)
@@ -119,7 +119,7 @@ ROD = {
  'limba': (lisciaste, 3, [dict(seed=43, H=58, r=3.4, zasieg=25, korona=.34, rozwidlenie=.36, przewodnik=.80, konary=8, konar_od=.55, wznos=(.10, .95), uklon=.55, krety=.26, gie=2.0, lean=.06, la=1.2, kolumna='kora_s', obrys=kopula(.80, .30), cele=560, masa=8.2, mas=36, krok=2.7, kill=3.6, trop=.05, nabiegi=8, stopa=1.2, guzy=8, kora=(1.0, .92, .86), kafel=('limbaG',), odstep=3.1, kart=3, lodi=(3, 2, 1), lodk=(1, 1.35, 1.95), lodn=(1, 1.22, 1.75), karta=6.3, plaskie=.55, odcien=(1, 1, 1), zweza=.82)]),
  'modrzew': (iglaste, 3, [dict(seed=53, H=46, r=1.25, zasieg=11, korona=.20, okolek=2.7, ile=5, opad=.35, dol=.05, gora=.95, profil=.9, szer=.95, bok=99, zgiecie=.12, gesciej=.3, min=0, kafel=('modrzew',), kora=(1.15, 1.0, .9), nabiegi=5, lean=.05)]),
  'suchar': (iglaste, 3, [dict(seed=61, H=38, r=1.6, zasieg=7.5, korona=.25, okolek=4.2, ile=4, opad=.25, dol=-.1, gora=.5, profil=.5, szer=.80, bok=99, zgiecie=.05, gesciej=.2, min=0, braki=.35, zlom=.74, rtop=.62, kafel=('modrzew',), kora=(1.35, 1.32, 1.30), odcien=(.85, .85, .85), nabiegi=6, stopa=1.2, guzy=4, lean=.08, la=2.2)]),
- 'mlode': (lambda s, lod: krzak(s, lod) if 'L' in s else iglaste(s, lod), 3, [dict(seed=71, H=5.2, L=4.4, n=11, karta=2.5, kafel='limba', odcien=(1, 1, 1)), dict(SW, seed=72, H=11.5, r=.34, zasieg=3.7, korona=.03, okolek=.95, ile=7, opad=.6, dol=-.25, szer=.50, bok=99, nabiegi=3), dict(seed=73, H=5.4, L=5.0, n=9, witki=True, kafel='wierzba', odcien=(1.1, 1, 1))]),
+ 'mlode': (lambda s, lod: krzak(s, lod) if 'L' in s else iglaste(s, lod), 3, [dict(seed=71, rk=1.5, H=5.2, L=4.4, n=11, karta=2.5, kafel='limba', odcien=(1, 1, 1)), dict(SW, seed=72, H=11.5, r=.34, zasieg=3.7, korona=.03, okolek=.95, ile=7, opad=.6, dol=-.25, szer=.50, bok=99, nabiegi=3), dict(seed=73, H=5.4, L=5.0, n=9, witki=True, kafel='wierzba', odcien=(1.1, 1, 1))]),
  'kloda': (kloda, 3, [dict(seed=81, L=30, r=1.9, kora=(.95, .9, .86)), dict(seed=82, L=17, r=1.0, kora=(1.1, 1.05, 1))]),
  'glaz': (lambda s, lod: glaz(s, min(2, lod + ('obok' in s))), 3, [dict(seed=5, wym=(4.4, 3.4, 3.7), kol=(.95, .97, 1)), dict(seed=9, wym=(3.0, 2.6, 2.5), kol=(1, 1, 1), kaf='lod', pl=9, gl=.10), dict(seed=14, wym=(2.1, 8.2, 1.8), kol=(1, 1, 1), kaf='lod', pl=11, gl=.12, obok=((3.0, 1.0, .85, .66), (-2.6, 1.9, .95, .48), (.6, -3.0, .8, .8), (-1.8, -2.4, .6, .36)))]),
  'zaspa': (zaspa, 2, [dict(seed=91, r=3.6, H=.95)]),

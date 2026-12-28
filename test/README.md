@@ -37,7 +37,8 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 - `wild/niski-lot`, `wild/stany-lotu`, `wild/walka-w-locie`: niski lot nad wodą i zboczami, stany i pozy lotu względem wzorca `stany-lotu-wzor.json`, celowanie w locie; każdy przy 30, 60 i 120 Hz.
 - `wild/doliny`: kanion PIASKOWEJ i dolina lodowca LODOWEJ: powtarzalność, przejście przy 30, 60 i 120 Hz, biegi w ściany, wloty, łuki, kamera, miecz, zwalnianie zasobów (ok. 3,5 min). Miejsca: `tools/qa/doliny-miejsce.cjs`.
 - `wild/las-nemea`: rozmieszczenie, 24 biegi przez las, brak wyskakiwania roślin, przejścia szczegółu, koszt, ścinanie drzew (`F.forest`).
-- `wild/las-zielona`: to samo dla starodrzewu, gęstwiny, polany i doliny wodospadu ZIELONEJ oraz `?las=0`. Wspólne sprawdziany obu lasów: `wild/las-wspolne.cjs` (nie jest testem).
+- `wild/las-zielona`: to samo dla starodrzewu, gęstwiny, polany i doliny wodospadu ZIELONEJ oraz `?las=0`. Wspólne sprawdziany lasów: `wild/las-wspolne.cjs` (nie jest testem).
+- `wild/las-lodowa`: tajga, śnieżne pole i lodowiec LODOWEJ oraz trzy odkrywalne miejsca (odstępy, znacznik, ściany, przejście przez grotę, `cave()`, stanie na wierzchu). `SWIAT_CZESC=las|miejsca` puszcza połowę. Wspólne sprawdziany światów: `wild/swiat-wspolne.cjs`.
 - `wild/reakcje`, `wild/odciski`: reakcje otoczenia i ślady.
 - `walka/kontakt`, `walka/wejscie`, `walka/wrogowie`, `walka/drapieznik`: zasięg klingi, kolejka ciosów, decyzje wrogów, ciało drapieżnika.
 - `walka/stwory`: gatunki studia stworzeń (`motion/species.js`) i obsada sześciu światów: modele, klipy, poślizg stóp przy 30/60/120 Hz (także młode), stok, LOD, reakcje, różnice osobników, walka i stado w grze (ok. 1 min). Jeden gatunek: `node test/walka/stwory.cjs <url> herd_zielona`.

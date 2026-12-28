@@ -18,6 +18,10 @@ import {forest,GONE} from './forest.js';
 import {mglaDolin} from './mgla-dolin.js';
 import {NEMEA} from './biome-nemea.js';
 import {ZIELONA} from './biome-zielona.js';
+import {LODOWA} from './biome-lodowa.js';
+import {widokMiejsc} from './miejsca.js';
+import {zorza} from './zorza.js';
+const BIOMY={ZIELONA,LODOWA};
 import {forestStores,mossy} from './forest-assets.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
@@ -167,9 +171,11 @@ export function habitat(b,G,F,ground){
  }
  for(const k in bank)batch(k,CAP[k]??VCAP[k]??(b.eco?SCAP[k]:undefined)??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??VSWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
  // LAS (motion/forest.js) NEMEI i ZIELONEJ: drzewa, podszyt, głazy i dalekie gaje; ?las=0 albo brak plików = dawny las
- let las=null;const BIO=J&&b.eco?NEMEA:b.n==='ZIELONA'?ZIELONA:null,LAS=BIO&&new URLSearchParams(location.search).get('las')!=='0';
- function plantForest(){if(las||!LAS||!forestStores[BIO.id].ready)return;las=forest(G,b,root,ground,{frame,inv,bio:BIO,lm});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(Zw){mgla=mglaDolin(G,b,root,ground,inv);vale?.las()}if(center){job=null;again=true}}
- const vale=lm?glen(G,root,b,bank,clock,light,()=>las):null;let mgla=null;
+ let las=null;const BIO=J&&b.eco?NEMEA:BIOMY[b.n]||null,LAS=BIO&&new URLSearchParams(location.search).get('las')!=='0';
+ function plantForest(){if(las||!LAS||!forestStores[BIO.id].ready)return;las=forest(G,b,root,ground,{frame,inv,bio:BIO,lm});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(Zw){mgla=mglaDolin(G,b,root,ground,inv);vale?.las()}miejsca=widokMiejsc(G,F,b,root,las,inv);if(center){job=null;again=true}}
+ const vale=lm?glen(G,root,b,bank,clock,light,()=>las):null;let mgla=null,miejsca=null;const swit=BIO?.zorza?zorza(root,BIO.zorza===true?{}:BIO.zorza):null;
+ // czego nie obrasta roślinność spoza lasu: dolina i odkrywalne miejsca
+ const zajete=b.dolina||F.miejsca?.of(b).length?(b,d,grass)=>!!(b.dolina&&F.vales.taken(b,d,grass)||F.miejsca?.blocked(b,d,grass?-6:14)):undefined;
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg)return;
   if(into){const q=staged(k);if(q.n>=o.instanceMatrix.count){o.userData.over=(o.userData.over||0)+1;return}
@@ -247,7 +253,7 @@ export function habitat(b,G,F,ground){
   // daleki las zostaje: scatter rozstawia go od nowa dopiero co 130 j., więc wyzerowany znikał na ok. 0,5 s przy każdym przeniesieniu strefy
   reframe.premultiply(inv);const kept=(keep?Object.keys(groups).filter(k=>SCATTERED.test(k)||k==='tuft'):[]).concat('skyline','scree').map(k=>{const o=groups[k],m=o.instanceMatrix.array,all=o.userData.all?.();if(all){m.set(all.a.subarray(0,all.n*16));o.count=all.n}for(let i=0;i<o.count;i++)_ri.fromArray(m,i*16).premultiply(reframe).toArray(m,i*16);return [o,o.count]});
   root.position.setFromMatrixPosition(frame);root.quaternion.setFromRotationMatrix(frame);
-  las?.reframe();mgla?.reset();for(const o of Object.values(groups))o.count=0;for(const [o,c] of kept)o.count=c;vale?.place();
+  las?.reframe();miejsca?.place();mgla?.reset();for(const o of Object.values(groups))o.count=0;for(const [o,c] of kept)o.count=c;vale?.place();
   const rand=random(s?s.seed:b.seed);
   const homes=[];
   if(s){
@@ -315,14 +321,16 @@ export function habitat(b,G,F,ground){
   const cols=colliders.slice().concat(b.meadow?.col||[]),origin=H.pos.clone().applyMatrix4(inv);
   // Stałe kierunki na siatce sześcianu (motion/grid.js): okrągły zasięg, wszystkie ściany w zasięgu.
   // pas daleki (sylwetki do 4500 j., od 305 j.) co 130 j., kępki trawy przy każdym rozstawianiu
-  if(!las||!Zw)yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'tuft',taken:b.dolina&&F.vales.taken});
+  const goly=las&&(Zw||BIO.bezTrawy); // runo lasu zastępuje dawne kępy
+  if(!goly)yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'tuft',taken:zajete});
   const farRev=rev+':'+gfx.ver,far=farAt.distanceTo(n)*b.R>130||root.userData.farRev!==farRev;
-  if(far){wipe.add('skyline');wipe.add('scree');yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'far',las,taken:b.dolina&&F.vales.taken})}
+  if(far){wipe.add('skyline');wipe.add('scree');yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'far',las,taken:zajete})}
   const spots=lm?lm.near(n,1050):[],q0=gfx.veg,open=[];
   if(vale){vale.select(spots,n,lm);vale.cols(cols)}
   const d=V(),pos=V();let tact=0;
   if(las)las.cols(cols,origin,rev);
-  for(const grass of las?(Zw?[]:[true]):[false,true]){
+  F.miejsca?.cols(b,n,cols);
+  for(const grass of las?(goly?[]:[true]):[false,true]){
    const step=grass?3.7:D?36:J?22:27,N=b.R/step,lim=grass?GRASS_LIM:22;
    for(const f of faces(n,step*lim+2,b.R,N))for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){
     if(!(++tact&15))yield;
@@ -332,7 +340,7 @@ export function habitat(b,G,F,ground){
     if(grass&&q0<1&&(Math.imul(x*7+y*131,2654435761)>>>0)/4294967296>q0)continue; // gfx.veg: tylko gęstość trawy (obraz)
     d.setComponent(ax,sign).setComponent(i,(x+rand())/N).setComponent(j,(y+rand())/N).normalize();
     if(d.distanceTo(n)*b.R>step*lim+2||!owns(f,d))continue;
-    const r=cellGround(grass,sign,ax,x,y,d);if(r<tide+.6||b.dolina&&F.vales.taken(b,d,grass)||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&d.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
+    const r=cellGround(grass,sign,ax,x,y,d);if(r<tide+.6||zajete?.(b,d,grass)||b.pits?.some(p=>d.distanceTo(p.n)*b.R<p.r*1.05)||!grass&&b.meadow&&d.distanceTo(b.meadow.n)*b.R<b.meadow.r)continue;
     pos.copy(d).multiplyScalar(r).add(b.ctr).applyMatrix4(inv);
     const X0=pos.x,Z0=pos.z,dist=Math.hypot(X0-origin.x,Z0-origin.z);
     if(dist>step*lim)continue;
@@ -520,6 +528,7 @@ export function habitat(b,G,F,ground){
    if(o.userData.glow)o.material.color.setScalar(o.name==='lights'&&vill?vill.windows(b.hour??12,day):1.37+1.6*(1-day));else o.material.color.copy(light.value)
   }
   if(las){las.light.copy(light.value);las.update(dt,S.t,day,n,alt,grow.value,pitKey())}
+  miejsca?.update(light.value);swit?.update(S.t,G.camera.position.clone().applyMatrix4(inv),day,F.weather?.on(b));
   mgla?.update(S.t,n,n.dot(G.sunDir),day,alt,F.weather?.on(b));
   vill?.scene(S.t,dt,day,b.hour??12);
   for(const k of actorKeys)groups[k].count=0;groups.flame.count=site&&!vill?.dark?8:0;
@@ -666,9 +675,9 @@ export function habitat(b,G,F,ground){
  function scare(p,r,strong){if(!root.visible)return;const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
  // F.forest (frontier.js): las dla modułu łamania
  const forestApi={fell(p,rad,n){const out=las.fell(p,rad,n);if(out.length){b.col=las.bezKol(b.col);leafCols=las.bezKol(leafCols)}return out},gone:GONE,rodzaje:()=>las.rodzaje(),fallMaterial:g=>las.fallMaterial(g),restore(){las.restore();job=null;again=true}};
- return {get las(){return las},mgla:()=>mgla,get forest(){return las&&root.visible?forestApi:null},update,hit,strike,foes,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,get rozstawianie(){return {...stats,trwa:!!job}},LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {get las(){return las},get miejsca(){return miejsca},zorza:swit,cave:p=>F.miejsca?.cave(p)||0,mgla:()=>mgla,get forest(){return las&&root.visible?forestApi:null},update,hit,strike,foes,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,clearing:d=>Zw?clearing(b,d):0,get rozstawianie(){return {...stats,trwa:!!job}},LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
-  for(const s of glints)s.material.dispose();grove.tex.dispose();las?.dispose();mgla?.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
+  for(const s of glints)s.material.dispose();grove.tex.dispose();las?.dispose();miejsca?.dispose();swit?.dispose();mgla?.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały
   // materiały zwalniane po tym zadaniu: nowa strefa (frontier: dispose -> habitat -> warm) przejmuje te same programy shaderów zamiast kompilować je od nowa
   setTimeout(()=>{for(const m of old)m.dispose()},0)
