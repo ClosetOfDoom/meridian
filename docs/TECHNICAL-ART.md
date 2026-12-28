@@ -235,3 +235,13 @@ Same forest engine; the descriptor is `motion/biome-lodowa.js`, assets `assets/f
 
 The frozen waterfall is `lodospad0`, never kind `fall`, so the waterfall sound does not pick it up. Real waterfalls stay `kind:'fall'`.
 Tests: `test/wild/las-lodowa.cjs` (`SWIAT_CZESC=las|miejsca`), shared `test/wild/swiat-wspolne.cjs`.
+
+### VELIN: basalt, haar and heather
+VELIN has `eco:3` like LODOWA, so earlier it got snow and white ground. `klimat(b)` in `weather-cycle.js` gives it its own table (sea haar, drizzle, rain, storm) and `mokro(b)` says that precipitation is rain; daylight, habitat and footsteps read these two functions instead of `eco`.
+
+- Descriptor `motion/biome-velin.js`: horsetail forest, dragon-tree grove, heather moor, peat bog, black basalt shore. `gruntVelina(b)` is GLSL for the planet shader in `frontier.js`, built from the same noise fields as the planting, so moor and bog keep their colour from far away.
+- `motion/biome-osady.js`: `przyOsadach(b,{sucho,rama,zapas})` keeps settlements, roads, river, homes and places free of trees; shared by worlds with settlements.
+- Places (`velin_rosliny.py`): `latarnia0` harbour ruin and lighthouse, `organy0` basalt columns with a passage (`cave()`), `tarasy0` hot-spring terraces. `motion/miejsca-efekty.js` adds steam, a geyser every 16 s and a lighthouse beam at night. `dal` in `MIEJSCA` sets how far the marker is visible.
+- View hole: trees 6-46 u high whose trunk crosses the camera-hero line disappear whole (`vPd` in `forest-assets.js`); before that the crown stayed in the air without a trunk.
+
+Tests: `test/wild/las-velin.cjs`, parts `velin-staly`, `velin-biegi`, `velin-obraz`, `velin-miejsca`.

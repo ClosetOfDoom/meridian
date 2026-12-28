@@ -49,14 +49,16 @@ kafel('rozeta', rozeta())
 
 def wrzos(P, n, gest):   # kepka wrzosu z gory i z ukosa: galazki obsypane dzwonkami
     mb = MB(); e = blob(.42, 1)
+    for q in spots(46, e, .86):   # zielony spod: krzewinka jest gesta, przez kwiaty nie widac gruntu
+        for k in range(16): a_ = k * 2.4 + rng.uniform(-.3, .3); leaf(mb, (q.x, q.y, -.12), (math.cos(a_), math.sin(a_), rng.uniform(.1, .6)), Z, rng.uniform(.06, .10), .016, LW, rng.uniform(.55, .85), .2, .1, p_zdzblo, 2, .4, cols=(-1, 0, 1))
     for q in spots(n, e, .96):
-        az = math.atan2(q.y, q.x) + rng.uniform(-.8, .8); d_ = Vector((math.cos(az) * .7, math.sin(az) * .7, .5)); L = rng.uniform(.11, .18); p = q - d_ * L * .5; twig(mb, p, p + d_ * L, .004, DR); K = P if rng.random() < gest else LW
+        az = math.atan2(q.y, q.x) + rng.uniform(-.9, .9); d_ = Vector((math.cos(az) * .7, math.sin(az) * .7, .5)); L = rng.uniform(.15, .24); p = q - d_ * L * .5; twig(mb, p, p + d_ * L, .004, DR); K = P if rng.random() < gest else LW
         for k in range(22):
             t = .10 + .9 * k / 22; an = k * 2.4; o = Vector((math.cos(an), math.sin(an), .3)); pp = p + d_ * L * t
             if t < .38: leaf(mb, pp, o + d_, Z, .030, .009, LW, rng.uniform(.8, 1.1), .2, .1, p_zdzblo, 2, .4, cols=(-1, 0, 1))
-            else: ball(mb, pp + o * .013 * (1.25 - .7 * t), .0105 * (1.3 - .6 * t), mix(K[1], K[3], rng.uniform(.1, .85)), 1.5, 5, 1, .5)
+            else: ball(mb, pp + o * .019 * (1.25 - .7 * t), .0165 * (1.3 - .6 * t), mix(K[1], K[3], rng.uniform(.1, .85)), 1.5, 5, 1, .5)
     return mb
-kafel('wrzos', wrzos(WR, 52, .88)); kafel('wrzosiec', wrzos(WR2, 50, .72))
+kafel('wrzos', wrzos(WR, 104, .90)); kafel('wrzosiec', wrzos(WR2, 96, .80))
 
 def paproc():   # plaski lisc paproci drzewiastej, miedziany w mlodej czesci; kafel 1:2, nasada u dolu
     mb = MB(); P = pal(0x23382a, 0x3f6243, 0x77905a, 0xc08a52); twig(mb, (0, -.5, 0), (0, .47, 0), .009, hexc(0x4a2f22), .003)
@@ -121,7 +123,7 @@ def f_sloje(x, y):
     q = np.hypot(x - .47, y - .52) * 2; g = .5 + .5 * np.sin(q * 60 + 2 * np.sin(q * 9)); return lay(ramp(g, hexc(0x6a5a4c), hexc(0x9a8a78), hexc(0xc4b6a2)), hexc(0x3a3029), np.clip((q - .84) * 9, 0, 1)), 0 * x
 kryjacy('sloje', f_sloje)
 def f_cegly(x, y):   # mur portowy: nierowne ciosy bazaltu na jasnej zaprawie, sol i zloty porost
-    r = np.random.default_rng(8); n = 9; row = np.floor(y * n).astype(int); sh = r.random(n)[row] * .33; cx = (x * 3.0 + sh * 3) % 3; col = np.floor(cx).astype(int); v = r.random((n, 3))[row, col]; e = np.minimum(np.minimum(cx % 1, 1 - cx % 1) / 3, np.minimum(y * n % 1, 1 - y * n % 1) / n); m = np.clip(e * 95 - .5, 0, 1); h, w = x.shape; q = pnoise(h, w, np.random.default_rng(5), 1, 1, 1.3, 3); c0 = ramp(np.clip(.2 + .6 * v + .12 * q, 0, 1), hexc(0x2b2f37), hexc(0x4a505b), hexc(0x747a83)); c0 = lay(c0, hexc(0xb4b0a2), (1 - m) * .85); c0 = lay(c0, hexc(0xc98f2e), np.clip(q - 1.25, 0, 1) * .8); return c0, 0 * x
+    r = np.random.default_rng(8); n = 9; row = np.floor(y * n).astype(int); sh = r.random(n)[row] * .33; cx = (x * 3.0 + sh * 3) % 3; col = np.floor(cx).astype(int); v = r.random((n, 3))[row, col]; e = np.minimum(np.minimum(cx % 1, 1 - cx % 1) / 3, np.minimum(y * n % 1, 1 - y * n % 1) / n); m = np.clip(e * 95 - .5, 0, 1); h, w = x.shape; q = pnoise(h, w, np.random.default_rng(5), 1, 1, 1.3, 3); c0 = ramp(np.clip(.2 + .6 * v + .12 * q, 0, 1), hexc(0x2b2f37), hexc(0x4a505b), hexc(0x747a83)); c0 = lay(c0, ramp(np.clip(.5 + .22 * q, 0, 1), hexc(0x2c2d2e), hexc(0x55554f), hexc(0x7d7a6e)), (1 - m) * .8); c0 = lay(c0, hexc(0xc98f2e), np.clip(q - 1.25, 0, 1) * .8); return c0, 0 * x
 kryjacy('cegly', f_cegly)
 
 # ------------------------------------------------------------------------------------------------- kora, bazalt, osad zrodel

@@ -83,6 +83,7 @@ export function bodyAudio(G){
   if(site&&z.stream?.(p))return 'water';
   if(site&&near(z,/^paver$/,p,3.5,2.9))return 'stone';
   const slope=n?1-n.dot(dir):0;
+  if(b.n==='VELIN')return slope>.14||h<9?'stone':site&&near(z,GREENERY,p,1.7,1.7)?'foliage':'soil'; // bazalt i żwir, wyżej torf i mech
   if(b.eco===1||b.eco===3){if(slope>.14)return 'stone';if(site&&near(z,GREENERY,p,1.7,1.7))return 'foliage';return b.eco===1?'soil':h<5?'ice':'snow'} // brzeg zamarzniętej wody to lód, wyżej śnieg
   if(b.eco===2||b.n==='PIASKOWA')return slope>.2?'stone':'sand';
   // ZIELONA: te same progi co skóra gruntu w motion/verdure.js (piasek przy brzegu, skała na stoku, polana albo ściółka lasu)

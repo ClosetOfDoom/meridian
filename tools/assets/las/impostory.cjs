@@ -4,7 +4,9 @@
    Obiekty: 6 drzew (OPIS[biom].drzewa) i 2 gaje na daleki plan. Wynik w assets/forge/las_BIOM: dal.webp, dal_n.webp, dal.json.
    Wymaga: NODE_PATH z playwright, MERIDIAN_CHROME, MERIDIAN_THREE, sharp z globalnego @gltf-transform/cli. */
 // gaj: duze [x, z, drzewo, skala], wypelnienie n drzew ze zbioru w promieniu R; dol = o ile schowac pnie pod grunt
-const OPIS={lodowa:{tlo:[176,192,206],pliki:['olbrzym','srednie'],drzewa:['swierk0','limba0','swierk1','modrzew0','swierk2','suchar0'],
+const OPIS={velin:{tlo:[92,108,92],pliki:['olbrzym','srednie'],drzewa:['skrzyp0','smok0','cyprys0','skrzyp1','cyprys1','paproc0'],
+ gaje:[{duze:[[-20,12,'skrzyp0',.96],[17,14,'skrzyp0',.84],[2,-20,'skrzyp0',.90],[-6,20,'skrzyp0',.74],[24,-12,'skrzyp0',.80]],n:22,zbior:['skrzyp1','skrzyp1','cyprys1','skrzyp1'],skala:[1.2,1.0,1.1],R:46,dol:4},{duze:[[-22,-8,'smok0',.92],[19,-15,'cyprys0',1.0],[4,22,'smok0',1.0],[-10,18,'cyprys0',.92]],n:20,zbior:['cyprys1','cyprys1','skrzyp1','cyprys1'],skala:[1.2,1.0,1.1],R:46,dol:4}]},
+ lodowa:{tlo:[176,192,206],pliki:['olbrzym','srednie'],drzewa:['swierk0','limba0','swierk1','modrzew0','swierk2','suchar0'],
  gaje:[{duze:[[-20,12,'swierk0',.92],[19,10,'swierk1',.80],[-2,-22,'swierk0',.86],[4,16,'swierk1',.74]],n:22,zbior:['swierk2','swierk2','swierk2','modrzew0'],skala:[1.25,1.0,1.1],R:46,dol:5},{duze:[[-23,-8,'swierk1',.82],[18,-17,'swierk0',.84],[3,22,'limba0',.94],[-9,16,'swierk0',.76]],n:22,zbior:['swierk2','modrzew0','swierk2','swierk2'],skala:[1.25,1.0,1.1],R:46,dol:5}]},
  zielona:{pliki:['olbrzym','srednie'],drzewa:['dab0','buk0','lipa0','brzoza0','klon0','jarzab0'],
  gaje:[{duze:[[-20,14,'dab0',.80],[21,9,'lipa0',.86],[-3,-24,'buk0',.84]],n:20,zbior:['klon0','lipa0','brzoza0','klon0'],skala:[1.05,1.0,1.1],R:46,dol:9},{duze:[[-22,-10,'buk0',.80],[20,-18,'dab0',.78],[4,24,'lipa0',.90],[-14,18,'buk0',.86]],n:20,zbior:['klon0','brzoza0','klon0','jarzab0'],skala:[1.05,1.0,1.1],R:46,dol:9}]}};

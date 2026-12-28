@@ -1,6 +1,6 @@
 'use strict';
 /* Wspólny test świata z opisem biomu i odkrywalnymi miejscami (motion/miejsca.js). Nie jest testem: uruchamiają go las-lodowa.cjs itd.
-   swiat({planeta,biom,opis,rodzaje(m,N) -> {nazwa: pole(d) 0..1},ocena(ok,charakter)})
+   swiat({planeta,biom,opis,rodzaje(m,N) -> {nazwa: pole(d) 0..1},ocena(ok,charakter),dodatki?(ok,p)})
    Cztery niezależne części (SWIAT_CZESC), każda z własną przeglądarką; bez zmiennej wszystkie po kolei:
    staly: determinizm, skład krajobrazów, kolizje; biegi: 24 biegi, bez wyskakiwania; obraz: LOD, koszt, krater, ścinanie (las-wspolne.cjs).
    MIEJSCA: co najmniej trzy, daleko od siebie, na równym i suchym gruncie, bez roślin w bryle; ściana zatrzymuje, wnętrze jest przechodnie,
@@ -12,14 +12,14 @@ exports.swiat=async o=>{let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL
  try{
   await L.pomoc(p,{planeta:o.planeta,biom:o.biom,opis:o.opis});
   const M=await p.evaluate(async({biom,rodzaje})=>{const m=await import(new URL('motion/'+biom,document.baseURI).href),R=(0,eval)('('+rodzaje+')')(m,N,VD),best={},s=G.sunDir,tide=N.sea===undefined?-1e9:N.R*(1+N.sea);
-   for(let i=0;i<14000;i++){const y=1-2*((i*.754877)%1),a=i*2.399963,q=Math.sqrt(1-y*y),n=V(q*Math.cos(a),y,q*Math.sin(a)),h=F.heightAt(N,n);if(Math.abs(y)>.92||h-tide<18||F.miejsca.blocked(N,n,620)||N.dolina&&n.dot(N.dolina.n)>N.dolina.near-.05)continue;
+   for(let i=0;i<14000;i++){const y=1-2*((i*.754877)%1),a=i*2.399963,q=Math.sqrt(1-y*y),n=V(q*Math.cos(a),y,q*Math.sin(a)),h=F.heightAt(N,n);if(Math.abs(y)>.92||h-tide<18||F.miejsca.blocked(N,n,620)||N.dolina&&n.dot(N.dolina.n)>N.dolina.near-.05||(N.sites||[]).some(s=>s.axis&&s.axis.distanceTo(n)*N.R<900))continue;
     let st=0;const P=[[0,0],[70,0],[-70,0],[0,70],[0,-70]].map(([x,z])=>dokad(n,x,z));for(const d of P)st=Math.max(st,Math.abs(F.heightAt(N,d)-h));for(const k in R){const v=P.reduce((a,d)=>a+R[k](d)/5,0)-st*.012;if(!best[k]||v>best[k][0])best[k]=[v,n]}}
    const u={};for(const k in best)u[k]=best[k][1].toArray();return u},{biom:o.biom,rodzaje:o.rodzaje.toString()});
   const nazwy=Object.keys(M);
   const las=nazwy.slice(0,2).map(k=>M[k]);
   if(robi('staly')){
    for(const k of nazwy){const r=await L.determinizm(p,M[k]);console.log(k,JSON.stringify(r));ok(r.away&&r.n>(o.minRoslin??150)&&r.plan===0&&r.powrot===0&&r.pieszo===0,k+': '+r.n+' roślin; różnic wobec planu '+r.plan+', po powrocie '+r.powrot+', z innej strony '+r.pieszo)}
-   const ch=await p.evaluate(M=>{const o={};for(const k in M){const q=o[k]={};for(const e of scratch(V(...M[k]),300)){if(e[5]>(BIO.K[e[0]]<BIO.runo?300:110))continue;const n=e[0].replace(/\d+$/,'');q[n]=(q[n]||0)+1}}return o},M);console.log('charakter',JSON.stringify(ch));o.ocena(ok,ch);
+   const ch=await p.evaluate(M=>{const o={};for(const k in M){const q=o[k]={};for(const e of scratch(V(...M[k]),300)){if(e[5]>(BIO.K[e[0]]<BIO.runo?300:110))continue;const n=e[0].replace(/\d+$/,'');q[n]=(q[n]||0)+1}}return o},M);console.log('charakter',JSON.stringify(ch));o.ocena(ok,ch);await o.dodatki?.(ok,p);
    const kol=await L.kolizje(p,las);console.log('kolizje',JSON.stringify(kol));
    ok(kol.pnie>(o.minPni??40)&&kol.bez===0,kol.pnie+' pni, kłód i głazów: bez koła w b.col '+kol.bez);ok(kol.wystaje===0,'koła obejmują widoczne drewno (wystaje '+kol.wystaje+')');ok(kol.widmo===0&&kol.zlyR===0,'kół bez przedmiotu '+kol.widmo+' z '+kol.kola+', ścian '+kol.zlyR);
    }

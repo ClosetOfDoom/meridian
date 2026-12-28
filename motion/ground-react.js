@@ -57,6 +57,7 @@ const dyes=new Map(),dye=b=>{let o=dyes.get(b.n);if(!o){const p=(b.pal||[]).map(
 const biome=b=>b.eco||(/ZIEL|GREEN/.test(b.n)?1:/PIASK|DESERT/.test(b.n)?2:/LOD|ICE/.test(b.n)||b.water&&b.rock?3:0);
 export function groundKind(b,r){ // r: promień powierzchni w tym miejscu
  if(b.sea!==undefined){const h=r-b.R*(1+b.sea);if(h<.12)return 'water';if(h<4&&biome(b)===1)return 'sand'}
+ if(b.n==='VELIN')return r-b.R*(1+(b.sea||0))<9?'rock':'foliage'; // czarny żwir u brzegu, wyżej mech i wrzos
  return ['rock','foliage','sand','snow'][biome(b)]
 }
 export function groundReact(G,F){

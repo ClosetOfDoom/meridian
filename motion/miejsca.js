@@ -6,12 +6,17 @@
 //   jaskinia [x,y,z,r] kule wnętrza: cave(pos) -> 0..1 dla pogłosu
 import * as T from 'three';
 import {forestStores,plantMaterial,shadowMaterial} from './forest-assets.js';
+import {efektyMiejsca} from './miejsca-efekty.js';
 const V=(...a)=>new T.Vector3(...a),{smoothstep:sm,clamp}=T.MathUtils;
 // d kierunek od środka planety, obrot wokół pionu (przód bryły = +z), r promień bez roślin, g zagłębienie w gruncie
 export const MIEJSCA={
  LODOWA:[{geo:'grota0',name:'BŁĘKITNA GROTA',sub:'Jaskinia w czole lodowca, w głębi świetlik',d:[.31494,.2432,-.91743],obrot:-1.836,r:92,g:1,H:51},
   {geo:'lodospad0',name:'WIECZNY WODOSPAD',sub:'Rzeka zatrzymana w skoku przez mróz',d:[.12068,.56243,-.81799],obrot:-1.495,r:92,g:1.4,H:66},
-  {geo:'zebra0',name:'ŻEBRA LEWIATANA',sub:'Szkielet z czasów, gdy lód był morzem',d:[-.35724,.66704,-.65378],obrot:-1.804,r:98,g:1.6,H:37}]};
+  {geo:'zebra0',name:'ŻEBRA LEWIATANA',sub:'Szkielet z czasów, gdy lód był morzem',d:[-.35724,.66704,-.65378],obrot:-1.804,r:98,g:1.6,H:37}],
+ // VELIN: latarnia na brzegu najbliższym Portowi Mgieł, dlatego znacznik widać z większej odległości (dal)
+ VELIN:[{geo:'latarnia0',name:'STARA LATARNIA',sub:'Pierwszy port Velina. Światło wciąż się obraca',d:[-.202765,-.080538,.97591],obrot:1.963,r:78,g:2.2,H:94,dal:13500},
+  {geo:'organy0',name:'BAZALTOWE ORGANY',sub:'Lawa, która zastygła w piszczałki. Wiatr gra w grocie',d:[-.535756,-.836262,-.116756],obrot:2.332,r:94,g:1.4,H:57},
+  {geo:'tarasy0',name:'PARUJĄCE TARASY',sub:'Gorące źródła budują misy z krzemionki',d:[-.19461,-.097548,-.976018],obrot:2.888,r:86,g:1.2,H:49}]};
 export const BIOM={LODOWA:'lodowa',PIASKOWA:'piaskowa',SARGA:'sarga',VELIN:'velin',NEMEA:'nemea'};
 export function miejsca(G,F,{ground,mark}){
  const {H,S}=G,q=V(),l=V(),list=[];
@@ -33,7 +38,7 @@ export function miejsca(G,F,{ground,mark}){
  function cave(p){let k=0;for(const m of list){q.copy(p).sub(m.b.ctr);const R=q.length();if(R>m.b.R*1.1||q.dot(m.n)<m.cos*R||!m.dane)continue;const x=q.dot(m.X),z=q.dot(m.Z),y=R-base(m);for(const [a,b,c,r] of m.dane.jaskinia||[])k=Math.max(k,1-sm(Math.hypot(x-a,y-b,z-c),r*.45,r*1.05))}
   if(k<.5)for(const v of F.vales?.list||[])if(p.distanceTo(q.copy(v.b.ctr).addScaledVector(v.n,v.b.R))<1100&&F.vales.corridor()===v)k=Math.max(k,.5);return k}
  function update(){for(const m of list){const b=m.b,off=b.absT>0||b.cutT>0||!F.planets.includes(b)||!m.dane,D=off?1e9:H.pos.distanceTo(q.copy(b.ctr).addScaledVector(m.n,base(m)));m.D=D;
-   m.mark??=mark?.(m.name,V());if(m.mark){m.mark.o.consumed=off||F.near!==b&&F.landed!==b||D<m.r+260||D>6000;if(!m.mark.o.consumed)m.mark.pos.copy(b.ctr).addScaledVector(m.n,base(m)+(m.H||60)+20)}
+   m.mark??=mark?.(m.name,V());if(m.mark){m.mark.o.consumed=off||F.near!==b&&F.landed!==b||D<m.r+260||D>(m.dal||6000);if(!m.mark.o.consumed)m.mark.pos.copy(b.ctr).addScaledVector(m.n,base(m)+(m.H||60)+20)}
    if(off)continue;if(D>1800)m.told=false;else if(!m.told&&D<m.r+30&&S.mode==='free'&&!S.over){m.told=true;m.znane=true;G.msg(m.name,m.sub)}}}
  return {list,of,over,blocked,cols,cave,update,base,local}
 }
@@ -41,12 +46,12 @@ export function miejsca(G,F,{ground,mark}){
 export function widokMiejsc(G,F,b,root,las,inv){
  const st=forestStores[BIOM[b.n]],L=(F.miejsca?.of(b)||[]).filter(m=>st.geo[m.geo+'_l0']);if(!L.length)return null;
  const mats=[],out=[],m4=new T.Matrix4(),w=new T.Matrix4(),p=V(),B=[[-2,-1,230,262],[230,262,640,720],[640,720,5200,6000]];
- const sh=shadowMaterial(las.uniforms,st);mats.push(sh);const M=B.map(f=>{const m=plantMaterial(las.uniforms,{typ:'drzewo',fade:new T.Vector4(...f),H:1e4,st,mech:las.bio.mech,poswiata:las.bio.poswiata,dziura:['3.2','3.','.80,.93','.80,.93']});mats.push(m);return m});
+ const sh=shadowMaterial(las.uniforms,st);mats.push(sh);const M=B.map(f=>{const m=plantMaterial(las.uniforms,{typ:'drzewo',fade:new T.Vector4(...f),H:1e4,st,mech:las.bio.mechMiejsc||las.bio.mech,poswiata:las.bio.poswiata,dziura:['3.2','3.','.80,.93','.80,.93']});mats.push(m);return m});
  for(const m of L){const o=[];for(let k=0;k<3;k++){const g=new T.InstancedMesh(st.geo[m.geo+'_l'+k],M[k],1);g.name='miejsce-'+m.geo+'_'+k;g.frustumCulled=false;g.matrixAutoUpdate=false;root.add(g);o.push(g)}
-  const c=new T.InstancedMesh(st.geo[m.geo+'_l1'],sh,1);c.name='miejsceCien-'+m.geo;c.frustumCulled=false;c.matrixAutoUpdate=false;c.layers.set(27);root.add(c);o.push(c);out.push([m,o])}
- function place(){for(const [m,o] of out){w.makeBasis(m.X,m.n,m.Z).setPosition(p.copy(m.n).multiplyScalar(F.miejsca.base(m)).add(b.ctr));m4.copy(inv).multiply(w);for(const g of o){g.setMatrixAt(0,m4);g.instanceMatrix.needsUpdate=true}}}
+  const c=new T.InstancedMesh(st.geo[m.geo+'_l1'],sh,1);c.name='miejsceCien-'+m.geo;c.frustumCulled=false;c.matrixAutoUpdate=false;c.layers.set(27);root.add(c);o.push(c);out.push([m,o,efektyMiejsca(m,root)])}
+ function place(){for(const [m,o,ef] of out){w.makeBasis(m.X,m.n,m.Z).setPosition(p.copy(m.n).multiplyScalar(F.miejsca.base(m)).add(b.ctr));m4.copy(inv).multiply(w);if(ef){ef.g.matrix.copy(m4);ef.g.matrixWorldNeedsUpdate=true}for(const g of o){g.setMatrixAt(0,m4);g.instanceMatrix.needsUpdate=true}}}
  const fr=new T.Frustum(),pm=new T.Matrix4(),k=new T.Sphere();
- function update(light){const c=G.camera;fr.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const m of M)m.color.copy(light);
-  for(const [m,o] of out){k.center.copy(m.n).multiplyScalar(F.miejsca.base(m)+20).add(b.ctr);k.radius=m.r*1.5+30;const d=c.position.distanceTo(p.copy(m.n).multiplyScalar(F.miejsca.base(m)).add(b.ctr)),see=fr.intersectsSphere(k);for(let i=0;i<3;i++)o[i].visible=see&&d>B[i][0]-20&&d<B[i][3]+20;o[3].visible=H0(m)}}
+ function update(light,t=0,dzien=1){const c=G.camera;fr.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const m of M)m.color.copy(light);
+  for(const [m,o,ef] of out){k.center.copy(m.n).multiplyScalar(F.miejsca.base(m)+20).add(b.ctr);k.radius=m.r*1.5+30;const d=c.position.distanceTo(p.copy(m.n).multiplyScalar(F.miejsca.base(m)).add(b.ctr)),see=fr.intersectsSphere(k);for(let i=0;i<3;i++)o[i].visible=see&&d>B[i][0]-20&&d<B[i][3]+20;o[3].visible=H0(m);ef?.update(t,dzien,d<4200)}}
  const H0=m=>G.H.pos.distanceTo(k.center)<700;
- place();return {place,update,out,dispose(){for(const [,o] of out)for(const g of o){g.removeFromParent();g.dispose()}for(const m of mats)m.dispose()}}}
+ place();return {place,update,out,dispose(){for(const [,,ef] of out)ef?.dispose();for(const [,o] of out)for(const g of o){g.removeFromParent();g.dispose()}for(const m of mats)m.dispose()}}}
