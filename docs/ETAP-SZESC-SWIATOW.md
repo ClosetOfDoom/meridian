@@ -1,0 +1,46 @@
+# Etap „Sześć światów i walka w powietrzu” (od 28.12.2026)
+
+Zlecenie Filipa z 28.12.2026, baza b67058c (tag `punkt-zywe-swiaty`, kopia `_archiwum/punkty/meridian-b67058c.bundle`). Poprzednich plików, nagrań i paczek nie usuwamy.
+
+**Zasady:** tylko subskrypcja Claude Team; bez płatnych API i generowania modeli; najwyżej dwóch agentów naraz; bez deployu i pusha; zapis gry i dotychczasowe mechaniki zostają; dużo Blendera; efekt ocenia się w wyrenderowanej grze. Nie osłabiać asercji. Nie generować muzyki ani głosów, nie zmieniać ścieżki dźwiękowej.
+
+Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje integrator.
+
+## 1. Światy (NEMEA to najniższy dopuszczalny poziom; żadnego przekolorowywania tych samych roślin)
+- [ ] ZIELONA, pradawny las strefy umiarkowanej: ogromne liściaste drzewa, ruiny w mchu, paprocie i kwiaty, rzeki i wodospady, polany, górskie jeziora, leśne osady, poranna mgła, spokojne stada
+- [ ] NEMEA, pierwotna dżungla: odsłonięte korzenie, liany, warstwowe korony, burze, świecące organizmy nocą, drapieżniki terytorialne, osady na palach, bagna i zalany las
+- [ ] LODOWA, świat lodowców: popękany lód, zamarznięte wodospady, ośnieżone iglaste, śnieg niesiony wiatrem, jaskinie lodowe, zorza, zwierzęta w futrach, ślady i odkształcany śnieg, śliska powierzchnia
+- [ ] PIASKOWA, cywilizacja pustyni: kaniony, skały rzeźbione wiatrem, warstwowe klify, wielkie wydmy, łuki, oazy i podziemne źródła, rośliny pustynne, opuszczone budowle, wędrujące stada, burze piaskowe
+- [ ] SARGA i VELIN: własna ekologia, geologia, pogoda, stworzenia i architektura, zgodne z istniejącą fabułą
+- [ ] Na każdej planecie co najmniej trzy odległe od siebie miejsca warte odkrycia (18)
+
+## 2. Studio stworzeń
+- [ ] Audyt wszystkich zwierząt i wrogów
+- [ ] Rodziny szkieletów: duże i małe czworonogi, latające, wężowe, wodne, dwunożne, ciężko opancerzone
+- [ ] Każdy ważny gatunek: sylwetka, chód, żerowanie, reakcja na zagrożenie, kontakt z otoczeniem, ataki, reakcje na cios z kierunku, śmierć albo obezwładnienie
+- [ ] Różnice osobników: wiek, wielkość, barwa, znaki, temperament
+
+## 3. Walka w powietrzu
+- [ ] cięcia kierunkowe, serie, ataki zachowujące pęd, pościg, krótkie mignięcia, przechwycenie, uniki z obrotem, ruch obronny pierścienia, parady, nurkowanie, przejścia powietrze–ziemia, podbicie z ziemi w powietrze
+- [ ] jeden czytelny system celu: ekran, odległość, widoczność, zagrożenie, przewidywanie ruchu, dotychczasowy cel, zasłonięcie, ręczny wybór; bez przeskakiwania na obce cele
+- [ ] każda broń: zgodny obraz, kolizja i obrażenia
+
+## 4. Odczucie ciosu
+- [ ] zatrzymanie, impuls kamery, odrzut broni, zachwianie wroga, cząstki wg materiału, światło, fala, ślad na powierzchni, odłamki, dźwięk; różnice: ciało, pancerz, skała, lód, drewno, tarcza, statek, powierzchnia planety
+- [ ] dostępność: wstrząsy kamery, rozmycie ruchu, błyski
+
+## 5. Fizyka otoczenia
+- [ ] drzewa łamiące się w miejscu trafienia i padające w kierunku ciosu, gałęzie, skały do rozbicia, rośliny i woda, ślady w błocie i śniegu, trwałe ślady na powierzchniach, kratery zgodne z pędem, fala uderzeniowa, reakcja budowli; Rapier tylko blisko
+
+## 6. Ultra
+- [ ] sprawdzić, czy 144 kl./s to granica ekranu; zmierzyć rzeczywisty zapas CPU i GPU
+- [ ] preset Ultra: 1080p, RTX 5060 Laptop, stabilnie 60+ kl./s; „Wysoka” bez zmian wydajności
+- [ ] widoczność bohatera na LODOWEJ i VELINIE
+
+## 7. Dźwięk
+- [ ] przestrzeń, tłumienie, pogłos, kroki wg materiału, wiatr, las, zwierzęta, wodospady, pod wodą, miecz, trafienia, pierścień, bliskość bossa i czarnej dziury, miks adaptacyjny, przejście atmosfera–próżnia
+
+## 8. Odbiór
+- [ ] `biosfera/fleet` bez losowych porażek; pełna regresja i flota na końcowym kodzie
+- [ ] porównania przed/po; nagrania: sześć światów, zwierzęta, walka na ziemi, walka w powietrzu, zniszczenia, wejście i wyjście z atmosfery, boss, Ultra obok Wysokiej
+- [ ] paczka do grania i raport: co jest, co częściowo, czego nie ma, wydajność, wady, następne kroki
