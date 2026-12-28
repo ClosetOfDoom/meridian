@@ -15,7 +15,7 @@ export function cameraRig(G,F){
  const st={arm:1,lift:0,yaw:0,vl:0,vy:0,tl:0,ty:0,wl:0,wy:0,via:false,free:0,rays:0,tris:0,on:false,om:0,hold:0,good:false,gd:new T.Vector3(),gl:0};let tri=null,sph=null,packs=0,sig='',sigT=0,near=[],b=null,ready=false,root0=null;
  /* ——— trójkąty budynków ——— */
  function rebuild(root,key){sig=key;const src=[];let N=0;
-  if(root)root.traverse(m=>{if(!m.isMesh||!BLD.test(m.name)||m.isInstancedMesh&&!m.count)return;const g=m.geometry,k=(g.index?g.index.count:g.attributes.position.count)/3,c=m.isInstancedMesh?m.count:1;src.push([m,g,k,c]);N+=k*c});
+  if(root)root.traverse(m=>{if(!m.isMesh||!BLD.test(m.name)||m.isInstancedMesh&&!m.count)return;const g=m.geometry.userData.obrys||m.geometry,k=(g.index?g.index.count:g.attributes.position.count)/3,c=m.isInstancedMesh?m.count:1;src.push([m,g,k,c]);N+=k*c});
   st.tris=N;packs=0;let P32=0;for(const [,,k,c] of src)P32+=Math.ceil(k/PACK)*c;tri=new Float64Array(N*9);sph=new Float64Array(P32*6);let t=0;
   for(const [m,g,k,cnt] of src){m.updateWorldMatrix(true,false);const pos=g.attributes.position,I=g.index;
    for(let i=0;i<cnt;i++){if(m.isInstancedMesh){m.getMatrixAt(i,m4);m4.premultiply(m.matrixWorld)}else m4.copy(m.matrixWorld);

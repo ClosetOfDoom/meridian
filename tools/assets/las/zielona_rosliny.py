@@ -160,7 +160,7 @@ ROD.update(pramatka=(Z.pramatka, 3, [dict(seed=1)]), akwedukt=(Z.akwedukt, 3, [d
 # rekwizyty calej planety (tools/assets/las/ostance_lib.py): omszaly glaz, kamienie stojace, zlamany pradawny pien, pradawny dab
 import ostance_lib as O
 _SK = {0: ('kora_b', (1.02, 1.02, .98), 14., 56., 0.)}; _PN = {0: ('kora_d', (.86, .84, .80), 9., 40., 0.), 1: ('kora_d', (.62, .50, .38), 5., 60., 0.)}
-ROD.update(oboulder=(O.ostaniec(O.pole_glazu, _SK, 1.25), 2, [dict(seed=8)]), ocrystal=(O.ostaniec(O.pole_menhirow, _SK, .95), 2, [dict(seed=4)]), omushroom=(O.ostaniec(O.pole_kikuta, _PN, 1.3), 2, [dict(seed=6)]),
+ROD.update(oboulder=(O.ostaniec(O.pole_glazu, _SK, 1.25), 2, [dict(seed=14)]), ocrystal=(O.ostaniec(O.pole_menhirow, _SK, .95), 2, [dict(seed=4)]), omushroom=(O.ostaniec(O.pole_kikuta, _PN, 1.3), 2, [dict(seed=6)]),
  otree=(lambda s, lod: lisciaste(s, lod + 1), 2, [dict(ROD['dab'][2][0], seed=19, r=6.2, zasieg=42)]))
 _PL = os.environ.get('MIEJSCE')
 PLIK = {'ostance': ['oboulder', 'ocrystal', 'omushroom', 'otree'], 'olbrzym': ['dab', 'buk', 'lipa'], 'srednie': ['brzoza', 'klon', 'jarzab'], 'podszyt': ['mlode', 'kloda', 'pniak', 'glaz', 'urwisko', 'paproc', 'trawa', 'kwiat', 'sciolka', 'grzyby', 'bluszcz'], 'miejsca': ['pramatka', 'akwedukt', 'lustro', 'grod']}

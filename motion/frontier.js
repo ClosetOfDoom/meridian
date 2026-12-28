@@ -6,6 +6,7 @@ import {TERRA,TD} from './relief.js';
 import * as T from 'three';
 import {habitat,zonePrep} from './habitat.js';
 import {loadForest,MIST,AIR} from './forest-assets.js';
+import {loadOsady} from './osady.js';
 import {FIELD,groundPath} from './forest-plan.js';
 import {syncPits} from './verdure.js';
 import {gruntVelina} from './biome-velin.js';
@@ -129,7 +130,7 @@ export function globe(b,G){
 export function frontierLife(G,F,ground,land,box){
  zonePrep.trees=()=>F.cast?.trees;
  // lasy NEMEI i ZIELONEJ: pliki w tle od startu; F.cast.ready (na to czekają prekompilacja i testy) obejmuje także je
- if(new URLSearchParams(location.search).get('las')!=='0'){const st=Promise.all(['nemea','zielona','lodowa','velin','piaskowa'].map(k=>loadForest(G.renderer,k)));let done=false;st.then(()=>done=true);
+ if(new URLSearchParams(location.search).get('las')!=='0'){const st=Promise.all([...['nemea','zielona','lodowa','velin','piaskowa'].map(k=>loadForest(G.renderer,k)),loadOsady(G.renderer)]);let done=false;st.then(()=>done=true);
   queueMicrotask(()=>{const cast=F.cast,own=cast&&Object.getOwnPropertyDescriptor(cast,'ready');if(own?.get&&own.configurable)Object.defineProperty(cast,'ready',{configurable:true,enumerable:true,get:()=>own.get.call(cast)&&done})})}
  Object.defineProperty(F,'forest',{configurable:true,get:()=>zone?.forest||null}); // las pod nogami (motion/forest.js): fell, gone, restore, fallMaterial; null, gdy go nie ma
  const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);

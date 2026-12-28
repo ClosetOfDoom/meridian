@@ -84,7 +84,7 @@ def ostaniec(pole, mat, h, dodaj=None):
             d0, m = f0(P); d = d0 * .28 + .12 * sum(f0(P + v)[0] for v in np.concatenate([np.eye(3), -np.eye(3)]) * e); return B.smax(d, -3. - P[..., 1], .5), m
         naj = None
         for proba in range(1 if lod else 7):
-            g = G(); k = h * (1, 2.7)[lod] * (1 + .013 * proba); V, N, t = B.siatka_pola(g, f, lo + .11 * proba, hi, k, mat, dno=-99.); zle = nieszczelne(g, float(V[:, 1].max()))
+            g = G(); k = h * (1, 2.7)[lod] * (1 + .013 * proba); V, N, t = B.siatka_pola(g, f, lo + .11 * proba, hi, k, mat, dno=-99., szczelna=True); zle = nieszczelne(g, float(V[:, 1].max()))
             if naj is None or zle < naj[0]: naj = (zle, proba, g, V, N, t)
             if zle[0] == 0 and zle[1] < 12: break
         zle, proba, g, V, N, t = naj
