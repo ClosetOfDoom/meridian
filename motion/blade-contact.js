@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {moves} from './duel.js';
+import {materialOf} from './matter.js';
 /* KONTAKT MIECZA (F.contact): co i kiedy trafia zwykły cios. Dawniej trafiała niewidoczna kula o promieniu 58–91 j. przed bohaterem.
    Cztery rozdzielone źródła obrażeń:
    1. KLINGA     – odcinek od jelca do czubka, próbkowany po finalnej pozie dłoni w fazie cięcia (WINDOW wokół chwili trafienia);
@@ -73,7 +74,7 @@ export function bladeContact(G,F,X){
   s.n++;stats.hits++;stats[how]++;if(s.n===2)stats.multi++;
   const r={t:S.t,move:s.move,kind,how,d:+p.distanceTo(H.pos).toFixed(2),rel:+rel.toFixed(3),p:p.clone(),o};log.push(r);if(log.length>200)log.shift();if(dbg.on)dbg.hits.push({...r,until:S.t+1.2});
   // czucie: zatrzymanie klipu tylko przy pierwszym kontakcie ciosu; kolejne cele dostają sam efekt materiału
-  const mat=kind==='rock'?'rock':kind==='solid'?'metal':kind==='ship'?(o.type==='mother'?'shield':'metal'):'flesh';
+  const mat=materialOf(kind,o);
   if(s.n<=3)F.nova.contact(mat,p,wd,{stop:!s.stopped,sec:stopOf(s,(F.combat?.weight?.(kind,o)??1)*(how==='wave'?.8:1)),power:s.k*(how==='wave'?.8:1),now:true});
   s.stopped=true;if(s.n===1)F.duel.extend?.(.25);
   for(const f of api.subs)f(r,s)}

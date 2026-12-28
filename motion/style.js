@@ -156,17 +156,19 @@ export function style(G,F,X){
   H.inv=Math.max(H.inv,.4);st.hang=0;say('☀ ZEJŚCIE HELIOSA');return true
  }
  function descentTick(dt){
-  if(st.slam){if(F.landed){st.slam=false;st.desc={ph:'dive',t:0,fall:200,anim:true};F.ja=0}else if(!F.aerial?.slamming)st.slam=false}
+  if(st.slam){if(!F.landed)st.slamV=F.aerial?.velocity.length()||0;if(F.landed){st.slam=false;st.desc={ph:'dive',t:0,fall:200,anim:true,v:st.slamV};F.ja=0}else if(!F.aerial?.slamming)st.slam=false}
   const d=st.desc;if(!d)return;const b=F.landed;
   if(!b||S.over||F.swim){st.desc=null;return}
-  d.t+=dt;H.inv=Math.max(H.inv,.25);
+  d.t+=dt;H.inv=Math.max(H.inv,.25);d.top=Math.max(d.top||0,F.ja||0);
   if(d.ph==='rise'&&(F.jv<=2||d.t>2.5)){d.ph='dive';attack('Fall',()=>{},'Dive')}
   if(d.ph==='dive'){
    if(!d.anim){d.anim=true;if(W.cd<=.0001)attack('Fall',()=>{},'Dive')}
    F.jv=-1250;
    if(F.ja<1.2||d.t>6){
     const n=V().copy(H.pos).sub(b.ctr).normalize(),c=H.pos.clone();
-    X.excavate(b,n,.62,G,false);aoe(c,190,6*mul()*(1+Math.min(1,(d.fall||0)/200)));
+    // krater i fala gruntu z pędu uderzenia: krótki skok wybija mały dół, szarża z orbity trzy razy większy; obrażenia bez zmian
+    const mom=d.v?T.MathUtils.clamp(.62+.48*(d.v-950)/1450,.62,1.1):T.MathUtils.clamp(.46+.3*d.top/320,.46,.76);st.crater=mom;
+    X.excavate(b,n,mom,G,false);aoe(c,190,6*mul()*(1+Math.min(1,(d.fall||0)/200)));
     burst(c,90,520,.9,8,0xffc060);burst(c,50,380,.7,6,0xffffff);flash(.35,'#ffe7a0');S.shake=Math.max(S.shake,1.1);SFX.boom?.(1.2);
     X.shockwave?.(c,n);
     st.desc=null;st.count.descent++;strike(3);F.jv=0;st.counter=0;say('☀ UDERZENIE HELIOSA')
