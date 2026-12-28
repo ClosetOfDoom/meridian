@@ -57,7 +57,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   if(!closest)return {count:0};
   F.hd.copy(H.pos).sub(closest).projectOnPlane(n).normalize();
   for(let j=0;j<50;j++)__M.update(1/30);
-  const gz=[];G.scene.traverse(o=>{if(o.name==='cast_animal_grazer'&&o.visible&&o.parent)gz.push(o)});
+  const gz=[];G.scene.traverse(o=>{if(/^cast_(animal_grazer|herd_)/.test(o.name)&&o.visible&&o.parent)gz.push(o)});
   const bonesOf=o=>{const a=[];o.traverse(q=>{if(q.isBone)a.push(q.quaternion.toArray().join())});return a};
   const before=gz.map(bonesOf);for(let j=0;j<10;j++)__M.update(1/30);
   const anim=gz.filter((o,i)=>bonesOf(o).some((q,k)=>q!==before[i][k])).length;
