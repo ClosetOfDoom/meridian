@@ -64,8 +64,9 @@ export function creature(G,gltf,SP){
  const RAW=(()=>{let m;src.traverse(o=>{if(o.isMesh&&o.name==='body0')m=o});const k=m.skeleton.bones.findIndex(b=>b.name==='Hips');return new T.Matrix4().copy(src.matrixWorld).invert().multiply(m.skeleton.bones[k].matrixWorld).multiply(m.skeleton.boneInverses[k]).multiply(m.bindMatrix).elements.slice()})();
  const J3=n=>[P0[id[n]*3],P0[id[n]*3+1],P0[id[n]*3+2]].map(f1);
  // osobnik: łata innej barwy (każdy ma swój układ), siwy pysk, blizny po pazurach
+ const LA=SP.look?.lata||[.5,.55]; // łaty: gęstość wzoru i próg (niżej = większe łaty)
  const ZNAKI=BI?'':(h=>`
- float la=smoothstep(.55,.6,n3(vSkora*.5+uOsob.x)+.08*n3(vSkora*4.+uOsob.x));diffuseColor.rgb=mix(diffuseColor.rgb,uLata*(.22+1.15*lum),la*uOsob.y);
+ float la=smoothstep(${f1(LA[1])},${f1(LA[1]+.05)},n3(vSkora*${f1(LA[0])}+uOsob.x)+.08*n3(vSkora*4.+uOsob.x));diffuseColor.rgb=mix(diffuseColor.rgb,uLata*min(.22+1.15*lum,.62),la*uOsob.y);
  float sw=uOsob.z*smoothstep(.35,1.5,vCia.z-${h[2]})*smoothstep(1.3,.4,vCia.y-${h[1]});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.6,.57)*(.5+.9*lum),sw);
  float bl=smoothstep(.62,.7,n3(vSkora*.7+uOsob.x*1.7+31.))*smoothstep(.8,.93,abs(fract(dot(vSkora,vec3(.5,1.1,2.1))*1.6+.25*n3(vSkora*2.))-.5)*2.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.3,.26),bl*uOsob.w);`)(J3('Head'));
  // najeźdźca: barwa tkanin i lamówek jego chorągwi, obręcze stopnia na jednym przedramieniu, pas przez hełm
