@@ -16,7 +16,7 @@ export const FLOCK={
 const LOOPS=new Set(['fly','glide','hover','flee','dive','perch','lie']),DIST=[75,190],clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function flyer(G,gltf,form){
  const src=gltf.scene,clips=Object.fromEntries(gltf.animations.map(a=>[a.name,a])),free=[];let made=0,mat0=null;
- src.traverse(o=>{if(o.isMesh){mat0??=o.material;o.frustumCulled=false;o.castShadow=false;o.visible=o.name==='body0'}});
+ src.traverse(o=>{if(o.isMesh){mat0??=o.material;o.geometry.computeBoundingSphere();o.boundingSphere=o.geometry.boundingSphere.clone();o.frustumCulled=false;o.castShadow=false;o.visible=o.name==='body0'}});
  for(const k of ['map','normalMap','emissiveMap'])mat0[k].anisotropy=4;
  function skin(){
   const m=new T.MeshToonMaterial({map:mat0.map,normalMap:mat0.normalMap,emissiveMap:mat0.emissiveMap,emissive:0xffffff,gradientMap:G.toonGrad,side:T.DoubleSide,alphaHash:true}),

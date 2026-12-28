@@ -45,6 +45,7 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 - `walka/stwory`: gatunki studia stworzeń (`motion/species.js`) i obsada sześciu światów: modele, klipy, poślizg stóp przy 30/60/120 Hz (także młode), stok, LOD, reakcje, różnice osobników, walka i stado w grze (ok. 1 min). Jeden gatunek: `node test/walka/stwory.cjs <url> herd_zielona`.
 - `walka/latacze`: rodzina latająca (`motion/flyer.js`, `motion/aerie.js`) na sześciu światach: klipy, liczba i wrogość, zapowiedź 0,92 s i 8 obrażeń, trafienia, śmierć, lądowanie i zrywanie się.
 - `walka/strumieniec`: wąż wodny NEMEI i ZIELONEJ (`motion/serpent.js`): trzyma się koryta, grozi, nurkuje przed bohaterem, nie jest celem, to samo przy 30/60/120 Hz.
+- `walka/najezdzcy`: zbir i brutal Dominium (`motion/trooper.js`): modele, reakcja, zachwianie i upadek zgodne z kierunkiem ciosu, pancerz inaczej niż ciało, odpadające płyty i ich pula, zapowiedź i obrażenia w grze bez zmian.
 - `walka/postoj`: zwierzęta nie zatrzymują się w kępach roślin ani w przeszkodach; sześć światów.
 - `walka/odstep`: spokojne drapieżniki trzymają odstęp, a w walce czekające na swoją kolej nie stoją ciało przy ciele; sześć światów.
 - `walka/brzeg`: stado, którego pastwisko wypada w strumieniu, stoi na brzegu.

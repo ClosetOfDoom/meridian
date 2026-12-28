@@ -60,7 +60,7 @@ export function trooper(G,{SP,names,id,par,clips,N,src,skin,REST}){
    tri.forEach((q,k)=>{v.fromBufferAttribute(G0.attributes.position,q).applyMatrix4(M).toArray(A.position,k*3);v.fromBufferAttribute(G0.attributes.normal,q).applyMatrix3(NM).normalize().toArray(A.normal,k*3);A.uv[k*2]=G0.attributes.uv.getX(q);A.uv[k*2+1]=G0.attributes.uv.getY(q)});
    g=new T.BufferGeometry();for(const [k,s] of [['position',3],['normal',3],['uv',2]])g.setAttribute(k,new T.BufferAttribute(A[k],s));const c=new T.Vector3();g.computeBoundingBox();g.boundingBox.getCenter(c);
    g.setAttribute('skinIndex',new T.BufferAttribute(new Uint16Array(n*4),4));const wg=new Float32Array(n*4);for(let k=0;k<n;k++)wg[k*4]=1;g.setAttribute('skinWeight',new T.BufferAttribute(wg,4));pool[b]={geo:g,c,free:[],made:0}}
-  const f=pool[b].free.pop();if(f)return f;pool[b].made++;const m=new T.SkinnedMesh(g,skin()),bone=new T.Bone(),gr=new T.Group();m.add(bone);m.bind(new T.Skeleton([bone],[new T.Matrix4()]),new T.Matrix4());m.bindMode='attached';m.frustumCulled=false;gr.add(m);gr.name='plyta';gr.visible=false;return {g:gr,m,b}}
+  const f=pool[b].free.pop();if(f)return f;pool[b].made++;const m=new T.SkinnedMesh(g,skin()),bone=new T.Bone(),gr=new T.Group();m.add(bone);m.bind(new T.Skeleton([bone],[new T.Matrix4()]),new T.Matrix4());m.bindMode='attached';g.boundingSphere||g.computeBoundingSphere();m.boundingSphere=g.boundingSphere.clone();m.frustumCulled=false;gr.add(m);gr.name='plyta';gr.visible=false;return {g:gr,m,b}}
  const v0=new T.Vector3(),q0=new T.Quaternion(),q1=new T.Quaternion(),s0=new T.Vector3(),m0=new T.Matrix4();
  function drops(i,q){ // pierwsza płyta przy 60% życia, druga przy 35%: naramiennik od strony ciosu, potem hełm
   const o=i.who,hp=o?.hp;if(!(i.hp0>0)||hp===undefined)return;const want=hp<=.35*i.hp0?2:hp<=.6*i.hp0?1:0;
@@ -69,8 +69,10 @@ export function trooper(G,{SP,names,id,par,clips,N,src,skin,REST}){
    const u=i.mat.userData.u,w=p.m.material.userData.u;for(const k of ['uLo','uHi','uSpot'])w[k].value.copy(u[k].value);w.uBio.value.copy(u.uBio.value);const Y=i.yaw,wx=q.fx*Math.sin(Y)+q.sx*Math.cos(Y),wz=q.fx*Math.cos(Y)-q.sx*Math.sin(Y);
    Object.assign(p,{t:0,vx:wx*13+(n==='NaramL'?1:n==='NaramR'?-1:0)*5*Math.cos(Y),vy:15,vz:wz*13-(n==='NaramL'?1:n==='NaramR'?-1:0)*5*Math.sin(Y),ax:new T.Vector3(wz+.2,.35,-wx).normalize(),sp:9,k:s0.x,H:i.gnd,hop:0});shed.push(p);bone.scale.setScalar(.0001);
    if(o.world)G.burst?.(o.world,16,46,.34,1,0xffd9a0)}}
+ // jak głęboko pod środkiem płyty jest jej najniższy wierzchołek w bieżącym ułożeniu (co trzeci wierzchołek), żeby leżała na gruncie; czubki kolców trochę się wbijają
+ const spod=p=>{s0.set(0,1,0).applyQuaternion(q0.copy(p.g.quaternion).invert());const a=pool[p.b].geo.attributes.position.array,c=pool[p.b].c,e=c.dot(s0);let lo=0;for(let k=0;k<a.length;k+=9)lo=Math.min(lo,a[k]*s0.x+a[k+1]*s0.y+a[k+2]*s0.z-e);return -lo-.12};
  function debris(off){const t=G.S?.t??0;if(off)for(const p of shed)p.t=99;else if(t===seen)return;const dt=seen<0?0:clamp(t-seen,0,.1);seen=t; // raz na klatkę ze strefy (cast.debris), także gdy nikt już nie walczy
-  for(let n=shed.length-1;n>=0;n--){const p=shed[n],P=p.g.position;p.t+=dt;p.vy-=52*dt;P.x+=p.vx*dt;P.y+=p.vy*dt;P.z+=p.vz*dt;const c=v0.copy(pool[p.b].c).multiplyScalar(p.k).applyQuaternion(p.g.quaternion),gy=(p.H?p.H(P.x+c.x,P.z+c.z):0)+.5*p.k-c.y;
+  for(let n=shed.length-1;n>=0;n--){const p=shed[n],P=p.g.position;p.t+=dt;p.vy-=52*dt;P.x+=p.vx*dt;P.y+=p.vy*dt;P.z+=p.vz*dt;const c=v0.copy(pool[p.b].c).multiplyScalar(p.k).applyQuaternion(p.g.quaternion),gy=(p.H?p.H(P.x+c.x,P.z+c.z):0)+spod(p)*p.k-c.y;
    if(P.y<gy){P.y=gy;if(p.vy<-6&&p.hop<3){p.vy*=-.38;p.sp*=.55;p.hop++}else{p.vy=0;p.sp*=Math.exp(-14*dt)}const f=Math.exp(-6*dt);p.vx*=f;p.vz*=f}
    if(p.sp>.05)p.g.quaternion.premultiply(q1.setFromAxisAngle(p.ax,p.sp*dt));p.m.material.userData.u.uBio.value.multiplyScalar(Math.exp(-1.6*dt));
    if(p.t>9)p.g.scale.setScalar(p.k*Math.max(.001,1-(p.t-9)/.8));if(p.t>9.8||!p.g.parent){p.g.visible=false;p.g.removeFromParent();shed.splice(n,1);pool[p.b].free.push(p)}}}

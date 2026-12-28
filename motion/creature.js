@@ -82,7 +82,7 @@ export function creature(G,gltf,SP){
   reflectedLight.directSpecular+=directionalLights[0].color*smoothstep(.32,.52,b)*pow(1.-szorst,2.4)*.5;}
  #endif`).replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;','vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular + totalEmissiveRadiance;')};
   return m}
- const proto=skin();src.traverse(o=>{if(o.isMesh){o.material=proto;o.frustumCulled=false;o.castShadow=false;o.visible=o.name==='body0'}});
+ const proto=skin();src.traverse(o=>{if(o.isMesh){o.material=proto;o.geometry.computeBoundingSphere();o.boundingSphere=o.geometry.boundingSphere.clone();/* klony ją dziedziczą; bez niej three liczy kulę przy pierwszym rysowaniu każdego egzemplarza, wierzchołek po wierzchołku (służy tylko kolejności rysowania) */o.frustumCulled=false;o.castShadow=false;o.visible=o.name==='body0'}});
  const box=new T.Box3().setFromObject(src);
  let api=null;
  // ————— egzemplarz —————
