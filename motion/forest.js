@@ -6,10 +6,12 @@ import * as T from 'three';
 import {gfx} from './gfx.js';
 import {faces} from './grid.js';
 import {forestPlan,TREE,FLOOR} from './forest-plan.js';
-import {forestStores,forestUniforms,plantMaterial,shadowMaterial,impostorMaterial,quad,AIR} from './forest-assets.js';
+import {forestStores,forestUniforms,plantMaterial,fellMaterial,shadowMaterial,impostorMaterial,quad,AIR} from './forest-assets.js';
 const V=()=>new T.Vector3(),UPY=new T.Vector3(0,1,0),ALW=[-2,-1];
 export const BAND={big:[[58,74],[128,152],[300,340],[640,700]],small:[[40,52],[92,112],[205,240]],floor:[[34,44],[116,146]],tiny:[[28,36],[78,102]]};
 const SHADE=212,COLR=204;
+// GONE: planeta (nazwa) -> zbiór numerów egzemplarzy zwalonych przez gracza; żyje dłużej niż strefa, więc drzewo nie wraca po odlocie. Nie trafia do zapisu gry.
+export const GONE=new Map();
 export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  const KINDS=bio.kinds,K=bio.K,OP=bio.opis,YOUNG=bio.mlode,LOG=bio.klody,STONE=bio.glazy,RUNO=bio.runo,GRASS=bio.trawa;
  // bestia, z którą trwa walka: najbliższa do 46 j., zmiana dopiero po wygaśnięciu poprzedniej
@@ -27,7 +29,7 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  function inst(geo,mat,name,cap,on){const o=new T.InstancedMesh(geo,mat,cap);o.name=name;o.frustumCulled=false;o.matrixAutoUpdate=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.userData.smallGrass=true;(on||group).add(o);meshes.push(o);return o}
  const mats=new Set(),LO=[],fadeV=[];
  for(let i=0;i<KINDS.length;i++){const lv=level(i),B=BAND[lv],n=info[i].trojkaty.length,typ=OP[i].typ,row=[];
-  for(let l=0;l<n;l++){const f=new T.Vector4();fadeV.push([f,l?B[l-1]:ALW,n===1?B[B.length-1]:B[l]]);const m=plantMaterial(U,{typ,fade:f,H:H[i],st,mech:OP[i].mech===false?null:bio.mech});mats.add(m);row.push(inst(st.geo[KINDS[i]+'_l'+l],m,nameOf(i,l),bio.cap[lv][l]))}
+  for(let l=0;l<n;l++){const f=new T.Vector4();fadeV.push([f,l?B[l-1]:ALW,n===1?B[B.length-1]:B[l]]);const m=plantMaterial(U,{typ,fade:f,H:H[i],st,mech:OP[i].mech===false?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});mats.add(m);row.push(inst(st.geo[KINDS[i]+'_l'+l],m,nameOf(i,l),bio.cap[lv][l]))}
   LO.push(row)}
  for(let l=1;l<3;l++)LO[0][0].add(LO[0][l]); // treeMeshy: dzieci = dalsze poziomy szczegółu
  // sześć rodzajów w jednej siatce: jedno wywołanie rysowania zamiast sześciu, rodzaj w atrybucie impK
@@ -48,8 +50,10 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
   c.n=n;c.c.copy(c.d).multiplyScalar(c.r).add(b.ctr).applyMatrix4(inv);if(n){c.c.y=(lo+hi)/2;c.h=(hi-lo)/2}c.R=Math.hypot(c.half,c.h||0)}
  // rośliny kafla ułożone rodzajami (off[k] = pierwsza roślina rodzaju k): daleki kafel przepisuje się całymi zakresami
  function byKind(src){const n=src.length/W,off=new Int32Array(KINDS.length+1),a=new Float64Array(n*W);for(let i=0;i<n;i++)off[src[i*W]+1]++;for(let k=0;k<KINDS.length;k++)off[k+1]+=off[k];const at=off.slice();
-  for(let i=0;i<n;i++){const o=at[src[i*W]]++*W;for(let j=0;j<W;j++)a[o+j]=src[i*W+j]}a.off=off;return a}
- function build(map,size,f,x,y){const N=b.R/size,k=key(f,x,y),fc=plan.faces[f.ax*2+(f.sign<0?1:0)],d=plan.dir(fc,(x+.5)/N,(y+.5)/N),a=byKind(size===TREE?plan.trees(fc,x,y):plan.floor(fc,x,y)),c={a,off:a.off,d,r:ground(b,d),c:V(),half:size*.75+(size===TREE?32:4),key:k,h:0,rev};place(c);map.set(k,c);stats.kafle++;return c}
+  const ids=src.ids?new Array(n):null;for(let i=0;i<n;i++){const o=at[src[i*W]]++*W;if(ids)ids[o/W]=src.ids[i];for(let j=0;j<W;j++)a[o+j]=src[i*W+j]}a.off=off;a.ids=ids;return a}
+ // bez zwalonych: `nie` = zbiór numerów
+ function without(src,nie){if(!nie?.size||!src.ids.some(x=>nie.has(x)))return src;const out=[];out.ids=[];for(let i=0;i<src.ids.length;i++)if(!nie.has(src.ids[i])){for(let j=0;j<W;j++)out.push(src[i*W+j]);out.ids.push(src.ids[i])}return out}
+ function build(map,size,f,x,y){const N=b.R/size,k=key(f,x,y),fc=plan.faces[f.ax*2+(f.sign<0?1:0)],d=plan.dir(fc,(x+.5)/N,(y+.5)/N),a=byKind(size===TREE?without(plan.trees(fc,x,y),GONE.get(b.n)):plan.floor(fc,x,y)),c={a,off:a.off,d,r:ground(b,d),c:V(),half:size*.75+(size===TREE?32:4),key:k,h:0,rev};place(c);map.set(k,c);stats.kafle++;return c}
  let rev='',lists=true,pits=[];const want=[],stale=[];
  // Nowy krater zmienia grunt tylko w swoim zasięgu (terra.js offset: 1,3 promienia), a las czyta go najdalej ok. 32 j. od rośliny (kłoda, odsunięcie
  // od olbrzyma, spadek). Kafle poza tym zasięgiem zostają; dotknięte powstają od nowa, od najbliższego, w kilku klatkach (do 3 ms na klatkę).
@@ -124,13 +128,38 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  let shadeDirty=true;const mw=group.updateMatrixWorld;group.updateMatrixWorld=function(f){if(root.visible){if(lists)shadeDirty=true;draw();shade()}mw.call(this,f)};
  /* ——— kolizje (b.col: x,y,z,r,h w świecie): pień < 6, przypory i kłoda osobnymi kołami, głaz ——— */
  function cols(out,at,r){setRev(r);const n=pos.copy(at).applyMatrix4(frame).sub(b.ctr).normalize().clone();for(const q of faces(n,COLR+TREE,b.R,b.R/TREE))for(let x=q.x0;x<=q.x1;x++)for(let y=q.y0;y<=q.y1;y++){const N=b.R/TREE,fc=plan.faces[q.ax*2+(q.sign<0?1:0)];if(plan.dir(fc,(x+.5)/N,(y+.5)/N,tl).distanceTo(n)*b.R>COLR+TREE*.8)continue;
-   let c=trees.get(key(q,x,y));if(c?.rev!==rev){c=build(trees,TREE,q,x,y);lists=true}c.seen=tick;const a=c.a,m=c.m,w=V();
-   for(let i=0;i<c.n;i++){const k=a[i*W],s=a[i*W+4],o=i*16;if(Math.hypot(m[o+12]-at.x,m[o+14]-at.z)>COLR)continue;const I=info[k],add=(lx,ly,lz,r,h)=>{w.set(lx,ly,lz).applyMatrix4(m4.fromArray(m,o)).applyMatrix4(frame);out.push(w.x,w.y,w.z,r,h)};
+   let c=trees.get(key(q,x,y));if(c?.rev!==rev){c=build(trees,TREE,q,x,y);lists=true}c.seen=tick;const m=c.m;
+   for(let i=0;i<c.n;i++){const o=i*16;if(Math.hypot(m[o+12]-at.x,m[o+14]-at.z)<=COLR)kola(c,i,out)}}}
+ const w=V();
+ function kola(c,i,out){const a=c.a,m=c.m,k=a[i*W],s=a[i*W+4],o=i*16,I=info[k],add=(lx,ly,lz,r,h)=>{w.set(lx,ly,lz).applyMatrix4(m4.fromArray(m,o)).applyMatrix4(frame);out.push(w.x,w.y,w.z,r,h)};
     if(k<3){// Nasada: jeden niski, okrągły cokół w dwóch stopniach. Osobne koło na każdą przyporę tworzyło kieszenie, w których biegnący prosto bohater stawał na dobre.
      const R0=bio.pien(k,I,s),R1=bio.cokol[k]*s;add(0,0,0,R0,I.H*s*.9);add(0,0,0,R1,5*s);add(0,0,0,(R0+R1)/2,8.5*s)}
     else if(k<LOG)add(0,0,0,Math.max(.6,I.r*s),I.H*s*.8);
     else if(k<STONE){const e=Math.ceil(I.L/(I.r*.75));for(let j=0;j<=e;j++){const u=j/e-.5;add(u*I.L*.96,0,bio.klodaZ(k,u,I),I.r*s*(1.05-.3*(u+.5)),I.r*1.55*s)}}
-    else add(0,0,0,...bio.kamien(k,I,s))}}}
+    else add(0,0,0,...bio.kamien(k,I,s))}
+ /* ——— ŁAMANIE (F.forest, motion/breakage.js) ——— */
+ // egzemplarze, których pień albo bryła leży w kuli (p świat, rad): odległość liczona do osi pnia na całej wysokości. Znikają od razu z list, cieni i kolizji
+ const cut=[],kul=V(),os=V(),bp=V(),wm=new T.Matrix4();
+ function fell(p,rad,maxN=8){const t0=performance.now(),hit=[];kul.copy(p).applyMatrix4(inv);
+  for(const c of trees.values()){if(!c.n||Math.hypot(c.c.x-kul.x,c.c.z-kul.z)>c.half+rad+24)continue;const a=c.a,m=c.m;
+   for(let i=0;i<c.n;i++){const o=i*16,k=a[i*W],s=a[i*W+4],I=info[k];bp.set(m[o+12],m[o+13],m[o+14]);if(Math.abs(bp.x-kul.x)>rad+30||Math.abs(bp.z-kul.z)>rad+30)continue;
+    const log=k>=LOG&&k<STONE,skala=k>=STONE,L=(log?I.L:I.H)*s,r0=I.r*s;log?os.set(m[o],m[o+1],m[o+2]):os.set(m[o+4],m[o+5],m[o+6]);os.divideScalar(s);
+    const q=os.dot(kul)-os.dot(bp),t=log?T.MathUtils.clamp(q,-L/2,L/2):skala?Math.min(Math.max(q,0),L*.45):T.MathUtils.clamp(q,0,L);
+    const gr=log||skala?r0:r0*(1-.72*t/L),d=kul.distanceTo(bp.addScaledVector(os,t))-gr;if(d<=rad)hit.push([Math.max(0,d)+t*1e-4,c,i])}}
+  hit.sort((x,y)=>x[0]-y[0]);if(hit.length>maxN)hit.length=maxN;const out=[],kafle=new Map();let set=GONE.get(b.n);if(!set)GONE.set(b.n,set=new Set());
+  for(const [,c,i] of hit){const a=c.a,k=a[i*W],s=a[i*W+4],I=info[k],base=V(),q=new T.Quaternion();wm.fromArray(c.m,i*16).premultiply(frame).decompose(base,q,sc);
+   out.push({id:a.ids[i],kind:KINDS[k],solid:/^gla/.test(KINDS[k])?'rock':'wood',geo:st.geo[KINDS[k]+'_l0'],base,q,s,h:I.H*s,r:I.r*s,L:I.L?I.L*s:0});
+   kola(c,i,cut);set.add(a.ids[i]);if(!kafle.has(c))kafle.set(c,new Set());kafle.get(c).add(i)}
+  for(const [c,z] of kafle){const n=c.n-z.size,src=new Float64Array(n*W),m=new Float32Array(n*16),top=new Float32Array(n);src.ids=[];let j=0;for(let i=0;i<c.n;i++)if(!z.has(i)){src.set(c.a.subarray(i*W,i*W+W),j*W);m.set(c.m.subarray(i*16,i*16+16),j*16);top[j]=c.top[i];src.ids.push(c.a.ids[i]);j++}
+   c.a=byKind(src);c.off=c.a.off;c.m=m;c.top=top;c.n=n} // kolejność rodzajów w kaflu się nie zmienia, więc macierze zostają na swoich miejscach
+  if(out.length)lists=shadeDirty=true;stats.scinka=performance.now()-t0;return out}
+ // koła zwalonych drzew znikają z listy [x,y,z,r,h,...] także wtedy, gdy ktoś policzył ją przed ścięciem
+ function bezKol(a){if(!cut.length)return a;const out=[];for(let i=0;i<a.length;i+=5){let jest=true;for(let j=0;j<cut.length&&jest;j+=5)if(Math.abs(a[i+3]-cut[j+3])<.01&&Math.abs(a[i]-cut[j])<.4&&Math.abs(a[i+1]-cut[j+1])<.4&&Math.abs(a[i+2]-cut[j+2])<.4)jest=false;if(jest)out.push(a[i],a[i+1],a[i+2],a[i+3],a[i+4])}return out}
+ function restore(){GONE.clear();cut.length=0;trees.clear();first=lists=shadeDirty=true}
+ const wzor=new Map();for(let i=0;i<RUNO;i++)wzor.set(st.geo[KINDS[i]+'_l0'],i);
+ function fallMaterial(geo){const i=wzor.get(geo);if(i===undefined)return null;const m=fellMaterial(U,{st,H:H[i],r:info[i].r,korona:info[i].korona||0,os:i>=LOG&&i<STONE?'x':'y',mech:OP[i].mech===false||!bio.mech?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});m.color.copy(light);mats.add(m);m.addEventListener('dispose',()=>mats.delete(m));return m}
+ // jeden pusty trójkąt z tym materiałem: program kompiluje się razem ze strefą (frontier.js warm), nie w chwili pierwszego ciosu
+ const proba=[...new Set(KINDS.slice(0,RUNO).map((k,i)=>OP[i].mech))].map((q,j)=>{const g0=st.geo[KINDS[OP.findIndex(o=>o.mech===q)]+'_l0'],g=new T.BufferGeometry();for(const [n,a] of Object.entries(g0.attributes))g.setAttribute(n,new T.BufferAttribute(new a.array.constructor(a.itemSize*3),a.itemSize,a.normalized));const o=new T.Mesh(g,fallMaterial(g0));o.name='lamanyWzor'+j;o.frustumCulled=false;o.userData.smallGrass=true;o.onAfterRender=()=>{o.visible=false};group.add(o);return o});
  // kotwica układu strefy zmieniła się: te same rośliny, nowe macierze
  function reframe(){for(const c of trees.values())place(c);for(const c of floors.values())place(c);lists=shadeDirty=true;shadowAt.setScalar(1e9)}
  // lista egzemplarzy do testów: [rodzaj, x,y,z względem środka planety, skala, odległość od bohatera]
@@ -139,5 +168,5 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  const sm=T.MathUtils.smoothstep,weight=(k,d)=>{const i=K[k],B=BAND[level(i)],e=B[B.length-1];return 1-sm(d,e[0]*gfx.far,e[1]*gfx.far)};
  // rośliny do szelestu i strzępów po cięciu: runo i paprocie w promieniu r od punktu p (układ strefy)
  function near(p,r){let n=0;for(const c of floors.values()){if(Math.hypot(c.c.x-p.x,c.c.z-p.z)>c.R+r)continue;for(let i=0;i<c.n;i++){const k=c.a[i*W],o=i*16+12;if(!bio.ciche.includes(k)&&Math.hypot(c.m[o]-p.x,c.m[o+2]-p.z)<r)n++}}return n}
- return {plan,geo:st.geo,update,cols,bio,get grass(){return LO[GRASS]},reframe,items,weight,near,stats,light,skyMat,skyGeo:q,uniforms:U,group,BAND,SH,LO,IMP,trees,floors,rebuildLists(){lists=true},dispose(){for(const o of meshes)o.dispose();for(const g of Object.values(st.geo))g.dispose();for(const k of ['map','nm','dal','dalN'])st[k].dispose();q.dispose();qi.dispose();group.removeFromParent();setTimeout(()=>{for(const m of mats)m.dispose()},0)}}
+ return {fell,bezKol,restore,fallMaterial,cut,plan,geo:st.geo,update,cols,bio,get grass(){return LO[GRASS]},reframe,items,weight,near,stats,light,skyMat,skyGeo:q,uniforms:U,group,BAND,SH,LO,IMP,trees,floors,rebuildLists(){lists=true},dispose(){for(const o of meshes)o.dispose();for(const o of proba)o.geometry.dispose();for(const g of Object.values(st.geo))g.dispose();for(const k of ['map','nm','dal','dalN'])st[k].dispose();q.dispose();qi.dispose();group.removeFromParent();setTimeout(()=>{for(const m of mats)m.dispose()},0)}}
 }

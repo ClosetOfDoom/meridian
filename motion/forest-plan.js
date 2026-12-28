@@ -44,15 +44,18 @@ export function forestPlan(b,ground,bio=NEMEA,lm=null){
  // kafel drzew: lista liczb [rodzaj, x,y,z (od środka planety), skala, obrót, pochylenie, ...]
  const W=8;
  function put(out,k,d,r,s,yaw,tilt=0,extra=0){out.push(k,d.x*r,d.y*r,d.z*r,s,yaw,tilt,extra)}
- function trees(f,cx,cy){const out=[],N=R/TREE,u0=cx/N,v0=cy/N;
+ // out.ids: stały numer egzemplarza (ściana/warstwa/oczko siatki), nie zależy od kafli sąsiednich, kraterów ani kolejności budowy
+ function trees(f,cx,cy){const out=[],ids=out.ids=[],N=R/TREE,u0=cx/N,v0=cy/N;
   for(let l=0;l<5;l++){const n=Math.round(R/L[l].step),x0=Math.ceil(u0*n-1e-9),x1=Math.ceil((cx+1)/N*n-1e-9),y0=Math.ceil(v0*n-1e-9),y1=Math.ceil((cy+1)/N*n-1e-9);
    for(let x=x0;x<x1;x++)for(let y=y0;y<y1;y++){const o=cand(l,f,x,y);if(!o||!(o.win??=wins(l,f,x,y,o))||pit(o.d))continue;
     if(l&&near0(f,o.d,bio.odOlbrzyma[l]))continue;
     const od=l&&l!==3?aside(f,o,bio.odsun[l],L[l].c):o.d,r=ground(b,od);if(r<tide+bio.nadWoda[l])continue;const sl=slope(f,od,r);if(sl>bio.spadek[l])continue;let yaw=o.y*tau;
-    if(l===3){const {k,len,s,glebiej}=bio.kloda(o,b);yaw=turn(f,o,len*s);const e=V().addScaledVector(eastOf(o.d),Math.cos(yaw)).addScaledVector(southOf(o.d),-Math.sin(yaw)),a=ground(b,p.copy(o.d).addScaledVector(e,len*s/R).normalize()),c=ground(b,d2.copy(o.d).addScaledVector(e,-len*s/R).normalize());if(o.site&&(!freeAt(p,2)||!freeAt(d2,2)))continue;put(out,k,o.d,Math.min(r,(a+c)/2)-glebiej,s,yaw,0,Math.atan2(a-c,2*len*s))}
-    else{const w=bio.gatunek(l,o,r,sl,r-tide,b);if(w)put(out,w[0],od,w[1],w[2],yaw,w[3])}}}
+    if(l===3){const {k,len,s,glebiej}=bio.kloda(o,b);yaw=turn(f,o,len*s);const e=V().addScaledVector(eastOf(o.d),Math.cos(yaw)).addScaledVector(southOf(o.d),-Math.sin(yaw)),a=ground(b,p.copy(o.d).addScaledVector(e,len*s/R).normalize()),c=ground(b,d2.copy(o.d).addScaledVector(e,-len*s/R).normalize());if(o.site&&(!freeAt(p,2)||!freeAt(d2,2)))continue;put(out,k,o.d,Math.min(r,(a+c)/2)-glebiej,s,yaw,0,Math.atan2(a-c,2*len*s));ids.push(f.id+'/'+l+'/'+x+'/'+y)}
+    else{const w=bio.gatunek(l,o,r,sl,r-tide,b);if(w){put(out,w[0],od,w[1],w[2],yaw,w[3]);ids.push(f.id+'/'+l+'/'+x+'/'+y)}}}}
   // ustawione ręcznie: rama lądowiska i Matka na NEMEI, pradawne dęby na ZIELONEJ
-  for(const a of Z.reczne(dir(f,(cx+.5)/N,(cy+.5)/N,p))){if(!inTile(f,a.d,N,cx,cy))continue;const r=ground(b,a.d);if(r>tide+3&&!pit(a.d)){const w=bio.reka(a,r);put(out,w[0],a.d,w[1],w[2],w[3])}}
+  const mid=dir(f,(cx+.5)/N,(cy+.5)/N);let nr=0;for(const a of Z.reczne(mid)){nr++;if(!inTile(f,a.d,N,cx,cy))continue;const r=ground(b,a.d);if(r>tide+3&&!pit(a.d)){const w=bio.reka(a,r);put(out,w[0],a.d,w[1],w[2],w[3]);ids.push(f.id+'/r/'+cx+'/'+cy+'/'+nr)}}
+  // głazy i krzewy przypisane do miejsca (reszta ozdób: kafel podszytu)
+  if(Z.ozdoby){nr=0;for(const o of Z.ozdoby(mid)){nr++;if(o.k<bio.runo&&inTile(f,o.d,N,cx,cy)&&!pit(o.d)){put(out,o.k,o.d,o.r,o.s,o.yaw,o.tilt||0,o.extra||0);ids.push(f.id+'/o/'+cx+'/'+cy+'/'+nr)}}}
   return out}
  const inTile=(f,d,N,cx,cy)=>{if(!own(f,d))return false;const q=Math.abs(d.getComponent(f.ax));return Math.floor(d.getComponent(f.i)/q*N)===cx&&Math.floor(d.getComponent(f.j)/q*N)===cy};
  const _e=V(),_s=V();const eastOf=d=>_e.set(0,1,0).cross(d).normalize(),southOf=d=>{eastOf(d);return _s.copy(_e).cross(d)};
@@ -72,7 +75,7 @@ export function forestPlan(b,ground,bio=NEMEA,lm=null){
   for(let x=a0;x<a1;x++)for(let y=b0;y<b1;y++){const o=cand(0,f,x,y);if(o&&(o.win??=wins(0,f,x,y,o))&&!pit(o.d))ring(o.d,0,wo.skala(o),x*8191+y)}
   if(near)for(const a of Z.reczne(mid))if(inTile(f,a.d,N,cx,cy))ring(a.d,a.k,a.sc,Math.round(a.x*31+a.z));
   // rośliny przypisane do miejsca (ruiny, brzeg strumienia): kierunek, wysokość i obrót policzone w opisie biomu
-  if(Z.ozdoby)for(const o of Z.ozdoby(mid))if(inTile(f,o.d,N,cx,cy)&&!pit(o.d))put(out,o.k,o.d,o.r,o.s,o.yaw,o.tilt||0,o.extra||0);
+  if(Z.ozdoby)for(const o of Z.ozdoby(mid))if(o.k>=bio.runo&&inTile(f,o.d,N,cx,cy)&&!pit(o.d))put(out,o.k,o.d,o.r,o.s,o.yaw,o.tilt||0,o.extra||0);
   return out}
  return {bio,trees,floor,W,faces:FC,dir,free:Z.free,local:d=>{const s=local(d);return s?{x:Z.lc?.x,z:Z.lc?.z,s}:null},at:Z.at,sites:Z.sites,miejsca:Z,glade,wet,clear(){for(const m of memo)m.clear()}}
 }

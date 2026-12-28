@@ -36,8 +36,19 @@ const KANT=`if(vLc.a>.5){float f=abs(dot(normalize(cross(dFdx(vLe),dFdy(vLe))),n
 const MECH=o=>`if(vLc.a<.5){float lum=dot(diffuseColor.rgb,vec3(.33));
  vec3 mp=vMp*vec3(1.,1.,.8);float w=.5+.25*(sin(mp.x*1.3+1.7*sin(mp.z*.7))+sin(mp.y*1.5+1.4*sin(mp.z*.9+mp.x))),wd=.5+.5*sin(mp.x*6.1+2.*sin(mp.z*4.3))*sin(mp.y*5.7+2.*sin(mp.z*5.1+mp.x*3.));
  float nn=dot(n,lasPn),uu=dot(n,lasUp),k=${o.polnoc}*smoothstep(.05,.95,nn)*(1.-smoothstep(9.,40.,vMp.z))+${o.gora}*smoothstep(.30,.90,uu)+${o.nasada}*(1.-smoothstep(.2,5.,vMp.z));
- float q=smoothstep(.52,.74,k+.62*(w-.5)+.16*(wd-.5)+1.1*(lum-.13));vec3 mo=mix(vec3(.045,.085,.014),vec3(.20,.27,.045),clamp(.15+.45*wd*w+lum*1.9,0.,1.));
+ float q=smoothstep(.52,.74,k+.62*(w-.5)+.34*(wd-.5)+1.1*(min(lum,.30)-.13));lum=min(lum,.20);vec3 mo=mix(vec3(.045,.085,.014),vec3(.20,.27,.045),clamp(.15+.45*wd*w+lum*1.9,0.,1.));
  diffuseColor.rgb=mix(diffuseColor.rgb,mo*(.55+2.6*lum),q*.86);}`;
+// mech na murach miejsc orientacyjnych (partie `ruin` w habitat.js, malowane wierzchołkami, bez normalnych): góry kamieni, nasady i plamy; jaskrawe zielone wstawki matowieją
+export function mossy(mat){const prev=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+ mat.onBeforeCompile=function(sh,r){prev.call(this,sh,r);
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 mkP,mkV,mkU;').replace('#include <project_vertex>',`#include <project_vertex>
+  mkP=position*length(instanceMatrix[1].xyz)+fract(instanceMatrix[3].xzx*.137)*vec3(9.,0.,9.);mkV=mvPosition.xyz;mkU=normalize((modelViewMatrix*vec4(0.,1.,0.,0.)).xyz);`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 mkP,mkV,mkU;').replace('#include <color_fragment>',`#include <color_fragment>
+  {vec3 c=diffuseColor.rgb;float ziel=smoothstep(1.25,1.8,c.g/max(c.r,.004))*(1.-smoothstep(.75,1.1,c.b/max(c.g,.004)));
+   float u=dot(normalize(cross(dFdx(mkV),dFdy(mkV))),mkU),w=.5+.25*(sin(mkP.x*.9+1.7*sin(mkP.y*.6))+sin(mkP.z*1.1+1.4*sin(mkP.y*.8+mkP.x))),d=.5+.5*sin(mkP.x*5.3+2.*sin(mkP.y*4.1))*sin(mkP.z*4.9+2.*sin(mkP.y*5.3+mkP.x*3.));
+   float q=smoothstep(.46,.70,.55*smoothstep(.25,.9,u)+.50*(1.-smoothstep(.2,8.,mkP.y))+.60*(w-.5)+.24*(d-.5));vec3 mo=mix(vec3(.040,.080,.014),vec3(.150,.215,.040),.2+.5*d*w+.3*w);
+   diffuseColor.rgb=mix(mix(c*(.80+.2*w),mo,q*.88),mo*1.1,ziel);}`)};
+ mat.customProgramCacheKey=()=>key+'-omsz';return mat}
 // uniformy wspólne dla strefy: lasCam .. kamera w układzie strefy, lasHero .. bohater (świat)
 export const forestUniforms=(st=forestStore)=>({lasCam:{value:new T.Vector3()},lasHero:{value:null},lasFoe:{value:new T.Vector4()},lasSun:{value:new T.Vector3(0,1,0)},lasSunL:{value:new T.Vector3(0,1,0)},lasUp:{value:new T.Vector3(0,1,0)},lasT:{value:0},lasW:{value:1},lasNight:{value:0},lasGrow:{value:1},lasNm:{value:st.nm},lasDal:{value:st.dal},lasDalN:{value:st.dalN},lasPn:{value:new T.Vector3(0,1,0)},lasFar:{value:new T.Vector4(640,700,4500,4900)}});
 // typ: 'drzewo' | 'ziele' (ugina się pod krokiem) | 'runo' (także do ścięcia). fade [a,b,c,d]: zapala się a..b, gaśnie c..d (j. od kamery). H: wysokość modelu
@@ -76,7 +87,31 @@ export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null}){
   #include <alphatest_fragment>`).replace('#include <opaque_fragment>',`{vec3 n=normalize(vLn);${mech&&typ==='drzewo'?MECH(mech):''}outgoingLight=diffuseColor.rgb*vLc.rgb*lasTone(n,lasSun,lasUp)+vLg*vec3(.03,.62,.50)*(.30+1.5*lasNight);}
   #include <opaque_fragment>
   if(rlTr>0.&&vLc.a>.5)gl_FragColor.a=mix(gl_FragColor.a,-.92*texture2D(lasNm,vMapUv).b,rlTr);`)};
- m.customProgramCacheKey=()=>'las-'+typ+(mech?'-mech':'');return m}
+ m.customProgramCacheKey=()=>'las-'+typ+(mech?'-mech'+mech.polnoc+mech.gora+mech.nasada:'');return m}
+// ŁAMANIE (motion/breakage.js): ten sam wygląd co LOD0, ale dla zwykłej siatki: bez instancji, wiatru, przejść LOD i dziury widoku.
+//  u.uCut  wysokość przełomu w jednostkach geometrii (kłoda: wzdłuż osi x), u.uSide +1 zostaje część nad linią, -1 pod nią, u.uFade 0..1 znikanie wzorem
+//  Linia jest poszarpana szumem kąta wokół pnia. Gdy cięcie leży pod koroną, wszystko, co odstaje od pnia (zwisające gałęzie i liście), należy do góry.
+//  Od przełomu widać środek pnia: jasne drewno z włóknami, w głębi ciemne.
+export function fellMaterial(U,{st=forestStore,H,r=1,korona=0,os='y',mech=null}){
+ const m=new T.MeshBasicMaterial({map:st.map,alphaTest:.5,side:T.DoubleSide}),u=m.userData.u={uCut:{value:-1e4},uSide:{value:1},uFade:{value:0}},own={uPien:{value:new T.Vector4(H,r,korona,os==='x'?1:0)}};
+ m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,own,u);sh.uniforms.rlTr=RL.tr;
+  sh.vertexShader=`attribute vec2 laW,laL;attribute vec4 laC;varying vec3 vLn,vPo,vMp;varying vec4 vLc;varying float vLg,vGa;
+`+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  vPo=position;vGa=laW.x;vLc=laC*vec4(2.,2.,2.,1.);vLg=laL.y;vLn=mat3(modelMatrix)*normal;vMp=vec3(position.xz,position.y)*length(modelMatrix[1].xyz);`);
+  sh.fragmentShader=`varying vec3 vLn,vPo,vMp;varying vec4 vLc;varying float vLg,vGa;uniform float uCut,uSide,uFade;uniform vec4 uPien;uniform sampler2D lasNm;uniform float rlTr;uniform vec3 lasPn;float ciecie;${TONE}
+`+sh.fragmentShader.replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
+  {if(uFade>0.&&${GRAIN}<uFade)discard;
+   vec3 q=uPien.w>.5?vec3(vPo.y,vPo.x,vPo.z):vPo;float k=atan(q.z,q.x),jag=.42*sin(k*3.+1.7)+.30*sin(k*7.+.6)+.28*sin(k*17.+2.1);
+   ciecie=q.y-uCut-(vLc.a>.5?0.:jag*.06*min(uPien.x,uPien.y*7.));
+   if(uPien.w<.5&&uCut<uPien.z&&vGa>.02&&length(q.xz)>uPien.y*(vLc.a>.5?1.35:2.3))ciecie=max(ciecie,.01);
+   if(ciecie*uSide<0.)discard;}`).replace('#include <alphatest_fragment>',`{vec2 q=vMapUv*2048.;float lv=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));diffuseColor.a*=1.+.20*min(lv,4.);}
+  #include <alphatest_fragment>`).replace('#include <opaque_fragment>',`{vec3 n=normalize(vLn);${mech?MECH(mech):''}
+   if(!gl_FrontFacing&&vLc.a<.5){float k=atan(vPo.z,vPo.x),g=abs(ciecie)/max(uPien.y,.3),w=.80+.13*sin(k*41.+vPo.y*.6)+.09*sin(k*97.+vPo.y*1.7);
+    diffuseColor.rgb=mix(vec3(.60,.40,.20),vec3(.42,.25,.11),smoothstep(0.,1.2,g))*w*(1.-.86*smoothstep(.5,3.2,g));n=lasUp;outgoingLight=diffuseColor.rgb*lasTone(n,lasSun,lasUp);}
+   else outgoingLight=diffuseColor.rgb*vLc.rgb*lasTone(n,lasSun,lasUp)+vLg*vec3(.03,.62,.50)*(.30+1.5*lasNight);}
+  #include <opaque_fragment>
+  if(rlTr>0.&&vLc.a>.5)gl_FragColor.a=mix(gl_FragColor.a,-.92*texture2D(lasNm,vMapUv).b,rlTr);`)};
+ m.customProgramCacheKey=()=>'las-lamany'+(mech?'-'+mech.polnoc+mech.gora:'');return m}
 // cień: sama sylwetka z alfą, bez wiatru i przejść (drzewa rzucają pełny cień także wtedy, gdy kamera je przepuszcza)
 export function shadowMaterial(U,st=forestStore){const m=new T.MeshBasicMaterial({map:st.map,alphaTest:.45,side:T.DoubleSide});
  m.onBeforeCompile=sh=>{sh.uniforms.lasGrow=U.lasGrow;sh.vertexShader='uniform float lasGrow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 base=instanceMatrix[3].xyz;transformed*=smoothstep(0.,1.,lasGrow*1.6-.6*fract(base.x*.137+base.z*.071));}')};m.customProgramCacheKey=()=>'las-cien';return m}
