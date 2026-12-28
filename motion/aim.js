@@ -27,9 +27,9 @@ export function aiming(G,F,X){
   return L}
  // ściany budynków i pnie: walce b.col wzdłuż pionu planety (te same, które zatrzymują bohatera)
  // thin: linia wzroku pomija pnie i słupki (r<6), pocisk zatrzymuje się także na nich
- let thin=0;
+ let thin=0,stale=null; // stale: przeszkody z chwili startu ciosu (drzewo ścięte tym samym ciosem jeszcze go zatrzymuje)
  function walls(o,d,L){
-  const b=F.landed||F.near;if(!b?.col?.length||o.distanceTo(b.ctr)>b.R*1.3)return L;const col=b.col;
+  const b=F.landed||F.near;if(!b?.col?.length||o.distanceTo(b.ctr)>b.R*1.3)return L;const col=stale||b.col;
   for(let k=0;k<col.length;k+=5){if(col[k+3]<thin)continue;const r=col[k+3]*.94,h=col[k+4]*.85;v1.set(o.x-col[k],o.y-col[k+1],o.z-col[k+2]);
    const reach=L+r+h;if(v1.lengthSq()>reach*reach)continue;
    n.set(col[k],col[k+1],col[k+2]).sub(b.ctr).normalize();
@@ -64,7 +64,7 @@ export function aiming(G,F,X){
   if(!kind||best>L){hit.kind='';return null}
   hit.kind=kind;hit.o=who;hit.t=best;hit.i=idx;hit.point.copy(from).addScaledVector(dir,best);return hit}
  // linia wzroku od punktu do punktu: tylko bryły stałe (planety, ściany, stacje)
- function clear(from,to,ignore=null,slack=3){md.copy(to).sub(from);const L=md.length()-slack;if(L<=0)return true;md.normalize();thin=6;const h=cast(from,md,L,0,ignore,false);thin=0;return !h}
+ function clear(from,to,ignore=null,slack=3,col=null){md.copy(to).sub(from);const L=md.length()-slack;if(L<=0)return true;md.normalize();thin=6;stale=col;const h=cast(from,md,L,0,ignore,false);thin=0;stale=null;return !h}
  /* ——— 1. punkt pod celownikiem ——— */
  let cand=null,candP=null,ct=0,lastO=null,lastT=-1,sampled=false;
  function solve(){

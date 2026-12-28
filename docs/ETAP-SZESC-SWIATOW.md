@@ -9,28 +9,36 @@ Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje inte
 ## 1. Światy (NEMEA to najniższy dopuszczalny poziom; żadnego przekolorowywania tych samych roślin)
 - [ ] ZIELONA, pradawny las strefy umiarkowanej: ogromne liściaste drzewa, ruiny w mchu, paprocie i kwiaty, rzeki i wodospady, polany, górskie jeziora, leśne osady, poranna mgła, spokojne stada
 - [ ] NEMEA, pierwotna dżungla: odsłonięte korzenie, liany, warstwowe korony, burze, świecące organizmy nocą, drapieżniki terytorialne, osady na palach, bagna i zalany las
-- [ ] LODOWA, świat lodowców: popękany lód, zamarznięte wodospady, ośnieżone iglaste, śnieg niesiony wiatrem, jaskinie lodowe, zorza, zwierzęta w futrach, ślady i odkształcany śnieg, śliska powierzchnia
+- [x] LODOWA, świat lodowców: popękany lód, zamarznięte wodospady, ośnieżone iglaste, śnieg niesiony wiatrem, jaskinie lodowe, zorza, zwierzęta w futrach, ślady i odkształcany śnieg, śliska powierzchnia
+  - tajga, śnieżne pole, lodowiec, grota z pogłosem, zamarznięty wodospad, szkielet lewiatana, zorza; testy `wild/lodowa-*` (cztery) i kadry obejrzane
 - [ ] PIASKOWA, cywilizacja pustyni: kaniony, skały rzeźbione wiatrem, warstwowe klify, wielkie wydmy, łuki, oazy i podziemne źródła, rośliny pustynne, opuszczone budowle, wędrujące stada, burze piaskowe
-- [ ] SARGA i VELIN: własna ekologia, geologia, pogoda, stworzenia i architektura, zgodne z istniejącą fabułą
-- [ ] Na każdej planecie co najmniej trzy odległe od siebie miejsca warte odkrycia (18)
+- [~] SARGA i VELIN: własna ekologia, geologia, pogoda, stworzenia i architektura, zgodne z istniejącą fabułą
+  - VELIN jest: torfowiska, las skrzypów, smoczy gaj, latarnia, bazaltowe organy, parujące tarasy, mgła i deszcz; testy `wild/velin-*`. SARGA jeszcze nie
+- [~] Na każdej planecie co najmniej trzy odległe od siebie miejsca warte odkrycia (18)
+  - LODOWA 3 z 3, VELIN 3 z 3; razem 6 z 18
 
 ## 2. Studio stworzeń
-- [ ] Audyt wszystkich zwierząt i wrogów
-- [ ] Rodziny szkieletów: duże i małe czworonogi, latające, wężowe, wodne, dwunożne, ciężko opancerzone
+- [~] Audyt wszystkich zwierząt i wrogów
+  - `docs/CREATURE-AUDIT.md`; wrogowie dwunożni i opancerzeni w pracy
+- [~] Rodziny szkieletów: duże i małe czworonogi, latające, wężowe, wodne, dwunożne, ciężko opancerzone
+  - są: czworonogi, latające, wężowe i wodne (strumieniec); brakuje dwunożnych i ciężko opancerzonych
 - [ ] Każdy ważny gatunek: sylwetka, chód, żerowanie, reakcja na zagrożenie, kontakt z otoczeniem, ataki, reakcje na cios z kierunku, śmierć albo obezwładnienie
 - [ ] Różnice osobników: wiek, wielkość, barwa, znaki, temperament
 
 ## 3. Walka w powietrzu
-- [ ] cięcia kierunkowe, serie, ataki zachowujące pęd, pościg, krótkie mignięcia, przechwycenie, uniki z obrotem, ruch obronny pierścienia, parady, nurkowanie, przejścia powietrze–ziemia, podbicie z ziemi w powietrze
+- [~] cięcia kierunkowe, serie, ataki zachowujące pęd, pościg, krótkie mignięcia, przechwycenie, uniki z obrotem, ruch obronny pierścienia, parady, nurkowanie, przejścia powietrze–ziemia, podbicie z ziemi w powietrze
+  - c0a7ede, test `walka/powietrze`; brak jeszcze nagrania
 - [ ] jeden czytelny system celu: ekran, odległość, widoczność, zagrożenie, przewidywanie ruchu, dotychczasowy cel, zasłonięcie, ręczny wybór; bez przeskakiwania na obce cele
 - [ ] każda broń: zgodny obraz, kolizja i obrażenia
 
 ## 4. Odczucie ciosu
-- [ ] zatrzymanie, impuls kamery, odrzut broni, zachwianie wroga, cząstki wg materiału, światło, fala, ślad na powierzchni, odłamki, dźwięk; różnice: ciało, pancerz, skała, lód, drewno, tarcza, statek, powierzchnia planety
+- [~] zatrzymanie, impuls kamery, odrzut broni, zachwianie wroga, cząstki wg materiału, światło, fala, ślad na powierzchni, odłamki, dźwięk; różnice: ciało, pancerz, skała, lód, drewno, tarcza, statek, powierzchnia planety
+  - odrzut łuku, promienia i wiązki (tylko kamera), strzały poruszają wodę, grunt i osadę; różnice materiałów w `nova/combat-feel`
 - [ ] dostępność: wstrząsy kamery, rozmycie ruchu, błyski
 
 ## 5. Fizyka otoczenia
-- [ ] drzewa łamiące się w miejscu trafienia i padające w kierunku ciosu, gałęzie, skały do rozbicia, rośliny i woda, ślady w błocie i śniegu, trwałe ślady na powierzchniach, kratery zgodne z pędem, fala uderzeniowa, reakcja budowli; Rapier tylko blisko
+- [~] drzewa łamiące się w miejscu trafienia i padające w kierunku ciosu, gałęzie, skały do rozbicia, rośliny i woda, ślady w błocie i śniegu, trwałe ślady na powierzchniach, kratery zgodne z pędem, fala uderzeniowa, reakcja budowli; Rapier tylko blisko
+  - drzewa i las (`walka/lamanie`, `walka/lamanie-las`), woda i budowle (`osada/wstrzas`), ślady w śniegu (`wild/odciski`); bez pomiaru na wolnej maszynie
 
 ## 6. Ultra
 - [ ] sprawdzić, czy 144 kl./s to granica ekranu; zmierzyć rzeczywisty zapas CPU i GPU
@@ -38,7 +46,8 @@ Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje inte
 - [ ] widoczność bohatera na LODOWEJ i VELINIE
 
 ## 7. Dźwięk
-- [ ] przestrzeń, tłumienie, pogłos, kroki wg materiału, wiatr, las, zwierzęta, wodospady, pod wodą, miecz, trafienia, pierścień, bliskość bossa i czarnej dziury, miks adaptacyjny, przejście atmosfera–próżnia
+- [~] przestrzeń, tłumienie, pogłos, kroki wg materiału, wiatr, las, zwierzęta, wodospady, pod wodą, miecz, trafienia, pierścień, bliskość bossa i czarnej dziury, miks adaptacyjny, przejście atmosfera–próżnia
+  - `motion/acoustics.js`: pogłos, woda, próżnia, wodospady, zwierzęta, tętno bossa, miks; testy `dzwiek/akustyka`, `dzwiek/kroki`. Sprawdzone pomiarem poziomów, nie odsłuchem
 
 ## 8. Odbiór
 - [ ] `biosfera/fleet` bez losowych porażek; pełna regresja i flota na końcowym kodzie

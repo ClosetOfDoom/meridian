@@ -51,11 +51,13 @@ export function deaths(G,F){
   return true}
  /* ——— płaszczki ——— */
  function fall(o,dir,frame){if(!o.world)return false;d.copy(dir||d.copy(o.world).sub(H.pos)).normalize().transformDirection(m.copy(frame).invert());o.dth={t:0,vx:d.x*16,vy:4,vz:d.z*16,gy:null,on:false};st.mantas++;return true}
+ // przechył do spadku gruntu pod leżącym ciałem (układ strefy)
+ function spadek(at,frame,b){const inv=m.copy(frame).invert(),h=(x,z)=>{p.set(at.x+x,at.y,at.z+z).applyMatrix4(frame);n.copy(p).sub(b.ctr).normalize();return p.copy(b.ctr).addScaledVector(n,F.heightAt(b,n)).applyMatrix4(inv).y},r=5,w=new T.Vector3(h(-r,0)-h(r,0),2*r,h(0,-r)-h(0,r)).normalize();return new T.Quaternion().setFromUnitVectors(UP,w)}
  function manta(o,dt,frame,b){
   const c=o.dth;if(!c||c.off)return;c.t+=dt;const g=o.m;
   if(c.gy===null||!c.on){p.copy(g.position).applyMatrix4(frame);n.copy(p).sub(b.ctr).normalize();const h=F.heightAt(b,n);p.copy(b.ctr).addScaledVector(n,h).applyMatrix4(m.copy(frame).invert());c.gy=p.y}
   if(!c.on){c.vy-=46*dt;g.position.x+=c.vx*dt;g.position.y+=c.vy*dt;g.position.z+=c.vz*dt;g.rotateZ(dt*3.4);g.rotateX(dt*.9);
-   if(g.position.y<=c.gy+1.1){g.position.y=c.gy+1.1;c.on=true;c.t=Math.max(c.t,0);c.t0=c.t;q.setFromAxisAngle(UP,Math.atan2(c.vx,c.vz));c.q=q.clone();G.burst(o.world,16,34,.6,1.7,0xc9b07c)}
+   if(g.position.y<=c.gy+1.1){g.position.y=c.gy+1.1;c.on=true;c.t=Math.max(c.t,0);c.t0=c.t;q.setFromAxisAngle(UP,Math.atan2(c.vx,c.vz));c.q=q.clone();if(o.rig)c.q.premultiply(spadek(g.position,frame,b));G.burst(o.world,16,34,.6,1.7,0xc9b07c)}
    for(const w of o.wings)w.rotation.z*=Math.exp(-dt*2)}
   else{g.quaternion.slerp(c.q,1-Math.exp(-dt*9));const k=c.t-c.t0;if(k>MANTA-3){const e=clamp((k-MANTA+3)/3,0,1);o.mat.opacity=o.line.opacity=1-e;if(Math.random()<dt*24)G.emit(o.world.x,o.world.y,o.world.z,(Math.random()-.5)*12,(Math.random()-.5)*12,(Math.random()-.5)*12,.9,1.1,0x7affee,.2);if(e>=1){g.visible=false;c.off=true}}}
   o.world.copy(g.position).applyMatrix4(frame)}
