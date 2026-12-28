@@ -2,7 +2,7 @@
 Znaki: pochylenie + = w tył (pierś w górę), skręt + = w lewo, przechył + = na lewy bok. Dłoń: (na zewnątrz, do przodu, w górę) od barku, w długościach ręki, w układzie klatki piersiowej.
 Stopa: przesunięcie (na zewnątrz, do przodu, w górę) kłębu stopy od spoczynku, uniesienie pięty p, skręt y. Chody: faza na CYCLE jednostek drogi, stopa podporowa cofa się dokładnie z prędkością gruntu.
 Upadki i powalenie: ciało samo znajduje grunt (najniższy wierzchołek skóry na poziomie 0), więc nie wisi w powietrzu ani nie tonie."""
-import math, numpy as np
+import os, math, numpy as np
 import creature_moves as Mv
 from creature_moves import RX, RY, RZ, rot, unit, pchip, FPS
 V = lambda *a: np.array(a, float); ss = Mv.ss; TAU = 2 * math.pi
@@ -64,7 +64,9 @@ class kit:
         ED = np.unique(np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1), axis=0); l0 = np.linalg.norm(PG[ED[:, 0]] - PG[ED[:, 1]], axis=1); out = {}
         for n in ('walk', 'run', 'wind', 'strike', 'fallB'):
             T, fn, lp = K.CLIPS[n]; hi = 0
-            for i in range(9): L, h, P, D = K.solve(fn(i / 8), n); p = lbs(K, D, P, PG, W); hi = max(hi, (np.linalg.norm(p[ED[:, 0]] - p[ED[:, 1]], axis=1) - l0).max())
+            for i in range(9):
+                L, h, P, D = K.solve(fn(i / 8), n); p = lbs(K, D, P, PG, W); e = np.linalg.norm(p[ED[:, 0]] - p[ED[:, 1]], axis=1) - l0; hi = max(hi, e.max())
+                if n == 'run' and os.environ.get('SKORA'): w_ = lambda v: {K.BN[b]: round(float(W[v, b]), 2) for b in np.nonzero(W[v])[0]}; log('klatka', i, [(round(float(e[k]), 2), PG[ED[k, 0]].round(2).tolist(), w_(ED[k, 0]), w_(ED[k, 1])) for k in np.argsort(-e)[:4]])
             out[n] = round(float(hi), 2)
         log('najdłuższe rozciągnięcie krawędzi', out, 'brak zasięgu nóg', {k: round(float(v), 2) for k, v in K.over.items() if v > .02}, 'najniższy punkt', {k: round(float(v), 2) for k, v in K.low.items() if v < -.12})
 def rodr(k, a): a = math.radians(a); K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]]); return np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K

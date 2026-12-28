@@ -66,7 +66,7 @@ export function trooper(G,{SP,names,id,par,clips,N,src,skin,REST}){
   const o=i.who,hp=o?.hp;if(!(i.hp0>0)||hp===undefined)return;const want=hp<=.35*i.hp0?2:hp<=.6*i.hp0?1:0;
   while(i.lost.length<want){const s=(Math.abs(q.sx)>.2?q.sx<0:q.side>0)?'NaramL':'NaramR',n=i.lost.length?'Helm':s,b=id[n];i.lost.push(n);if(b===undefined)continue;
    const p=piece(b),bone=i.bones[b],root=i.obj.parent;if(!root)continue;bone.updateWorldMatrix(true,false);m0.copy(root.matrixWorld).invert().multiply(bone.matrixWorld).decompose(v0,q0,s0);root.add(p.g);p.g.position.copy(v0);p.g.quaternion.copy(q0);p.g.scale.copy(s0);p.g.visible=true;
-   const u=i.mat.userData.u,w=p.m.material.userData.u;for(const k of ['uLo','uHi','uSpot'])w[k].value.copy(u[k].value);w.uBio.value.copy(u.uBio.value);const Y=i.yaw,wx=q.fx*Math.sin(Y)+q.sx*Math.cos(Y),wz=q.fx*Math.cos(Y)-q.sx*Math.sin(Y);
+   const u=i.mat.userData.u,w=p.m.material.userData.u;for(const k of ['uLo','uHi','uSpot','uTkan'])w[k].value.copy(u[k].value);w.uBio.value.copy(u.uBio.value);const Y=i.yaw,wx=q.fx*Math.sin(Y)+q.sx*Math.cos(Y),wz=q.fx*Math.cos(Y)-q.sx*Math.sin(Y);
    Object.assign(p,{t:0,vx:wx*13+(n==='NaramL'?1:n==='NaramR'?-1:0)*5*Math.cos(Y),vy:15,vz:wz*13-(n==='NaramL'?1:n==='NaramR'?-1:0)*5*Math.sin(Y),ax:new T.Vector3(wz+.2,.35,-wx).normalize(),sp:9,k:s0.x,H:i.gnd,hop:0});shed.push(p);bone.scale.setScalar(.0001);
    if(o.world)G.burst?.(o.world,16,46,.34,1,0xffd9a0)}}
  // jak głęboko pod środkiem płyty jest jej najniższy wierzchołek w bieżącym ułożeniu (co trzeci wierzchołek), żeby leżała na gruncie; czubki kolców trochę się wbijają

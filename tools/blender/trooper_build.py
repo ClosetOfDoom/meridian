@@ -84,6 +84,10 @@ else:
 W /= W.sum(1)[:, None] + 1e-12; W[W.sum(1) < .5, BI['Hips']] = 1; deg = np.bincount(ED.ravel(), minlength=N)[:, None]; keep = W.copy()
 for _ in range(5):
     S_ = np.zeros_like(W); np.add.at(S_, ED[:, 0], W[ED[:, 1]]); np.add.at(S_, ED[:, 1], W[ED[:, 0]]); W = .5 * W + .5 * S_ / deg; W[RIG] = keep[RIG]
+if ZB:      # szew płaszcza z nogą (jedna siatka): przejście wag rozłożone na kilka rzędów, żeby w biegu nie rozciągał się jeden trójkąt
+    ce = W[:, [i for n, i in BI.items() if n.startswith('Plaszcz')]].sum(1); sz = (sm(.02, .2, ce) * sm(.02, .2, 1 - ce))[:, None]
+    for _ in range(4): S_ = np.zeros_like(sz); np.add.at(S_, ED[:, 0], sz[ED[:, 1]]); np.add.at(S_, ED[:, 1], sz[ED[:, 0]]); sz = np.maximum(sz, S_ / deg)
+    for _ in range(16): S_ = np.zeros_like(W); np.add.at(S_, ED[:, 0], W[ED[:, 1]]); np.add.at(S_, ED[:, 1], W[ED[:, 0]]); W = W + .6 * sz * (S_ / deg - W); W[RIG] = keep[RIG]
 for s in LR:
     o = sgn(s) * x < -.02
     for a in ('UpLeg', 'Leg', 'Foot', 'ToeBase'): W[o, BI[s + a]] = 0

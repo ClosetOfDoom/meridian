@@ -3,7 +3,7 @@
    node tools/qa/stwory-kadry.cjs http://127.0.0.1:4173/ <katalog> <przedrostek> --swiat LODOWA|ZIELONA|PIASKOWA|NEMEA|SARGA|VELIN [--godz 11] [--pogoda rain] [--only ...] [--wys 1080]
    Drapieżnik: bok, przod, tyl34, 34, glowa, d30, d60, noc, zapowiedz, skok, cios, zblizenie (atak z bliska), seria (klatki walki co 0,1 s), smierc, bieg, lezy.
    Stado: stado (pięć sztuk, kamera na wysokości oczu), staz (widok z góry), pasie, pije, nasluch, ucieczka, lezace, mlode, stadoNoc.
-   Najeźdźcy: najzS, najbS i pozostałe o przedrostku naj (z = zbir, b = brutal, g = grupa). Latające: przedrostek lat.
+   Najeźdźcy: najzS, najbS i pozostałe o przedrostku naj (z = zbir, b = brutal, g = grupa). Latające: przedrostek lat. Osobniki w rzędzie: rzadStado, rzadWrogi, rzadZbiry, rzadBrutale, rzadLat.
    Każde ujęcie powstaje z zachowania gry (herd.js, foe-mind.js); ustawiane są tylko miejsce, godzina i kamera. */
 const {chromium}=require('playwright'),path=require('node:path'),fs=require('node:fs');
 const [url0,out,pre='k']=process.argv.slice(2),opt=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
@@ -76,7 +76,14 @@ const only=opt('--only')?.split(','),WORLD=opt('--swiat','LODOWA'),HOUR=+opt('--
      F.damage.apply(q,co==='smierc'?{amount:99,type:'blade',dir}:{amount:co==='mocne'?F.damage.POWER.blade*1.6:F.damage.POWER.blade*.4,type:'blade',dir});if(co==='mocne'&&!(q.stun>.3))F.damage.apply(q,{amount:F.damage.POWER.blade*.8,type:'blade',dir});
      const r=[];for(let i=0;i<(o.n||12);i++){if(co!=='smierc'){q.cool=9;q.warn=0}stepG(1)}}
     if(o.oczy)return snap(null);if(q.hp<=0&&q.dth)return snap(camAt({world:q.world,yaw:o.yaw??Math.PI},o.d||17,o.az||1.1,o.el??.2,-1.5,o.fov));return snap(camAt({world:q.world,yaw:co==='stoi'?y0:q.yaw},o.d||15,o.az??.8,o.el??.1,1.5,o.fov))},[id,co,o]);
+  // osobniki w rzędzie, bokiem do kamery: stado, dzikie, zbiry, brutale, latacze
+  const rzad=(co,o={})=>p.evaluate(([co,o])=>{const P=Z().people,b=F.landed;put(BX,BZ-60);
+    if(co==='lat'){const A=Z().sky.actors.filter(q=>q.hp>0);only([]);stepG(30);A.sort((u,v)=>u.i-v.i).forEach((q,k)=>{q.m.position.set(BX+(k-2)*o.dx,F.heightAt(b,V3(0,1,0))*0+(Z().people.find(r=>r.gy!==undefined)?.gy||0)+26+(k%2)*7,BZ+30);q.m.rotation.set(0,Math.PI*.82,0);q.rig.root.rotation.z=0;q.rig.play('glide',0);q.rig.mixer.update(.2*k);q.m.visible=true});return snap(camOn(BX,BZ+30,28,o.d,Math.PI,o.el,o.fov))}
+    let m;if(co==='stado'){m=P.filter(q=>!q.person&&!q.hostile&&q.pack).slice(0,o.n||7)}else if(co==='wrogi')m=P.filter(q=>q.hostile&&!q.raid).slice(0,5);else{for(let i=P.length-1;i>=0;i--)if(P[i].raid)P.splice(i,1);m=Array.from({length:40},(_,i)=>100+i).filter(i=>(i%2===0)===(co==='brutale')).slice(0,5).map((id,k)=>{const q={raid:true,x:BX,z:BZ+30,id,home:{x:BX,z:BZ+30},hostile:true,phase:id-100,yaw:Math.PI,sc:1.55,walk:0,hp:4,cool:0,warn:0};P.push(q);return q})}
+    only(m);const w=o.dx||9;for(let i=0;i<150;i++){put(BX,BZ-60);m.forEach((q,k)=>Object.assign(q,{hp:Math.max(q.hp,3),dth:null,fear:0,scare:0,warn:0,cool:9,stun:0,x:BX+(k-(m.length-1)/2)*w,z:BZ+30+(k%2)*(o.dz||0),yaw:o.yaw??Math.PI*.72}));stepG(1)}
+    console.log(co,m.map(q=>q.id+':'+q.rig?.key).join());return snap(camOn(BX,BZ+30,o.h||3.4,o.d||38,Math.PI,o.el??.1,o.fov))},[co,o]);
   const shots={
+   rzadStado:()=>rzad('stado',{d:25,dx:6.6,n:6,h:2.6,dz:3}),rzadWrogi:()=>rzad('wrogi',{d:24,dx:9,h:2.6}),rzadZbiry:()=>rzad('zbiry',{d:26,dx:7,h:5,yaw:Math.PI*.86}),rzadBrutale:()=>rzad('brutale',{d:32,dx:10,h:5,yaw:Math.PI*.86}),rzadLat:()=>rzad('lat',{d:52,dx:17,el:-.25}),
    bok:()=>calm(1,16,Math.PI/2,.06,0),przod:()=>calm(1,14,.32,.05,0),'34':()=>calm(1,15,.8,.12,0),tyl34:()=>calm(1,17,2.5,.3,0),glowa:()=>calm(1,8,.7,.1,2.4),d30:()=>calm(1,30,1.1,.12,0),d60:()=>calm(1,60,1.1,.12,0),lezy:()=>calm(0,16,1.2,.14,0),
    zapowiedz:()=>fight('zapowiedz'),skok:()=>fight('skok'),cios:()=>fight('cios'),zblizenie:()=>fight('blisko'),
    gracz:()=>p.evaluate(()=>{const o=foe([3,24]);for(let i=0;i<60*20;i++){keep();stepG(1);if(o.warn>0&&o.warn<.5)break}return snap(null)}),

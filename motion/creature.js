@@ -9,6 +9,7 @@
    fx: pchnięcie wzdłuż ciała (+ do przodu), sx: w bok (+ w lewo zwierzęcia, lokalne +X). Pole o.rx właściciela (motion/deaths.js) jest odczytywane samo: nowy obiekt = nowa reakcja;
    tu upływa jego czas (t, hold) i tu znika po dur, tak samo jak u postaci z motion/cast.js – hold wstrzymuje też odrzut w deaths.reel. */
 import * as T from 'three';
+import {osobnik} from './species.js';
 import {trooper} from './trooper.js';
 const FPS=30,TAU=Math.PI*2,clamp=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const LEAP=.27; // jak w foe-mind.js: ostatnie 0,27 s zapowiedzi to skok
@@ -44,7 +45,7 @@ export function creature(G,gltf,SP){
  const W=new Float32Array(N*4),P=new Float32Array(N*3),tq=new Float32Array(16),tv=new Float32Array(12);
  function fk(q,h){for(let i=0;i<N;i++){const p=par[i],i4=i*4,i3=i*3;if(p<0){P[i3]=RT[i3];P[i3+1]=RT[i3+1];P[i3+2]=RT[i3+2];W.set(q.subarray(i4,i4+4),i4);continue}
   const t=i===HIPS&&h?h:RT,o=i===HIPS&&h?0:i3,e=BS[p];turn(tv,0,W,p*4,t[o]*e,t[o+1]*e,t[o+2]*e);P[i3]=P[p*3]+tv[0];P[i3+1]=P[p*3+1]+tv[1];P[i3+2]=P[p*3+2]+tv[2];mul(W,i4,W,p*4,q,i4)}}
- fk(RQ,null);const ball=(k,o)=>{const a=LEG[k][3]*3,b=LEG[k][4]*3;o[0]=(P[a]+P[b])/2;o[1]=(P[a+1]+P[b+1])/2;o[2]=(P[a+2]+P[b+2])/2};
+ fk(RQ,null);const P0=P.slice();const ball=(k,o)=>{const a=LEG[k][3]*3,b=LEG[k][4]*3;o[0]=(P[a]+P[b])/2;o[1]=(P[a+1]+P[b+1])/2;o[2]=(P[a+2]+P[b+2])/2};
  const REST=LEG.map((_,k)=>{const o=[0,0,0];ball(k,o);return o}),FLOOR=REST[0][1],LEN=LEG.map(l=>{const d=(a,b)=>Math.hypot(P[a*3]-P[b*3],P[a*3+1]-P[b*3+1],P[a*3+2]-P[b*3+2]);return [d(l[0],l[1]),d(l[1],l[2])]}),TI=names.map((_,i)=>TAIL.indexOf(i)),JX=[0,0,0];
  {const h=HEAD*4,q=[-W[h],-W[h+1],-W[h+2],W[h+3]];turn(JX,0,q,0,1,0,0)} // lewa strona zwierzęcia w układzie kości głowy
  const clips={};
@@ -59,16 +60,29 @@ export function creature(G,gltf,SP){
  // ————— materiał: toon jak reszta obsady + normalne, połysk z szorstkości, obrys światła, świecące znaki —————
  const FUR=(()=>{let f=false;src.traverse(o=>{if(o.isMesh&&o.geometry.attributes.color)f=true});return f})(),mat0=(()=>{let m;src.traverse(o=>{if(o.isMesh)m??=o.material});return m})();mat0.map.colorSpace=T.SRGBColorSpace;for(const k of ['map','normalMap','emissiveMap','roughnessMap'])mat0[k].anisotropy=4;
  const EXT=(()=>{let e=1;src.traverse(o=>{if(o.isMesh&&o.name==='body0'){o.geometry.computeBoundingBox();const s=o.geometry.boundingBox.getSize(new T.Vector3());e=Math.max(s.x,s.y,s.z)}});return e})(),LOOK={ink:.97,self:.32,rim:.6,...SP.look},f1=x=>x.toFixed(4);
+ // położenie wierzchołka w jednostkach gry (siatka bywa skwantowana): spoczynek kości * jej macierz odwrotna
+ const RAW=(()=>{let m;src.traverse(o=>{if(o.isMesh&&o.name==='body0')m=o});const k=m.skeleton.bones.findIndex(b=>b.name==='Hips');return new T.Matrix4().copy(src.matrixWorld).invert().multiply(m.skeleton.bones[k].matrixWorld).multiply(m.skeleton.boneInverses[k]).multiply(m.bindMatrix).elements.slice()})();
+ const J3=n=>[P0[id[n]*3],P0[id[n]*3+1],P0[id[n]*3+2]].map(f1);
+ // osobnik: łata innej barwy (każdy ma swój układ), siwy pysk, blizny po pazurach
+ const ZNAKI=BI?'':(h=>`
+ float la=smoothstep(.55,.6,n3(vSkora*.5+uOsob.x)+.08*n3(vSkora*4.+uOsob.x));diffuseColor.rgb=mix(diffuseColor.rgb,uLata*(.22+1.15*lum),la*uOsob.y);
+ float sw=uOsob.z*smoothstep(.35,1.5,vCia.z-${h[2]})*smoothstep(1.3,.4,vCia.y-${h[1]});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.6,.57)*(.5+.9*lum),sw);
+ float bl=smoothstep(.62,.7,n3(vSkora*.7+uOsob.x*1.7+31.))*smoothstep(.8,.93,abs(fract(dot(vSkora,vec3(.5,1.1,2.1))*1.6+.25*n3(vSkora*2.))-.5)*2.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.3,.26),bl*uOsob.w);`)(J3('Head'));
+ // najeźdźca: barwa tkanin i lamówek jego chorągwi, obręcze stopnia na jednym przedramieniu, pas przez hełm
+ const BARWY=!BI?'':((l,r,h)=>`
+ float tk=uTkan.w*smoothstep(.008,.04,min(diffuseColor.r,diffuseColor.b)-1.15*diffuseColor.g);diffuseColor.rgb=mix(diffuseColor.rgb,uTkan.rgb*(.3+7.*lum),tk);
+ float rx=vCia.x*uOsob.x,rk=(rx-${l[0]})/(${r[0]}-(${l[0]})),ob=0.;if(abs(vCia.y-${l[1]})<1.1&&rk>0.&&rk<1.)ob=step(rk*7.,2.*uOsob.z)*step(.45,fract(rk*3.5));
+ float ph=uOsob.w*step(${h[1]},vCia.y)*step(abs(vCia.x-.12*uOsob.x),.17)*step(-.2,vCia.z-${h[2]});diffuseColor.rgb=mix(diffuseColor.rgb,uLata*(.45+.9*sqrt(lum)),max(ob,ph)*uOsob.y);`)(J3('LeftForeArm'),J3('LeftHand'),J3('Head'));
  function skin(){
   const m=new T.MeshToonMaterial({map:mat0.map,normalMap:mat0.normalMap,emissiveMap:mat0.emissiveMap,emissive:0xffffff,gradientMap:G.toonGrad,...(FUR?{vertexColors:true,alphaTest:.42,side:T.DoubleSide}:{})});m.normalScale.copy(mat0.normalScale).multiplyScalar(1.1);
-  const u=m.userData.u={uBio:{value:new T.Vector3(.1,.95,.78)},uHot:{value:1.1},uRough:{value:mat0.roughnessMap},uLo:{value:new T.Vector3(1,1,1)},uHi:{value:new T.Vector3(1,1,1)},uSpot:{value:new T.Vector4()}};
-  m.customProgramCacheKey=()=>'stwor-'+(FUR?'futro-':'')+(SP.marks||'')+JSON.stringify(LOOK);
+  const u=m.userData.u={uBio:{value:new T.Vector3(.1,.95,.78)},uHot:{value:1.1},uRough:{value:mat0.roughnessMap},uLo:{value:new T.Vector3(1,1,1)},uHi:{value:new T.Vector3(1,1,1)},uSpot:{value:new T.Vector4()},uOsob:{value:new T.Vector4()},uLata:{value:new T.Vector3(1,1,1)},uTkan:{value:new T.Vector4()}};
+  m.customProgramCacheKey=()=>'stwor-'+(BI?'zolnierz-'+NAME+'-':SP.marks?NAME+'-':'')+(FUR?'futro-':'')+(SP.marks||'')+JSON.stringify(LOOK);
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
    if(SP.marks){ // znaki osobnika: szum w położeniu spoczynkowym skóry (przed skinningiem), więc plamy trzymają się ciała
-    s.vertexShader='varying vec3 vSkora;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vSkora=position*'+f1(8/EXT)+';');
-    s.fragmentShader='varying vec3 vSkora;uniform vec3 uLo,uHi;uniform vec4 uSpot;\nfloat h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'
+    s.vertexShader='varying vec3 vSkora,vCia;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vSkora=position*'+f1(8/EXT)+';vCia=(mat4('+RAW.map(x=>x.toFixed(6)).join()+')*vec4(position,1.)).xyz;');
+    s.fragmentShader='varying vec3 vSkora,vCia;uniform vec3 uLo,uHi,uLata;uniform vec4 uSpot,uOsob,uTkan;\nfloat h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'
      +s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
- {float lum=dot(diffuseColor.rgb,vec3(.3,.55,.15));float pl=smoothstep(.5,.62,n3(vSkora*uSpot.y+uSpot.x)+.12*n3(vSkora*uSpot.y*3.+uSpot.x))*uSpot.z;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lum),uSpot.w);diffuseColor.rgb*=mix(uLo,uHi,smoothstep(.05,.42,lum))*(1.+pl*(lum<.2?1.:-.45));}`)}
+ {float lum=dot(diffuseColor.rgb,vec3(.3,.55,.15));float pl=smoothstep(.5,.62,n3(vSkora*uSpot.y+uSpot.x)+.12*n3(vSkora*uSpot.y*3.+uSpot.x))*uSpot.z;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lum),uSpot.w);diffuseColor.rgb*=mix(uLo,uHi,smoothstep(.05,.42,lum))*(1.+pl*(lum<.2?1.:-.45));${BI?BARWY:ZNAKI}}`)}
    if(FUR)s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = [^;]+;/,'float faceDirection=1.;')) // karta sierści świeci jak skóra pod nią z obu stron
     .replace('#include <alphatest_fragment>','{vec2 e=fwidth(vMapUv)*1024.;diffuseColor.a*=1.+.28*max(0.,log2(max(max(e.x,e.y),1e-4)));}\n#include <alphatest_fragment>'); // mipmapy rozmywają kosmyki do zera: krycie rośnie z poziomem
    s.fragmentShader='uniform vec3 uBio;uniform float uHot;uniform sampler2D uRough;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
@@ -105,7 +119,7 @@ export function creature(G,gltf,SP){
  function reset(i,o,x,z,yaw){
   const r=((o.id||0)*.618034+(o.phase||0)*.37)%1;i.seed=r<0?r+1:r;i.who=o;i.fresh=true;i.st='idle';i.u=i.seed;i.t=0;i.ph=i.seed;i.k=0;i.fade=1;i.v=0;i.th=0;i.w=0;i.x=x;i.z=z;i.yaw=yaw;i.slope=i.roll=i.lift=i.drop=0;i.ly=i.lp=0;i.vel={};i.kursV=yaw;i.dt=0;i.dead=0;i.side='';i.knock=null;i.stag=null;
   i.landT=9;i.killT=9;i.mode='';i.near=null;i.roarT=9;i.rw=1;i.mute=0;i.idleT=2+5*i.seed;i.lookT=9;i.backT=0;i.wound=false;i.stun=0;i.hitT=9;i.hitD=.4;i.hit='hitF';i.hold=0;i.re=false;i.rx.length=0;i.seen=o.rx||null;i.vy=0;i.hop=0;i.low=0;i.lean=0;i.al=0;i.thr=0;i.seenFight=false;i.claw=i.seed*3|0;i.tail.fill(0);
-  const tr=i.traits=SP.traits(o,i.seed),u=i.mat.userData.u;build(i,tr);i.vs=tr.vs;i.bold=tr.bold??1;i.mat.color.setRGB(...(tr.coat||[1,1,1]));i.glow=tr.glow||[0,0,0];u.uLo.value.fromArray(tr.dark||[1,1,1]);u.uHi.value.fromArray(tr.light||[1,1,1]);u.uSpot.value.fromArray(tr.spot||[0,1,0,0]);for(const f of i.foot){f.on=false;f.ox=f.oz=0;f.st=9}if(BI)tr0.reset(i,o)
+  const tr=i.traits=SP.traits(o,i.seed),u=i.mat.userData.u;build(i,tr);i.vs=tr.vs;i.bold=tr.bold??1;i.mat.color.setRGB(...(tr.coat||[1,1,1]));i.glow=tr.glow||[0,0,0];u.uLo.value.fromArray(tr.dark||[1,1,1]);u.uHi.value.fromArray(tr.light||[1,1,1]);u.uSpot.value.fromArray(tr.spot||[0,1,0,0]);const os=osobnik(SP,o,i.seed,tr);u.uOsob.value.fromArray(os.znak);u.uLata.value.fromArray(os.lata);u.uTkan.value.fromArray(os.tkan);i.post=os.post;i.tempo=os.tempo;for(const f of i.foot){f.on=false;f.ox=f.oz=0;f.st=9}if(BI)tr0.reset(i,o)
  }
  // ————— reakcje —————
  function react(i,rx){
@@ -155,7 +169,7 @@ export function creature(G,gltf,SP){
   if(Math.abs(i.w)>(i.st==='turnL'||i.st==='turnR'?.35:.7)){pick=i.w>0?'turnL':'turnR';at=-1;return}
   // bezruch: co kilka sekund węszenie i rozejrzenie się; podczas szukania zaraz po zatrzymaniu
   if(i.st==='look'&&i.lookT<clips.look.T&&!i.fight){i.lookT+=dt;pick='look';at=i.lookT/clips.look.T;return}
-  i.idleT-=dt*(m?.st===3?6:1);if(i.idleT<=0&&!i.fight){i.idleT=6+6*i.seed;i.lookT=0;pick='look';at=0;return}
+  i.idleT-=dt*(m?.st===3?6:1);if(i.idleT<=0&&!i.fight){i.idleT=(6+6*i.seed)/i.tempo;i.lookT=0;pick='look';at=0;return}
   pick='idle';at=-2}
  // roślinożerca: chód–kłus–cwał, wypas, picie, nasłuchiwanie, leżenie; płochliwość (bold) decyduje, jak często podnosi głowę
  function grazer(i,o,act,v,dt){
@@ -207,7 +221,7 @@ export function creature(G,gltf,SP){
     ks=clamp(.62+.42*vj/(A.v*i.ks),.62,1.22)*(BI?1-.3*Math.abs(Math.sin(i.th)):1);i.ph+=d/(A.L*ks)}
    u=i.ph}
   else if(at===-1){i.ph+=Math.abs(dyaw)/(80*Math.PI/180);u=i.ph}
-  else if(at===-2){i.u+=dt/c.T*(pick==='idle'&&i.fight?1.35:1);u=i.u}
+  else if(at===-2){i.u+=dt/c.T*(pick==='idle'?(i.fight?1.35:1)*i.tempo:1);u=i.u}
   i.t+=dt;const fr=sample(c,u,!!LOOP[pick],smp,smh);
   if(i.sw){i.sw=false;for(let k=0;k<N*4;k+=4){const S=i.S;iq[0]=-smp[k];iq[1]=-smp[k+1];iq[2]=-smp[k+2];iq[3]=smp[k+3];mul(i.O,k,S,k,iq,0);if(i.O[k+3]<0)for(let j=0;j<4;j++)i.O[k+j]*=-1}for(let k=0;k<3;k++)i.hO[k]=i.hS[k]-smh[k]}
   i.fade=Math.min(1,i.fade+dt/i.fT);const kf=1-i.fade*i.fade*i.fade*(i.fade*(6*i.fade-15)+10);
@@ -238,9 +252,9 @@ export function creature(G,gltf,SP){
    if(b===HIPS){{const e=bs[p];turn(tv,0,W,p*4,i.plain?i.hS[0]:RT[HIPS*3]*e+(i.hS[0]-RT[HIPS*3])*KL,i.plain?i.hS[1]:hy0*e+(i.hS[1]-hy0)*KL+i.up,i.plain?i.hS[2]:RT[HIPS*3+2]*e+(i.hS[2]-RT[HIPS*3+2])*KL)}tv[1]-=hurt;turn(P,b3,sl,0,tv[0]+P[p*3],tv[1]+P[p*3+1],tv[2]+P[p*3+2]);P[b3+1]+=i.lift/s;mul(tq,0,W,p*4,Q,b4);mul(W,b4,sl,0,tq,0);
     if(!i.dead)extra(b,i.lean+R[0]*.5-clamp(i.vy*.008,-.11,.11),R[1]*.4,clamp(-w*mv*.055,-.16,.16)+R[2]*.6);continue}
    {const e=bs[p];turn(tv,0,W,p*4,RT[b3]*e,RT[b3+1]*e,RT[b3+2]*e)}P[b3]=P[p*3]+tv[0];P[b3+1]=P[p*3+1]+tv[1];P[b3+2]=P[p*3+2]+tv[2];mul(W,b4,W,p*4,Q,b4);if(i.dead)continue;
-   if(b===id.Spine2)extra(b,R[0]*.5+i.thr*.06,w*mv*.05+R[1]*.5,R[2]*.4);else if(b===id.Chest)extra(b,R[0]*.6+i.thr*.1,w*mv*.06+i.ly*.12+R[1]*.5,R[2]*.4);
+   if(b===id.Spine2)extra(b,R[0]*.5+i.thr*.06+i.post[0],w*mv*.05+R[1]*.5,R[2]*.4+i.post[1]);else if(b===id.Chest)extra(b,R[0]*.6+i.thr*.1+i.post[0]*.6,w*mv*.06+i.ly*.12+R[1]*.5,R[2]*.4);
    else if(b===id.Neck1)extra(b,i.slope*.3+i.lp*.3+R[3]*.4-i.thr*.12,i.ly*.22+w*.05+R[4]*.4,R[5]*.3);else if(b===id.Neck2)extra(b,i.slope*.3+i.lp*.3+R[3]*.4,i.ly*.28+w*.05+R[4]*.4,R[5]*.3);
-   else if(b===HEAD)extra(b,i.slope*.2+i.lp*.4+R[3]*.4,i.ly*.38+R[4]*.4,R[5]*.5);
+   else if(b===HEAD)extra(b,i.slope*.2+i.lp*.4+R[3]*.4+i.post[2],i.ly*.38+R[4]*.4,R[5]*.5-i.post[1]*1.4);
    else if(b===id.Jaw){const k=R[7]*.6+i.thr*.42+(i.fight?.05+.035*Math.sin(i.u*9+i.seed*6):0);if(k>.001){turn(tv,0,W,p*4,JX[0],JX[1],JX[2]);const q=Math.sin(k/2);dq[0]=tv[0]*q;dq[1]=tv[1]*q;dq[2]=tv[2]*q;dq[3]=Math.cos(k/2);mul(d2,0,dq,0,W,b4);W.set(d2,b4)}} // oś zawiasu w układzie głowy
    else if(BI&&i.spr?.[b]){const q=i.spr[b];extra(b,q[0],q[2],q[4])}else if(TI[b]>=0)extra(b,i.tail[TI[b]*4+2],i.tail[TI[b]*4],0)}
   tail(i,dt,w,mv);if(BI)tr0.springs(i,dt,w,mv,R);

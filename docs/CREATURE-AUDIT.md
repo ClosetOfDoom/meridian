@@ -18,7 +18,7 @@ Stan po kroku 2. Dziki wróg i stado: 16 miejsc z ziarna w `motion/habitat.js` (
 | dziki drapieżnik | wszystkie światy | `foe-mind.js`, rola `predator` (zapowiedź 0,95 s, skok 0,27 s); poza zasięgiem bohatera `herd.js` (patrol, polowanie, posiłek) | duży czworonóg | studio, 4 gatunki |
 | najeźdźcy `mob_raider`, `mob_brute` | rajdy na osady NEMEI, SARGI, VELINA | `foe-mind.js`, role `raider` i `heavy`; wybór w `castKind` (`o.raid`) | dwunożny, ciężko opancerzony | gotowe: własny szkielet, pancerz i klipy (`motion/trooper.js`, opis niżej) |
 | stado | wszystkie światy | `herd.js`: stada po ok. 5, pastwiska, wodopój, noc na leżu, ucieczka | duży czworonóg | studio na 6 światach, 4 gatunki |
-| płaszczki nieba | światy z osadami i dzikie strefy | `motion/aerie.js` (`sky.actors`), pole `hostile` | latające | studio, 3 formy po dwie odmiany (`motion/flyer.js`); bez GLB wraca wersja z kodu |
+| płaszczki nieba | światy z osadami i dzikie strefy | `motion/aerie.js` (`sky.actors`), pole `hostile` | latające | studio, 6 form, po jednej na świat (`motion/flyer.js`); bez GLB wraca wersja z kodu |
 | Lewiatan | kosmos (`F.beasts`) i spotkanie Otchłani | `free.js`, `motion/pantheon-serpent.js`, `motion/abyss.js` | wężowe | własny model i ciało |
 | Apep | poziom fabularny PIASKOWEJ | `game.js` | wężowe | głowa z modelu, człony z kodu |
 | Fenrir | poziom fabularny LODOWEJ | `game.js` | duży czworonóg | głowa z modelu, bez szkieletu |
@@ -139,7 +139,7 @@ Faza kroku liczy się w podkrokach 1/120 s (`motion/creature.js`), więc 30, 60 
 
 ## Rodzina latająca (`motion/flyer.js`, `motion/aerie.js`)
 
-- `sh tools/assets/flyer-build.sh <las|pustynia|lod> <katalog roboczy>` buduje jedną z trzech form z `tools/blender/flyer_build.py`: 32 kości (ramię, przedramię, cztery palce skrzydła, nogi, osiem członów ogona, szczęka), 13 klipów, trzy LOD, ok. 0,5 MB. Dwa światy na formę, każdy z własną barwą.
+- `sh tools/assets/flyer-build.sh <las|nemea|pustynia|sarga|lod|velin> <katalog roboczy>` buduje jedną z sześciu form z `tools/blender/flyer_build.py`: 32 kości (ramię, przedramię, cztery palce skrzydła, nogi, osiem członów ogona, szczęka), 13 klipów, trzy LOD, ok. 0,5 MB. Każdy świat ma swoją formę, na wspólnym szkielecie i klipach: ZIELONA liść i czułki, NEMEA storczykowy kołnierz, wydłużone tylne płaty i dwa pióra ogona, PIASKOWA grzebień i postrzępiony skraj, SARGA rogi, głęboko wycięte krótkie skrzydła i ogon z kolcami, LODOWA lodowa korona i frędzle, VELIN żagiel na głowie, wąskie sierpowate skrzydła i ogon w kształcie liry. Barwy są w teksturach (dawniej macierz barw niebieszczyła brzuchy).
 - Klipy: `fly glide hover flee warn dive land perch rise hitL hitR death lie`. Zapowiedź 0,92 s, nurkowanie 102 j./s i 8 obrażeń pozostały z wersji proceduralnej.
 - Spokojne płaszczki siadają na wolnym, równym gruncie (osiem punktów pod ciałem i ogonem), zgodnie ze spadkiem, i zrywają się, gdy bohater jest bliżej niż 54 j. Zabita leży zgodnie ze spadkiem.
 
@@ -173,7 +173,7 @@ Pierwsza klatka ze stadem 21–27 ms, najdłuższa z następnych 119: 30–38 ms
 
 ## Rodzina dwunożna i ciężko opancerzona (`motion/trooper.js`)
 
-- `sh tools/assets/trooper-build.sh <zbir|brutal> <katalog roboczy>` (`tools/blender/trooper_build.py`, `trooper_moves.py`): bryła z modeli Meshy, reszta nowa. Własny szkielet (32 i 43 kości), skóra od zera (rogi, skrzydła, ogon i płaszcz mają własne kości), płyty i ostrze dopasowane do bryły, mapy normalnych, szorstkości i świecenia, trzy LOD (9542 / 3808 / 1152 i 13709 / 5473 / 1568 trójkątów), 1,3 i 1,8 MB. Najdłuższe rozciągnięcie krawędzi brutala w biegu: 3,0 → 0,8 j.
+- `sh tools/assets/trooper-build.sh <zbir|brutal> <katalog roboczy>` (`tools/blender/trooper_build.py`, `trooper_moves.py`): bryła z modeli Meshy, reszta nowa. Własny szkielet (32 i 43 kości), skóra od zera (rogi, skrzydła, ogon i płaszcz mają własne kości), płyty i ostrze dopasowane do bryły, mapy normalnych, szorstkości i świecenia, trzy LOD (9542 / 3808 / 1152 i 13709 / 5473 / 1568 trójkątów), 1,3 i 1,8 MB. Najdłuższe rozciągnięcie krawędzi brutala w biegu: 3,0 → 0,8 j. Płaszcz zbira: 1,24 → 0,75 j. (wagi szwu tkaniny z nogą rozłożone na kilka rzędów).
 - Klipy: `idle walk run turn wind strike feint block alert evade evadeR`, po cztery kierunki `hit stag fall`, u zbira także `riseB riseF`. Trafienie klipu `strike` wypada w chwili obrażeń; długość zapowiedzi (0,74 i 1 s), 7 obrażeń, zasięg i 4 HP bez zmian.
 - Silnik ten sam co u czworonogów (`creature.js`, `SP.biped`): faza z drogi, stopy trzymane na gruncie, reakcje z `motion/deaths.js`. Litera klipu mówi, dokąd ciało leci.
 - Pancerz: płyty brutala wiszą na twardych sprężynach i drgają najmocniej od strony ciosu, ciało ugina się ok. trzy razy słabiej niż u zbira. Przy 60% życia odpada naramiennik od strony ciosu, przy 35% hełm (sam obraz). Płyty mają pulę (`F.cast.spare`, `F.cast.bodies`), po 9,8 s znikają, przy zmianie strefy zbiera je `F.cast.debris(true)`.
@@ -182,6 +182,16 @@ Pierwsza klatka ze stadem 21–27 ms, najdłuższa z następnych 119: 30–38 ms
 ### Spokojne stado
 
 Zwierzę, które zostaje w tyle, dogania stado najwyżej kłusem: `klus(o, v)` w `motion/herd.js` ogranicza prędkość do 75% progu galopu, liczonego w długościach ciała (młode i małe osobniki wchodzą w galop przy mniejszej prędkości). Pilnuje tego `walka/stwory`.
+
+## Różnice osobników
+
+Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygląda tak samo po każdym powrocie. To tylko obraz: HP, obrażenia, zasięgi, czasy i liczebność tego nie czytają.
+
+- **Czworonogi** (`osobnik()` w `motion/species.js`, `ZNAKI` w `motion/creature.js`): obok wcześniejszych różnic wieku, wielkości, rogów i barwy każde ma łatę w innym miejscu i kolorze, przywódca stada i część drapieżników siwy pysk, drapieżniki blizny. Osobno liczy się postawa i żywość w bezruchu.
+- **Najeźdźcy** (`BARWY`): barwa tkanin (pięć chorągwi), obręcze i pas na hełmie malowane farbą, każdy naramiennik osobnej wielkości, ostrze, skrzydła i ogon, zgarbienie i przechył. Żar zostaje w barwie Dominium.
+- **Latające** (`OSOBNIK` w `motion/flyer.js`): pięć osobników o innej wielkości, głowie, ogonie, odcieniu, plamkach, wyszczerbieniu skrzydła i udziale szybowania; piąty jest młody i nigdy nie atakuje.
+- Temperament to na razie sam ruch w bezruchu i postawa, nie decyzje w walce.
+- Test `walka/osobniki`; kadry `tools/qa/stwory-kadry.cjs --only rzadStado,rzadWrogi,rzadZbiry,rzadBrutale,rzadLat`.
 
 ### Nowy gatunek
 

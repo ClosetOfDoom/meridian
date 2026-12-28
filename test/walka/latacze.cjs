@@ -6,16 +6,21 @@
 const {open}=require('../flota/lib.cjs'),{przybycie,SWIATY}=require('./przybycie.cjs');
 let fail=0;const ok=(c,m,x)=>{console.log((c?'PASS ':'FAIL ')+m+(x!==undefined?'  '+JSON.stringify(x):''));if(!c)fail++};
 const KLIPY=['fly','glide','hover','flee','warn','dive','land','perch','rise','hitL','hitR','death','lie'];
-const FORMA={ZIELONA:'flyer_las',NEMEA:'flyer_las',PIASKOWA:'flyer_pustynia',SARGA:'flyer_pustynia',LODOWA:'flyer_lod',VELIN:'flyer_lod'};
+const FORMA={ZIELONA:'flyer_las',NEMEA:'flyer_nemea',PIASKOWA:'flyer_pustynia',SARGA:'flyer_sarga',LODOWA:'flyer_lod',VELIN:'flyer_velin'};
 (async()=>{const s=await open(process.argv[2]),p=s.p;
  try{
   await p.waitForFunction(()=>F.cast?.ready,null,{timeout:120000});await przybycie(p);
-  for(const f of ['flyer_las','flyer_pustynia','flyer_lod']){
+  for(const f of new Set(Object.values(FORMA))){
    const M=await p.evaluate(f=>{const E=F.cast.flyers[f],i=E.take(null),r={tri:i.lod.map(m=>m.geometry.index.count/3),kosci:Object.keys(i.bones).length,klipy:Object.keys(i.act)};
     // każdy klip naprawdę rusza skrzydłami albo trzyma inną pozę niż pozostałe
     const o={i:0,hp:4,m:i.root,phase:0},poza=n=>[.2,.35,.55].flatMap(q=>{i.st='';i.mixer.stopAllAction();i.play(n,0);i.mixer.update(i.act[n].getClip().duration*q);return Object.values(i.bones).flatMap(b=>b.quaternion.toArray())});const P=r.klipy.map(poza);let min=9;for(let a=0;a<P.length;a++)for(let b=0;b<a;b++)min=Math.min(min,Math.max(...P[a].map((v,k)=>Math.abs(v-P[b][k]))));r.roznica=+min.toFixed(3);E.give(i);return r},f);
    ok(M.tri.length===3&&M.tri[0]<=7000&&M.tri[0]>2*M.tri[1]&&M.tri[1]>2*M.tri[2]&&M.kosci>=28,f+': szkielet i trzy poziomy szczegółu',{tri:M.tri,kosci:M.kosci});
    ok(KLIPY.every(k=>M.klipy.includes(k))&&M.roznica>.12,f+': komplet 13 klipów, każdy z inną pozą (najmniejsza różnica)',M.roznica)}
+  // sylwetka z góry (siatka 0,5 j., model w szybowaniu): na żadnych dwóch światach nie jest ta sama, a krewniacy z pary różnią się co najmniej o piątą część
+  const O=await p.evaluate(L=>{const S=L.map(f=>{const E=F.cast.flyers[f],i=E.take(null),g=i.lod[0].geometry,L0=i.lod[0],I=g.index,s=new Set(),v=[0,1,2].map(()=>new G.THREE.Vector3());i.mixer.stopAllAction();i.st='';i.play('glide',0);i.mixer.update(0);i.root.updateMatrixWorld(true);L0.skeleton.update();
+    for(let t=0;t<I.count;t+=3){v.forEach((q,k)=>{L0.getVertexPosition(I.getX(t+k),q);q.applyMatrix4(L0.matrixWorld)});for(let a=0;a<=8;a++)for(let b=0;a+b<=8;b++){const c=8-a-b,x=(v[0].x*a+v[1].x*b+v[2].x*c)/8,z=(v[0].z*a+v[1].z*b+v[2].z*c)/8;s.add(Math.round(x*2)+','+Math.round(z*2))}}
+    E.give(i);return s});const r={};for(let a=0;a<S.length;a++)for(let b=0;b<a;b++){let n=0;for(const k of S[a])n+=S[b].has(k);r[L[b]+'/'+L[a]]=+(1-n/(S[a].size+S[b].size-n)).toFixed(2)}return {pola:S.map(s=>s.size),r}},Object.values(FORMA));
+  ok(O.pola.every(n=>n>250)&&Object.values(O.r).every(d=>d>.12)&&['flyer_las/flyer_nemea','flyer_pustynia/flyer_sarga','flyer_lod/flyer_velin'].every(k=>O.r[k]>=.2),'sześć różnych sylwetek (część obrysu z góry, która się nie pokrywa)',O);
   for(const [n,w] of SWIATY){console.log('— '+n);
    const R=await p.evaluate(async w=>{const [x,z]=przybadz(w),Z=F.life.zone,A=Z.sky.actors,V=(...a)=>new G.THREE.Vector3(...a),H=G.H,out={n:F.landed.n};
     const zyw=()=>{G.S.hp=100;H.inv=0},b=F.landed;

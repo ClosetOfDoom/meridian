@@ -1,18 +1,20 @@
 /* STUDIO STWORZEŃ – rodzina latająca: podniebne płaszczki (motion/aerie.js) z prawdziwym szkieletem skrzydeł (tools/blender/flyer_build.py).
-   Trzy budowy, każda na dwa światy; drugi świat pary różni się proporcjami kości, barwą i światłem. Tu jest tylko ciało: klipy, przechył w zakręcie, LOD, materiał.
+   Sześć budów, po jednej na świat (własny obrys skrzydeł, grzebień, ogon i malowanie), wspólny szkielet i klipy. Tu jest tylko ciało: klipy, przechył w zakręcie, LOD, materiał.
    Kto, kiedy i gdzie leci, atakuje i ginie, decyduje motion/aerie.js i motion/deaths.js. Bez pliku GLB zostają dawne płaszczki proceduralne. */
 import * as T from 'three';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {alive} from './relief.js';
-export const FLYERS={flyer_las:'assets/forge/flyer_las/flyer_las.glb',flyer_pustynia:'assets/forge/flyer_pustynia/flyer_pustynia.glb',flyer_lod:'assets/forge/flyer_lod/flyer_lod.glb'};
-// mix: wiersze macierzy barwy (r, g, b z tekstury -> barwa na tym świecie), glow: światło znaków, bones: proporcje
+export const FLYERS=Object.fromEntries(['las','nemea','pustynia','sarga','lod','velin'].map(k=>['flyer_'+k,`assets/forge/flyer_${k}/flyer_${k}.glb`]));
+// barwy są w teksturach każdej budowy; glow: światło znaków
 export const FLOCK={
- ZIELONA:{form:'flyer_las',mix:[1,0,0, 0,1,0, 0,0,1],glow:[.25,1,.6],bones:{}},
- NEMEA:{form:'flyer_las',mix:[.62,.42,0, .30,.16,.12, .1,.62,.55],glow:[.95,.25,1],bones:{Tail1:1.3,FinB:1.16,FinC:1.2,Head:1.08}},
- PIASKOWA:{form:'flyer_pustynia',mix:[1,0,0, 0,1,0, 0,0,1],glow:[1,.6,.18],bones:{}},
- SARGA:{form:'flyer_pustynia',mix:[.42,.06,0, .2,.2,0, .14,.2,.12],glow:[1.7,.42,.05],bones:{Head:1.24,Fore:.9,Tail1:.84,FinT:1.18}},
- LODOWA:{form:'flyer_lod',mix:[1,0,0, 0,1,0, 0,0,1],glow:[.35,.85,1.1],bones:{}},
- VELIN:{form:'flyer_lod',mix:[.5,0,.36, 0,.62,.1, .1,.1,.95],glow:[.75,.4,1.3],bones:{Tail1:1.28,FinA:1.1,Neck:1.18}}};
+ ZIELONA:{form:'flyer_las',glow:[.25,1,.6]},
+ NEMEA:{form:'flyer_nemea',glow:[.15,1.1,.9]},
+ PIASKOWA:{form:'flyer_pustynia',glow:[1,.6,.18]},
+ SARGA:{form:'flyer_sarga',glow:[1.7,.5,.07]},
+ LODOWA:{form:'flyer_lod',glow:[.35,.85,1.1]},
+ VELIN:{form:'flyer_velin',glow:[.9,.6,1.3]}};
+// pięć osobników nad osadą: wielkość, głowa i ogon, odcień, siwizna; ostatni (zawsze spokojny) jest młody
+const OSOBNIK=[{sc:1.03,glowa:1.02,ogon:1.12,barwa:[1,1,1],siwy:0},{sc:.93,glowa:1,ogon:.92,barwa:[1.22,.9,.74],siwy:0},{sc:1.07,glowa:.96,ogon:1.04,barwa:[.94,.92,.9],siwy:.5},{sc:.96,glowa:1.04,ogon:1.2,barwa:[.78,.96,1.16],siwy:.08},{sc:.8,glowa:1.26,ogon:.76,barwa:[1.16,1.14,.98],siwy:.15,mlody:true}],land0=n=>Object.keys(FLOCK).indexOf(n)+1;
 const LOOPS=new Set(['fly','glide','hover','flee','dive','perch','lie']),DIST=[75,190],clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function flyer(G,gltf,form){
  const src=gltf.scene,clips=Object.fromEntries(gltf.animations.map(a=>[a.name,a])),free=[];let made=0,mat0=null;
@@ -20,12 +22,16 @@ export function flyer(G,gltf,form){
  for(const k of ['map','normalMap','emissiveMap'])mat0[k].anisotropy=4;
  function skin(){
   const m=new T.MeshToonMaterial({map:mat0.map,normalMap:mat0.normalMap,emissiveMap:mat0.emissiveMap,emissive:0xffffff,gradientMap:G.toonGrad,side:T.DoubleSide,alphaHash:true}),
-   u=m.userData.u={uMix:{value:new T.Matrix3()},uGlow:{value:new T.Vector3()},uFoe:{value:0},uWarn:{value:0}};
+   u=m.userData.u={uMix:{value:new T.Matrix3()},uGlow:{value:new T.Vector3()},uFoe:{value:0},uWarn:{value:0},uPlam:{value:new T.Vector2()},uRana:{value:new T.Vector4()}};
   m.customProgramCacheKey=()=>'latacz';
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
-   s.fragmentShader='uniform mat3 uMix;uniform vec3 uGlow;uniform float uFoe,uWarn;\n'+s.fragmentShader
+   s.vertexShader='varying float vBok;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBok=position.x;');
+   s.fragmentShader='varying float vBok;uniform mat3 uMix;uniform vec3 uGlow;uniform float uFoe,uWarn;uniform vec2 uPlam;uniform vec4 uRana;\nfloat h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*40.);}\nfloat n2(vec2 x){vec2 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}\n'+s.fragmentShader
     .replace('#include <map_fragment>',`#include <map_fragment>
  diffuseColor.rgb=uMix*diffuseColor.rgb;
+ // osobnik: cętki i łaty w swoim układzie, blizna: wyrwany kawałek błony na jednym skrzydle (uRana: strona, miejsce, szerokość, głębokość)
+ {float pl=smoothstep(.55,.63,n2(vMapUv*vec2(11.,15.)+uPlam.x)+.12*n2(vMapUv*70.+uPlam.x));diffuseColor.rgb*=1.+pl*uPlam.y;
+  if(vMapUv.y>.497&&vBok*uRana.x>0.){float a=(.996-vMapUv.y)/.5,q=abs(vMapUv.x-uRana.y+.004*sin(a*60.))/uRana.z;if(a>1.-uRana.w*(1.-q))discard;}}
  // wrogość: ciało zostaje w barwach gatunku; czerwienią się tylko skraj błony, przednia krawędź skrzydła, grzebień, oczy i znaki (w zapowiedzi pas skraju się poszerza i pulsuje) (podział atlasu: RECT w flyer_build.py)
  float sv=(.996-vMapUv.y)/.5,skraj=vMapUv.y>.497?smoothstep(.9-.34*uWarn,.985,sv+.03*sin(vMapUv.x*70.)):0.,oko=step(.612,vMapUv.x)*step(vMapUv.x,.782)*step(.318,vMapUv.y)*step(vMapUv.y,.488);
  if(vMapUv.x>.612&&vMapUv.x<.772&&vMapUv.y<.3)skraj=smoothstep(.2-.06*uWarn,.09,vMapUv.y);skraj*=uFoe;oko*=uFoe;
@@ -45,10 +51,12 @@ export function flyer(G,gltf,form){
   const i={form,root,obj,mat,lod,bones,mixer,act,level:0,st:'',busy:0,roll:0,yaw:null,acc:0,skip:0,life:0,u:mat.userData.u};
   i.play=(n,fade=.25,rate=1,at=0)=>{const a=act[n];a.setEffectiveTimeScale(rate);if(i.st===n)return a;const old=act[i.st];a.reset();a.time=at*clips[n].duration;a.setEffectiveTimeScale(rate).setEffectiveWeight(1).play();if(old){if(fade>0)old.crossFadeTo(a,fade,false);else old.stop()}i.st=n;return a};
   return i}
- function take(land){
+ function take(land,nr=0){
   const D=FLOCK[land]||Object.values(FLOCK).find(f=>f.form===form),i=free.pop()||make();i.mixer.stopAllAction();i.st='';i.busy=i.roll=i.acc=i.life=0;i.yaw=null;i.mat.opacity=1;
-  i.u.uMix.value.set(...D.mix);i.u.uGlow.value.set(...D.glow);i.u.uFoe.value=i.u.uWarn.value=0;
-  for(const [n,b] of Object.entries(i.bones)){const k=D.bones[n.replace(/_[LR]$/,'')]||1;b.scale.setScalar(k)}
+  const q=OSOBNIK[nr%5],r=n=>{const v=Math.sin((nr+1)*12.9898+land0(land)*7.13+n*78.233)*43758.5453;return v-Math.floor(v)},g=q.siwy,[a,b2,c]=q.barwa;
+  i.u.uMix.value.set(a*(1-g*.7),a*g*.55,a*g*.15, b2*g*.3,b2*(1-g*.45),b2*g*.15, c*g*.3,c*g*.55,c*(1-g*.85));i.u.uPlam.value.set(r(1)*40,(r(2)<.5?-1:1)*(.18+.22*r(3)));i.u.uRana.value.set(r(4)<.5?-1:1,q.mlody?-9:.25+.55*r(5),.014+.018*r(6),q.mlody?0:.2+.3*r(7));i.tempo=q.mlody?1.18:.92+.16*r(8);i.szyb=.34+.2*r(9);i.u.uGlow.value.set(...D.glow);i.u.uFoe.value=i.u.uWarn.value=0;
+  for(const [n,b] of Object.entries(i.bones)){const k=n.replace(/_[LR]$/,'');b.scale.setScalar(k==='Head'?q.glowa:k==='Tail1'?q.ogon:k==='FinB'?1+.1*(r(10)-.5):k==='FinC'?1+.14*(r(11)-.5):1)}
+  i.sc=q.sc
   i.root.position.set(0,0,0);i.root.rotation.set(0,0,0);return i}
  function give(i){i.root.removeFromParent();free.push(i)}
  const f=new T.Vector3();
@@ -67,7 +75,7 @@ export function flyer(G,gltf,form){
    else if(o.away>0||speed>50)i.play('flee',.25);
    else if(speed<11)i.play('hover',.3);
    else{ // kilka machnięć, potem szybowanie; w górę zawsze macha
-    const w=(i.life*.16+id*.37)%1,g=climb<4&&w>.42;i.play(g?'glide':'fly',g?.6:.35,g?1:1.05+clamp(climb*.03,-.2,.45))}
+    const w=(i.life*.16+id*.37)%1,g=climb<4&&w>(i.szyb||.42);i.play(g?'glide':'fly',g?.6:.35,(g?1:1.05+clamp(climb*.03,-.2,.45))*(i.tempo||1))}
    u.uFoe.value+=((o.hostile?1:0)-u.uFoe.value)*(1-Math.exp(-dt*3));u.uWarn.value=warn?.55+.45*Math.sin(o.t*23):u.uWarn.value*Math.exp(-dt*6);
    // przechył do wnętrza zakrętu
    f.set(0,0,1).applyQuaternion(o.m.quaternion);const y=Math.atan2(f.x,f.z),r=i.yaw===null||dt<=0?0:Math.atan2(Math.sin(y-i.yaw),Math.cos(y-i.yaw))/dt;i.yaw=y;i.roll+=((o.sit==='siad'?0:clamp(-r*1.05,-.85,.85))-i.roll)*(1-Math.exp(-dt*3.2));

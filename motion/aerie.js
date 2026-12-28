@@ -38,9 +38,9 @@ export function aerie(G,F,b,group,frame,land=null){
   s.skyDead??=new Set();s.friends??=new Set();
   for(let i=0;i<5;i++){
    if(s.skyDead.has(i))continue;
-   const m=new T.Group(),rig=flock?.take(b.n),tame=s.friends.has(i),scale=i<2?1.23:.86;
+   const m=new T.Group(),rig=flock?.take(b.n,i),tame=s.friends.has(i),scale=i<2?1.23:.86;
    if(rig){ // wings, line: pola, po których reszta gry poznaje płaszczkę
-    group.add(m);m.add(rig.root);m.scale.setScalar(scale);
+    group.add(m);m.add(rig.root);m.scale.setScalar(scale*rig.sc);
     actors.push({i,m,rig,mat:rig.mat,line:{opacity:1},tail:[],wings:[FLAPPER,FLAPPER],world:V(),hostile:!tame&&i<(b.eco===2?3:2),hp:4,tame,phase:i*1.24,mode:'circle',t:0,cool:2+i,goal:V(),nap:14+i*7});continue}
    const mat=alive(new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,alphaHash:true}));
    const wings=[],tail=[];group.add(m);m.add(new T.Mesh(bodyG,mat));
