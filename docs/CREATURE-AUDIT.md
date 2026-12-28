@@ -1,8 +1,36 @@
-# Audyt stworzeń i drapieżnik Nemei (27.12.2026)
+# Audyt stworzeń i studio czworonogów (27–28.12.2026)
+
+## Kto gdzie żyje i co nim steruje
+
+Stan po kroku 1. Dziki wróg i stado: 16 miejsc z ziarna w `motion/habitat.js` (5 drapieżników na światach z piaskiem, 2 na zielonych, 3 na pozostałych; reszta to stado). Które miejsce zamienia się w który gatunek, mówi wyłącznie tabela `ROSTER` w `motion/species.js`.
+
+| świat | dziki drapieżnik | stado | uwagi |
+|---|---|---|---|
+| ZIELONA | `predator_nemea` | **`herd_zielona`** | |
+| NEMEA | `predator_nemea` | `animal_herd` (stare) | stado do zrobienia |
+| LODOWA | **`predator_lodowa`** | **`herd_lodowa`** | |
+| VELIN | **`predator_lodowa`**, odmiana mroczna z fioletem | **`herd_lodowa`**, odmiana szaroniebieska | |
+| PIASKOWA | **`predator_piaskowa`** | `animal_herd` (stare) | stado do zrobienia |
+| SARGA | **`predator_piaskowa`**, odmiana popielata | `animal_herd` (stare) | stado do zrobienia |
+
+| stworzenie | gdzie | rola w kodzie | rodzina szkieletu | stan |
+|---|---|---|---|---|
+| dziki drapieżnik | wszystkie światy | `foe-mind.js`, rola `predator` (zapowiedź 0,95 s, skok 0,27 s); poza zasięgiem bohatera `herd.js` (patrol, polowanie, posiłek) | duży czworonóg | studio, 3 gatunki |
+| najeźdźcy `mob_raider`, `mob_brute` | rajdy na osady NEMEI, SARGI, VELINA | `foe-mind.js`, role `raider` i `heavy`; wybór w `castKind` (`o.raid`) | dwunożny | bez zmian (zlecenie), brutal ma najgorszą skórę w grze |
+| stado | wszystkie światy | `herd.js`: stada po ok. 5, pastwiska, wodopój, noc na leżu, ucieczka | duży czworonóg | studio na 3 światach, na 3 stary `animal_herd` |
+| płaszczki nieba | światy z osadami i dzikie strefy | `motion/actors.js` (`sky.actors`), stan `hostile` | latające | proceduralne, bez szkieletu |
+| Lewiatan | kosmos (`F.beasts`) i spotkanie Otchłani | `free.js`, `motion/pantheon-serpent.js`, `motion/abyss.js` | wężowe | własny model i ciało |
+| Apep | poziom fabularny PIASKOWEJ | `game.js` | wężowe | głowa z modelu, człony z kodu |
+| Fenrir | poziom fabularny LODOWEJ | `game.js` | duży czworonóg | głowa z modelu, bez szkieletu |
+| strażnicy (9) | sanktuaria | `motion/guardian*.js` | różne | stoją albo siedzą, bez LOD |
+| Duch Słońca | towarzysz w locie | `motion/sun-spirit.js` | latające | własny shader |
+| mieszkańcy, strażnik osady | osady | `motion/cast.js`, `habitat.js` | dwunożny | bez zmian |
+
+Rodziny, których w grze jeszcze nie ma: małe czworonogi i wodne. Pancernik jest budowany na szkielecie dużego czworonoga: ma te same 41 kości, a ciężki pancerz to płyty przypięte do kości tułowia i ogona.
 
 Liczby: `tools/assets/asset-inspect.mjs` i `tools/blender/inspect_skinning.py`. Oceny sylwetki i materiału: z arkuszy `tools/assets/contact-sheet.cjs` (przód, bok, tył 3/4) i kadrów z gry. „Nie zmierzono” oznacza, że raport skóry nie czyta danego formatu (siatki kwantyzowane meshopt).
 
-## Stan przed zmianą
+## Stan przed studiem
 
 | stworzenie | siatka (trójkąty) | szkielet, klipy | deformacja | stopy | sylwetka | materiały | LOD | ocena |
 |---|---|---|---|---|---|---|---|---|
@@ -30,23 +58,11 @@ Duży, niski kot-łowca z lasu deszczowego: grzywa z liściastych ostrzy od czo�
 | mapy 1024 | kolor | kolor, normalne, szorstkość, świecenie (wypalone z siatki 0,9 mln trójkątów) |
 | stopy | bez gruntu | grunt i nachylenie pod każdą stopą, stopa podporowa przytrzymana |
 
-Skóra w skrajnych klatkach wszystkich 30 klipów (`tools/blender/predator_check.py`): objętość ciała nie spada poniżej 90,9% spoczynkowej (`stagger`), średnia odległość skóry od osi stawu względem spoczynku w najgorszej pozie: bark 0,67 (`staggerR`, chwila podporu pod tułowiem), łokieć 0,78, biodro 0,83, kolano 0,87, pięta 0,90.
+Skóra w skrajnych klatkach wszystkich 30 klipów (`tools/blender/creature_check.py`): objętość ciała nie spada poniżej 90,9% spoczynkowej (`stagger`), średnia odległość skóry od osi stawu względem spoczynku w najgorszej pozie: bark 0,67 (`staggerR`, chwila podporu pod tułowiem), łokieć 0,78, biodro 0,83, kolano 0,87, pięta 0,90.
 
 ### Skąd się bierze
 
-1. `tools/blender/predator_shape.py`: anatomia jako pole odległości (mięśnie i kości), siatka klatkowa z pętlami wokół stawów, wagi z budowy pętli.
-2. `predator_parts.py`: ostrza, palce, pazury, zęby, uszy, oczy dla trzech LOD.
-3. `predator_paint.py`: kolor, szorstkość i świecenie liczone na teksel z wypalonych map położenia, normalnych i AO.
-4. `predator_moves.py`: klipy z kluczy i analitycznej kinematyki odwrotnej.
-5. `predator_build.py` składa całość; `sh tools/assets/predator-build.sh` buduje GLB od zera (ok. 6 minut). Źródłowy `.blend` leży w `%LOCALAPPDATA%\meridian-forge3\predator_nemea.blend`.
-
-### W grze (`motion/predator.js`)
-
-- Wybór modelu: `castKind` w `motion/habitat.js` (dziki wróg na planecie z dżunglą, `eco 1`). Najazdy i pozostałe planety zostają przy dotychczasowych modelach. Bez pliku GLB gra wraca do nich sama.
-- `motion/foe-mind.js` bez zmian. Klip zapowiedzi trwa 0,68 s, skok 0,27 s i kończy się w klatce obrażeń; skok ma trzy zakończenia na zmianę (ugryzienie, pazur prawy, pazur lewy).
-- Reakcje: `o.rx` z `motion/deaths.js` (nowy obiekt = nowa reakcja) albo wprost `F.cast.react(o.rig, {kind,fx,sx,amp,dur,hold,up,twist,side})`. Ciało samo prowadzi czas `o.rx.t`, zużywa `hold` (zastyga razem z klingą) i kasuje `o.rx` po `dur`. `kind` 0 bark, 1 głowa, 2 zgięcie, 3 utrata równowagi, 4 powalenie. `fx` + to pchnięcie do przodu względem ciała, `sx` + w lewo zwierzęcia. Rodzaje 0–2 grają pełny klip `hitL`/`hitR`/`hitF` z właściwej strony i warstwę zależną od rodzaju, siły i ruchu ostrza; 3 to `stagger`; 4 to upadek, chwila na boku i zebranie się w czasie `dur`. Wytrącenie bez `o.rx` korzysta z `o.stun` i kierunku odrzutu.
-- Kurs ciała i spojrzenie dochodzą do celu z tłumieniem krytycznym (ok. 0,1 s), więc nagła zmiana `yaw` w decyzjach nie szarpie głową.
-- Osobniki: pięć odcieni futra i świecenia, skala 0,93–1,02, ciężki 1,1.
+Wspólne narzędzie studia, opisane niżej; opis gatunku: `tools/blender/species/predator_nemea.py`. Zachowanie w grze jest wspólne dla wszystkich gatunków (rozdział „Ciało w grze”). Osobniki: pięć odcieni futra i świecenia, skala 0,93–1,02, ciężki 1,1.
 
 ### Jak to sprawdzić
 
@@ -64,3 +80,44 @@ Ta sama gra i miejsce, modele na przemian, po 720 klatek; mediana / p95 z dwóch
 | wywołania rysowania | 302–303 | 310–311 |
 
 Po scaleniu grafiki 2 i światła dziennego (6032eae, dwa przebiegi, mediana): aktualizacja 2,3–2,4 → 2,2–2,4 ms, GPU 9,4–10,2 → 9,0–9,9 ms, wywołania 303–304 → 310. Obraz kosztuje więcej przez nową grafikę, różnica między starym a nowym drapieżnikiem mieści się w rozrzucie pomiaru.
+
+## Studio stworzeń: rodzina czworonogów
+
+`sh tools/assets/creature-build.sh <gatunek>` buduje GLB od zera (Blender w tle, 1–3 min); sam szkic do oglądania sylwetki: `creature_build.py --stage szkic` (ok. 10 s). Źródłowy `.blend` trafia do `%LOCALAPPDATA%\meridian-forge3`.
+
+| plik (`tools/blender/`) | co robi |
+|---|---|
+| `creature_shape.py` | anatomia jako pole odległości, siatka klatkowa z pętlami wokół stawów, wagi z budowy pętli |
+| `creature_parts.py` | ostrza, palce, pazury, kopyta, zęby, rogi, uszy, oczy, karty futra, płyty – dla trzech LOD |
+| `creature_paint.py` | kolor, szorstkość i świecenie liczone na teksel z wypalonych map położenia, normalnych i AO |
+| `creature_moves.py` | klipy 30 kl./s z kluczy i analitycznej kinematyki odwrotnej |
+| `creature_build.py` | składa całość, wypala mapy, eksportuje `body0/1/2` na wspólnym szkielecie |
+| `creature_check.py` | objętość skóry i zapaść stawów w skrajnych klatkach każdego klipu, suma wag |
+| `species/<gatunek>.py` | opis: stawy, mięśnie, przekroje, dodatki, barwy, postawa, klucze klipów |
+
+| | `predator_lodowa` | `predator_piaskowa` | `herd_zielona` | `herd_lodowa` |
+|---|---|---|---|---|
+| sylwetka | garb barkowy, głowa poniżej grzbietu, kły jak szufle, lodowe odłamki | niski, szeroki, dachówka płyt, róg, kolczasty ogon | smukły, łukowata szyja, poroże z listkami | krępy, futro do pęcin, rogi zawinięte w dół |
+| ruch | wolny, ciężki, szarża z obaleniem łapami | drobny, kołyszący krok; kopie, zwija się i toczy | długi krok, wysoki cwał | krótki krok, ciężki cwał |
+| plik | 1241 KB | 1059 KB | 912 KB | 936 KB |
+| trójkąty LOD 0 / 1 / 2 | 23 124 / 5 602 / 1 868 | 17 709 / 5 127 / 1 719 | 18 916 / 4 878 / 1 548 | 19 334 / 4 626 / 1 666 |
+| kości, klipy | 41, 30 | 41, 30 | 43, 17 | 43, 17 |
+| najmniejsza objętość skóry w klipach | 92,5% | 92,3% | 89,1% | 89,6% |
+| najgorszy staw (odległość skóry od osi do spoczynku) | bark 0,72 | bark 0,67 | pięta 0,76 | bark 0,72 |
+
+### Ciało w grze (`motion/creature.js`, `motion/species.js`)
+
+- Decyzje podejmują `foe-mind.js` i `herd.js`. Obrażenia, zasięgi i czasy bez zmian; klip zapowiedzi trwa 0,68 s, a skok 0,27 s i kończy się w klatce obrażeń.
+- `foe-mind.js` dostał dwie informacje dla ciała: `m.close` i `m.far`. Gdy bohater stoi bliżej niż długość ciała, zamiast skoku gra ugryzienie albo cios łapą (`attacks.near`), z tą samą chwilą trafienia. Łuk krótkiego wypadu jest niższy (`m.arc`); droga i zasięg te same.
+- Reakcje: `o.rx` z `motion/deaths.js` (nowy obiekt = nowa reakcja) albo wprost `F.cast.react(o.rig, {kind,fx,sx,amp,dur,hold,up,twist,side})`. Ciało samo prowadzi czas `o.rx.t`, zużywa `hold` (zastyga razem z klingą) i kasuje `o.rx` po `dur`. `kind`: 0 bark, 1 głowa, 2 zgięcie, 3 utrata równowagi, 4 powalenie. `fx` + to pchnięcie do przodu względem ciała, `sx` + w lewo zwierzęcia.
+- Kurs ciała i spojrzenie dochodzą do celu z tłumieniem krytycznym (ok. 0,1 s), więc nagła zmiana `yaw` w decyzjach nie szarpie głową.
+- Osobnik (`traits(o, ziarno)`): wielkość, proporcje grup kości, barwa ciemnych i jasnych partii, plamy, świecenie, śmiałość. Młode mają większą głowę i uszy, dłuższe nogi, krótszy tułów i zawiązki rogów; przywódca jest największy. Ziarno liczy się z numeru zwierzęcia, więc zapis gry i układ świata się nie zmieniają.
+- Odmiana świata: `o.land` wybiera paletę, a czwarta liczba `spot` odbarwia podkład (popielata SARGA, szaroniebieski VELIN) bez drugiego pliku.
+- Cień pod stworzeniami ma miękki brzeg (`habitat.js`, partia `shadow`), wspólny także dla mieszkańców.
+
+### Nowy gatunek
+
+1. Skopiuj najbliższy `tools/blender/species/*.py`, zmień stawy i mięśnie, oglądaj szkice: `node tools/qa/stwor-arkusz.cjs`.
+2. `sh tools/assets/creature-build.sh <gatunek>`; sprawdź wynik `creature_check.py` na końcu.
+3. Wpis w `SPECIES` (długość kroku `L` równa `CYCLE` z opisu) i w `ROSTER`.
+4. Kadry z gry: `node tools/qa/stwory-kadry.cjs <url> <katalog> <przedrostek> --swiat <ŚWIAT>`; test: `walka/stwory` (gatunek sam wchodzi na listę, świat dopisz w `WORLD`).

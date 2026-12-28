@@ -62,7 +62,7 @@ Krótki zbiór zasad dla każdego, kto dotyka animacji Meridiana. Liczby pochodz
 Zasada: nie obracamy kości na sztywno, żeby ukryć złe dane. Zły klip poprawiamy w Blenderze (bpy), a procedurami dodajemy tylko fizykę: IK, pochylenia i bezwładność.
 
 ## Czworonogi (studio stworzeń: `motion/creature.js`, gatunki w `motion/species.js`)
-- Klipy 30/s z kluczy w `tools/blender/predator_moves.py`; faza chodu z przebytej drogi (`GAITS.L` = `CYCLE`), nie z czasu. Stopa podporowa zostaje w miejscu świata, resztę liczy kinematyka dwóch kości.
+- Klipy 30/s z kluczy w `tools/blender/creature_moves.py`; faza chodu z przebytej drogi (`GAITS.L` = `CYCLE`), nie z czasu. Stopa podporowa zostaje w miejscu świata, resztę liczy kinematyka dwóch kości.
 - Zmiana stanu: różnica pozy gaśnie na tle nowego klipu; warstwy (ryk, spojrzenie, kurs) mają własną wagę i nie mogą wracać skokiem. `walka/drapieznik` pilnuje skoku prędkości głowy, tułowia i ogona < 0,9 j./klatkę przy 60 Hz.
 - Reakcje na trafienie: opis `o.rx` w `docs/CREATURE-AUDIT.md`.
 
