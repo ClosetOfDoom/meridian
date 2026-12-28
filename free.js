@@ -29,7 +29,7 @@ import {cameraRig} from './motion/camera-rig.js';
 import {structures} from './motion/structure.js';
 import {eruption} from './motion/coronal.js';
 import {lowGuard} from './motion/guard.js';
-import {solInvictus,LEGACY} from './motion/sol-invictus.js';import {swordStance} from './motion/sword-stance.js'; // SOL INVICTUS: miecz i szermierka (?miecz=stary = poprzedni)
+import {solInvictus,LEGACY} from './motion/sol-invictus.js';import {swordStance} from './motion/sword-stance.js';import {aerial} from './motion/aerial.js'; // SOL INVICTUS: miecz i szermierka (?miecz=stary = poprzedni)
 import {rift} from './motion/rift.js';
 import {armada} from './motion/armada.js';
 import {shipSystem} from './motion/ships.js';
@@ -334,7 +334,7 @@ function land(b,dir){const vel=T1.copy(fwd).multiplyScalar(H.spd).add(H.gv),vin=
   F.windup=0;F.impact=Math.max(0,vin);F.gy=undefined;F.depart=null;F.lift=0;F.megaT=0;F.megaFly=false;F.landed=b;F.lq=(F.lq||new THREE.Quaternion()).copy(H.q);F.lb=0;F.lp=(F.lp||V()).copy(H.pos);H.spd=0;H.gv.set(0,0,0);S.hover=false;ring.visible=false;
   F.hd=(F.hd||V()).copy(fwd).addScaledVector(dir,-fwd.dot(dir));if(F.hd.lengthSq()<.01)F.hd.set(0,1,0).cross(dir);if(F.hd.lengthSq()<.01)F.hd.set(1,0,0);F.hd.normalize();
   F.ja=0;F.jv=0;F.spHeld=!!keys.Space;F.jcOn=false;
-  if(vin>330){hurt(22,null,{kind:'gravity',blockable:false});burst(H.pos,50,200,.9,7,0xffd070);flash(.2,'#ffd070');S.shake=.8}
+  if(vin>330&&!F.aerial?.slamming){hurt(22,null,{kind:'gravity',blockable:false});burst(H.pos,50,200,.9,7,0xffd070);flash(.2,'#ffd070');S.shake=.8}
   F.settle=.42;S.shake=Math.max(S.shake,Math.min(.46,Math.max(0,vin)*.002));
   msg(vin>190?'Twarde lądowanie':'Lądowanie',b.n);burst(H.pos,Math.round(6+clamp(vin/6,0,45)),Math.max(12,vin*.44),.45,2,b.atm)}
 function takeoff(){const b=F.landed;if(!b)return;const n=V().copy(H.pos).sub(b.ctr).normalize();
@@ -1888,7 +1888,7 @@ F.solids=solids(G,F,tgtsShips,shipBlast);
 F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structure.js), opakowuje F.post, F.smash, F.solids.area
 // COMBAT2: reakcje mas, przerwanie ataku, impuls kamery, liczby obrażeń, odłamki i ślady cieplne (motion/combat-feel.js)
 F.damage=damageSystem(G,F,{FS,beastOK:be=>be.encounter?be.state!=='dead':beastOK(be),beastRaw,beastDie});F.deaths=deaths(G,F);
-F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unfinished,heightAt,ret:$('ret')});
+F.aerial=aerial(G,F);F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unfinished,heightAt,ret:$('ret')});
 F.contact=bladeContact(G,F,{FS,ships:tgtsShips,beasts,beastOK,smash:smashAhead}); // KONTAKT: klinga, krawędź i fala ciosu
 if(/[?&]bladedebug=1/.test(location.search))F.contact.debug(true);
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}

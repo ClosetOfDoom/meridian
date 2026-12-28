@@ -24,7 +24,7 @@ export function mendJumps(clip,SPAN=5){
 export function swordStance(G,F){
  const {S,H}=G,W=F.W,clips={},q=new T.Quaternion(),q2=new T.Quaternion(),v=new T.Vector3(),v2=new T.Vector3();
  const st={on:0,still:1,air:0,t:0,mode:'',look:0,want:0,lt:0,sum:-1,dis:-1,ready:false,wpn:W.wpn};let B=null,fingers=[],saved=false,tracks={};
- const load=new GLTFLoader().loadAsync(new URL('sword-moves.glb',import.meta.url).href).then(g=>{for(const c of g.animations){clips[c.name]=c;if(!/^Sol_/.test(c.name))mendJumps(c)}if(!clips.Sun_Dawn||!clips.Sol_Guard)throw Error('niepełny plik klipów');return clips});
+ const load=Promise.all(['sword-moves.glb','sword-air.glb'].map(f=>new GLTFLoader().loadAsync(new URL(f,import.meta.url).href))).then(l=>{for(const c of l.flatMap(g=>g.animations)){clips[c.name]=c;if(!/^Sol_/.test(c.name))mendJumps(c)}if(!clips.Sun_Dawn||!clips.Sol_Guard)throw Error('niepełny plik klipów');return clips});
  // akcje pod nazwami, których szuka motion/duel.js; dawne klipy z bake() zostają zapasem
  function install(){for(const n in clips)if(!/^Sol_/.test(n)){G.acts[n]?.stop();G.acts[n]=G.mixer.clipAction(clips[n])}
   B={};G.heroModel.traverse(o=>{if(o.isBone)B[short(o.name)]=o});

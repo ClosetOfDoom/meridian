@@ -624,7 +624,7 @@ function update(dt){transitLine.start.copy(H.pos);
   const thr=lk&&!gndNow?((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)):0,str=lk&&!gndNow?((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)):0;
   // walk() i dockUpdate() same przesuwają po powierzchni — nie całkować lotu przed nimi
   if(gndNow){F.stellar?.reset();H.spd=0;H.boost=0}
-  else if(!(S.mode==='free'&&F.hover?.drive(dt,{thr,str,boosting,lk}))){
+  else if(!(S.mode==='free'&&(F.aerial?.drive(dt,{thr,str,boosting})||F.hover?.drive(dt,{thr,str,boosting,lk})))){
     let tgt=S.hover&&!boosting?0:(boosting?560:130*(thr>0?1.45:thr<0?.4:1))*(S.spdMul||1);if(S.mode==='free'&&!boosting&&thr>=0&&tgt>0&&!F.landed&&F.near&&F.alt>0){const c=F.near.ctr,dx=H.pos.x-c.x,dy=H.pos.y-c.y,dz=H.pos.z-c.z,rr=Math.hypot(dx,dy,dz)||1,ss=x=>x*x*(3-2*x),u=ss(Math.min(1,Math.max(0,(F.alt/F.near.R-.012)/.05))),ra=ss(Math.min(1,Math.max(0,((fwd.x*dx+fwd.y*dy+fwd.z*dz)/rr-.25)/.5)));tgt*=1+9*u*ra}if(S.mode==='free'&&F.stellar)tgt=F.stellar.advance(dt,boosting,tgt);
     H.spd=lerp(H.spd,tgt,clamp(dt*(boosting?2.2:(tgt===0?2.6:1.4)),0,1));if(tgt===0&&H.spd<1)H.spd=0;H.boost=lerp(H.boost,boosting?1:0,clamp(dt*3,0,1));
     H.pos.addScaledVector(fwd,H.spd*dt*S.slow);if(str)H.pos.addScaledVector(right,-str*95*dt*S.slow);
@@ -678,7 +678,7 @@ function update(dt){transitLine.start.copy(H.pos);
   for(const m of planets2)m.rotation.y+=m.userData.spin*dt;planet.rotation.y+=dt*.01;
   // bohater: poza
   S.grow=lerp(S.grow||1,S.growT||1,clamp(dt*1.6,0,1));heroRoot.scale.setScalar(hscale*S.grow);heroRoot.position.copy(H.pos);heroRoot.quaternion.copy(H.q);
-  tmpQ.setFromAxisAngle(T1.set(0,0,1),H.bank);heroRoot.quaternion.multiply(tmpQ);
+  tmpQ.setFromAxisAngle(T1.set(0,0,1),H.bank+(S.mode==='free'&&window.F?.aerial?.roll||0));heroRoot.quaternion.multiply(tmpQ);
   const gndB=S.mode==='free'&&!!(F.landed||F.dock);const flyNow=!gndB&&!S.clip&&H.punch<=0&&!S.over;const gMS=gndB&&MS.ok&&!S.clip&&H.punch<=0&&!S.over;
   // KINETIC: zmiana stanu ruchu (klip ataku, lot, ziemia, woda, skok) = nowa poza od razu, różnica wygasa bezwładnie (motion/kinetic-blend.js)
   let snap=false;if(mixer&&MS.ok&&window.F){MS.inert??=inertia(window.G);MS.state??=motionState(window.G,window.F);const d=MS.state.step();MS.key=MS.state.key;

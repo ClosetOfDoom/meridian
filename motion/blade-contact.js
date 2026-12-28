@@ -58,7 +58,7 @@ export function bladeContact(G,F,X){
  // fala leci w kierunku ciosu; gdy cel stoi niemal na wprost, dokładnie w niego (widać to na ekranie: fala leci tam, gdzie trafia)
  function aimWave(s){
   if(!s.air){s.wdir=s.dir.clone().projectOnPlane(upAt(up)).normalize();return}
-  s.wdir=s.dir.clone();let best=.9;const L=F.aim?.lock?.o;
+  s.wdir=s.dir.clone();let best=.9;const L=F.aim?.lock?.o||F.aim?.focus?.()?.o;
   targets(s.def?AIR[s.def.cls]:92,(kind,o,p,r,part)=>{if(kind==='rock'||part==='glowa')return;t1.subVectors(p,H.pos);const l=t1.length();if(l<1)return;const c=t1.dot(s.dir)/l+(o===L?.3:0);if(c>best){best=c;s.wdir.copy(t1).divideScalar(l)}})}
  function reachOf(s){return (s.air?AIR[s.def.cls]:s.def.reach)*grow()}
  function register(s,kind,o,p,how,part){

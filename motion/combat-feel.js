@@ -34,7 +34,7 @@ export function combatFeel(G,F,X){
  // kierunek ciosu: od bohatera do celu z domieszką kierunku zamachu (Zachód/Wschód w bok, Zenit w górę, Zmierzch w dół)
  function strikeDir(p,via,o){
   o.copy(p).sub(H.pos);if(o.lengthSq()<1e-4)o.copy(G.fwd);o.normalize();
-  if(via==='blade'&&W.swing>0){const m=W.sunMove;
+  if(via==='blade'&&W.swing>0){const m={Left:'West',Right:'East',Up:'Zenith',Down:'Fall'}[W.airDir]||W.sunMove;
    if(m==='West')o.addScaledVector(G.right,.75);else if(m==='East')o.addScaledVector(G.right,-.75);
    else if(m==='Zenith')o.addScaledVector(upW(),.55);else if(m==='Fall')o.addScaledVector(upW(),-.6);
    o.normalize()}

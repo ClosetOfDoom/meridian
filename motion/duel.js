@@ -50,8 +50,10 @@ export function duel(G,F,{strike,nova,salvo}){
  const branch=()=>side()>0?'West':side()<0?'East':keys.KeyW?'Fall':'Crown';
  function play(id){
   if(!ready&&!F.stance?.st.ready){for(const clip of bake(G.acts))G.acts[clip.name]=G.mixer.clipAction(clip);ready=true}
-  const name='Sun_'+id,duration=G.acts[name]?.getClip().duration;
-  if(!duration||!G.playClip(F.stance?.variant(id)||name,0,duration,1,.082))return false;
+  const name='Sun_'+id;let duration=G.acts[name]?.getClip().duration,ts=1;
+  // lot: cios w stronę ruchu (motion/aerial.js). Klipy kierunkowe mają trafienie w czasie Świtu, dla Zenitu grają odrobinę wolniej.
+  const sky=F.aerial?.swing(id),dirClip=sky&&G.acts['Air_'+sky]?'Air_'+sky:'';if(dirClip){duration=G.acts[dirClip].getClip().duration;ts=moves.Dawn[1]/moves[id][1]}
+  if(!duration||!G.playClip(dirClip||F.stance?.variant(id)||name,0,duration,ts,.082))return false;
   S.clip.v=S.clip.n;S.clip.n=name; // odmiana (lot, odskok, kontra...) ma te same czasy; logika zna ruch bazowy
   W.sunMove=id;W.rec=3.5;W.guard=0;W.swing=duration;return true
  }
