@@ -53,7 +53,9 @@ export function mossy(mat){const prev=mat.onBeforeCompile,key=mat.customProgramC
 export const forestUniforms=(st=forestStore)=>({lasCam:{value:new T.Vector3()},lasHero:{value:null},lasFoe:{value:new T.Vector4()},lasSun:{value:new T.Vector3(0,1,0)},lasSunL:{value:new T.Vector3(0,1,0)},lasUp:{value:new T.Vector3(0,1,0)},lasT:{value:0},lasW:{value:1},lasNight:{value:0},lasGrow:{value:1},lasNm:{value:st.nm},lasDal:{value:st.dal},lasDalN:{value:st.dalN},lasPn:{value:new T.Vector3(0,1,0)},lasFar:{value:new T.Vector4(640,700,4500,4900)}});
 // typ: 'drzewo' | 'ziele' (ugina się pod krokiem) | 'runo' (także do ścięcia). fade [a,b,c,d]: zapala się a..b, gaśnie c..d (j. od kamery). H: wysokość modelu
 // mech: porost na korze z cienia północy, od góry konarów i u nasady (kierunek północy lasPn w układzie świata), liście ustawione kantem do kamery rozpływają się
-export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null}){
+// dziura: [promień przy kamerze, promień przy bohaterze]; dalej początek i koniec zaniku na linii kamera (0) -> bohater (1): drewna i kamienia, potem liści drzew i krzewów
+export const DZIURA=['4.6','3.4','.84,.96','.84,.96'];
+export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null,dziura=DZIURA}){
  const m=new T.MeshBasicMaterial({map:st.map,alphaTest:.5,side:T.DoubleSide}),own={lasR:{value:fade},lasH:{value:H}};m.userData.fade=fade;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,own);sh.uniforms.rlTr=RL.tr;
   const react=typ==='drzewo'?treeBend(sh):plantBend(sh,typ==='runo'?{k:.85,cut:true}:{k:.5});
@@ -80,14 +82,14 @@ export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null}){
   {float g=${GRAIN};if(g<1.-vLod.x||g>=1.-vLod.y)discard;
    // dziura widoku: rośliny przy odcinku kamera -> bohater rozpływają się wokół tej linii, reszta drzewa zostaje pełna
    float e=length(vLe),near=1.-smoothstep(1.4,vLc.a>.5?6.5:3.2,e),hole=0.;
-   if(vLa.z<-.5){float s=dot(vLe,vLa)/dot(vLa,vLa),d=length(vLe-vLa*clamp(s,0.,1.)),R=mix(4.6,3.4,clamp(s,0.,1.));hole=(1.-smoothstep(R*.62,R,d))*(1.-smoothstep(.84,.96,s));}
+   if(vLa.z<-.5){float s=dot(vLe,vLa)/dot(vLa,vLa),d=length(vLe-vLa*clamp(s,0.,1.)),R=mix(${dziura[0]},${dziura[1]},clamp(s,0.,1.));hole=(1.-smoothstep(R*.62,R,d))*${dziura[2]===dziura[3]?`(1.-smoothstep(${dziura[2]},s))`:`(1.-(vLc.a>.5?smoothstep(${dziura[3]},s):smoothstep(${dziura[2]},s)))`};}
    // ta sama dziura do bestii, z którą trwa walka: węższa przy obiektywie, przy niej na szerokość ciała
    if(lasFoe.w>.01&&vLb.z<-.5){float s=dot(vLe,vLb)/dot(vLb,vLb),d=length(vLe-vLb*clamp(s,0.,1.)),R=mix(2.2,5.4,clamp(s,0.,1.));hole=max(hole,lasFoe.w*(1.-smoothstep(R*.6,R,d))*(1.-smoothstep(.86,.98,s)));}
    if(max(near,hole*1.03)>g)discard;}`).replace('#include <alphatest_fragment>',`{vec2 q=vMapUv*2048.;float lv=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));diffuseColor.a*=1.+.20*min(lv,4.);} // mipmapy zjadają pokrycie liści
   #include <alphatest_fragment>`).replace('#include <opaque_fragment>',`{vec3 n=normalize(vLn);${mech&&typ==='drzewo'?MECH(mech):''}outgoingLight=diffuseColor.rgb*vLc.rgb*lasTone(n,lasSun,lasUp)+vLg*vec3(.03,.62,.50)*(.30+1.5*lasNight);}
   #include <opaque_fragment>
   if(rlTr>0.&&vLc.a>.5)gl_FragColor.a=mix(gl_FragColor.a,-.92*texture2D(lasNm,vMapUv).b,rlTr);`)};
- m.customProgramCacheKey=()=>'las-'+typ+(mech?'-mech'+mech.polnoc+mech.gora+mech.nasada:'');return m}
+ m.customProgramCacheKey=()=>'las-'+typ+(dziura===DZIURA?'':'-dz'+dziura)+(mech?'-mech'+mech.polnoc+mech.gora+mech.nasada:'');return m}
 // ŁAMANIE (motion/breakage.js): ten sam wygląd co LOD0, ale dla zwykłej siatki: bez instancji, wiatru, przejść LOD i dziury widoku.
 //  u.uCut  wysokość przełomu w jednostkach geometrii (kłoda: wzdłuż osi x), u.uSide +1 zostaje część nad linią, -1 pod nią, u.uFade 0..1 znikanie wzorem
 //  Linia jest poszarpana szumem kąta wokół pnia. Gdy cięcie leży pod koroną, wszystko, co odstaje od pnia (zwisające gałęzie i liście), należy do góry.

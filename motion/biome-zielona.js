@@ -65,6 +65,7 @@ function miejsca(b,ground,tide,wspolne){
 }
 export const ZIELONA={id:'zielona',grupa:'lasZielonej',horyzont:0x9cc3c0,kinds:KINDS,K,opis:KINDS.map(opis),
  mech:{polnoc:'.62',gora:'.46',nasada:'.42'},
+ dziura:['4.8','4.3','.84,.96','1.,1.07'], // krzewy są tu przechodnie: liście, w które wszedł bohater, rozpływają się także tuż przy nim, a kłoda pod nogami zostaje
  mlode:K.mlode0,klody:K.kloda0,glazy:K.glaz0,runo:K.paproc0,trawa:K.trawa0,ciche:[K.sciolka0],pasmoRuna:k=>k>=K.trawa0&&k<=K.grzyby0,
  zasieg:(i,I)=>i<K.paproc0?I.zasieg+2:Math.max(4.2,I.H*1.1),cap:{big:[28,70,260],small:[60,120,300],floor:[420,1400],tiny:[520,1700]},cien:i=>i<3?50:150,
  // kolizje: pień < 6 (fala miecza i kamera przechodzą obok), pradawny dąb (skala ≥ 1,3) jest ścianą ≥ 6
