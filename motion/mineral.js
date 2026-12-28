@@ -40,6 +40,11 @@ vec3 runo(vec3 base,vec3 p){
 // NEMEA: dno lasu. Pod zwartymi koronami ściółka i cień, na polanach trawa, w wilgotnych miejscach mech; wydeptana ścieżka do serca lasu
 // (lasSciezka z forest-plan.js). korony: grunt widziany z daleka między drzewami ma kolor gęstwiny, nie trawnika
 export const forestFloor=`
+// paleta globu ma na nizinach piasek także w głębi lądu: bladożółte łaty między drzewami. Plaża zostaje tylko tuż nad wodą, dalej grunt jest porośnięty
+vec3 zarost(vec3 base,vec3 p,float hgt,float osada){
+ float piach=smoothstep(-.02,.05,base.r-base.g)*smoothstep(5.,17.,hgt+9.*(vn(p*.05)-.5));
+ vec3 z=mix(vec3(.085,.185,.040),vec3(.225,.345,.075),.55*vn(p*.013)+.45*vn(p*.083+4.));z=mix(z,vec3(.30,.285,.105),.55*smoothstep(.56,.78,vn(p*.031+9.)));
+ return mix(base,z,piach*mix(.62,.94,osada));}
 vec3 poszycie(vec3 col,vec3 base,vec3 p,vec3 D,float up){
  float gr=smoothstep(.02,.09,base.g-base.r),las=1.-lasGlade(D*LASR),mokro=lasWet(D*LASR);
  vec2 sc=lasSciezka(D);las*=sc.y;
