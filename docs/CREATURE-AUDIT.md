@@ -199,6 +199,7 @@ Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygl
 - Położenie rzędu to funkcja zegara (`rozklad()`): picie 70 s, marsz 4,3 j./s z postojem 24 s w połowie, wypas 65 s, powrót tą samą trasą. Dalej niż 400 j. od bohatera istnieje tylko ta liczba; bliżej niż 340 j. zwierzęta dochodzą do listy strefy.
 - Rząd omija kępy i kamienie (`omin()`) i bohatera stojącego na trasie. Strach jednego (cios, wybuch, bohater bliżej niż 37 j., drapieżnik bliżej niż 20 j.) rozprasza wszystkie; zegar czeka do 40 s, aż wrócą na swoje miejsca. W burzy piaskowej kładą się w rzędzie, nocą zostają przy wodzie albo na wypasie.
 - Stan żyje w `b.karawana` tylko do końca sesji, poza zapisem gry. Drapieżniki na karawanę nie polują, tylko ją płoszą.
+- Koszt (1080p, RTX 5060 Laptop, maszyna zajęta; 11 zwierząt obok bohatera na przemian obecnych i zdjętych, mediana / p95, dwa pomiary): CPU 6,2 / 10,8 → 6,8 / 11,3 ms i 4,6 / 6,0 → 5,0 / 6,9 ms; GPU 6,44 / 11,32 → 7,02 / 12,41 ms i 8,50 / 12,37 → 8,54 / 12,73 ms; 11 wywołań i 28 tys. trójkątów więcej. Klatka, w której rząd się pojawia: 17 i 20 ms, najdłuższa z następnych 59: 38 i 25 ms (bez wędrówki 46 i 23). Z daleka zegar rzędu kosztuje 0,4 µs na klatkę.
 - Test `walka/karawana`; kadry `--swiat PIASKOWA --only karM,karC,karSr,karL,karP,karP2,karW,karS,karO,karG,karR,karPost`.
 
 ## Bossowie i strażnicy (`motion/boss-body.js`)
