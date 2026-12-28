@@ -20,7 +20,7 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
      else{if(name==='ZIELONA'&&verd.clearing(b,d)<.97)continue;q.copy(d).addScaledVector(t,40/b.R).normalize();e=Math.abs(F.heightAt(b,q)-F.heightAt(b,d))}
      if(e<bs){bs=e;best=d.toArray()}}return best};
    Q.calm=()=>{const z=F.life.zone;if(!z)return;z.people.splice(0);for(const o of z.sky?.actors||[])o.hostile=false};
-   Q.at=(name,d,wet)=>{K.land(name,d,[0,1,0],wet);Q.calm();K.clearKeys();S.hp=100;S.over=false;Q.R.reset();F.bladeSweep=undefined};
+   Q.at=(name,d,wet)=>{K.land(name,d,name===Q.hdFor?Q.hd:[0,1,0],wet);Q.calm();K.clearKeys();S.hp=100;S.over=false;Q.R.reset();F.bladeSweep=undefined};
    Q.live=()=>({slots:Q.R.active,rips:Q.R.ripples,n:M.PLANT.grN.value,w:M.WATER.uRipN.value,cells:Q.R.cells,gust:Q.R.gust});
    Q.bend=()=>{let m=0;for(let i=0;i<M.PLANT.grN.value;i++){const v=M.PLANT.grD.value[i];m=Math.max(m,Math.hypot(v.x,v.y),Math.abs(v.w))}return +m.toFixed(3)};
    Q.kinds=()=>{const o={};for(const x of Q.R.slots)if(x.on)o[x.kind]=(o[x.kind]||0)+1;return o};
@@ -36,7 +36,11 @@ const out=[],ok=(n,c,x)=>{out.push(!!c);console.log((c?'PASS ':'FAIL ')+n+(x!==u
   });
   const ev=(f,a)=>p.evaluate(f,a),D=await ev(()=>Q.spot('ZIELONA'));
   await ev(d=>{Q.at('ZIELONA',d);K.step(60)},D);// strefa roślin buduje się w tle: czekaj, aż trawa stoi przy bohaterze, a nie w poprzednim miejscu
-  await p.waitForFunction(()=>{K.step(1);const z=F.life.zone,g=z?.groups?.grass0;if(!g?.count)return false;const c=G.H.pos.clone().applyMatrix4(z.root.matrixWorld.clone().invert()),a=g.instanceMatrix.array;for(let i=0;i<g.count*16;i+=16)if(Math.hypot(a[i+12]-c.x,a[i+14]-c.z)<14)return true;return false},null,{polling:60});
+  await p.waitForFunction(()=>{K.step(1);const z=F.life.zone,gs=[z?.groups?.grass0,...(z?.las?.grass||[])].filter(g=>g?.count);if(!gs.length)return false;const c=G.H.pos.clone().applyMatrix4(z.root.matrixWorld.clone().invert());for(const g of gs){const a=g.instanceMatrix.array;for(let i=0;i<g.count*16;i+=16)if(Math.hypot(a[i+12]-c.x,a[i+14]-c.z)<14)return true}return false},null,{polling:60});
+  // las: bieg testowy ma wolną drogę (pień na trasie zatrzymałby bohatera i przerwał ślad); kierunek z najszerszym przejściem na 110 j.
+  const droga=await ev(()=>{const las=F.life.zone.las,b=F.landed,n=G.H.pos.clone().sub(b.ctr).normalize(),e=Q.V(0,1,0).projectOnPlane(n).normalize(),it=las?.items?.(140,false)||[];let best=[-1,0];
+   for(let k=0;k<24;k++){const f=e.clone().applyAxisAngle(n,k*Math.PI/12);let w=30;for(const t of it){const r=Q.V(t[1],t[2],t[3]).add(b.ctr).sub(G.H.pos);r.addScaledVector(n,-r.dot(n));const a=r.dot(f);if(a>-6&&a<110)w=Math.min(w,r.addScaledVector(f,-a).length())}if(w>best[0]+.01){best=[w,k];Q.hd=f.toArray()}}
+   Q.hdFor='ZIELONA';return {pni:it.length,odstep:+best[0].toFixed(1),kierunek:best[1]*15}});console.log('droga biegu',JSON.stringify(droga));
 
   // 1. trawa: chód i sprint, tempo klatek
   const g={};for(const hz of [30,60,120])for(const run of [false,true])g[(run?'s':'c')+hz]=await ev(([d,h,r])=>{Q.at('ZIELONA',d);K.step(20,h);return Q.walk(r,1.5,h)},[D,hz,run]);

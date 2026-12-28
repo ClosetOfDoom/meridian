@@ -1,5 +1,6 @@
 import * as T from 'three';
 import {strike} from './strike.js';
+import {groundKind} from './ground-react.js';
 const V=()=>new T.Vector3();
 export function entry(o,d,c,r){
  const v=V().subVectors(c,o),a=v.dot(d),q=r*r-v.lengthSq()+a*a;
@@ -201,12 +202,12 @@ export function solar(G,F,targets){
  m.userData.until=t+1.15;m.scale.setScalar(15+8*tier);dye(m,col);m.material.opacity=.275;
  if(F.combat){// miejscowy ślad cieplny na powierzchni, w normalnej trafionego obiektu; na statku i stacji przypięty do bryły
   const o=hit.o,H2=F.combat.heat,sz=4+2.2*tier;
-  if(hit.type==='planet')H2.onPlanet(o,end,sz*1.6,{power:1});
+  if(hit.type==='planet'){if(groundKind(o,F.heightAt(o,side.copy(end).sub(o.ctr).normalize()))!=='water')H2.onPlanet(o,end,sz*1.6,{power:1})} // na wodzie para zamiast żaru
   else if(hit.type==='ship')F.combat.scorch(o.m,end,dir,Math.min(sz*1.4,(o.hr||20)*.16));
   else if(hit.type==='solid')H2.mark(end,side.copy(dir).negate(),sz,{parent:o.m,life:6})}
  burst(end,8,66,.34,1.8,col)}
  z.acc+=dt;
- while(z.acc+1e-8>=.2){z.acc-=.2;if(!hit)continue;
+ while(z.acc+1e-8>=.2){z.acc-=.2;if(!hit)continue;if(hit.type==='planet')F.react?.shock(end,30+8*tier,.4+.1*tier,dir,.5,true); // grunt, woda i osada przy końcu promienia
  const mult=[1,1.35,1.8][tier],o=hit.o;
  if(hit.type==='manta')F.life.zone?.sky.harm(o,2*mult);
  if(hit.type==='local')F.life.hit(o.world,1,2*mult);
