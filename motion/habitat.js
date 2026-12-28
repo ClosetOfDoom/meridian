@@ -37,6 +37,7 @@ import {herds} from './herd.js';
 import {foeMind,brute} from './foe-mind.js';
 import {ROSTER} from './species.js';
 import {plantKind,plantBend} from './ground-react.js';
+import {osady,osada,domowe,budulec,obrys} from './osady.js';
 import {undergrowth,clearing,patch,landmarks,glen,EXTRA,VCAP,VSWAY,hashKey} from './verdure.js';
 const UP=V(0,1,0),sm=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 const PERF2=(q=>q.get('perf')!=='0'&&q.get('perf2')!=='0')(new URLSearchParams(location.search)); // ?perf2=0 (albo ?perf=0): poprzednia ścieżka do porównań
@@ -54,7 +55,7 @@ function* bankSteps(b,out){
  for(const k of ['skyline','treeFar0','treeFar1','treeFar2','treeFar3']){
   bank[k].dispose();bank[k]=grove.geo.clone()
  }
- grove.geo.dispose();
+ grove.geo.dispose();osada(bank,b);
  // kolory i skala drzew szczegółowych (po jednej geometrii na krok; dotąd ok. 30 ms w klatce budowy strefy)
  const tr=zonePrep.trees?.();if(tr)for(const n of treeNames(visual)){const a=tr[n];if(!a)continue;for(const g of [a.geo,...(a.lods||[])])if(g){yield;shadeOf(g,a.scale||[23,28,23])}}
 }
@@ -163,19 +164,21 @@ export function habitat(b,G,F,ground){
   // te same shadery dzieliły dotąd ok. 70 programów na strefę (x2 z przebiegiem cieni) kompilowanych w klatce wejścia w strefę.
   // Parametry materiału (mapa, alphaTest, strona, przezroczystość, instancing) three.js i tak dokłada do klucza sam.
   const variant=(/^(grass|fern)/.test(name)?'push':'sway')+anim.toFixed(3)+(fd?'f'+fd:'')+(lod?'l'+lod:'')+(rise?'r':'')+(mist?'m':'')+(name==='shadow'?'k':'')+(plant?'g'+plant.k+(plant.cut?'c':''):'');mat.customProgramCacheKey=PERF2?()=>'hab-'+variant:()=>name+variant;
-  if(/^(house|villa|roof|tower|cliff|stone|paver|ruin|wreck|scaffold|plank|crate|chimney|stool|log|scree)/.test(name))masonry(mat);if(name==='ruin'&&Zw&&b.n==='ZIELONA'&&new URLSearchParams(location.search).get('las')!=='0')mossy(mat);
+  if(/^(house|villa|roof|tower|cliff|stone|paver|ruin|wreck|scaffold|plank|crate|chimney|stool|log|scree)/.test(name)){if(domowe(name,bank[name]))budulec(mat,bank[name],name);else masonry(mat)}if(name==='ruin'&&Zw&&b.n==='ZIELONA'&&new URLSearchParams(location.search).get('las')!=='0')mossy(mat);
   if(/^(leaves|fern|bush|palm|grass|bluet|tuft|reed|treeFar)/.test(name))thin(mat,/^(leaves|palm|fern)/.test(name)?1:.7,b.eco===3?'both':'leaf');
   if(/^(skyline|tree|leaves|fern|palm|grass|shade|tuft|bush|bluet|stone|lamp|flame)/.test(name))clearView(mat,H,/^(tree|leaves|palm)/.test(name)?24:/^(fern|bush)/.test(name)?7:/^(lamp|flame)/.test(name)?11:0,/^(lamp|flame|stone)/.test(name)?18:/^(tree|leaves|palm|bush|fern)/.test(name)?14:0);
   if(name==='dirt'){mat.polygonOffset=true;mat.polygonOffsetFactor=-1;mat.polygonOffsetUnits=-2}
   mats.push(mat);
   const o=groups[name]=new T.InstancedMesh(bank[name],mat,count);o.frustumCulled=false;o.count=0;o.userData.smallGrass=/^(grass|bluet)/.test(name);o.name=name;o.userData.glow=glow;o.userData.lanterns=name==='flame';
-  if(PERF2)o.matrixAutoUpdate=false; // PERF2: partia instancji stoi w początku układu strefy (ruch: root), macierz lokalna = jednostkowa
+  obrys(o);if(PERF2)o.matrixAutoUpdate=false; // PERF2: partia instancji stoi w początku układu strefy (ruch: root), macierz lokalna = jednostkowa
   root.add(o)
  }
  for(const k in bank)batch(k,CAP[k]??VCAP[k]??(b.eco?SCAP[k]:undefined)??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??VSWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
  // LAS (motion/forest.js) NEMEI i ZIELONEJ: drzewa, podszyt, głazy i dalekie gaje; ?las=0 albo brak plików = dawny las
  let las=null;const BIO=J&&b.eco?NEMEA:BIOMY[b.n]||null,LAS=BIO&&new URLSearchParams(location.search).get('las')!=='0';
  function plantForest(){if(las||!LAS||!forestStores[BIO.id].ready)return;las=forest(G,b,root,ground,{frame,inv,bio:BIO,lm});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(Zw){mgla=mglaDolin(G,b,root,ground,inv);vale?.las()}miejsca=widokMiejsc(G,F,b,root,las,inv,light);if(center){job=null;again=true}}
+ // budynki wczytane dopiero po wejściu w strefę: te same partie z nową bryłą, osada układa się od nowa (kominy liczą wysokość z dachu)
+ function postawDomy(){if(!b.eco||!osady[b.eco]||bank.house.userData.osada)return;for(const k of osada(bank,b)){const o=groups[k];if(!o)continue;const cap=o.instanceMatrix.count;o.removeFromParent();mats.splice(mats.indexOf(o.material),1);o.material.dispose();o.dispose();batch(k,cap)}center=null}
  const vale=lm?glen(G,root,b,bank,clock,light,()=>las):null;let mgla=null,miejsca=null;const swit=BIO?.zorza?zorza(root,BIO.zorza===true?{}:BIO.zorza):null;
  // czego nie obrasta roślinność spoza lasu: dolina i odkrywalne miejsca
  const zajete=b.dolina||F.miejsca?.of(b).length?(b,d,grass)=>!!(b.dolina&&F.vales.taken(b,d,grass)||F.miejsca?.blocked(b,d,grass?-6:14)):undefined;
@@ -500,7 +503,7 @@ export function habitat(b,G,F,ground){
   const hint=!s?'Dzika kraina': 'Osada  '+['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(bearing*4/Math.PI)+8)%8]+' '+Math.round(Math.acos(Math.min(1,n.dot(s.axis)))*b.R)+' m';
   // PERF2: grupy drzew Meshy tworzone już przy budowie strefy (wysoko nad planetą), a nie w klatce, w której strefa staje się
   // widoczna: ich programy kompiluje prekompilacja strefy (frontier.js warm) z kilkusekundowym wyprzedzeniem
-  plantForest();
+  plantForest();postawDomy();
   if(!las&&!groups.treeMeshy&&(PERF2||root.visible)){
    // drzewa z Meshy wedlug klimatu (dzungla: dwa gatunki na przemian); bez nich stare drzewo vista na dzungli
    const tr=F.cast?.trees,names=treeNames(visual),got=names.map(n=>tr?.[n]);
