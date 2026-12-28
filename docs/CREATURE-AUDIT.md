@@ -18,7 +18,7 @@ Stan po kroku 1. Dziki wróg i stado: 16 miejsc z ziarna w `motion/habitat.js` (
 | dziki drapieżnik | wszystkie światy | `foe-mind.js`, rola `predator` (zapowiedź 0,95 s, skok 0,27 s); poza zasięgiem bohatera `herd.js` (patrol, polowanie, posiłek) | duży czworonóg | studio, 3 gatunki |
 | najeźdźcy `mob_raider`, `mob_brute` | rajdy na osady NEMEI, SARGI, VELINA | `foe-mind.js`, role `raider` i `heavy`; wybór w `castKind` (`o.raid`) | dwunożny | bez zmian (zlecenie), brutal ma najgorszą skórę w grze |
 | stado | wszystkie światy | `herd.js`: stada po ok. 5, pastwiska, wodopój, noc na leżu, ucieczka | duży czworonóg | studio na 3 światach, na 3 stary `animal_herd` |
-| płaszczki nieba | światy z osadami i dzikie strefy | `motion/actors.js` (`sky.actors`), stan `hostile` | latające | proceduralne, bez szkieletu |
+| płaszczki nieba | światy z osadami i dzikie strefy | `motion/aerie.js` (`sky.actors`), pole `hostile` | latające | proceduralne, bez szkieletu |
 | Lewiatan | kosmos (`F.beasts`) i spotkanie Otchłani | `free.js`, `motion/pantheon-serpent.js`, `motion/abyss.js` | wężowe | własny model i ciało |
 | Apep | poziom fabularny PIASKOWEJ | `game.js` | wężowe | głowa z modelu, człony z kodu |
 | Fenrir | poziom fabularny LODOWEJ | `game.js` | duży czworonóg | głowa z modelu, bez szkieletu |
