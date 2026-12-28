@@ -35,7 +35,7 @@ export function osobnik(SP,o,s,tr){
  const n=o.id|0,a=rnd(s,41),b=rnd(s,42),c=rnd(s,43);
  if(SP.biped)return {znak:[b<.5?-1:1,.92,n%4,n%3===1?1:0],lata:FARBY[(n*3+1)%4],tkan:CHORAGWIE[n%5],post:[between(s,44,-.05,.12),between(s,45,-.06,.06),between(s,46,-.08,.08)],tempo:between(s,47,.75,1.3)};
  const prey=SP.role==='prey',mlode=prey&&age(o)==='young',stary=prey?age(o)==='lead':a<.34,zimny=o.land==='LODOWA'||o.land==='VELIN',cieply=o.land==='SARGA'||o.land==='PIASKOWA';
- const jasny=tr&&(tr.dark[1]>1.1),L=SP.name==='herd_lodowa'&&o.land==='LODOWA'?jasny?['kawa','kawa','kawa']:['snieg','kosc','snieg']:zimny?['siwa','ciemna','jasna']:cieply?['jasna','ruda','ciemna']:['jasna','ciemna','ruda'];
+ const jasny=tr?.dark?.[1]>1.1,L=SP.name==='herd_lodowa'&&o.land==='LODOWA'?jasny?['kawa','kawa','kawa']:['snieg','kosc','snieg']:zimny?['siwa','ciemna','jasna']:cieply?['jasna','ruda','ciemna']:['jasna','ciemna','ruda'];
  return {znak:[s*57+n*3.7,mlode?.35*b:SP.look.lata&&n%5!==1||b<.45?between(s,48,.6,.9):.25*b,stary?.75:mlode?0:.25*a,mlode?0:stary?.8:prey?.2*c:.6*c],lata:LATY[L[n%3]],tkan:[0,0,0,0],
   post:[mlode?-.02:between(s,44,-.02,.035)*(prey?1:1.6),0,(stary?.06:0)+between(s,46,-.05,.05)],tempo:(mlode?1.3:stary?.8:1)*between(s,47,.88,1.12)}}
 export const SPECIES={
