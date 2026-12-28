@@ -179,6 +179,10 @@ Pierwsza klatka ze stadem 21–27 ms, najdłuższa z następnych 119: 30–38 ms
 - Pancerz: płyty brutala wiszą na twardych sprężynach i drgają najmocniej od strony ciosu, ciało ugina się ok. trzy razy słabiej niż u zbira. Przy 60% życia odpada naramiennik od strony ciosu, przy 35% hełm (sam obraz). Płyty mają pulę (`F.cast.spare`, `F.cast.bodies`), po 9,8 s znikają, przy zmianie strefy zbiera je `F.cast.debris(true)`.
 - Koszt (1080p, RTX 5060 Laptop, maszyna zajęta; sześciu najeźdźców pokazanych i ukrytych, mediana / p95): CPU 5,2 / 7,0 → 6,0 / 8,0 ms, GPU 6,96 / 7,38 → 7,24 / 7,66 ms; dawne modele w tym samym układzie: CPU 5,7 / 7,0 → 6,2 / 8,0, GPU 6,89 / 7,69 → 7,06 / 7,81 ms. Pierwsza klatka najazdu 38 ms (dawniej 26), najdłuższa z następnych 59: 36 ms (dawniej 38).
 
+### Spokojne stado
+
+Zwierzę, które zostaje w tyle, dogania stado najwyżej kłusem: `klus(o, v)` w `motion/herd.js` ogranicza prędkość do 75% progu galopu, liczonego w długościach ciała (młode i małe osobniki wchodzą w galop przy mniejszej prędkości). Pilnuje tego `walka/stwory`.
+
 ### Nowy gatunek
 
 1. Skopiuj najbliższy `tools/blender/species/*.py`, zmień stawy i mięśnie, oglądaj szkice: `node tools/qa/stwor-arkusz.cjs`.

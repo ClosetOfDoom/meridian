@@ -3,6 +3,7 @@
    node tools/qa/stwory-kadry.cjs http://127.0.0.1:4173/ <katalog> <przedrostek> --swiat LODOWA|ZIELONA|PIASKOWA|NEMEA|SARGA|VELIN [--godz 11] [--pogoda rain] [--only ...] [--wys 1080]
    Drapieżnik: bok, przod, tyl34, 34, glowa, d30, d60, noc, zapowiedz, skok, cios, zblizenie (atak z bliska), seria (klatki walki co 0,1 s), smierc, bieg, lezy.
    Stado: stado (pięć sztuk, kamera na wysokości oczu), staz (widok z góry), pasie, pije, nasluch, ucieczka, lezace, mlode, stadoNoc.
+   Najeźdźcy: najzS, najbS i pozostałe o przedrostku naj (z = zbir, b = brutal, g = grupa). Latające: przedrostek lat.
    Każde ujęcie powstaje z zachowania gry (herd.js, foe-mind.js); ustawiane są tylko miejsce, godzina i kamera. */
 const {chromium}=require('playwright'),path=require('node:path'),fs=require('node:fs');
 const [url0,out,pre='k']=process.argv.slice(2),opt=(k,d)=>{const i=process.argv.indexOf(k);return i<0?d:process.argv[i+1]};
