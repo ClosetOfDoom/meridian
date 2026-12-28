@@ -154,7 +154,7 @@ def listowie(g, sk, R, W, s, lod, cc, cr, masy=()):
             sz = rozm * s.get('lodk', (1, 1.42, 2.15))[lod] * c.uniform(.84, 1.16); o = c.normal(0, 1, 3) * rozm * (.24, .16, .06)[lod] * [1, .5, 1]; pos = c0 + o + out * rozm * .10
             if zwis:   # witki: karta pionowa, nasada u gory
                 a = c.uniform(0, 6.28) if k else math.atan2(out[2], out[0]) + c.uniform(-.5, .5); n = nrm(hor(a) + UP * c.uniform(-.1, .25)); Y = nrm(UP - n * n[1]); X = np.cross(Y, n); karta(g, pos - UP * sz * .36, X, Y, sz * .86, sz * 1.12, K[0] if lod == 0 else K[-1], NF, ton * ao, w, ph, lod, .10, .3, c.random() < .5, .34); continue
-            m = pl if k % 3 != 2 else .1; n = nrm(UP * m * (1 if c.random() < .86 else -.6) + out * (1 - m) + c.normal(0, .30, 3)); X, Y = basis(n, c.uniform(0, 6.28)); karta(g, pos, X, Y, sz, sz, K[0] if lod == 0 and k == 0 else K[-1], NF, ton * ao * c.uniform(.93, 1.07), w, ph, lod, .15, .25, c.random() < .5)
+            m = pl if k % 3 != 2 else .1; n = nrm(UP * m * (1 if c.random() < .86 else -.6) + out * (1 - m) + c.normal(0, .30, 3)); X, Y = basis(n, c.uniform(0, 6.28)); karta(g, pos, X, Y, sz, sz, K[0] if lod == 0 and k == 0 else K[-1], NF, ton * ao * c.uniform(.93, 1.07), w, ph, lod, s.get('luk', .15), .25, c.random() < .5)
     return puff
 
 # ------------------------------------------------------------------------------------------------- drzewo lisciaste

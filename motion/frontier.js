@@ -126,8 +126,8 @@ export function globe(b,G){
 }
 export function frontierLife(G,F,ground,land,box){
  zonePrep.trees=()=>F.cast?.trees;
- // las NEMEI: pliki w tle od startu; F.cast.ready (na to czekają prekompilacja i testy) obejmuje także je
- if(new URLSearchParams(location.search).get('las')!=='0'){const st=loadForest(G.renderer);let done=false;st.then(()=>done=true);
+ // lasy NEMEI i ZIELONEJ: pliki w tle od startu; F.cast.ready (na to czekają prekompilacja i testy) obejmuje także je
+ if(new URLSearchParams(location.search).get('las')!=='0'){const st=Promise.all(['nemea','zielona'].map(k=>loadForest(G.renderer,k)));let done=false;st.then(()=>done=true);
   queueMicrotask(()=>{const cast=F.cast,own=cast&&Object.getOwnPropertyDescriptor(cast,'ready');if(own?.get&&own.configurable)Object.defineProperty(cast,'ready',{configurable:true,enumerable:true,get:()=>own.get.call(cast)&&done})})}
  const {H,S,scene,camera,keys}=G,worlds=F.planets.filter(b=>b.eco);
  const lighting=daylight(G,F),DAYFX=new URLSearchParams(location.search).get('dayfx')!=='0';
@@ -189,7 +189,7 @@ export function frontierLife(G,F,ground,land,box){
   if(!PERF2){compileAll([[root,G.camera]]);return}
   // PERF2: kompilacja w kawałkach (dziecko strefy / model obsady) po ok. 5 ms w kolejnych zadaniach zamiast całej strefy
   // w jednej klatce (34 programy = 30–50 ms CPU); przerwana, gdy strefa zniknie przed końcem (bez programów dla zwolnionych materiałów)
-  const extra=Object.values(F.cast?.lib||{}).filter(L=>L?.scene).map(L=>L.scene),objs=[...root.children.flatMap(o=>o.name==='lasNemei'?o.children:[o]),...extra];
+  const extra=Object.values(F.cast?.lib||{}).filter(L=>L?.scene).map(L=>L.scene),objs=[...root.children.flatMap(o=>o.userData.las?o.children:[o]),...extra];
   const work=objs.map(o=>[o,G.camera]);
   (function slice(){
    if(zone?.root!==root)return;

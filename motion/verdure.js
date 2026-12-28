@@ -27,7 +27,7 @@ export function clearing(b,d){
 }
 export const patch=(b,d)=>noise(d.x*b.R/64,d.y*b.R/64+b.seed,d.z*b.R/64);
 /* ——— skóra gruntu (materiał toon planety, tylko blisko kamery) ——— */
-export function groundSkin(mat,b){
+export function groundSkin(mat,b,wiek=''){ // wiek: GLSL pola starodrzewu (motion/biome-zielona.js) przy nowym lesie; puste = dawny grunt (?las=0)
  const prev=mat.onBeforeCompile,pits=Array.from({length:8},()=>new T.Vector4(0,0,0,0));b.skinPits=pits;
  mat.onBeforeCompile=function(sh,r){
   prev.call(this,sh,r);
@@ -55,6 +55,12 @@ export function groundSkin(mat,b){
    grass=mix(grass,vec3(.38,.40,.10),.45*smoothstep(.55,.8,g2.b));
    vec3 floorC=mix(litter,moss,smoothstep(.40,.60,.55*g2.b+.45*g1.b));
    vec3 col=mix(floorC,grass,open);
+   ${wiek?`{float old=${wiek},plama=smoothstep(.36,.62,.6*g2.b+.4*vdN(P/7.+2.)),dr=smoothstep(.25,.75,g3.b);
+   // starodrzew: rudy dywan zeszłorocznych liści z kobiercami mchu; gęstwina: ciemna próchnica z zielonym nalotem; polana: świeża murawa z płowymi kępami
+   vec3 lisc=mix(vec3(.105,.050,.018),mix(vec3(.30,.165,.055),vec3(.36,.24,.09),g1.g),dr),mchy=mix(vec3(.050,.105,.018),vec3(.165,.255,.045),.55*g1.b+.45*dr);
+   vec3 stary=mix(lisc,mchy,plama*.85),mlody=mix(vec3(.060,.045,.024),mix(vec3(.17,.12,.055),mchy,.55+.45*plama),dr);
+   vec3 laka=mix(vec3(.085,.185,.022),vec3(.235,.36,.055),smoothstep(.2,.8,.5*g1.b+.5*g3.b));laka=mix(laka,vec3(.36,.37,.12),.35*smoothstep(.56,.8,g2.b));
+   col=mix(mix(mlody,stary,old),laka,open);}`:''}
    vec3 rock=mix(vec3(.13,.13,.115),vec3(.33,.32,.27),g1.b);rock=mix(rock,moss,smoothstep(.5,.75,g2.b)*.6);
    col=mix(col,rock,smoothstep(.045,.11,slope+.035*(g1.b-.5)));
    float sandK=1.-smoothstep(5.,15.,hgt+9.*(g2.b-.5));
@@ -70,7 +76,7 @@ export function groundSkin(mat,b){
   }}
   #include <alphatest_fragment>`)
  };
- mat.__key='verdant';mat.customProgramCacheKey=()=>mat.__key;terrain(mat,0)
+ mat.__key='verdant'+(wiek?'-las':'');mat.customProgramCacheKey=()=>mat.__key;terrain(mat,0)
 }
 export function syncPits(b){const q=b.skinPits;if(!q)return;for(let i=0;i<8;i++){const p=b.pits?.[i];if(p)q[i].set(p.n.x,p.n.y,p.n.z,p.r);else q[i].w=0}}
 /* ——— modele poszycia ——— */

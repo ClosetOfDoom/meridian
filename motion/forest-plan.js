@@ -9,9 +9,9 @@ import {NEMEA} from './biome-nemea.js';
 export * from './biome-nemea.js'; // KINDS, K, FIELD, groundPath... NEMEI: używają ich grunt (frontier.js) i testy
 const V=(...a)=>new T.Vector3(...a);
 export const TREE=64,FLOOR=32;
-export function forestPlan(b,ground,bio=NEMEA){
+export function forestPlan(b,ground,bio=NEMEA,lm=null){
  const R=b.R,tide=b.sea===undefined?-Infinity:R*(1+b.sea);
- const pola=bio.pola(b),Z=bio.miejsca(b,ground,tide),{local,anchors}=Z,{glade,wet}=pola;
+ const pola=bio.pola(b),Z=bio.miejsca(b,ground,tide,lm),{local,anchors}=Z,{glade,wet}=pola;
  const h32=(x,y,s)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263)^Math.imul(s,1274126177);h=Math.imul(h^h>>>13,1103515245);h^=h>>>16;h=Math.imul(h,2246822519);return ((h^h>>>13)>>>0)/4294967296};
  const FC=[];for(let ax=0;ax<3;ax++)for(const sign of [1,-1])FC.push({ax,sign,i:(ax+1)%3,j:(ax+2)%3,id:ax*2+(sign<0?1:0)});
  const own=(f,d)=>{const a=Math.abs(d.getComponent(f.ax));return a>=Math.abs(d.getComponent(f.i))&&a>=Math.abs(d.getComponent(f.j))&&d.getComponent(f.ax)*f.sign>0};

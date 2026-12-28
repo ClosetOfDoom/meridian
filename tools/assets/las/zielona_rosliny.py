@@ -25,7 +25,7 @@ def krzew(s, lod):
     for k in idx:
         c = gen(sd, 5, k); q = (P[k] - cc) / cr; out = nrm(q + 1e-6); ao = lerp(.55, 1.05, np.clip(np.linalg.norm(q), 0, 1)) * lerp(.72, 1.06, np.clip(q[1] * .5 + .5, 0, 1)); ton = np.array(s['odcien']) * c.uniform(.9, 1.1); NF = lambda X: nrm(.7 * nrm((X - cc) / cr + 1e-6) + .4 * UP)
         for m in range((s['kart'], 2, 1)[lod]):
-            sz = s['karta'] * (1, 1.25, 1.75)[lod] * c.uniform(.82, 1.15); n_ = nrm(out * .7 + UP * .45 + c.normal(0, .35, 3)); X, Y = basis(n_, c.uniform(0, 6.28)); karta(g, P[k] + c.normal(0, .18, 3) * s['karta'], X, Y, sz, sz, K[m % len(K)] if lod < 2 else K[0], NF, ton * ao, min(1, W[k] + .1), (sk.kon[k] * .381966) % 1, lod, .14, .3, c.random() < .5)
+            sz = s['karta'] * (1, 1.25, 1.75)[lod] * c.uniform(.82, 1.15); n_ = nrm(out * .7 + UP * .45 + c.normal(0, .35, 3)); X, Y = basis(n_, c.uniform(0, 6.28)); karta(g, P[k] + c.normal(0, .18, 3) * s['karta'], X, Y, sz, sz, K[m % len(K)] if lod < 2 else K[0], NF, ton * ao, min(1, W[k] + .1), (sk.kon[k] * .381966) % 1, lod, s.get('luk', .14), .3, c.random() < .5)
     return g, dict(H=round(H, 1), r=.35, korona=round(H * .3, 1), zasieg=round(H * .7, 1), cokol=.5)
 
 def kloda(s, lod):
@@ -59,6 +59,42 @@ def pniak(s, lod):
 
 def glaz(s, lod):
     g = G(); dodaj_kamien(g, s['seed'], lod, s['wym'], (.92, .95, .90)); return g, dict(H=round(s['wym'][1] * 1.2, 1), r=round(max(s['wym'][0], s['wym'][2]) * .92, 2), zasieg=round(max(s['wym']), 1), korona=0, cokol=round(max(s['wym'][0], s['wym'][2]) * .92, 2))
+
+def urwisko(s, lod):
+    """prog wodospadu: jedna sciana skalna z warstwami, blokami i szczelinami, obrys = kola kolizji z motion/verdure.js glen.cols (r 24 w srodku, r 12 po bokach);
+    wneka |x| < 7.2 z przodu (+z) na wode, na wierzchu koryto strumienia"""
+    g = G(); sd = s['seed']; kola = ((0, 0, 23.6), (19, -4, 11.7), (-19, -4, 11.7)); W0 = 7.4
+    def brzeg(a):   # promien sumy kol widzianej ze srodka
+        d = np.array([math.sin(a), math.cos(a)]); m = 0
+        for x, z, r in kola: t = d[0] * x + d[1] * z; q = t * t - (x * x + z * z - r * r); m = max(m, t + math.sqrt(q)) if q > 0 else m
+        return d * m
+    a0 = math.asin(W0 / 23.6); O = [brzeg(a) for a in np.linspace(a0 + .02, 2 * math.pi - a0 - .02, 150)]; O += [np.array([-W0, z]) for z in np.linspace(20.5, 6, 14)] + [np.array([x, 4.6 + .8 * (x / W0) ** 2]) for x in np.linspace(-W0 + .8, W0 - .8, 12)] + [np.array([W0, z]) for z in np.linspace(6, 20.5, 14)]; O = np.array(O)
+    for _ in range(3): O = .5 * O + .25 * np.roll(O, 1, 0) + .25 * np.roll(O, -1, 0)
+    dl = np.linalg.norm(np.roll(O, -1, 0) - O, axis=1); S = np.concatenate([[0], np.cumsum(dl)]); OO = np.vstack([O, O[:1]]); per = S[-1]; m = int(per / .72); u = np.linspace(0, per, m + 1); C2 = np.stack([np.interp(u, S, OO[:, k]) for k in (0, 1)], 1); T2 = np.roll(C2[:-1], -1, 0) - np.roll(C2[:-1], 1, 0); T2 = np.vstack([T2, T2[:1]]); T2 /= np.linalg.norm(T2, axis=1)[:, None]; N2 = np.stack([-T2[:, 1], T2[:, 0]], 1)
+    if np.sum(N2[5] * C2[5]) < 0: N2 = -N2
+    x, z = C2[:, 0], C2[:, 1]; wn = smooth(8.6, 7.2, np.abs(x)) * smooth(-2, 3, z); bok = smooth(20.5, 24.5, np.abs(x)); top = lerp(lerp(37.6, 30.6, bok), 34.3, wn) + (1 - wn) * (.8 * np.sin(u * .47) + .6 * np.sin(u * 1.31 + 2)); los = lambda *k: gen(sd, *[int(v) & 1023 for v in k]).uniform(-1, 1, 5)
+    nv = 58; v = np.linspace(0, 1, nv); Y = -4 + (top[None] + 4) * v[:, None]; U = np.repeat(u[None], nv, 0); yw = Y + .9 * np.sin(U * .21 + sd) + .35 * np.sin(U * .63) + .06 * x[None]
+    gr = np.cumsum([0] + [2.6 + 3.2 * abs(los(1, k)[0]) for k in range(16)]) - 7; wa = np.searchsorted(gr, yw) - 1; fy = (yw - gr[wa]) / (gr[wa + 1] - gr[wa]); hy = gr[wa + 1] - gr[wa]
+    D = np.zeros_like(Y); A = np.ones_like(Y); UV = np.zeros(Y.shape + (2,)); memo = {}
+    for i in range(nv):
+        for j in range(m + 1):
+            w = wa[i, j]; ju = U[i, j] % per; sz = memo.setdefault(('w', w), 4.2 + 3.4 * abs(los(2, w)[0])); nk = max(4, round(per / sz)); q = (ju / per * nk + los(3, w)[1] + .10 * math.sin(yw[i, j] * 1.7 + w)) % nk; k = int(q); fx = q - k; r = memo.setdefault((w, k), los(4, w, k)); e = min(fx, 1 - fx) * per / nk; ey = min(fy[i, j], 1 - fy[i, j]) * hy[i, j]
+            D[i, j] = 1.05 * r[0] + .55 * r[1] * (fx - .5) * 2 + .5 * r[2] * (fy[i, j] - .5) - 1.0 * math.exp(-(e / .42) ** 2) - .8 * math.exp(-(ey / .38) ** 2) + .35 * smooth(.6, 1, fy[i, j]) + .10 * math.sin(ju * 2.9 + yw[i, j] * 1.3) + .08 * math.sin(yw[i, j] * 4.1 - ju * 1.7); A[i, j] = (.42 + .58 * smooth(.05, .75, min(e, ey * 1.15))) * (.86 + .14 * r[3])
+            uu = ju / per * 2 * round(per / 17.6) % 2; UV[i, j] = (uu if uu < 1 else 2 - uu, Y[i, j] / 44)
+    odch = lerp(-.075 * np.maximum(Y, 0) ** 1.0, .10 * np.maximum(Y, 0), wn[None]) - lerp(0, 0, wn)[None]; D = D * lerp(1, .55, wn[None]) + odch + .9 - lerp(0, 1.4, wn[None])
+    P = np.stack([x[None] + N2[None, :, 0] * D, Y, z[None] + N2[None, :, 1] * D], -1)
+    def dodaj(P, UV, A, odwr):
+        gu = np.gradient(P, axis=1); gv = np.gradient(P, axis=0); N = nrm(np.cross(gu, gv)); N = N if odwr(N) else -N; C = np.zeros(P.shape[:2] + (4,)); C[..., :3] = np.array([.96, .98, .94]) * (A * lerp(.72, 1.05, np.clip(N[..., 1] * .5 + .5, 0, 1)))[..., None]; u0, _, u1, _ = siatka.T['kora_b']; I = grid(P.shape[0], P.shape[1]); p = P.reshape(-1, 3); fn = np.cross(p[I[:, 1]] - p[I[:, 0]], p[I[:, 2]] - p[I[:, 0]]); I = I if np.sum(fn * N.reshape(-1, 3)[I[:, 0]]) > 0 else I[:, ::-1]
+        g.add(p, N.reshape(-1, 3), np.stack([u0 + .004 + (u1 - u0 - .008) * UV[..., 0], UV[..., 1]], -1).reshape(-1, 2), (0, 0), (0, 0), C.reshape(-1, 4), I)
+    dodaj(P, UV, A, lambda N: np.sum(N[20, :, [0, 2]].T * N2) > 0)
+    # wierzch: od krawedzi do grzbietu; srodkiem koryto, ktore zasila wodospad
+    tx = np.where((np.abs(P[-1, :, 0]) < 12) & (z > 3.2) & (np.abs(x) > W0 - .9), np.sign(x) * 12, np.clip(P[-1, :, 0], -17, 17)); K = 9; f = np.linspace(0, 1, K)[:, None]; X = lerp(P[-1][None, :, 0], tx[None], f); Zz = lerp(P[-1][None, :, 2], -8, f); kor = smooth(8.8, 6.0, np.abs(X)); gl = 1 - smooth(18, 25, np.abs(X)); Yt = lerp(31.2, 38.2, gl) + .7 * np.sin(X * .55 + 1) * np.cos(Zz * .47) + .35 * np.sin(X * 1.3 + Zz * 1.1); Yt = lerp(Yt, 33.75 + .2 * np.sin(Zz * .9), kor); Yt = lerp(P[-1][None, :, 1], Yt, smooth(0, .35, f)); Q = np.stack([X, Yt, Zz], -1)
+    uu = (X / 8.8 + .3) % 2; dodaj(Q, np.stack([np.where(uu < 1, uu, 2 - uu), Zz / 44], -1), lerp(.9, 1.0, f) * np.ones_like(X), lambda N: N[..., 1].mean() > 0)
+    rng = gen(sd, 9)
+    for i in range(16):   # rumosz u stop i glazy na krawedzi
+        th = (.42 + 1.25 * i / 15) * (1 if i % 2 else -1); e = brzeg(th); a = rng.uniform(1.3, 3.4); q = e * (1.0 + rng.uniform(-.02, .07)); dodaj_kamien(g, 260 + i, 1 if a > 2.3 else 2, (a, a * .8, a * .9), (.88, .92, .86), przes=(q[0], a * .15, q[1]), y=.1)
+    for x_, z_, a in ((-10.5, 9, 3.2), (11, 11, 2.7), (-14, -2, 3.8), (13, -6, 4.2), (-7.5, -11, 2.8), (9.5, 2, 2.1), (-23, -6, 3.0), (24, -3, 2.6)): dodaj_kamien(g, 290 + int(x_), 1, (a, a * .75, a * .9), (.92, .95, .9), przes=(x_, (31 if abs(x_) > 19 else 37.6), z_), y=.1)
+    return g, dict(H=38, r=24, zasieg=31, korona=0, cokol=24)
 
 def paproc(s, lod):
     g = G(); c = gen(s['seed']); frondset(g, np.zeros(3), (s['n'], max(4, s['n'] // 2))[lod], s['L'], s.get('wznos', .95), s['kafel'], s['szer'], 1.7, s['odcien'], .30, .3, c, (4, 2)[lod], rows=s.get('rows', 2) if lod == 0 else 1); return g, dict(H=round(s['L'] * .8, 1), r=.4, zasieg=round(s['L'], 1), korona=0)
@@ -103,19 +139,20 @@ ROD = {
  'buk': (lisciaste, 3, [dict(seed=23, H=88, r=3.0, zasieg=27, korona=.38, rozwidlenie=.46, przewodnik=.86, konary=8, konar_od=.74, wznos=(.70, 1.2), uklon=.55, krety=.13, gie=.9, lean=.02, la=2.1, kolumna='kora_b', obrys=kopula(.66, .34), cele=560, masa=8.6, mas=30, krok=2.7, kill=3.6, trop=.12, nabiegi=8, stopa=1.35, guzy=2, bluszcz=0, epifity=4, huby=1, kora=(1, 1, .97), kafel=('lipG',), odstep=3.2, kart=3, lodi=(3, 2, 1), lodk=(1, 1.35, 1.95), lodn=(1, 1.22, 1.75), karta=5.8, plaskie=.42, odcien=(.86, 1, .80), zweza=.78)]),
  'lipa': (lisciaste, 3, [dict(seed=37, H=76, r=3.7, zasieg=31, korona=.26, rozwidlenie=.30, przewodnik=.84, konary=8, konar_od=.66, wznos=(.55, 1.15), uklon=.62, krety=.17, gie=1.1, lean=.035, la=4.0, obrys=kopula(.80, .28), cele=640, masa=9.4, mas=32, krok=2.7, kill=3.6, trop=.09, nabiegi=7, stopa=1.05, guzy=9, dziuple=[(13.5, 2.6, 1.7, 1.2)], bluszcz=3, epifity=6, huby=1, kora=(.74, .77, .74), kafel=('lipG',), odstep=3.3, kart=3, lodi=(3, 2, 1), lodk=(1, 1.35, 1.95), lodn=(1, 1.22, 1.75), karta=6.0, plaskie=.34, odcien=(1.08, 1.06, .74), zweza=.80)]),
  # drzewa srednie
- 'brzoza': (lisciaste, 3, [dict(seed=41, H=47, r=1.0, zasieg=10.5, korona=.42, rozwidlenie=.40, przewodnik=.93, konary=9, konar_od=.80, wznos=(.75, 1.15), uklon=.9, krety=.12, gie=.9, lean=.05, la=1.0, kolumna='kora_w', obrys=lambda u: math.sin(math.pi * min(1, .10 + u * .86)) ** .7, cele=170, krok=2.1, kill=3.0, trop=.02, nabiegi=5, stopa=1, kora=(1, 1, 1), kafel=('brz1',), zwis=True, odstep=2.7, kart=2, lodi=(2, 1, 1), lodk=(1, 1.35, 1.7), lodn=(1, 1.2, 1.6), karta=6.6, odcien=(1, 1, .9), cienkie=.3, prog=(.10, .22, .4), zweza=.7)]),
- 'klon': (lisciaste, 3, [dict(seed=53, H=42, r=1.35, zasieg=14, korona=.28, rozwidlenie=.32, przewodnik=.84, konary=7, konar_od=.72, wznos=(.55, 1.1), uklon=.6, krety=.17, gie=.9, lean=.04, la=3.0, obrys=kopula(.78, .32), cele=230, masa=5.6, mas=17, krok=2.1, kill=2.8, trop=.10, nabiegi=6, stopa=1, bluszcz=1, kora=(.86, .84, .80), kafel=('klon1',), odstep=2.7, kart=2, lodi=(2, 1, 1), lodk=(1, 1.4, 1.75), lodn=(1, 1.15, 1.6), karta=5.0, plaskie=.4, odcien=(1, 1, .9), prog=(.10, .24, .45), zweza=.74)]),
- 'jarzab': (lisciaste, 3, [dict(seed=61, H=25, r=.62, zasieg=8.6, korona=.30, rozwidlenie=.30, przewodnik=.86, konary=6, konar_od=.70, wznos=(.7, 1.2), uklon=.7, krety=.17, gie=.7, lean=.06, la=5.0, kolumna='kora_b', obrys=kopula(.72, .40), cele=110, masa=3.8, mas=11, krok=1.7, kill=2.2, trop=.10, nabiegi=4, stopa=1, kora=(.92, .90, .86), kafel=('jarz',), odstep=2.3, kart=2, lodi=(2, 1, 1), lodk=(1, 1.35, 1.7), lodn=(1, 1.15, 1.5), karta=4.4, plaskie=.4, odcien=(1, 1, .95), koncowka=.07, prog=(.07, .15, .28), zweza=.74)]),
- 'mlode': (krzew, 3, [dict(seed=71, H=8.5, pedy=7, kolumna='kora_b', kora=(.8, .74, .64), kafel=('lip1', 'lipG'), odstep=1.35, kart=3, karta=2.7, odcien=(.95, 1, .85)), dict(seed=72, H=6.2, pedy=6, rozchyl=.6, kolumna='kora_d', kora=(.8, .78, .75), kafel=('glog', 'dabG', 'glog'), odstep=1.0, kart=4, karta=1.9, odcien=(1, 1, .95)), dict(seed=73, H=11, pedy=3, rozchyl=1.1, kolumna='kora_d', kora=(.8, .78, .75), kafel=('dab1', 'dabG'), odstep=1.5, kart=3, karta=3.1, odcien=(.92, 1, .86), od=.35)]),
+ 'brzoza': (lisciaste, 3, [dict(seed=41, H=47, r=1.0, zasieg=10.5, korona=.42, rozwidlenie=.40, przewodnik=.93, konary=9, konar_od=.80, wznos=(.75, 1.15), uklon=.9, krety=.12, gie=.9, lean=.05, la=1.0, kolumna='kora_w', obrys=lambda u: math.sin(math.pi * min(1, .10 + u * .86)) ** .7, cele=230, krok=2.1, kill=2.5, trop=.10, nabiegi=5, stopa=1, kora=(1, 1, 1), kafel=('brz1',), zwis=True, odstep=2.15, kart=2, lodi=(2, 1, 1), lodk=(1, 1.4, 1.9), lodn=(1, 1.3, 1.9), karta=4.5, odcien=(1.02, 1.05, .92), cienkie=.3, prog=(.10, .22, .4), zweza=.7)]),
+ 'klon': (lisciaste, 3, [dict(seed=53, H=42, r=1.35, zasieg=14, korona=.28, rozwidlenie=.32, przewodnik=.84, konary=7, konar_od=.72, wznos=(.55, 1.1), uklon=.6, krety=.17, gie=.9, lean=.04, la=3.0, obrys=kopula(.78, .32), cele=230, masa=5.6, mas=17, krok=2.1, kill=2.8, trop=.10, nabiegi=6, stopa=1, bluszcz=1, kora=(.86, .84, .80), kafel=('klon1',), odstep=1.8, kart=3, lodi=(3, 1, 1), lodk=(1, 1.6, 2.35), lodn=(1, 1.3, 1.9), karta=3.5, plaskie=.45, luk=.30, odcien=(.94, 1.16, .92), prog=(.10, .24, .45), zweza=.74)]),
+ 'jarzab': (lisciaste, 3, [dict(seed=61, H=25, r=.62, zasieg=8.6, korona=.30, rozwidlenie=.30, przewodnik=.86, konary=6, konar_od=.70, wznos=(.7, 1.2), uklon=.7, krety=.17, gie=.7, lean=.06, la=5.0, kolumna='kora_b', obrys=kopula(.72, .40), cele=110, masa=3.8, mas=11, krok=1.7, kill=2.2, trop=.10, nabiegi=4, stopa=1, kora=(.92, .90, .86), kafel=('jarz',), odstep=1.35, kart=3, lodi=(3, 1, 1), lodk=(1, 1.6, 2.3), lodn=(1, 1.35, 1.9), karta=2.5, plaskie=.45, luk=.28, odcien=(1.28, 1.24, 1.05), koncowka=.07, prog=(.07, .15, .28), zweza=.74)]),
+ 'mlode': (krzew, 3, [dict(seed=71, H=8.5, pedy=7, kolumna='kora_b', kora=(.8, .74, .64), kafel=('lip1', 'lipG'), odstep=1.35, kart=3, karta=2.5, luk=.28, odcien=(.95, 1, .85)), dict(seed=72, H=6.2, pedy=6, rozchyl=.6, kolumna='kora_d', kora=(.8, .78, .75), kafel=('glog', 'dabG', 'glog'), odstep=1.0, kart=4, karta=1.9, odcien=(1, 1, .95)), dict(seed=73, H=11, pedy=3, rozchyl=1.1, kolumna='kora_d', kora=(.8, .78, .75), kafel=('dab1', 'dabG'), odstep=1.35, kart=3, karta=2.7, luk=.28, odcien=(.92, 1, .86), od=.35)]),
  'kloda': (kloda, 3, [dict(seed=81, L=34, r=2.5, wykrot=True, huby=11, konary=4, zielen=8, kolumna='kora_d', kora=(.74, .74, .70)), dict(seed=82, L=19, r=1.25, wykrot=True, huby=7, konary=3, zielen=4, kolumna='kora_b', kora=(.86, .86, .80))]),
  'pniak': (pniak, 3, [dict(seed=91, r=2.3, H=3.2, kolumna='kora_d', kora=(.78, .77, .73), stopa=1.1)]),
  'glaz': (glaz, 3, [dict(seed=5, wym=(4.2, 3.1, 3.5)), dict(seed=9, wym=(2.4, 1.5, 2.0))]),
+ 'urwisko': (urwisko, 1, [dict(seed=13)]),
  'paproc': (paproc, 2, [dict(seed=101, n=9, L=3.1, szer=1.0, kafel='paproc', odcien=(.98, 1.02, .9)), dict(seed=102, n=6, L=3.8, szer=1.9, kafel='orlica', odcien=(1, 1, .85), wznos=1.12, rows=1)]),
- 'trawa': (trawa, 2, [dict(seed=111, n=20, h=1.25, w=.075, r=.95, wyg=.75, odcien=(.80, .92, .74)), dict(seed=112, n=24, h=1.7, w=.065, r=1.05, wyg=.42, odcien=(1.10, 1.08, .74), klosy=4)]),
- 'kwiat': (lan, 2, [dict(seed=121, n=12, h=1.15, r=1.05, gl=.62, kafel=('dzwonek',), pion=True, lodc=(.7, .95, .72)), dict(seed=122, n=15, h=.52, r=1.0, gl=.44, kafel=('zawilec',), lisci=12, lw=.17, lodc=(.7, .95, .72)), dict(seed=123, n=13, h=1.35, r=1.15, gl=.50, kafel=('rumianek', 'mak', 'jaskier', 'rumianek', 'chaber'), lisci=11), dict(seed=124, n=13, h=1.05, r=1.1, gl=.42, kafel=('jaskier', 'rumianek', 'jaskier'), lisci=11)]),
+ 'trawa': (trawa, 2, [dict(seed=111, n=20, h=1.25, w=.075, r=.95, wyg=.75, odcien=(.80, .92, .74)), dict(seed=112, n=24, h=1.7, w=.065, r=1.05, wyg=.42, odcien=(1.02, 1.06, .72), klosy=2)]),
+ 'kwiat': (lan, 2, [dict(seed=121, n=12, h=1.15, r=1.05, gl=.62, kafel=('dzwonek',), pion=True, lodc=(.7, .95, .72)), dict(seed=122, n=15, h=.52, r=1.0, gl=.40, kafel=('zawilec',), lisci=22, lw=.17, lodc=(.7, .95, .72)), dict(seed=123, n=13, h=1.35, r=1.15, gl=.50, kafel=('rumianek', 'mak', 'jaskier', 'rumianek', 'chaber'), lisci=11), dict(seed=124, n=13, h=1.05, r=1.1, gl=.42, kafel=('jaskier', 'rumianek', 'jaskier'), lisci=11)]),
  'sciolka': (sciolka, 1, [dict(seed=131, n=4, r=1.7)]),
  'grzyby': (grzyby, 2, [dict(seed=141, n=7, h=.75, r=.7, odcien=(1, .95, .9))]),
  'bluszcz': (bluszcze, 2, [dict(seed=151, H=8, B=6, n=42, karta=2.1)]),
 }
-PLIK = {'olbrzym': ['dab', 'buk', 'lipa'], 'srednie': ['brzoza', 'klon', 'jarzab'], 'podszyt': ['mlode', 'kloda', 'pniak', 'glaz', 'paproc', 'trawa', 'kwiat', 'sciolka', 'grzyby', 'bluszcz']}
+PLIK = {'olbrzym': ['dab', 'buk', 'lipa'], 'srednie': ['brzoza', 'klon', 'jarzab'], 'podszyt': ['mlode', 'kloda', 'pniak', 'glaz', 'urwisko', 'paproc', 'trawa', 'kwiat', 'sciolka', 'grzyby', 'bluszcz']}
 main('zielona', ROD, PLIK)

@@ -14,8 +14,10 @@ import {canopy} from './canopy.js';
 import {aerie} from './aerie.js';
 import {channel,grow,RIVER} from './green.js';
 import {pitOffset} from './terra.js';
-import {nemeaForest} from './nemea-forest.js';
-import {forestStore} from './forest-assets.js';
+import {forest} from './forest.js';
+import {NEMEA} from './biome-nemea.js';
+import {ZIELONA} from './biome-zielona.js';
+import {forestStores} from './forest-assets.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
@@ -160,9 +162,9 @@ export function habitat(b,G,F,ground){
   root.add(o)
  }
  for(const k in bank)batch(k,CAP[k]??VCAP[k]??(b.eco?SCAP[k]:undefined)??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??VSWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
- // LAS NEMEI (motion/nemea-forest.js): drzewa, podszyt, głazy i dalekie gaje; ?las=0 albo brak plików = dawny las
- let las=null;const LAS=J&&!!b.eco&&new URLSearchParams(location.search).get('las')!=='0';
- function plantForest(){if(las||!LAS||!forestStore.ready)return;las=nemeaForest(G,b,root,ground,{frame,inv});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(center){job=null;again=true}}
+ // LAS (motion/forest.js) NEMEI i ZIELONEJ: drzewa, podszyt, głazy i dalekie gaje; ?las=0 albo brak plików = dawny las
+ let las=null;const BIO=J&&b.eco?NEMEA:b.n==='ZIELONA'?ZIELONA:null,LAS=BIO&&new URLSearchParams(location.search).get('las')!=='0';
+ function plantForest(){if(las||!LAS||!forestStores[BIO.id].ready)return;las=forest(G,b,root,ground,{frame,inv,bio:BIO,lm});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(center){job=null;again=true}}
  const vale=lm?glen(G,root,b,bank,clock,light):null;
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg)return;
@@ -309,14 +311,14 @@ export function habitat(b,G,F,ground){
   const cols=colliders.slice().concat(b.meadow?.col||[]),origin=H.pos.clone().applyMatrix4(inv);
   // Stałe kierunki na siatce sześcianu (motion/grid.js): okrągły zasięg, wszystkie ściany w zasięgu.
   // pas daleki (sylwetki do 4500 j., od 305 j.) co 130 j., kępki trawy przy każdym rozstawianiu
-  yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'tuft',taken:b.dolina&&F.vales.taken});
+  if(!las||!Zw)yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'tuft',taken:b.dolina&&F.vales.taken});
   const farRev=rev+':'+gfx.ver,far=farAt.distanceTo(n)*b.R>130||root.userData.farRev!==farRev;
   if(far){wipe.add('skyline');wipe.add('scree');yield* bandSteps({n,b,inv,origin,ground,tide,add,J,D,heightAtCell,only:'far',las,taken:b.dolina&&F.vales.taken})}
   const spots=lm?lm.near(n,1050):[],q0=gfx.veg,open=[];
   if(vale){vale.select(spots,n,lm);vale.cols(cols)}
   const d=V(),pos=V();let tact=0;
   if(las)las.cols(cols,origin,rev);
-  for(const grass of las?[true]:[false,true]){
+  for(const grass of las?(Zw?[]:[true]):[false,true]){
    const step=grass?3.7:D?36:J?22:27,N=b.R/step,lim=grass?GRASS_LIM:22;
    for(const f of faces(n,step*lim+2,b.R,N))for(let x=f.x0;x<=f.x1;x++)for(let y=f.y0;y<=f.y1;y++){
     if(!(++tact&15))yield;
@@ -378,7 +380,7 @@ export function habitat(b,G,F,ground){
     if(c.kind==='ruin'&&far<1000){
      const yaw=yawIn(c.frame);add('ruin',pos.x,pos.y-.5,pos.z,1,yaw);add('rune',pos.x,pos.y-.5,pos.z,1,yaw);
      if(far<330){const h=c.h??=lm.heightIn(c.frame),at=(x,z,r,hh)=>{const p=V(x,h(x,z),z).applyMatrix4(c.frame);cols.push(p.x,p.y,p.z,r,hh)};for(let k=0;k<8;k++)at(22*Math.sin(k*tau/8),22*Math.cos(k*tau/8),2.2,14);at(0,0,3.9,14)}
-    }else if(c.kind==='giant'&&far<1000){
+    }else if(c.kind==='giant'&&far<1000&&!las){
      const g=c.which&&groups.treeMeshyB||groups.treeMeshy;if(!g)continue;
      add(g.name,pos.x,pos.y-2.4,pos.z,c.scale,yawIn(c.frame));if(far<330)cols.push(w.x,w.y,w.z,(g.userData.trunk||1.6)*c.scale*.92,c.scale*18);
      const rnd=random(hashKey(c.key));

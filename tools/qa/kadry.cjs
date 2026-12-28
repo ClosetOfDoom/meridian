@@ -15,6 +15,16 @@ const V={
  'zielona-strumien':async()=>{const c=await fall();if(!c)return 'BRAK';await stand(c,-20,60,-49,-40)},
  'zielona-koniec-strumienia':async()=>{const c=await fall();if(!c)return 'BRAK';await stand(c,-36,118,-52,128)},
  'zielona-las':async()=>{const c=await fall();if(!c)return 'BRAK';await stand(c,150,180,320,300)},
+ // las ZIELONEJ: te same punkty z ?las=0 i bez (pola z motion/verdure.js i motion/biome-zielona.js)
+ 'zielona-starodrzew':async()=>{const m=await miejsce('starodrzew');if(!m)return 'BRAK';await stoj(P('ZIELONA'),m[0],m[1])},
+ 'zielona-gestwina':async()=>{const m=await miejsce('gestwina');if(!m)return 'BRAK';await stoj(P('ZIELONA'),m[0],m[1])},
+ 'zielona-polana':async()=>{const m=await miejsce('polana');if(!m)return 'BRAK';await stoj(P('ZIELONA'),m[0],m[1])},
+ 'zielona-ruiny':async()=>{const c=await punkt('ruin');if(!c)return 'BRAK';await stand(c,18,58,0,0)},
+ 'zielona-ruiny-blisko':async()=>{const c=await punkt('ruin');if(!c)return 'BRAK';await stand(c,13,30,14,8)},
+ 'zielona-dab':async()=>{const c=await punkt('giant');if(!c)return 'BRAK';await stand(c,30,95,0,0)},
+ 'zielona-wodospad':async()=>{const c=await fall();if(!c)return 'BRAK';await stand(c,-30,-72,-49,-129)},
+ 'zielona-lot':async()=>{const m=await miejsce('starodrzew');if(!m)return 'BRAK';const b=P('ZIELONA'),q=m[0],c=q.clone().multiplyScalar(b.R).addScaledVector(m[1].clone().sub(q).normalize(),900).normalize();place(b.ctr.clone().addScaledVector(q,F.heightAt(b,q)+420),b.ctr.clone().addScaledVector(c,F.heightAt(b,c)));await sec(5)},
+ 'zielona-noc':async()=>{const m=await miejsce('polana',-.32);if(!m)return 'BRAK';await stoj(P('ZIELONA'),m[0],m[1])},
  'piaskowa-grunt':async()=>{const b=P('PIASKOWA');F.restorePos({pl:b.n,rel:G.sunDir.clone().multiplyScalar(1.02).toArray(),landed:true,h:1});G.S.hover=false;await sec(5)},
  'lodowa-grunt':async()=>{const b=P('LODOWA');F.restorePos({pl:b.n,rel:G.sunDir.clone().multiplyScalar(1.02).toArray(),landed:true,h:1});G.S.hover=false;await sec(5)},
  // żywe światy: las, zbocze doliny, brzeg i pozostałe osady; te same kierunki od środka planety w każdej wersji
@@ -38,6 +48,12 @@ const V={
   window.stoj=async(b,q,c)=>{F.restorePos({layout:F.LAYOUT,pl:b.n,rel:q.clone().multiplyScalar(F.heightAt(b,q)/b.R).toArray(),landed:true,h:1});G.S.hover=false;await sec(5);const t=c.clone().multiplyScalar(F.heightAt(b,c)+12).add(b.ctr);for(let i=0;i<120;i++){B.turn(t,.12);await fr()}await sec(1)};
   window.dolina=async(b,d,z,o)=>{const n=v3(...d).normalize(),Z=v3(...z).projectOnPlane(n).normalize(),w=s=>n.clone().multiplyScalar(b.R).addScaledVector(Z,s).normalize();await stoj(b,w(o),w(o+260))};
   window.fall=async()=>{if(window.FL!==undefined)return FL;const m=await import('./motion/verdure.js').catch(()=>null),b=P('ZIELONA');window.FL=null;if(!m?.landmarks)return null;const L=m.landmarks(b,F.heightAt);for(let i=0;i<24&&!FL;i++){const n=G.sunDir.clone().add(v3(Math.cos(i)*.09*i**.5,Math.sin(i*1.7)*.09*i**.5,Math.sin(i)*.09*i**.5)).normalize();FL=L.near(n,1500).find(c=>c.kind==='fall')||null}return FL};
+  window.punkt=async k=>{const m=await import('./motion/verdure.js').catch(()=>null),b=P('ZIELONA');if(!m?.landmarks)return null;const L=m.landmarks(b,F.heightAt),s=G.sunDir.clone().normalize();for(let i=1;i<40;i++){const n=s.clone().add(v3(Math.cos(i)*.09*i**.5,Math.sin(i*1.7)*.09*i**.5,Math.sin(i)*.09*i**.5)).normalize(),c=L.near(n,1500).find(c=>c.kind===k);if(c)return c}return null};
+  // punkt o danym charakterze, najdalej od granicy pól; e = sinus wysokości słońca. Zwraca [gdzie stać, na co patrzeć]
+  window.miejsce=async(k,e=.72)=>{const m=await import('./motion/verdure.js').catch(()=>null),z=await import('./motion/biome-zielona.js').catch(()=>null),b=P('ZIELONA');if(!m||!z)return null;const s=G.sunDir.clone().normalize(),L=m.landmarks(b,F.heightAt);let best=null,bs=-1e9;
+   for(let i=0;i<14000;i++){const y=1-2*((i*.754877)%1),a=i*2.399963,q=Math.sqrt(1-y*y),n=v3(q*Math.cos(a),y,q*Math.sin(a));if(Math.abs(n.dot(s)-e)>.12)continue;const h=F.heightAt(b,n)-b.R*(1+b.sea);if(h<24||h>220)continue;
+    const E=v3(0,1,0).cross(n).normalize(),S=E.clone().cross(n),o=(x,w)=>n.clone().addScaledVector(E,x/b.R).addScaledVector(S,w/b.R).normalize();let g=0,w=0,st=0;for(const [x,u] of [[0,0],[70,0],[-70,0],[0,70],[0,-70]]){const d=o(x,u);g+=m.clearing(b,d)/5;w+=z.wiek(b,d)/5;st=Math.max(st,Math.abs(F.heightAt(b,d)-h-b.R*(1+b.sea)))}
+    const v=(k==='polana'?g:k==='starodrzew'?w-g:1-w-g)-st*.012;if(v>bs&&!L.near(n,170).length){bs=v;best=[n,o(60,90)]}}return best};
   window.stand=async(c,x,z,lx,lz)=>{const b=P('ZIELONA'),W=(x,z)=>v3(x,b.R,z).transformDirection(c.frame),d=W(x,z);F.restorePos({pl:b.n,rel:d.clone().multiplyScalar(1.02).toArray(),landed:true,h:1});G.S.hover=false;await sec(6);const t=W(lx,lz).multiplyScalar(F.heightAt(b,W(lx,lz))).add(b.ctr);await (async()=>{for(let i=0;i<120;i++){B.turn(t,.12);await fr()}})()}});
  const only=opt('only','').split(',').filter(Boolean);
  for(const [n,f] of Object.entries(V)){if(only.length&&!only.includes(n))continue;const r=await p.evaluate('('+f+')()').catch(e=>'BŁĄD '+e.message.slice(0,160));if(r){console.log(n,r);continue}await p.screenshot({path:path.join(dir,n+'.jpg'),type:'jpeg',quality:90});console.log(n,'ok')}

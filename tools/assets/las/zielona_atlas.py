@@ -76,8 +76,8 @@ def jarzab():
     mb = MB(); e = blob(.40, 1.1)
     for q in spots(20, e, .9): pierzasty(mb, q * .85, math.atan2(q.y, q.x) + rng.uniform(-.9, .9), .22, dark(JAR), rng.uniform(.8, 1.05), -.17)
     for q in spots(21, e, .82): u = q.length / .4; pierzasty(mb, q * .72, math.atan2(q.y, q.x) + rng.uniform(-.7, .7), rng.uniform(.18, .235), tone(JAR, rng.random()), .86 + .16 * q.y / .4, (1 - u * u) * .13)
-    for q in ((-.17, .10), (.15, -.05), (-.02, -.22), (.05, .24)):   # baldachy czerwonych owocow
-        for i in range(26): a_ = i * 2.4; r = .066 * math.sqrt(i / 26); s = rng.uniform(.92, 1.08); ball(mb, (q[0] + r * math.cos(a_), q[1] + r * math.sin(a_), .20 + .02 * (1 - i / 26)), .0135 * s, hexc((0xd2401a, 0xc62a16, 0xe8652a)[i % 3]), 1.7)
+    for q in ((-.17, .12), (.13, -.13)):   # baldachy czerwonych owocow
+        for i in range(22): a_ = i * 2.4; r = .050 * math.sqrt(i / 22); s = rng.uniform(.92, 1.08); ball(mb, (q[0] + r * math.cos(a_), q[1] + r * math.sin(a_), .20 + .02 * (1 - i / 22)), .0115 * s, hexc((0xd2401a, 0xc62a16, 0xe8652a)[i % 3]), 1.7)
     return mb
 kafel('jarz', jarzab())
 
