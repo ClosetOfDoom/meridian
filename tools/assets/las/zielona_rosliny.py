@@ -156,6 +156,8 @@ ROD = {
 }
 sys.modules['zielona_rosliny'] = sys.modules[__name__]   # zielona_miejsca bierze stad gatunki, bez drugiego przebiegu
 import zielona_miejsca as Z
-ROD.update(pramatka=(Z.pramatka, 3, [dict(seed=1)]), akwedukt=(Z.akwedukt, 3, [dict(seed=1)]), lustro=(Z.lustro, 3, [dict(seed=1)]))
-PLIK = {'olbrzym': ['dab', 'buk', 'lipa'], 'srednie': ['brzoza', 'klon', 'jarzab'], 'podszyt': ['mlode', 'kloda', 'pniak', 'glaz', 'urwisko', 'paproc', 'trawa', 'kwiat', 'sciolka', 'grzyby', 'bluszcz'], 'miejsca': ['pramatka', 'akwedukt', 'lustro']}
+ROD.update(pramatka=(Z.pramatka, 3, [dict(seed=1)]), akwedukt=(Z.akwedukt, 3, [dict(seed=1)]), lustro=(Z.lustro, 3, [dict(seed=1)]), grod=(Z.grod, 3, [dict(seed=1)]))
+_PL = os.environ.get('MIEJSCE')
+PLIK = {'olbrzym': ['dab', 'buk', 'lipa'], 'srednie': ['brzoza', 'klon', 'jarzab'], 'podszyt': ['mlode', 'kloda', 'pniak', 'glaz', 'urwisko', 'paproc', 'trawa', 'kwiat', 'sciolka', 'grzyby', 'bluszcz'], 'miejsca': ['pramatka', 'akwedukt', 'lustro', 'grod']}
+if _PL: PLIK['miejsca'] = _PL.split(',')   # sam podglad wybranych miejsc
 main('zielona', ROD, PLIK)
