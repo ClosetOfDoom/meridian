@@ -11,7 +11,7 @@ const DIR='assets/forge/',ATLAS=DIR+'nemea_atlas/',N3=n=>`${DIR}nemea_${n}/nemea
  biomu=(k,miejsca=true)=>{const D=n=>`${DIR}las_${k}/${n}`;return {glb:['olbrzym','srednie','podszyt',...(miejsca?['miejsca']:[])].map(n=>D(n+'.glb')),info:D(k+'.json'),imp:D('dal.json'),tex:['kolor','nm','dal','dal_n'].map(n=>D(n+'.webp'))}};
 // biom -> pliki: siatki, opis gatunków, opis impostorów, atlas (barwa, normalne + prześwit), impostory (barwa, normalne)
 const PLIKI={nemea:{glb:['olbrzym','srodkowe','podszyt'].map(N3),info:ATLAS+'nemea.json',imp:ATLAS+'nemea_dal.json',tex:['nemea_kolor','nemea_nm','nemea_dal','nemea_dal_n'].map(n=>ATLAS+n+'.webp')},
- zielona:{glb:['olbrzym.glb','srednie.glb','podszyt.glb'].map(Z),info:Z('zielona.json'),imp:Z('dal.json'),tex:['kolor','nm','dal','dal_n'].map(n=>Z(n+'.webp'))},
+ zielona:{glb:['olbrzym.glb','srednie.glb','podszyt.glb','miejsca.glb'].map(Z),info:Z('zielona.json'),imp:Z('dal.json'),tex:['kolor','nm','dal','dal_n'].map(n=>Z(n+'.webp'))},
  lodowa:biomu('lodowa'),velin:biomu('velin')};
 export const forestStores=Object.fromEntries(Object.keys(PLIKI).map(k=>[k,{geo:{},info:null,imp:null,map:null,nm:null,dal:null,dalN:null,ready:false,failed:false}]));const started={};
 const image=url=>fetch(url).then(r=>{if(!r.ok)throw Error(url+' '+r.status);return r.blob()}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'}));
@@ -97,7 +97,7 @@ export function plantMaterial(U,{typ,fade,H,st=forestStore,mech=null,dziura=DZIU
    // ta sama dziura do bestii, z którą trwa walka: węższa przy obiektywie, przy niej na szerokość ciała
    if(lasFoe.w>.01&&vLb.z<-.5){float s=dot(vLe,vLb)/dot(vLb,vLb),d=length(vLe-vLb*clamp(s,0.,1.)),R=mix(2.2,5.4,clamp(s,0.,1.));hole=max(hole,lasFoe.w*(1.-smoothstep(R*.6,R,d))*(1.-smoothstep(.86,.98,s)));}
    // liście znikają całymi kartami (każda ma własną fazę), wzór zostaje tylko na wąskim brzegu; ziarno na całej gałęzi wyglądało jak zepsuta alfa
-   float zn=${niski?'0.':caly?'max(max(near,hole),vPd)*1.03':'max(near,hole*1.03)'};if(vLc.a>.5)zn=clamp((zn-.62*fract(vFz*7.31))/.38,0.,1.)*1.03;
+   float zn=${niski?'0.':caly?'max(max(near,hole),vPd)*1.03':'max(near,hole*1.03)'};if(vLc.a>.5){float kf=.62*(1.-smoothstep(16.,30.,length(vLa)));zn=clamp((zn-kf*fract(vFz*7.31))/(1.-kf),0.,1.)*1.03;} // z daleka od bohatera zwykły wzór: ziarna i tak nie widać, a całe karty dawały skok obrazu
    if(zn>g)discard;}`).replace('#include <alphatest_fragment>',`{vec2 q=vMapUv*2048.;float lv=max(0.,.5*log2(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q)))));if(vLc.a>.5&&lv>.15)diffuseColor.a=texture2D(map,vMapUv,min(lv*.8,.9)).a;diffuseColor.a*=1.+.20*min(lv,4.);} // mipmapy zjadają pokrycie liści; alfa z gładszego poziomu: igły cieńsze od piksela nie rozsypują się w ziarno
   #include <alphatest_fragment>`).replace('#include <opaque_fragment>',`{vec3 n=normalize(vLn);${mech&&typ==='drzewo'?MECH(mech):''}outgoingLight=diffuseColor.rgb*vLc.rgb*lasTone(n,lasSun,lasUp)+vLg*${poswiata}*(.30+1.5*lasNight);}
   #include <opaque_fragment>

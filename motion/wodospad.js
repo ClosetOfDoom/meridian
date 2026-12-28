@@ -3,7 +3,7 @@
 // na progu i w kotle jest biała piana. Kolizje urwiska bez zmian (verdure.js glen.cols).
 import * as T from 'three';
 import {plantMaterial,forestStores} from './forest-assets.js';
-const FRAG=`varying vec2 v;varying vec3 p;varying float vN;uniform float t,warstwa,sunny;uniform vec3 light;
+export const FRAG=`varying vec2 v;varying vec3 p;varying float vN;uniform float t,warstwa,sunny;uniform vec3 light;
 float h(vec2 q){q=fract(q*vec2(.1031,.1030));q+=dot(q,q.yx+33.33);return fract((q.x+q.y)*q.x*7.);}
 float n(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 void main(){
@@ -20,7 +20,7 @@ void main(){
  vec3 col=mix(vec3(.13,.27,.29),vec3(.55,.74,.78),sc);col=mix(col,vec3(.93,.98,1.),clamp(piana,0.,1.));
  col*=(.74+.40*smoothstep(-.4,.9,vN)*sunny)*(.86+.20*c);vec3 lit=col*light;lit/=1.+.24*max(lit.r,max(lit.g,lit.b));
  gl_FragColor=vec4(lit,al);}`;
-const VERT=`varying vec2 v;varying vec3 p;varying float vN;uniform float t,warstwa;uniform vec3 sun;
+export const VERT=`varying vec2 v;varying vec3 p;varying float vN;uniform float t,warstwa;uniform vec3 sun;
 void main(){v=uv;p=position;float s=uv.y;
  p.x+=(.16+.5*s)*sin(uv.x*17.+t*2.3+warstwa*2.+s*9.)*.6;p.z+=(.10+.55*s)*sin(uv.x*23.-t*3.1+s*13.+warstwa*4.);
  vec3 n=normalize(mat3(modelMatrix)*vec3(.35*sin(uv.x*21.+s*4.),.25,1.));vN=dot(n,sun);
