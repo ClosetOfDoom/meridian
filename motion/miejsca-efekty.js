@@ -1,5 +1,35 @@
 // Efekty odkrywalnych miejsc: para i gejzer (dane.para, dane.gejzer), snop latarni (dane.lampa). Jedno wywołanie rysowania na efekt, sam shader, bez zapisu głębi.
 import * as T from 'three';
+import {FRAG,VERT} from './wodospad.js';
+import {RIVER} from './green.js';
+import {mineral} from './mineral.js';
+import {WATER,RIPPLE} from './ground-react.js';
+// wodospady miejsca [x, próg, z, kierunek, szerokość, lustro wody, wybieg]: trzy warstwy pasm jak w strumieniach ZIELONEJ (motion/wodospad.js), jedna siatka na warstwę dla wszystkich
+function wodospady(W,light,sun){const g=new T.Group(),mats=[],cien={value:new T.Color()}; // ściana wody jest duża: przygaszona, żeby pasma nie zlały się w bloom
+ for(let k=0;k<3;k++){const pos=[],tex=[],idx=[],C=14,R=30;let n=0;
+  for(const [x,y1,z,kat,szer,y0,rzut] of W){const s=Math.sin(kat),c=Math.cos(kat),H=y1-y0;for(let j=0;j<=R;j++)for(let i=0;i<=C;i++){const f=j/R,u=i/C,e=2*u-1,w=szer/2*[1,.8,.9][k]*(1+.22*f)*(1-.10*Math.sin(f*3.1)),pr=Math.exp(-f*22),a=e*w,d=(rzut+.9*k)*Math.sqrt(f)*(1-.16*e*e)-1.6*pr;
+    pos.push(x+c*a+s*d,y1+.25*pr-H*f-.4*e*e*pr,z-s*a+c*d);tex.push(u,f);if(i&&j){const o=n+j*(C+1)+i;idx.push(o-C-2,o-C-1,o-1,o-1,o-C-1,o)}}n+=(C+1)*(R+1)}
+  const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(pos,3));q.setAttribute('uv',new T.Float32BufferAttribute(tex,2));q.setIndex(idx);
+  const m=new T.Mesh(q,new T.ShaderMaterial({vertexShader:VERT,fragmentShader:FRAG,transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{t:{value:0},light:cien,sun:{value:sun},sunny:RIVER.sun,warstwa:{value:k}}}));m.renderOrder=3+k;m.frustumCulled=false;mats.push(m);g.add(m)}
+ g.name='miejsceWodospad';return {o:g,siatki:mats,update(t){cien.value.copy(light.value).multiplyScalar(.56);for(const m of mats)m.material.uniforms.t.value=t%4096}}}
+// lustro płytkiego jeziora [x,y,z,promień]: dno prześwituje przy brzegu, w głębi odbicie nieba i ciemnej ściany, kręgi od wodospadów i od kroków bohatera
+function tafla([x,y,z,r],W,light,sun){const N=72,p=[0,0,0],ix=[];for(let k=1;k<=4;k++)for(let i=0;i<N;i++){const a=i/N*6.28319,q=r*k/4;p.push(q*Math.sin(a),0,q*Math.cos(a));const b=1+(k-1)*N+i,c=1+(k-1)*N+(i+1)%N;k===1?ix.push(0,b,c):ix.push(b-N,b,c,b-N,c,c-N)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(ix);const F=[0,1].map(i=>{const w=W?.[i]||W?.[0];return w?new T.Vector3(w[0]+Math.sin(w[3])*w[6]-x,w[2]+Math.cos(w[3])*w[6]-z,w[4]/2):new T.Vector3(1e4,1e4,1)});
+ const u={t:{value:0},light,sunny:RIVER.sun,sun:{value:sun},grit:{value:mineral()},R:{value:r},spad:{value:F},niebo:{value:new T.Color()},uRip:WATER.uRip,uRipN:WATER.uRipN};
+ const m=new T.Mesh(g,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
+  vertexShader:`uniform vec3 sun;varying vec3 p,vl,sl;varying vec2 rp;void main(){p=position;rp=(matrix_root*vec4(position,1.)).xz;mat3 M=transpose(mat3(modelMatrix));vl=M*(cameraPosition-modelMatrix[3].xyz)-p;sl=M*sun;gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}`.replace('void main','uniform mat4 matrix_root;void main'),
+  fragmentShader:RIPPLE+`varying vec3 p,vl,sl;varying vec2 rp;uniform float t,sunny,R;uniform vec3 light,niebo,spad[2];uniform sampler2D grit;
+  void main(){float ro=length(p.xz)/R;vec3 e=normalize(vl),kr=ripples(rp);float d0=length(p.xz-spad[0].xy),d1=length(p.xz-spad[1].xy),bl=exp(-max(0.,d0-spad[0].z)*.09)+.6*exp(-max(0.,d1-spad[1].z)*.13);
+   vec2 w=texture2D(grit,p.xz*.031+vec2(.010,-.007)*t).rg+texture2D(grit,p.zx*.083-vec2(.013,.017)*t).gr-1.;vec2 f=normalize(p.xz-spad[0].xy+.001)*sin(d0*1.15-t*5.2)*exp(-d0*.055)*.5+normalize(p.xz-spad[1].xy+.001)*sin(d1*1.7-t*6.)*exp(-d1*.10)*.35;
+   vec3 n=normalize(vec3(w.x*(.10+.35*bl)+.10*f.x+.9*kr.x,1.,w.y*(.10+.35*bl)+.10*f.y+.9*kr.y));
+   vec3 q=reflect(-e,n);float fr=.03+.97*pow(1.-clamp(dot(n,e),0.,1.),5.),gl=(1.-ro*ro)*2.2+.10;vec3 T2=refract(-e,n,.751);float st=texture2D(grit,(p.xz+T2.xz*gl/max(.25,-T2.y))*.11).b;
+   vec3 dno=vec3(.30,.27,.17)*(.55+.75*st),woda=mix(vec3(.010,.095,.085),dno,exp(-gl*vec3(1.25,.48,.52)));
+   float az=atan(q.x,-q.z),sciana=smoothstep(.62,.40,q.y+.05*sin(az*9.))*smoothstep(2.5,1.7,abs(az));vec3 odb=mix(niebo,vec3(.13,.17,.09),sciana);
+   vec3 c=mix(woda,odb,clamp(fr*1.15,0.,1.));float blask=pow(max(0.,dot(q,normalize(sl))),260.);
+   float pi=smoothstep(.42,.75,texture2D(grit,p.xz*.12-vec2(0.,.09)*t).r*.6+.62*min(1.,bl)-.10)*min(1.,bl*1.3)+.55*kr.z+smoothstep(.965,.99,ro+.012*sin(atan(p.x,p.z)*31.+t))*.35;
+   c=mix(c,vec3(.80,.92,.90),clamp(pi,0.,.9));vec3 l=c*light+blask*sunny*vec3(2.,1.6,1.);gl_FragColor=vec4(l,(1.-smoothstep(.90,1.,ro))*.75+.25*(1.-smoothstep(.975,1.,ro)));}`}));
+ u.matrix_root={value:new T.Matrix4()};m.position.set(x,y,z);m.renderOrder=2;m.name='miejsceTafla';
+ return {o:m,update(t,dzien){u.t.value=t%4096;m.updateMatrix();u.matrix_root.value.multiplyMatrices(m.parent.matrix,m.matrix);u.niebo.value.setRGB(.30,.46,.62).lerp(new T.Color(.62,.72,.76),.25*(1-RIVER.sun.value))}}}
 // para: kłęby (kwadraty ku kamerze) unoszą się nad wodą, rosną i gasną; gejzer co 16 s bije słupem przez 5 s
 function para(P,G){
  const N=7,M=26,p=[],o=[],q=[],ix=[];let n=0;const kw=(c,f,rodz)=>{for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){p.push(...c);o.push(x,y);q.push(f,rodz)}ix.push(n,n+1,n+2,n,n+2,n+3);n+=4};
@@ -21,6 +51,6 @@ function snop(L){
   vertexShader:`attribute float dal;varying float vd;varying vec3 vq;void main(){vd=dal;vec4 q=modelViewMatrix*vec4(position,1.);vq=q.xyz;gl_Position=projectionMatrix*q;}`,
   fragmentShader:`uniform float sila;varying float vd;varying vec3 vq;void main(){vec3 n=normalize(cross(dFdx(vq),dFdy(vq)));float k=abs(dot(n,normalize(vq)));gl_FragColor=vec4(vec3(1.,.80,.46)*sila*pow(1.-vd,1.6)*smoothstep(0.,.55,k)*smoothstep(2.,30.,length(vq)),1.);}`}));
  m.name='miejsceSnop';m.position.set(...L);m.renderOrder=3;return {o:m,update(t,dzien){m.rotation.y=t*.42%6.2832;u.sila.value=.34*T.MathUtils.smoothstep(1-dzien,.35,.85);m.visible=u.sila.value>.004}}}
-export function efektyMiejsca(m,root){const d=m.dane;if(!d||!d.para&&!d.lampa)return null;const g=new T.Group(),E=[];g.name='miejsceEfekty-'+m.geo;g.matrixAutoUpdate=false;
- if(d.para)E.push(para(d.para,d.gejzer));if(d.lampa)E.push(snop(d.lampa));for(const e of E){e.o.frustumCulled=false;g.add(e.o)}root.add(g);
- return {g,update(t,dzien,on){g.visible=on;if(on)for(const e of E)e.update(t,dzien)},dispose(){g.removeFromParent();for(const e of E){e.o.geometry.dispose();e.o.material.dispose()}}}}
+export function efektyMiejsca(m,root,light={value:new T.Color(1,1,1)}){const d=m.dane;if(!d||!d.para&&!d.lampa&&!d.woda&&!d.tafla)return null;const sun=m.b.sun||globalThis.G.sunDir;const g=new T.Group(),E=[];g.name='miejsceEfekty-'+m.geo;g.matrixAutoUpdate=false;
+ if(d.para)E.push(para(d.para,d.gejzer));if(d.lampa)E.push(snop(d.lampa));if(d.woda)E.push(wodospady(d.woda,light,sun));if(d.tafla)E.push(tafla(d.tafla,d.woda,light,sun));for(const e of E){e.o.frustumCulled=false;g.add(e.o)}root.add(g);
+ return {g,update(t,dzien,on){g.visible=on;if(on)for(const e of E)e.update(t,dzien)},dispose(){g.removeFromParent();for(const e of E)for(const o of e.siatki||[e.o]){o.geometry.dispose();o.material.dispose()}}}}

@@ -154,5 +154,8 @@ ROD = {
  'grzyby': (grzyby, 2, [dict(seed=141, n=7, h=.75, r=.7, odcien=(1, .95, .9))]),
  'bluszcz': (bluszcze, 2, [dict(seed=151, H=8, B=6, n=42, karta=2.1)]),
 }
-PLIK = {'olbrzym': ['dab', 'buk', 'lipa'], 'srednie': ['brzoza', 'klon', 'jarzab'], 'podszyt': ['mlode', 'kloda', 'pniak', 'glaz', 'urwisko', 'paproc', 'trawa', 'kwiat', 'sciolka', 'grzyby', 'bluszcz']}
+sys.modules['zielona_rosliny'] = sys.modules[__name__]   # zielona_miejsca bierze stad gatunki, bez drugiego przebiegu
+import zielona_miejsca as Z
+ROD.update(pramatka=(Z.pramatka, 3, [dict(seed=1)]), akwedukt=(Z.akwedukt, 3, [dict(seed=1)]), lustro=(Z.lustro, 3, [dict(seed=1)]))
+PLIK = {'olbrzym': ['dab', 'buk', 'lipa'], 'srednie': ['brzoza', 'klon', 'jarzab'], 'podszyt': ['mlode', 'kloda', 'pniak', 'glaz', 'urwisko', 'paproc', 'trawa', 'kwiat', 'sciolka', 'grzyby', 'bluszcz'], 'miejsca': ['pramatka', 'akwedukt', 'lustro']}
 main('zielona', ROD, PLIK)

@@ -174,7 +174,7 @@ export function habitat(b,G,F,ground){
  for(const k in bank)batch(k,CAP[k]??VCAP[k]??(b.eco?SCAP[k]:undefined)??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??VSWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
  // LAS (motion/forest.js) NEMEI i ZIELONEJ: drzewa, podszyt, głazy i dalekie gaje; ?las=0 albo brak plików = dawny las
  let las=null;const BIO=J&&b.eco?NEMEA:BIOMY[b.n]||null,LAS=BIO&&new URLSearchParams(location.search).get('las')!=='0';
- function plantForest(){if(las||!LAS||!forestStores[BIO.id].ready)return;las=forest(G,b,root,ground,{frame,inv,bio:BIO,lm});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(Zw){mgla=mglaDolin(G,b,root,ground,inv);vale?.las()}miejsca=widokMiejsc(G,F,b,root,las,inv);if(center){job=null;again=true}}
+ function plantForest(){if(las||!LAS||!forestStores[BIO.id].ready)return;las=forest(G,b,root,ground,{frame,inv,bio:BIO,lm});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(Zw){mgla=mglaDolin(G,b,root,ground,inv);vale?.las()}miejsca=widokMiejsc(G,F,b,root,las,inv,light);if(center){job=null;again=true}}
  const vale=lm?glen(G,root,b,bank,clock,light,()=>las):null;let mgla=null,miejsca=null;const swit=BIO?.zorza?zorza(root,BIO.zorza===true?{}:BIO.zorza):null;
  // czego nie obrasta roślinność spoza lasu: dolina i odkrywalne miejsca
  const zajete=b.dolina||F.miejsca?.of(b).length?(b,d,grass)=>!!(b.dolina&&F.vales.taken(b,d,grass)||F.miejsca?.blocked(b,d,grass?-6:14)):undefined;
@@ -664,6 +664,7 @@ export function habitat(b,G,F,ground){
   return text
  }
  function stream(pos){
+  if(F.miejsca&&root.visible&&F.landed===b&&F.ja<=.55){const w=F.miejsca.woda(b,kp.subVectors(pos,b.ctr).normalize());if(w&&pos.distanceTo(b.ctr)-w<1.2)return V()} // płytkie jezioro miejsca: brodzenie bez nurtu
   if(vale?.now&&root.visible&&F.landed===b&&F.ja<=.55)return vale.flow(pos);
   if(!fall||!site||!root.visible||F.landed!==b||F.ja>.55)return;
   const q=pos.clone().applyMatrix4(inv),v=fall.flow(q);

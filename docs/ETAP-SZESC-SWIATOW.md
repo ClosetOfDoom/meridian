@@ -7,7 +7,7 @@ Zlecenie Filipa z 28.12.2026, baza b67058c (tag `punkt-zywe-swiaty`, kopia `_arc
 Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje integrator.
 
 ## 1. Światy (NEMEA to najniższy dopuszczalny poziom; żadnego przekolorowywania tych samych roślin)
-- [ ] ZIELONA, pradawny las strefy umiarkowanej: ogromne liściaste drzewa, ruiny w mchu, paprocie i kwiaty, rzeki i wodospady, polany, górskie jeziora, leśne osady, poranna mgła, spokojne stada
+- [~] ZIELONA, pradawny las strefy umiarkowanej: ogromne liściaste drzewa, ruiny w mchu, paprocie i kwiaty, rzeki i wodospady, polany, górskie jeziora, leśne osady, poranna mgła, spokojne stada
 - [ ] NEMEA, pierwotna dżungla: odsłonięte korzenie, liany, warstwowe korony, burze, świecące organizmy nocą, drapieżniki terytorialne, osady na palach, bagna i zalany las
 - [x] LODOWA, świat lodowców: popękany lód, zamarznięte wodospady, ośnieżone iglaste, śnieg niesiony wiatrem, jaskinie lodowe, zorza, zwierzęta w futrach, ślady i odkształcany śnieg, śliska powierzchnia
   - tajga, śnieżne pole, lodowiec, grota z pogłosem, zamarznięty wodospad, szkielet lewiatana, zorza; testy `wild/lodowa-*` (cztery) i kadry obejrzane
@@ -15,7 +15,7 @@ Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje inte
 - [~] SARGA i VELIN: własna ekologia, geologia, pogoda, stworzenia i architektura, zgodne z istniejącą fabułą
   - VELIN jest: torfowiska, las skrzypów, smoczy gaj, latarnia, bazaltowe organy, parujące tarasy, mgła i deszcz; testy `wild/velin-*`. SARGA jeszcze nie
 - [~] Na każdej planecie co najmniej trzy odległe od siebie miejsca warte odkrycia (18)
-  - LODOWA 3 z 3, VELIN 3 z 3; razem 6 z 18
+  - LODOWA, VELIN i ZIELONA po 3 (Pramatka, Milczący Akwedukt, Lustro Nieba); razem 9 z 18
 
 ## 2. Studio stworzeń
 - [~] Audyt wszystkich zwierząt i wrogów
@@ -34,7 +34,7 @@ Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje inte
 ## 4. Odczucie ciosu
 - [~] zatrzymanie, impuls kamery, odrzut broni, zachwianie wroga, cząstki wg materiału, światło, fala, ślad na powierzchni, odłamki, dźwięk; różnice: ciało, pancerz, skała, lód, drewno, tarcza, statek, powierzchnia planety
   - odrzut łuku, promienia i wiązki (tylko kamera), strzały poruszają wodę, grunt i osadę; różnice materiałów w `nova/combat-feel`
-- [ ] dostępność: wstrząsy kamery, rozmycie ruchu, błyski
+- [x] dostępność: wstrząsy kamery, rozmycie ruchu, błyski (suwaki w pauzie i w panelu grafiki)
 
 ## 5. Fizyka otoczenia
 - [~] drzewa łamiące się w miejscu trafienia i padające w kierunku ciosu, gałęzie, skały do rozbicia, rośliny i woda, ślady w błocie i śniegu, trwałe ślady na powierzchniach, kratery zgodne z pędem, fala uderzeniowa, reakcja budowli; Rapier tylko blisko

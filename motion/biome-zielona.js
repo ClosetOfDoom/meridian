@@ -22,6 +22,7 @@ const opis=(k,i)=>({lv:i<K.mlode0?'big':i<K.paproc0?'small':i<=K.paproc1||i===K.
  mech:i===K.brzoza0?SLABY:i<K.paproc0&&!(i>=K.mlode0&&i<=K.mlode2), // porost: drewno i kamień, nie grzyby ani krzewy
  nazwa:i===0?'treeMeshy':i===3?'treeMeshyB':i<K.kloda0?'treeLas':i<=K.kloda1?'logLas':i<=K.glaz1?'stoneLas':i===K.pniak0?'stumpLas':i<=K.paproc1?'fernLas':i<=K.trawa1?'grassLas':i<=K.kwiat3?'flowerLas':i===K.sciolka0?'litterLas':i===K.grzyby0?'shroomLas':'ivyLas'});
 /* ——— miejsca: strumień z wodospadem, ruiny kręgu, pradawne dęby (landmarks w verdure.js) ——— */
+const OBCE=[]; // odkrywalne miejsce (motion/miejsca.js); stoją z dala od strumieni, ruin i pradawnych dębów
 const {cross}=channel(); // przebieg koryta: środek i półszerokość
 function miejsca(b,ground,tide,wspolne){
  const R=b.R,lm=wspolne||landmarks(b,ground),memo=new Map(),q=V(),KR=220;
@@ -33,6 +34,7 @@ function miejsca(b,ground,tide,wspolne){
  const taka=c=>c.reczne??=c.kind==='giant'?[{d:c.n.clone(),k:K.dab0,sc:1.42+.16*(c.scale-3.1),x:c.yaw*50,z:c.scale*30}]:[];
  const ok=(l,d,c)=>{
   if(b.meadow&&d.distanceTo(b.meadow.n)*R<b.meadow.r)return c>3;
+  if(l===OBCE)return !globalThis.F.miejsca.blocked(b,d,c>3?-6:c<2?14:0);
   if(lm.blocked(l,d,c>3))return false;
   if(c<2)for(const e of l)if(e.kind==='fall'){q.copy(d).applyMatrix4(e.rot??=new T.Matrix4().extractRotation(e.frame).invert()).multiplyScalar(R);if(q.z>-172&&q.z<168&&Math.abs(q.x-FALL[0])<(c?33:42))return false} // korony nad strumieniem, pnie dalej od brzegu
   return true};
@@ -61,7 +63,7 @@ function miejsca(b,ground,tide,wspolne){
     for(let i=0;i<9;i++){const g=(i%2?1:-1)*(.62+i*.13);put(i%3===2?K.mlode0:K.glaz0,X+(29+rnd()*4)*Math.sin(g),Z+(27+rnd()*4)*Math.cos(g),i%3===2?.8:.5+rnd()*.45,rnd()*tau,-.8)}}
   }else for(let i=0;i<30;i++){const g=i*2.4+rnd(),r=(9+rnd()*13);put([K.paproc0,K.kwiat0,K.paproc0,K.grzyby0,K.kwiat1][i%5],r*Math.sin(g),r*Math.cos(g),.8+rnd()*.7,rnd()*tau,-.12)}
   return o}
- return {lm,local:spots,ok,anchors:l=>l.flatMap(taka),reczne:d=>(spots(d)||[]).flatMap(taka),runo:()=>true,ozdoby:d=>(spots(d)||[]).flatMap(ozdobyMiejsca),sites:[]}
+ return {lm,local:d=>globalThis.F?.miejsca?.blocked(b,d,70)?OBCE:spots(d),ok,anchors:l=>l.flatMap(taka),reczne:d=>(spots(d)||[]).flatMap(taka),runo:()=>true,ozdoby:d=>(spots(d)||[]).flatMap(ozdobyMiejsca),sites:[]}
 }
 export const ZIELONA={id:'zielona',grupa:'lasZielonej',horyzont:0x9cc3c0,kinds:KINDS,K,opis:KINDS.map(opis),
  mech:{polnoc:'.62',gora:'.46',nasada:'.42'},
