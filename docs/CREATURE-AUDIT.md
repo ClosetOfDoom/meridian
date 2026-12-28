@@ -193,6 +193,14 @@ Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygl
 - Temperament to na razie sam ruch w bezruchu i postawa, nie decyzje w walce.
 - Test `walka/osobniki`; kadry `tools/qa/stwory-kadry.cjs --only rzadStado,rzadWrogi,rzadZbiry,rzadBrutale,rzadLat`.
 
+## Wędrówka stada na PIASKOWEJ (`motion/karawana.js`)
+
+- Jedenaście sztuk `herd_piaskowa` idzie rzędem między STUDNIĄ NIEBA a otwartą równiną (468 j., przewodnik, trzy sztuki dorosłe, młode w środku, na końcu dorosłe). Trasę wybiera `wytycz()` z ziarna planety: dziewięć prób, po jednej na klatkę, z karą za stromiznę, masywy, dolinę i zarośla. Strefa zapisuje ją jako kierunki od środka planety, więc nie zależy od drogi bohatera.
+- Położenie rzędu to funkcja zegara (`rozklad()`): picie 70 s, marsz 4,3 j./s z postojem 24 s w połowie, wypas 65 s, powrót tą samą trasą. Dalej niż 400 j. od bohatera istnieje tylko ta liczba; bliżej niż 340 j. zwierzęta dochodzą do listy strefy.
+- Rząd omija kępy i kamienie (`omin()`) i bohatera stojącego na trasie. Strach jednego (cios, wybuch, bohater bliżej niż 37 j., drapieżnik bliżej niż 20 j.) rozprasza wszystkie; zegar czeka do 40 s, aż wrócą na swoje miejsca. W burzy piaskowej kładą się w rzędzie, nocą zostają przy wodzie albo na wypasie.
+- Stan żyje w `b.karawana` tylko do końca sesji, poza zapisem gry. Drapieżniki na karawanę nie polują, tylko ją płoszą.
+- Test `walka/karawana`; kadry `--swiat PIASKOWA --only karM,karC,karSr,karL,karP,karP2,karW,karS,karO,karG,karR,karPost`.
+
 ### Nowy gatunek
 
 1. Skopiuj najbliższy `tools/blender/species/*.py`, zmień stawy i mięśnie, oglądaj szkice: `node tools/qa/stwor-arkusz.cjs`.

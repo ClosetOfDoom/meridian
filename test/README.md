@@ -48,6 +48,7 @@ Testy sterują stanem gry programowo (`?test=1`, `__M`). Renderowanie programowe
 - `walka/strumieniec`: wąż wodny NEMEI i ZIELONEJ (`motion/serpent.js`): trzyma się koryta, grozi, nurkuje przed bohaterem, nie jest celem, to samo przy 30/60/120 Hz.
 - `walka/najezdzcy`: zbir i brutal Dominium (`motion/trooper.js`): modele, reakcja, zachwianie i upadek zgodne z kierunkiem ciosu, pancerz inaczej niż ciało, odpadające płyty i ich pula, zapowiedź i obrażenia w grze bez zmian.
 - `walka/osobniki`: na sześciu światach każda para zwierząt tego samego gatunku, latających i najeźdźców różni się co najmniej trzema widocznymi cechami; wiek, stałość osobnika, znaki widoczne na renderze, HP bez zmian.
+- `walka/karawana`: wędrówka stada na PIASKOWEJ. Stała trasa z ziarna, ciała tylko w zasięgu widzenia, kolejność i odstępy w marszu, picie, postój, wypas i powrót, spłoszenie i odbudowa rzędu, przebudowa strefy, zapis gry bez śladu.
 - `walka/postoj`: zwierzęta nie zatrzymują się w kępach roślin ani w przeszkodach; sześć światów.
 - `walka/odstep`: spokojne drapieżniki trzymają odstęp, a w walce czekające na swoją kolej nie stoją ciało przy ciele; sześć światów.
 - `walka/brzeg`: stado, którego pastwisko wypada w strumieniu, stoi na brzegu.
