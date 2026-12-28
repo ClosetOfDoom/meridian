@@ -33,6 +33,7 @@ import {view as camView} from './motion/camera-view.js';
 import {uiWarm,HURT} from './motion/ui-warm.js';
 import {gfx,bindGfx,keep as keepFx,PX} from './motion/gfx.js';
 import {alive,fabric} from './motion/relief.js';
+import {glowa} from './motion/boss-body.js';
 import {look,uniforms as lookUniforms,HEAD as LOOK_HEAD,TAPS as LOOK_TAPS,COLOR as LOOK_COLOR} from './motion/grade.js';
 
 const $=id=>document.getElementById(id);
@@ -373,7 +374,7 @@ gl.load('assets/living/apep_head.glb',g=>{apep.actor=perform(g);const m=g.scene;
 function apepGlow(v){for(const m of apep.mats)m.emissiveIntensity=v}
 const _cc=new THREE.Color();
 for(let i=0;i<APN;i++){const t=i/APN;apep.radius.push(i===0?42:lerp(26,7,Math.pow(t,1.3)));_cc.set(i%3===0?0xe0a020:0x16121f);segMesh.setColorAt(i,_cc);apep.alive.push(true);apep.pos.push(new THREE.Vector3())}
-apep.hpHead=12;S.bossMax=12;
+apep.hpHead=12;S.bossMax=12;apep.cialo=glowa();
 function apepOrbitPoint(ang,out){const r=R0+95;return out.copy(apep.u).multiplyScalar(Math.cos(ang)*r).addScaledVector(apep.v,Math.sin(ang)*r).addScaledVector(apep.axis,Math.sin(ang*3+S.t)*26)}
 function apepWake(){apep.active=true;apep.state='rise';apep.t=0;apep.ang=0;apepOrbitPoint(apep.ang,apep.pos[0]);apep.pos[0].multiplyScalar(.78);for(let i=1;i<APN;i++)apep.pos[i].copy(apep.pos[0]).addScaledVector(T1.copy(apep.pos[0]).normalize(),-i*3);headG.visible=true;S.phase='boss';
   msg('Apep się budzi','Pożeracz Światła owinięty wokół planety');boss(true,'APEP · Pożeracz Światła')}
@@ -396,7 +397,7 @@ function updApep(dt){if(!apep.active)return;const P=apep.pos,hd=P[0];apep.t+=dt;
   // łańcuch ciała
   for(let i=1;i<APN;i++){T1.copy(P[i]).sub(P[i-1]);const d=T1.length()||1;P[i].copy(P[i-1]).addScaledVector(T1,apep.spacing*(apep.radius[i]/30+.55)/d)}
   // głowa orientacja
-  if(apep.vel.lengthSq()>1)T2.copy(hd).add(apep.vel);else T2.copy(hd).addScaledVector(T3.copy(P[0]).sub(P[2]),1);headG.position.copy(hd);headG.lookAt(T2);
+  if(apep.vel.lengthSq()>1)T2.copy(hd).add(apep.vel);else T2.copy(hd).addScaledVector(T3.copy(P[0]).sub(P[2]),1);headG.position.copy(hd);headG.lookAt(T2);apep.cialo.krok(dt,headG,apep.model);if(apep.state==='dead')apepFall(dt);
   // instancje
   for(let i=0;i<APN;i++){if(i===0||!apep.alive[i]){_m.makeScale(0,0,0);segMesh.setMatrixAt(i,_m);segInk.setMatrixAt(i,_m);continue}
     const heat=apep.state==='tele'?Math.exp(-Math.pow((i-apep.tele/1.1*APN)/6,2)):0;
@@ -652,9 +653,9 @@ function update(dt){transitLine.start.copy(H.pos);
     for(const q of seals){if(q.alive&&p.distanceTo(q.wpos)<s.r+14){q.hp--;SFX.hit();burst(p,14,120,.4,4,0xffa040);if(q.hp<=0)sealBreak(q);hit=true;break}}
     if(!hit&&S.mode==='free'&&(F.echoes.hit(s.prev,p,s.r)||F.shotHit(p,s.r,s.prev)))hit=true;
     if(!hit)for(let k=0;k<(S.mode==="free"?A.length:AN);k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+s.r){astBreak(k,0);hit=true;break}}
-    if(!hit&&fen.active&&p.distanceTo(fen.hd)<(S.seals<S.sealsTotal?108:64)+s.r){if(S.seals<S.sealsTotal){burst(p,10,120,.4,3,0x9fe8ff);SFX.hit()}else{fen.hp--;burst(p,20,160,.6,6,0x9fe8ff);SFX.hit();S.shake=Math.max(S.shake,.25);if(fen.hp<=0)fenDie()}hit=true}
+    if(!hit&&fen.active&&p.distanceTo(fen.hd)<(S.seals<S.sealsTotal?108:64)+s.r){if(S.seals<S.sealsTotal){burst(p,10,120,.4,3,0x9fe8ff);SFX.hit()}else{fen.hp--;burst(p,20,160,.6,6,0x9fe8ff);fen.cialo.cios(s.v||T1.copy(fen.hd).sub(H.pos));SFX.hit();S.shake=Math.max(S.shake,.25);if(fen.hp<=0)fenDie()}hit=true}
     if(!hit&&apep.active&&apep.state!=='sleep'){for(let k=1;k<APN;k++){if(apep.alive[k]&&p.distanceTo(apep.pos[k])<apep.radius[k]+s.r){apepKillSeg(k);if(k>1&&apep.alive[k-1]&&Math.random()<.55)apepKillSeg(k-1);if(k<APN-1&&apep.alive[k+1]&&Math.random()<.55)apepKillSeg(k+1);hit=true;break}}
-      if(!hit&&p.distanceTo(apep.pos[0])<56+s.r&&apep.state!=='rise'){apep.hpHead-=1;SFX.hit();burst(p,20,160,.6,6,0xff5a2e);S.shake=Math.max(S.shake,.25);hit=true;if(apep.hpHead<=0){SFX.win();apepDie()}}}
+      if(!hit&&p.distanceTo(apep.pos[0])<56+s.r&&apep.state!=='rise'){const zyje=apep.state!=='dead';SFX.hit();burst(p,20,160,.6,6,0xff5a2e);S.shake=Math.max(S.shake,.25);hit=true;if(zyje){apep.hpHead-=1;apep.cialo.cios(s.v||T1.copy(apep.pos[0]).sub(H.pos));if(apep.hpHead<=0){SFX.win();apepDie()}}}}
     if(!hit&&planet.visible&&p.length()<R0+3){burst(p,18,140,.7,5,0xffd070);planetImpact(p);hit=true}
     if(hit||s.life<=0){scene.remove(s.m);shots.splice(i,1)}}
   // plwające pociski Apepa
@@ -763,8 +764,10 @@ function sealBreak(s){if(!s.alive)return;SFX.seal();s.alive=false;s.g.visible=fa
 function astBreak(i,dmg){const o=A[i];if(!o.alive)return;if(S.mode==='free')window.F?.combat?.rocks.spawn(o);SFX.boom(.3+o.s/60);o.alive=false;burst(o.p,36,160+o.s*2,1.1,6+o.s*.1,0xb89ad0,1.4);burst(o.p,10,120,.7,5,0xffc060,1.2);if(dmg)hurt(dmg,o.p,{kind:'rock'});S.shake=Math.max(S.shake,.15+o.s*.004);S.kills++}
 function planetImpact(p){const n=p.clone().normalize();for(let i=0;i<24;i++){const v=T3.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).addScaledVector(n,1.6).normalize().multiplyScalar(rnd(40,160));emit(p.x,p.y,p.z,v.x,v.y,v.z,rnd(.6,1.4),rnd(4,9),0xd98a2b,1.2)}}
 function igniteShatter(){S.phase='ignite';let t=0;const sh=setInterval(()=>{t+=.1;S.shake=.5+t*.35;planet.position.set(rnd(-1,1)*t*3,rnd(-1,1)*t*3,rnd(-1,1)*t*3);if(t>2.6){clearInterval(sh);planet.position.set(0,0,0);shatterPlanet()}},100)}
-function apepDie(){if(apep.state==='dead')return;apep.state='dead';window.F?.memory?.record('boss_defeated',{id:'apep'});boss(false);msg('Apep pokonany','Zapłon…');let i=0;const iv=setInterval(()=>{for(let k=0;k<3&&i<APN;k++,i++)apepKillSeg(i);burst(apep.pos[Math.min(i,APN-1)],20,200,.8,8,0xffc060);S.shake=.4;if(i>=APN){clearInterval(iv)}},60);
-  burst(apep.pos[0],160,400,1.6,14,0xff5a1a,.9);headG.visible=false;flash(.5,'#ffd070');igniteShatter()}
+function apepDie(){if(apep.state==='dead')return;apep.state='dead';window.F?.memory?.record('boss_defeated',{id:'apep'});boss(false);msg('Apep pokonany','Zapłon…');let i=0;const iv=setInterval(()=>{for(let k=0;k<3&&i<APN;k++,i++)apepKillSeg(APN-1-i);burst(apep.pos[Math.max(0,APN-1-i)],20,200,.8,8,0xffc060);S.shake=.4;if(i>=APN){clearInterval(iv)}},60);
+  burst(apep.pos[0],50,260,1,9,0xff5a1a,.9);apep.dt=0;flash(.35,'#ffd070');igniteShatter()}
+// ciało rozpada się od ogona, głowa miota się, traci żar i pęka ostatnia (planeta wybucha po 2,6 s)
+function apepFall(dt){if(!headG.visible)return;const t=apep.dt+=dt;apep.vel.multiplyScalar(Math.exp(-1.6*dt));apep.pos[0].addScaledVector(apep.vel,dt);apepGlow(.5*Math.max(0,1-t/1.5)*(.5+.5*Math.sin(t*31)));apep.cialo.bezwlad(apep.model,t/1.5,.22*Math.exp(-1.8*t)*Math.sin(t*17));if(t>1.75){headG.visible=false;burst(apep.pos[0],160,400,1.6,14,0xff5a1a,.9);burst(apep.pos[0],40,240,1.2,10,0xffc928,1.2);flash(.35,'#ffd070');S.shake=Math.max(S.shake,.8)}}
 function nextLevel(){LVI++;
   if(LVI>=LV.length){S.phase='end';msg('Koniec prototypu','Dwie planety rozbite — Pierwotni czekają dalej');return}
   const lv=LV[LVI];
@@ -781,7 +784,7 @@ function nextLevel(){LVI++;
 /* ---------- Fenrir ---------- */
 const fenG=new THREE.Group();fenG.visible=false;scene.add(fenG);
 const fen={active:false,hp:10,state:'idle',t:0,vol:5,ring:8,model:null,base:new THREE.Vector3(0,.45,.89).normalize().multiplyScalar(R0+210),hd:new THREE.Vector3(),rot:0,hit:false,ringR:0,ringN:new THREE.Vector3(),ringOn:false,mats:[]};
-fen.hd.copy(fen.base);
+fen.hd.copy(fen.base);fen.cialo=glowa();
 const fenBubble=new THREE.Mesh(new THREE.SphereGeometry(105,32,20),new THREE.MeshBasicMaterial({color:0x6fe0ff,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));fenG.add(fenBubble);
 const fenRing=new THREE.Mesh(new THREE.TorusGeometry(1,.03,8,120),new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.0,depthWrite:false,blending:THREE.AdditiveBlending}));fenRing.visible=false;scene.add(fenRing);
 const chainMat=new THREE.MeshToonMaterial({color:0x8fa4bd,gradientMap:toonGrad}),chainGeo=new THREE.CylinderGeometry(3,3,1,6);chainGeo.rotateX(Math.PI/2);
@@ -790,9 +793,9 @@ gl.load('assets/living/fenrir_head.glb',g=>{rime(g.scene);fen.actor=perform(g);c
 function fenGlow(v){for(const m of fen.mats)m.emissiveIntensity=v}
 const iceMat=new THREE.MeshBasicMaterial({color:0x7fdcff}),iceGeo=new THREE.OctahedronGeometry(7,0);
 function shard(p,v){const m=new THREE.Mesh(iceGeo,iceMat);m.position.copy(p);m.scale.set(.8,.8,2.2);scene.add(m);spits.push({m,v,life:7,ice:true})}
-function fenWake(){fen.active=true;fen.hp=10;fen.state='idle';fen.t=0;fen.vol=3;fen.ring=7;fen.hd.copy(fen.base);fenG.visible=true;S.phase='boss';fen.ringOn=false;fenRing.visible=false;
+function fenWake(){fen.dt=-1;fen.cialo.zeruj(fen.model);fen.active=true;fen.hp=10;fen.state='idle';fen.t=0;fen.vol=3;fen.ring=7;fen.hd.copy(fen.base);fenG.visible=true;S.phase='boss';fen.ringOn=false;fenRing.visible=false;
   msg('Fenrir się budzi','Zerwij łańcuchy, zanim ruszy do ataku');boss(true,'FENRIR · Wilk Lodu');SFX.roar()}
-function fenUpdate(dt){if(!fen.active)return;fen.t+=dt;const shield=S.seals<S.sealsTotal;
+function fenUpdate(dt){if(!fen.active){if(fen.dt>=0)fenFall(dt);return}fen.t+=dt;const shield=S.seals<S.sealsTotal;
   fen.hd.copy(fen.base);fen.hd.x+=Math.sin(fen.t*.7)*24;fen.hd.y+=Math.cos(fen.t*.55)*18;fenG.position.copy(fen.hd);
   T1.copy(H.pos).sub(fen.hd);const dsr=T1.length();tmpM.lookAt(H.pos,fen.hd,T2.set(0,1,0));tmpQ.setFromRotationMatrix(tmpM);
   // lookAt dla obiektu: +Z do celu
@@ -809,10 +812,14 @@ function fenUpdate(dt){if(!fen.active)return;fen.t+=dt;const shield=S.seals<S.se
   if(fen.ringOn){if(fen.wait>0){fen.wait-=dt;fenRing.material.opacity=.35+.25*Math.sin(S.t*20);fenRing.scale.setScalar(fen.ringR)}else{fen.ringR+=dt*430;fenRing.scale.setScalar(fen.ringR);fenRing.material.opacity=.8;
       T1.copy(H.pos).sub(fen.hd);const hh=T1.dot(fen.ringN),rad=Math.sqrt(Math.max(0,T1.lengthSq()-hh*hh));if(!fen.hit&&Math.abs(rad-fen.ringR)<42&&Math.abs(hh)<55){fen.hit=true;hurt(16)}
       if(fen.ringR>2200){fen.ringOn=false;fenRing.visible=false}}}
-  fen.actor?.boss(dt,fen.state,fen.t2,1);
+  fen.actor?.boss(dt,fen.state,fen.t2,1);fen.cialo.krok(dt,fenG,fen.model);
   if(dsr<78&&H.inv<=0){hurt(10);H.pos.addScaledVector(T1.copy(H.pos).sub(fen.hd).normalize(),90);H.spd=60}
 }
-function fenDie(){if(!fen.active)return;fen.active=false;window.F?.memory?.record('boss_defeated',{id:'fenrir'});boss(false);fenGlow(0);msg('Fenrir pokonany','Zapłon…');burst(fen.hd,200,420,1.8,14,0x9fe8ff,.9);flash(.5,'#bfe8ff');fenG.visible=false;fenRing.visible=false;for(const c of chains)c.visible=false;SFX.win();igniteShatter()}
+function fenDie(){if(!fen.active)return;fen.active=false;window.F?.memory?.record('boss_defeated',{id:'fenrir'});boss(false);msg('Fenrir pokonany','Zapłon…');burst(fen.hd,60,260,1,9,0x9fe8ff,.9);flash(.35,'#bfe8ff');fen.dt=0;fenBubble.visible=false;fenRing.visible=false;for(const c of chains)c.visible=false;SFX.win();igniteShatter()}
+// śmierć: głowa opada na stronę ostatniego ciosu, żar w szczelinach miga i gaśnie, łeb osuwa się ku planecie i pęka w lód
+function fenFall(dt){const t=fen.dt+=dt,k=t/1.7;fen.hd.addScaledVector(T1.copy(fen.hd).normalize(),-46*k*dt);fenG.position.copy(fen.hd);fen.actor?.boss(dt,'idle',0,1);fen.cialo.krok(dt,fenG,fen.model);fen.cialo.bezwlad(fen.model,k,.16*Math.exp(-2*t)*Math.sin(t*15));fenGlow(t<1.2?Math.max(0,.5-t*.42)*(.55+.45*Math.sin(t*27)):(t-1.2)*1.3);
+  if(Math.random()<dt*50)emit(fen.hd.x+rnd(-45,45),fen.hd.y+rnd(-45,45),fen.hd.z+rnd(-45,45),rnd(-20,20),rnd(-20,20),rnd(-20,20),.9,4,0xbfefff,.5);
+  if(t>1.9){fen.dt=-1;fenG.visible=false;fenGlow(0);burst(fen.hd,200,420,1.8,14,0x9fe8ff,.9);burst(fen.hd,60,220,1.4,11,0xffffff,1.2);flash(.4,'#bfe8ff');S.shake=Math.max(S.shake,.8)}}
 
 /* ---------- pętla ---------- */
 let last=performance.now();

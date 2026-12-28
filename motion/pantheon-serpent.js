@@ -61,8 +61,10 @@ export function serpentRig(T,b,frame){
  const lift=Q().setFromAxisAngle(X,-.72);
  let clock=0,first=true,ready=false,bank=0;
  // impulsy: zaburzenie krzywizny biegnące od głowy do ogona (trafienie, kłapnięcie, odrzut); pula 5 slotów
- const kicks=Array.from({length:5},()=>({d:V(),a:0,t:9})),KV=2300,KW=260;let kickN=0;
- function kick(dirW,amp){const k=kicks[kickN++%kicks.length];k.d.copy(dirW).normalize();k.a=amp;k.t=0}
+ const kicks=Array.from({length:5},()=>({d:V(),a:0,t:9,u:0})),KV=2300,KW=260;let kickN=0;
+ function kick(dirW,amp,u0=0){const k=kicks[kickN++%kicks.length];k.d.copy(dirW).normalize();k.a=amp;k.t=0;k.u=u0}
+ // odległość (po ciele, od głowy) stawu najbliższego punktowi świata: tam zaczyna się fala ciosu
+ function gdzie(p){let b=0,bd=1e18;for(let i=0;i<=N;i++){const d=pos[i].distanceToSquared(p);if(d<bd){bd=d;b=i}}return behind[b]}
  function reset(){first=true;ready=false;for(const k of kicks)k.t=9}
  // opts: wave (amplituda fali bocznej w jednostkach świata), heave (pionowa), speed (rad/s fazy),
  // look (kierunek głowy), bank (przechył głowy, rad), stiff (0..1 tłumi falę przy karku),
@@ -82,7 +84,7 @@ export function serpentRig(T,b,frame){
    const ph=u*.0048-clock;
    const A=amp*(.28+.72*f)*env;
    c.addScaledVector(lat,A*Math.sin(ph)+coil*.12*total*Math.sin(f*Math.PI*2.1)*(1-f*.5)).addScaledVector(ver,heave*(.3+.7*f)*Math.sin(.5*ph+1.3));
-   for(const k of kicks)if(k.t<1.8){const q=(u-KV*k.t)/KW,e=Math.exp(-q*q)*Math.exp(-k.t*.9)*(.45+.9*f);if(e>.004)c.addScaledVector(k.d,k.a*e)}
+   for(const k of kicks)if(k.t<1.8){const q=(Math.abs(u-k.u)-KV*k.t)/KW,e=Math.exp(-q*q)*Math.exp(-k.t*.9)*(.45+.9*f);if(e>.004)c.addScaledVector(k.d,k.a*e)}
    if(first||!ready)want[i].copy(c);
    else want[i].lerp(c,1-Math.exp(-dt*(34-26*f*drag)));
    dir.subVectors(want[i],pos[i+1]);
@@ -138,7 +140,7 @@ export function serpentRig(T,b,frame){
  const jp=V(),hq=Q(),unrot=rot[N].clone().invert(),unlift=lift.clone().invert();
  // rzeczywista (nie docelowa) oś i góra głowy w tej klatce
  const headFrame=(f,u)=>{hq.copy(world[N]).multiply(unrot).multiply(unlift);f.set(0,0,1).applyQuaternion(hq);u.set(0,1,0).applyQuaternion(hq)};
- return {headFrame,behind,at:pos,seed,push,pose,sample,retract,kick,reset,total,bone,N,
+ return {headFrame,behind,gdzie,at:pos,seed,push,pose,sample,retract,kick,reset,total,bone,N,
   joint:(i,out=jp)=>bone[i].getWorldPosition(out),
   headDir:()=>headF};
 }
