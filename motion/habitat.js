@@ -184,7 +184,7 @@ export function habitat(b,G,F,ground){
  // czego nie obrasta roślinność spoza lasu: dolina i odkrywalne miejsca
  const zajete=b.dolina||F.miejsca?.of(b).length?(b,d,grass)=>!!(b.dolina&&F.vales.taken(b,d,grass)||F.miejsca?.blocked(b,d,grass?-6:14)):undefined;
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
-  const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg)return;
+  const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg){if(into&&k!=='tuft'){const q='~'+k;let l=into.get(q);if(!l)into.set(q,l=[]);l.push(x,y,z,s)}return}
   if(into){const q=staged(k);if(q.n>=o.instanceMatrix.count){o.userData.over=(o.userData.over||0)+1;return}
    offset.position.set(x,y,z);offset.rotation.set(rx,yaw,rz,'YXZ');offset.scale.setScalar(s);offset.updateMatrix();offset.matrix.toArray(q.a,q.n++*16);return}
   if(o.count>=o.instanceMatrix.count){o.userData.over=(o.userData.over||0)+1;return}
@@ -196,6 +196,8 @@ export function habitat(b,G,F,ground){
  let into=null,job=null,leafCols=[];const was=V();const SPARE=new Map();
  function staged(k){let q=into.get(k);if(!q){let a=SPARE.get(k);if(!a)SPARE.set(k,a=new Float32Array(groups[k].instanceMatrix.array.length));into.set(k,q={a,n:0})}return q}
  const placed=k=>into?.get(k)?.n||0;
+ // rośliny pominięte w obrazie przez gęstość z ustawień [x,y,z,skala]: zwierzęta omijają te same kępy w każdym presecie (kepa)
+ const niewidoczne=new Map();
  let bare=false; // budowa osady liczy grunt sprzed kraterów, potem całość osiada w sink(): tak samo na żywo i po powrocie
  function height(x,z){
   const d=V(x,b.R*(site?1.013:1),z).transformDirection(frame);let r=ground(b,d);if(bare)for(const p of b.pits||[])r-=pitOffset(p,d,b.R);
@@ -259,6 +261,7 @@ export function habitat(b,G,F,ground){
   reframe.copy(frame);frame.makeBasis(e,axis,south).setPosition(axis.clone().multiplyScalar(r).add(b.ctr));inv.copy(frame).invert();
   // daleki las zostaje: scatter rozstawia go od nowa dopiero co 130 j., więc wyzerowany znikał na ok. 0,5 s przy każdym przeniesieniu strefy
   reframe.premultiply(inv);const kept=(keep?Object.keys(groups).filter(k=>SCATTERED.test(k)||k==='tuft'):[]).concat('skyline','scree').map(k=>{const o=groups[k],m=o.instanceMatrix.array,all=o.userData.all?.();if(all){m.set(all.a.subarray(0,all.n*16));o.count=all.n}for(let i=0;i<o.count;i++)_ri.fromArray(m,i*16).premultiply(reframe).toArray(m,i*16);return [o,o.count]});
+  if(keep)for(const l of niewidoczne.values())for(let i=0;i<l.length;i+=4){kp.set(l[i],l[i+1],l[i+2]).applyMatrix4(reframe);l[i]=kp.x;l[i+1]=kp.y;l[i+2]=kp.z}else niewidoczne.clear();
   root.position.setFromMatrixPosition(frame);root.quaternion.setFromRotationMatrix(frame);
   las?.reframe();miejsca?.place();mgla?.reset();for(const o of Object.values(groups))o.count=0;for(const [o,c] of kept)o.count=c;vale?.place();
   const rand=random(s?s.seed:b.seed);
@@ -444,7 +447,7 @@ export function habitat(b,G,F,ground){
  }
  // zamiana: bufor zapasowy staje się rysowanym (na kartę idzie tylko zajęta część)
  function commit(r){
-  for(const k of r.wipe){const o=groups[k],q=into.get(k),m=o.instanceMatrix;m.clearUpdateRanges();
+  for(const k of r.wipe){const l=into.get('~'+k);if(l)niewidoczne.set(k,l);else niewidoczne.delete(k);const o=groups[k],q=into.get(k),m=o.instanceMatrix;m.clearUpdateRanges();
    if(!q||!q.n){o.count=0;if(o.children.length)m.needsUpdate=true;continue}
    SPARE.set(k,m.array);m.array=q.a;o.count=q.n;m.addUpdateRange(0,q.n*16);m.needsUpdate=true}
   planted=r.ver;if(las)r.cols=las.bezKol(r.cols);leafCols=r.cols.slice(colliders.length);root.userData.pits=r.rev;b.col=baseCols.concat(r.cols);refresh=1;last.copy(r.n)
@@ -685,8 +688,11 @@ export function habitat(b,G,F,ground){
  // Siatka z pozycji narysowanych roślin, budowana raz po każdym rozstawieniu; las NEMEI i ZIELONEJ liczy sam (forest.js)
  let siatka=null,siatkaV=-1;const OKO=10,klucz=(x,z)=>Math.floor(x/OKO)*4096+Math.floor(z/OKO);
  function kepa(x,z,r){
-  if(siatkaV!==stats.razy){siatkaV=stats.razy;siatka=new Map();for(const n in groups){if(!/^(fern|bush|palm|stone|log|shroom|ruin|leaves|bluet|tuft)/.test(n))continue;const g=groups[n],a=g.instanceMatrix?.array;if(!a||!g.count)continue;g.geometry.boundingBox||g.geometry.computeBoundingBox();const B=g.geometry.boundingBox,w=Math.max(B.max.x-B.min.x,B.max.z-B.min.z)/2;
-   for(let i=0;i<g.count;i++){const o=i*16,s=Math.hypot(a[o+4],a[o+5],a[o+6]);if(B.max.y*s<1.7)continue;const k=klucz(a[o+12],a[o+14]);let l=siatka.get(k);if(!l)siatka.set(k,l=[]);l.push(a[o+12],a[o+14],Math.min(6,w*s*.7))}}}
+  if(siatkaV!==stats.razy){siatkaV=stats.razy;siatka=new Map();for(const n in groups){if(!/^(fern|bush|palm|stone|log|shroom|ruin|leaves|bluet)/.test(n))continue; // bez 'tuft': to obraz z daleka (poniżej 92 j. znika), a jego zasięg zależy od ustawień
+   const g=groups[n],cale=g.userData.all?.(),a=cale?cale.a:g.instanceMatrix?.array,ile=cale?cale.n:g.count;const nie=niewidoczne.get(n);if((!a||!ile)&&!nie)continue; // all(): wszystkie egzemplarze, nie tylko bliski poziom szczegółu (ten zależy od kamery i ustawień grafiki)
+   g.geometry.boundingBox||g.geometry.computeBoundingBox();const B=g.geometry.boundingBox,w=Math.max(B.max.x-B.min.x,B.max.z-B.min.z)/2;
+   for(let i=0;i<ile;i++){const o=i*16,s=Math.hypot(a[o+4],a[o+5],a[o+6]);if(B.max.y*s<1.7)continue;const k=klucz(a[o+12],a[o+14]);let l=siatka.get(k);if(!l)siatka.set(k,l=[]);l.push(a[o+12],a[o+14],Math.min(6,w*s*.7))}
+   if(nie)for(let i=0;i<nie.length;i+=4){const s=nie[i+3];if(B.max.y*s<1.7)continue;const k=klucz(nie[i],nie[i+2]);let l=siatka.get(k);if(!l)siatka.set(k,l=[]);l.push(nie[i],nie[i+2],Math.min(6,w*s*.7))}}}
   let n=las?las.gaszcz(x,z,r,1.7):0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const l=siatka.get(klucz(x+i*OKO,z+j*OKO));if(l)for(let k=0;k<l.length;k+=3)if(Math.hypot(l[k]-x,l[k+1]-z)<r+l[k+2])n++}
   return n}
  // głębokość w przeszkodzie lub wodzie (0 = wolne)

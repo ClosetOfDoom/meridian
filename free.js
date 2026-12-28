@@ -12,6 +12,7 @@ import {clearView} from './motion/sight.js';
 import {breach} from './motion/abyss.js';
 import {prepareSkin} from './motion/pantheon-skin.js';
 import {beastHits,hitView} from './motion/abyss-hit.js';
+import {ugiecie} from './motion/boss-body.js';
 import {remains} from './motion/abyss-legacy.js';
 import {integrate,orbitShare,circularSpeed,sweep,entry as enterBall,hit as sweepHit,DRAG,DRAG_MEGA} from './motion/celestial.js';
 import {slingshot} from './motion/slingshot.js';
@@ -283,7 +284,7 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
     else if(!be.boss){be.stun=Math.max(be.stun||0,.6);F.damage.apply(be,{dps:.9,dt,hp:true,type:'light'});if(Math.random()<.7)burst(T0.copy(be.pos).add(T1.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(be.L*.3)),1,40,.7,7,0xff8a2a);
       if(be.hp<=0)return}}
   else if(!be.angry&&be.trust>0)be.trust=Math.max(0,be.trust-dt*.12);
-  if((be.stun||0)>0){be.stun-=dt;be.mats.forEach(m=>m.emissiveIntensity=.8+Math.sin(S.t*40)*.5);be.g.position.copy(be.pos);if(be.off)be.g.position.add(be.off);return}
+  if((be.stun||0)>0){be.stun-=dt;be.mats.forEach(m=>m.emissiveIntensity=.8+Math.sin(S.t*40)*.5);be.g.position.copy(be.pos);if(be.mx&&be.spine)beastBody(be,dt);else if(be.off)be.g.position.add(be.off);return}
   if(be.state==='dead'){be.dead-=dt;if(be.dead<=0){be.hp=be.max;be.state='hidden';be.sc=0;be.g.visible=false}return}
   if(be.state==='hidden'){if(hd<Rs*8&&!S.over){be.state='emerge';be.t=0;be.rad=1.1;SFX.roar();be.g.visible=true}return}
   const circleR=Rs*3.4;
@@ -309,11 +310,7 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
   const breath=1+Math.sin(S.t*2.2+be.a)*.025+(be.state==='tele'?Math.sin(be.t*24)*.05:0);
   be.g.scale.setScalar(be.L*Math.max(.001,be.sc)*breath);be.g.visible=be.sc>.01;
   /* falowanie ciała: fala biegnąca wzdłuż kręgosłupa (nakładka na klip), amplituda rośnie z prędkością */
-  if(be.mx&&be.g.visible){if(!be.spine){be.spine=[];be.g.traverse(o=>{if(o.isBone){const m=/^Spine(\d+)$/.exec(o.name);if(m)be.spine[+m[1]]=o}})}
-    const mv=Math.min(1,be.pos.distanceTo(be.pp||be.pos)/Math.max(1e-3,dt)/(be.L*.35));be.pp=(be.pp||V()).copy(be.pos);be.mvK=lerp(be.mvK||0,be.state==='lunge'?1.3:mv,clamp(dt*3,0,1));
-    const A=(.05+.07*be.mvK)*LUNGE.lead(be,dt),w=(be.state==='lunge'?9:4)+be.mvK*2;be.ph=(be.ph||0)+dt*w;
-    for(let i=0;i<be.spine.length;i++){const b2=be.spine[i];if(!b2)continue;tmpQ.setFromAxisAngle(AX_Z,A*Math.sin(be.ph-i*.5)*(.6+.4*(i/25)));b2.quaternion.multiply(tmpQ)}
-    LUNGE.pose(be);const hit=be.state==='lunge'&&LUNGE.test(be);
+  if(be.mx&&be.g.visible){beastBody(be,dt);const hit=be.state==='lunge'&&LUNGE.test(be);
     if(hit){hurt(be.boss?26:22,be.pos,LUNGE.info(be,hit));H.gv.addScaledVector(be.fwdv,be.boss?320:160);burst(H.pos,40,200,.8,7,0xff3aa0);be.state='recover';be.t=0}}
   /* solidne ciało: kapsuły z kości (bez szkieletu: jedna wzdłuż bestii), bohater nie przenika */
   if(be.caps){if(be.g.visible&&be.sc>.4&&!S.over){const n=LUNGE.solid(be);if(n){const vi=H.gv.dot(n);if(vi<0)H.gv.addScaledVector(n,-vi);H.spd*=.85;S.shake=Math.max(S.shake,.15)}}}
@@ -321,6 +318,12 @@ function beastUpdate(be,dt){if(be.encounter)return;const b=be.bh,hd=H.pos.distan
     const c=a.addScaledVector(ab,t),n=T3.copy(H.pos).sub(c),d=n.length(),r=be.L*.11*be.sc+8;
     if(d<r&&d>1e-4){n.multiplyScalar(1/d);H.pos.addScaledVector(n,r-d);const vi=H.gv.dot(n);if(vi<0)H.gv.addScaledVector(n,-vi);H.spd*=.85;S.shake=Math.max(S.shake,.15)}}}
 const T0=V(),AX_Z=V(0,0,1);
+// poza kręgosłupa: fala, ugięcie w miejscu ciosu (motion/boss-body.js), kapsuły kontaktu z tych samych kości; także w wytrąceniu, żeby ciało nie zastygało jak posąg
+function beastBody(be,dt){if(!be.spine){be.spine=[];be.g.traverse(o=>{if(o.isBone){const m=/^Spine(\d+)$/.exec(o.name);if(m)be.spine[+m[1]]=o}})}
+    const mv=Math.min(1,be.pos.distanceTo(be.pp||be.pos)/Math.max(1e-3,dt)/(be.L*.35));be.pp=(be.pp||V()).copy(be.pos);be.mvK=lerp(be.mvK||0,be.state==='lunge'?1.3:mv,clamp(dt*3,0,1));
+    const A=(.05+.07*be.mvK)*LUNGE.lead(be,dt),w=(be.state==='lunge'?9:4)+be.mvK*2;be.ph=(be.ph||0)+dt*w;
+    for(let i=0;i<be.spine.length;i++){const b2=be.spine[i];if(!b2)continue;tmpQ.setFromAxisAngle(AX_Z,A*Math.sin(be.ph-i*.5)*(.6+.4*(i/25)));b2.quaternion.multiply(tmpQ)}
+    ugiecie(be.spine,F.combat?.flinch(be),1-.85*(be.lead||0));LUNGE.pose(be)}
 function tamedUpdate(be,dt){be.sc=lerp(be.sc,.62,dt*1.5);const L=be.L*.62;
   T1.set(0,0,0).addScaledVector(fwd,-L*.55).addScaledVector(right,L*.62).addScaledVector(up,L*.3).add(H.pos);
   if(F.landed)T1.addScaledVector(up,L*.4);

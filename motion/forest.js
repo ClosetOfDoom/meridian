@@ -74,13 +74,17 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
   return made}
  let tick=0,step=0,busy=false,wasAlt=0,wasRev='',wasVer=-1,ver=-1,first=true,origin=V(),shadowAt=V().setScalar(1e9);const was=V();
  // zasięg poziomy: przecięcie kuli widoczności (wokół kamery) z gruntem, więc przy zniżaniu las narasta od miejsca pod bohaterem
- const cap=(r,alt)=>{const h=Math.max(0,alt-40);return h>=r?-1:Math.sqrt(r*r-h*h)},needT=()=>BAND.big[3][1]*gfx.far+39,needF=()=>BAND.floor[1][1]*gfx.far+33;
+ const cap=(r,alt)=>{const h=Math.max(0,alt-40);return h>=r?-1:Math.sqrt(r*r-h*h)},needT=()=>BAND.big[3][1]*gfx.far+39,needF=()=>BAND.floor[1][1]*Math.max(1,gfx.far)+33;
+ // gęstwina dla zwierząt (gaszcz) nie może zależeć od ustawień grafiki: kafle runa sięgają co najmniej tyle co w Wysokiej, a rośliny liczą się tylko
+ // w stałym promieniu od bohatera, w którym kafle stoją w każdym presecie (zapas 8 j. na drogę między przeglądami; drzewa: najmniejszy zasięg 0,5)
+ const okoP=V(),okoR=[0,0],RF=BAND.floor[1][1]+25,RT=BAND.big[3][1]*.5+31;
  function update(dt,t,day,n,alt,grow,r){
   const t0=performance.now();setRev(r);if(ver!==gfx.ver){ver=gfx.ver;scaleBands();lists=true}
   focus(dt);U.lasT.value=t%4096;{const w=G.F?.weather?.on(b)??globalThis.F?.weather?.on(b);U.lasW.value=w?1+.95*(w.wind-.7):1}U.lasNight.value=1-day;U.lasGrow.value=grow;U.lasSun.value.copy(sunV());U.lasPn.value.set(0,1,0).addScaledVector(n,-n.y).normalize();U.lasSunL.value.copy(sunV()).transformDirection(inv);U.lasUp.value.copy(UPY).transformDirection(frame);
   // ten sam kolor powietrza co w daylight.js (horyzont planety, zmierzch, noc)
   {const e=n.dot(sunV()),dd=T.MathUtils.smoothstep(e,-.17,.23),du=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);AIR.lasAir.value.setHex(b.horizon??bio.horyzont).multiplyScalar(.68).lerp(dusk.setHex(0xff9061),du*.68).lerp(dusk.setHex(0x162544),1-dd)}
   // przegląd kafli co 3 j. drogi (granica budowy ma ten zapas), a dopóki coś zostało do zbudowania – w każdej klatce
+  okoP.copy(n).multiplyScalar(b.R).add(b.ctr).applyMatrix4(inv);okoR[0]=cap(RF,alt+3);okoR[1]=cap(RT,alt+3);
   tick++;step=was.lengthSq()?was.distanceTo(n)*b.R:0;const jump=first||step>90,ile=stats.kafle;
   if(jump||busy||step>3||Math.abs(alt-wasAlt)>3||wasRev!==rev||wasVer!==ver){was.copy(n);wasAlt=alt;wasRev=rev;wasVer=ver;busy=false;
   first=false;const T1=cap(needT(),alt),F1=cap(needF(),alt);
@@ -171,7 +175,7 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  // wysokie rośliny kępy: [x,z,promień]*, liczone przy pierwszym pytaniu i po każdej zmianie układu albo po 3 s (cięcie, dosadzenie)
  function wysokie(c,drzewa,wys){const now=G.S.t;if(c.wy&&c.wn===c.n&&c.w0===c.m[12]&&c.w1===c.m[14]&&now-c.wt<3&&now>=c.wt)return c.wy;const L=c.wy||(c.wy=[]);L.length=0;c.wn=c.n;c.w0=c.m[12];c.w1=c.m[14];c.wt=now;
   for(let i=0;i<c.n;i++){const k=c.a[i*W],t=c.top[i],o=i*16+12;if(t<(bio.krzewy?.includes(k)?.9:wys)||bio.ciche.includes(k)||drzewa&&(k<bio.mlode||k>=bio.runo))continue;L.push(c.m[o],c.m[o+2],Math.min(5,Math.max(t*.3,k>=STONE&&k<RUNO?(info[k].r||0)*t/H[k]:0)))}return L}
- function gaszcz(x,z,r,wys){let n=0;for(const map of [floors,trees])for(const c of map.values()){if(!c.n)continue;const e=c.c.x-x,f=c.c.z-z,R=c.R+r+4;if(e*e+f*f>R*R)continue;const L=wysokie(c,map===trees,wys);for(let i=0;i<L.length;i+=3){const u=L[i]-x,v=L[i+1]-z,q=r+L[i+2];if(u*u+v*v<q*q)n++}}return n}
+ function gaszcz(x,z,r,wys){let n=0;for(const map of [floors,trees])for(const c of map.values()){if(!c.n)continue;const e=c.c.x-x,f=c.c.z-z,R=c.R+r+4;if(e*e+f*f>R*R)continue;const L=wysokie(c,map===trees,wys),z2=okoR[map===trees?1:0];if(z2<0)continue;for(let i=0;i<L.length;i+=3){const u=L[i]-x,v=L[i+1]-z,q=r+L[i+2];if(u*u+v*v<q*q&&(L[i]-okoP.x)**2+(L[i+1]-okoP.z)**2<z2*z2)n++}}return n}
  function near(p,r){let n=0;for(const c of floors.values()){if(Math.hypot(c.c.x-p.x,c.c.z-p.z)>c.R+r)continue;for(let i=0;i<c.n;i++){const k=c.a[i*W],o=i*16+12;if(!bio.ciche.includes(k)&&Math.hypot(c.m[o]-p.x,c.m[o+2]-p.z)<r)n++}}return n}
  // rodzaje do łamania: siatka najbliższego poziomu, wysokość modelu, budulec (motion/breakage.js przygotowuje bryły zawczasu)
  const rodzaje=()=>KINDS.slice(0,RUNO).map((k,i)=>({kind:k,geo:st.geo[k+'_l0'],H:info[i].H,solid:i>=LOG&&i<STONE?'log':SKALA.test(k)?'rock':'wood'}));

@@ -146,16 +146,17 @@ def sarga():
         return R, g
     def wieczko(B, R, y, p, listwa=SCIANA, tint=.95): P = R(y, p); c = P[:-1].mean(0); B.siatka([P, P * .5 + c * .5, P * 0 + c], listwa, P[:, 0][None] * np.array([[1.], [.5], [0]]) + 20, [[.02], [.5], [.98]], tint, ('kier', UP))
     def toron(B, x, y, z, k, dl=1.5, r=.26): k = nrm(np.asarray(k, float)); p = A(x, y, z); B.kloda([p - k * .4, p + k * dl], [r, r * .9], 7, tint=1. + .15 * B.r.random())
-    HX, HZ, YT = 10., 9., 13.4; OK = [(0, -6.3, 7.2), (0, 6.3, 7.2), (1, -4.4, 7.6), (1, 4.0, 7.6), (3, -4.0, 7.6), (3, 4.4, 7.6), (2, -5, 7.6), (2, 5, 7.6)]; ob = {0: ((0, 0, 1), HZ), 1: ((1, 0, 0), HX), 2: ((0, 0, -1), HZ), 3: ((-1, 0, 0), HX)}
+    HX, HZ, YT, NR = 10., 9., 13.4, 3.4;   # NR: obly naroznik; ostry wystawal 3 j. poza kolo zderzen (11,86) i wchodzil w uliczke
+    OK = [(0, -5.3, 7.2), (0, 5.3, 7.2), (1, -4.4, 7.6), (1, 4.0, 7.6), (3, -4.0, 7.6), (3, 4.4, 7.6), (2, -5, 7.6), (2, 5, 7.6)]; ob = {0: ((0, 0, 1), HZ), 1: ((1, 0, 0), HX), 2: ((0, 0, -1), HZ), 3: ((-1, 0, 0), HX)}
     def pkt(s, x, y, d=0.): k = A(*ob[s][0]); b = np.cross(UP, k); return k * (ob[s][1] + d) + b * x + UP * y, k
     L = Bryla(5)
     for s, x, y in OK: c, k = pkt(s, x, y, .34); szyba(L, c, k, .82, 1.45, hexc(0xffaf3c) * 2)
     def korpus(B, taras=True):
-        skrzynia(B, 11.5, 10.5, [(1.9, -.35), (1.4, 0), (-3, .35)], 2.2, listwa=KAMIEN); R, _ = skrzynia(B, HX, HZ, [(YT + 1.6, -.25), (YT + 1.25, .12), (YT + .5, .1), (YT, -.05), (8, .08), (4, .28), (1.6, .75), (1.0, .95)], 1.7, fal=.13); W, _ = skrzynia(B, HX - .8, HZ - .8, [(YT + 1.6, .32), (YT + .55, .1)], 1.3, fal=0., tint=.8); wieczko(B, R, YT + .55, -.6)
-        for i in range(9): x = lerp(-8.2, 8.2, i / 8); toron(B, x, 11.7, HZ, (0, 0, 1)); toron(B, x, 11.7, -HZ, (0, 0, -1))
-        for i in range(7): z = lerp(-7, 7, i / 6); toron(B, HX, 11.7, z, (1, 0, 0)); toron(B, -HX, 11.7, z, (-1, 0, 0))
+        skrzynia(B, 11.1, 10.1, [(1.9, -.35), (1.4, 0), (-3, .35)], 4.2, listwa=KAMIEN); R, _ = skrzynia(B, HX, HZ, [(YT + 1.6, -.25), (YT + 1.25, .12), (YT + .5, .1), (YT, -.05), (8, .08), (4, .28), (1.6, .75), (1.0, .95)], NR, fal=.13); W, _ = skrzynia(B, HX - .8, HZ - .8, [(YT + 1.6, .32), (YT + .55, .1)], NR - .7, fal=0., tint=.8); wieczko(B, R, YT + .55, -.6)
+        for i in range(9): x = lerp(-6.4, 6.4, i / 8); toron(B, x, 11.7, HZ, (0, 0, 1)); toron(B, x, 11.7, -HZ, (0, 0, -1))
+        for i in range(7): z = lerp(-5.4, 5.4, i / 6); toron(B, HX, 11.7, z, (1, 0, 0)); toron(B, -HX, 11.7, z, (-1, 0, 0))
         for sx in (-1, 1):
-            for sz in (-1, 1): B.rzedami([(.05, YT + 4.0), (.45, YT + 3.2), (.75, YT + 2.2), (1.0, YT + 1.2), (1.1, 8), (1.5, 3), (2.0, 1)], 12, SCIANA, 1.03, (sx * (HX - .7), sz * (HZ - .7)), 1)
+            for sz in (-1, 1): B.rzedami([(.05, YT + 4.0), (.45, YT + 3.2), (.75, YT + 2.2), (1.0, YT + 1.2), (1.1, 8), (1.5, 3), (2.0, 1)], 12, SCIANA, 1.03, (sx * (HX - 1.7), sz * (HZ - 1.7)), 1)
         for s, x, y in OK:
             c, k = pkt(s, x, y); b = np.cross(UP, k)
             for t in (-1, 1): B.belka(c + b * t * 1.05 - UP * 1.6 + k * .32, c + b * t * 1.05 + UP * 1.6 + k * .32, .2, .34, SCIANA, 1.06, obrot=k)
@@ -165,7 +166,7 @@ def sarga():
         B.plat(A(-w - .3, 8.2, z - .22), A(w + .3, 8.2, z - .22), A(w + .3, 1.3, z - .22), A(-w - .3, 1.3, z - .22), GLADKA, (0, 0, 1), .05); drzwi(B, z - .1, 1.4, w, h, 1., True)
         for i in range(3): B.belka(A(-3.3 + i * .15, 1.15 - i * .5, 11.2 + i * 1.3), A(3.3 - i * .15, 1.15 - i * .5, 11.2 + i * 1.3), 1.0, .32, KAMIEN, 1.05, obrot=UP)
         for x, zz, r in ((-5.6, 11.3, .9), (-7.3, 11.0, .65), (5.4, 11.5, .75)): B.garnek(x, 0.05, zz, r, hexc((0xb4623a, 0x2c8f8f, 0xc98a4a)[int(r * 10) % 3]) * 1.8)
-    def markiza(B, z1=16.2, w=4.6, y0=10.6, y1=8.3):
+    def markiza(B, z1=13.3, w=4.6, y0=12.5, y1=11.1):   # plotno nad schodami, w obrebie kola zderzen: nizsze i dluzsze zamykalo kamere w waskiej uliczce
         for s in (-1, 1): B.kloda([A(s * w, -1, z1), A(s * w, y1, z1)], [.27, .22], 7)
         B.kloda([A(-w - .6, y1, z1), A(w + .6, y1, z1)], .18, 6); B.plotno([[A(x, lerp(y0, y1 + .2, v) - .6 * math.sin(pi * v) + .10 * math.sin(x * 2), lerp(HZ + .6, z1 + .3, v)) for x in np.linspace(-w - .4, w + .4, 13)] for v in np.linspace(0, 1, 6)], 1.05, dl=12.); B.plotno([[A(x, y1 + .1 - v * (.8 + .3 * abs(math.sin(x * 1.9))), z1 + .35) for x in np.linspace(-w - .4, w + .4, 25)] for v in (0, 1)], 1., dl=12., T=(.55, 1))
     def izba(B, hx, hz, y1, sr): R, _ = skrzynia(B, hx, hz, [(y1 + .9, -.2), (y1 + .6, .12), (y1, 0), (YT + .3, .2)], 1.2, sr); wieczko(B, R, y1 + .35, -.5); [toron(B, sr[0] + lerp(-hx + 1, hx - 1, i / 4), y1 - .9, sr[1] + hz, (0, 0, 1), 1.1, .2) for i in range(5)]; k = A(0, 0, 1); c = A(sr[0], (YT + y1) / 2 + .4, sr[1] + hz + .05); B.plat(c + A(-.9, 1.5, 0), c + A(.9, 1.5, 0), c + A(.9, -1.5, 0), c + A(-.9, -1.5, 0), GLADKA, k, .06); rama(B, c, k, .9, 1.5, .2, .2); krata(B, c + k * .1, k, .9, 1.5, 3, 4, .06)
@@ -179,7 +180,7 @@ def sarga():
             for i in range(4): c = A(x, y1 - 4.3, z) + b * (i - 1.5) * 1.25 + k * (h + .08); B.belka(c - UP * 2.8, c + UP * 2.8, .15, .15, SCIANA, 1.08, obrot=k)
             for i in range(2): toron(B, *(A(x, y1 - 8.25, z) + b * (i * 2 - 1) * 1.2 + k * h), k, 1.2, .18)
             c = A(x, y1 + .02, z) + k * (h + .2)
-    B = Bryla(42); korpus(B); markiza(B, 15.4, 3.6); izba(B, 4.2, 4.6, 18.2, (0, -3)); badgir(B, -6.4, -3, 27.6); badgir(B, 6.4, -3.4, 25.2); M['villa1'] = B
+    B = Bryla(42); korpus(B); markiza(B, 13.0, 3.6); izba(B, 4.2, 4.6, 18.2, (0, -3)); badgir(B, -6.4, -3, 27.6); badgir(B, 6.4, -3.4, 25.2); M['villa1'] = B
     B = Bryla(43); korpus(B); markiza(B); B.obrot([(8.2, 18.6), (8.2, 16.4), (8.4, YT + .3)], 32, SCIANA, 1., (0, -.6), T=[0, .5, .97])
     for i in range(12): a = tau * i / 12; c = hor(a, 8.24, 16.6) + A(0, 0, -.6); k = hor(a); b = np.cross(UP, k); B.plat(c - b * .55 + UP * 1.2, c + b * .55 + UP * 1.2, c + b * .55 - UP * 1.2, c - b * .55 - UP * 1.2, GLADKA, k, .07); rama(B, c, k, .55, 1.2, .15, .14, parapet=False)
     kopula(B, 0, -.6, 18.9, 7.7, 8.2, 64, 11, 16); M['villa2'] = B
@@ -204,8 +205,9 @@ def sarga():
     B.obrot([(8.3, 54.4), (5, 55.4), (.1, 55.6)], 32, SCIANA, .5, T=[0, .5, 1], na=A(0, 90, 0)); kopula(B, 0, 0, 55.4, 8.0, 8.6, 64, 11, 16); M['tower'] = B
     K = {}
     def kub(c): b = Bryla(); [b.siatka([[A(x - hx, y1, z - hz), A(x + hx, y1, z - hz), A(x + hx, y1, z + hz), A(x - hx, y1, z + hz), A(x - hx, y1, z - hz)], [A(x - hx, y0, z - hz), A(x + hx, y0, z - hz), A(x + hx, y0, z + hz), A(x - hx, y0, z + hz), A(x - hx, y0, z - hz)]], 7, 0., 0., 1., A(x, (y0 + y1) / 2, z)) or b.plat(A(x - hx, y1, z - hz), A(x + hx, y1, z - hz), A(x + hx, y1, z + hz), A(x - hx, y1, z + hz), 7, UP) for x, z, hx, hz, y0, y1 in c]; return b
-    dol = [(0, 0, 11, 10, -1, 15.2)]; mark = lambda b, w, z1: b.plat(A(-w, 10.8, 9.4), A(w, 10.8, 9.4), A(w, 8.2, z1), A(-w, 8.2, z1), 7, UP) or b.plat(A(-w, 10.7, 9.4), A(w, 10.7, 9.4), A(w, 8.1, z1), A(-w, 8.1, z1), 7, -UP)
-    b = kub(dol + [(-3.2, -2.4, 6, 5.8, 14, 20)]); mark(b, 5, 16.6); b.obrot([(.1, 27), (3.4, 23.5), (5.1, 19.6)], 12, 7, 1., (-3.2, -2.4)); K['house'] = b.wynik(); b = kub(dol + [(0, -3, 4.6, 5, 14, 19.2), (-6.4, -3, 2.7, 2.7, 14, 27.7), (6.4, -3.4, 2.7, 2.7, 14, 25.3)]); mark(b, 4, 15.8); K['villa1'] = b.wynik(); b = kub(dol); mark(b, 5, 16.6); b.obrot([(.1, 29), (5, 26), (8.2, 21), (8.6, 14)], 14, 7, 1., (0, -.6)); K['villa2'] = b.wynik()
+    def dol(b=None): b = b or Bryla(); o = naroz(10.7, 9.7, 3.7, 4); o.append(o[0]); b.siatka([[A(x, y, z) for x, z in o] for y in (15.2, -1)], 7, 0., 0., 1., A(0, 7, 0)); b.siatka([[A(x, 15.2, z) for x, z in o], [A(0, 15.2, 0)] * len(o)], 7, 0., 0., 1., UP); return b
+    mark = lambda b, w, z1: b.plat(A(-w, 12.7, 9.4), A(w, 12.7, 9.4), A(w, 11.0, z1), A(-w, 11.0, z1), 7, UP) or b.plat(A(-w, 12.6, 9.4), A(w, 12.6, 9.4), A(w, 10.9, z1), A(-w, 10.9, z1), 7, -UP)
+    b = kub([(-3.2, -2.4, 6, 5.8, 14, 20)]); mark(b, 5, 13.7); dol(b); b.obrot([(.1, 27), (3.4, 23.5), (5.1, 19.6)], 12, 7, 1., (-3.2, -2.4)); K['house'] = b.wynik(); b = kub([(0, -3, 4.6, 5, 14, 19.2), (-6.4, -3, 2.7, 2.7, 14, 27.7), (6.4, -3.4, 2.7, 2.7, 14, 25.3)]); dol(b); mark(b, 4, 13.4); K['villa1'] = b.wynik(); b = dol(); mark(b, 5, 13.7); b.obrot([(.1, 29), (5, 26), (8.2, 21), (8.6, 14)], 14, 7, 1., (0, -.6)); K['villa2'] = b.wynik()
     K['tower'] = stozek([(.1, 66), (7, 61), (8.6, 55), (9.6, 48), (9.6, 45.6), (6.9, 43), (9, 20), (11, 0)]); return M, K
 
 # ============================================================================================ VELIN: kamien, ciemne deski, strome dachy z gontu

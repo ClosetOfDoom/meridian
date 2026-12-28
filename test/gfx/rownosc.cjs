@@ -16,7 +16,9 @@ async function play(preset,seed){
  const r=await p.evaluate(seed=>{
   // zegar i losowość z kroku symulacji: przebieg nie zależy od szybkości maszyny
   const o0=G.gfx.preset;let clock=1e6,calls=0,a=seed;performance.now=()=>clock;Date.now=()=>1.8e12+clock;
-  Math.random=()=>{calls++;a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  // identyfikatory obiektów three.js (generateUUID) biorą Math.random w chwili wczytania modelu, a ta zależy od obciążenia maszyny:
+  // dostają osobny strumień, żeby nie przesuwały losowań symulacji (nasion decyzji wrogów)
+  let u0=1;Error.stackTraceLimit=4;Math.random=()=>{if(/generateUUID/.test(new Error().stack)){u0=Math.imul(u0,48271)>>>0||1;return u0/4294967296}calls++;a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const {H,S}=G,T=G.THREE,R=x=>+x.toFixed(4),run=n=>{for(let i=0;i<n;i++){clock+=1000/60;__M.update(1/60)}},key=(c,v)=>{G.keys[c]=v};
   const L={path:[],col:[],hp:[],foes:[],ships:[],calls:[]};
   const log=()=>{L.path.push(H.pos.toArray().map(R));const c=F.landed?.col;let h=0;if(c)for(let i=0;i<c.length;i++)h=(h*31+Math.round(c[i]*100))|0;L.col.push([c?.length||0,h]);L.hp.push(R(S.hp));
