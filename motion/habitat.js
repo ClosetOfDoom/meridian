@@ -33,7 +33,7 @@ import {atmosphere} from './nemea-atmo.js';
 import {snowy} from './skins.js';
 import {masonry,thin} from './relief.js';
 import {stage,village,SCAP,CALM,RUINED,ABANDONED} from './settlement.js';
-import {herds} from './herd.js';
+import {herds} from './herd.js';import {karawana} from './karawana.js';
 import {foeMind,brute} from './foe-mind.js';
 import {ROSTER} from './species.js';
 import {plantKind,plantBend} from './ground-react.js';
@@ -232,7 +232,7 @@ export function habitat(b,G,F,ground){
  }
  let raid=null;
  // ZIELONA2: mieszkańcy i stan osady (motion/settlement.js), stada i drapieżniki (motion/herd.js)
- const vill=b.eco?village({G,F,b,add,groups,height,frame,toLocal:p=>p.clone().applyMatrix4(inv)}):null,herd=herds((x,z,r)=>kepa(x,z,r)+(obstacle(x,z)||koryto(x,z,r)||F.miejsca?.blocked(b,V(x,b.R,z).transformDirection(frame),1)?2:0));let frameNo=0,watchT=0;
+ const vill=b.eco?village({G,F,b,add,groups,height,frame,toLocal:p=>p.clone().applyMatrix4(inv)}):null,herd=herds((x,z,r)=>kepa(x,z,r)+(obstacle(x,z)||koryto(x,z,r)||F.miejsca?.blocked(b,V(x,b.R,z).transformDirection(frame),1)?2:0)),rzad=b.n==='PIASKOWA'&&F.miejsca?karawana(G,F,{b,ground:d=>ground(b,d),inv:()=>inv,kepa,obstacle,wersja:()=>stats.razy}):null;let frameNo=0,watchT=0;
  const foes=foeMind(G,F,{b,frame,inv,height,cols:()=>colliders,obstacle});
  function defend(){
   if(!b.eco||F.landed!==b||raid||!site||site.safe||F.life.trip||!chief?.world||chief.world.distanceTo(H.pos)>19)return;
@@ -299,7 +299,7 @@ export function habitat(b,G,F,ground){
    if((s||wild).defeated.has(i)||(!s&&ground(b,V(x,b.R,z).transformDirection(frame))<=tide+.65))continue;
    people.push({x,z,id:i,home:{x,z},hostile,phase:a,yaw:a,sc:hostile?1.4:1,walk:0,hp:3,cool:0,warn:0})
   }
-  herd.init(people,s,s&&fall?{x:-57,z:125,r:16}:null);bare=false;sink();
+  herd.init(people,s,s&&fall?{x:-57,z:125,r:16}:null);rzad?.przestaw(people);bare=false;sink();
   b.col=keep?colliders.concat(leafCols):colliders;if(keep)again=true;else refresh=0;flush()
  }
  // Cache only sampled elevations. Site masks and transforms are always evaluated afresh.
@@ -539,7 +539,7 @@ export function habitat(b,G,F,ground){
   const local=H.pos.clone().applyMatrix4(inv),t=S.t;walker.value.copy(local);used.clear();climate(t,local,day,alt);{const w=F.weather?.on(b);gale.value=w?1+.95*(w.wind-.7):1;RIVER.sun.value=w?Math.max(0,1-Math.max(w.cloud,w.fog)*1.15):1}if(vale?.now){vale.update(dt,t,H.pos,day,n.dot(G.sunDir),F.landed===b);ambience.update(t,day,vale.local,vale.water,raid,alt,vale.now.frame)}else ambience.update(t,day,local,fall,raid,alt,frame);let warn=false;
   // wąż wodny: strumień osady NEMEI albo strumień z wodospadem ZIELONEJ
   F.cast?.serpent?.update(dt,!J?null:vale?.now?{parent:vale.grp,key:b.n+vale.now.key,land:b.n,height:vale.height,cross:vale.water.cross,sip:F.react?.sip}:fall&&site?{parent:root,key:b.n+site.id,land:b.n,height,cross:fall.cross,sip:F.react?.sip}:null,vale?.now?vale.local:local,T.MathUtils.clamp(1-day*1.6,0,1),F.landed===b);
-  F.cast?.debris(false);const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;job=null;again=true}herd.tick(dt,t,night,F.weather?.on(b),F.weather?.strikes,F.landed===b?local:null);foes.begin(dt,people,local);
+  F.cast?.debris(false);const night=day<.3;frameNo++;vill?.tick(dt,b.hour??(day*12),people,local,F.landed===b);if(vill&&root.userData.osada!==vill.st){root.userData.osada=vill.st;job=null;again=true}herd.tick(dt,t,night,F.weather?.on(b),F.weather?.strikes,F.landed===b?local:null);rzad?.update(dt,t,night,F.weather?.on(b),people,F.landed===b?local:null);foes.begin(dt,people,local);
   // drapieżnik na placu: alarm całej osady (kontrola co 0,5 s)
   if(site&&(watchT-=dt)<=0){watchT=.5;if(people.some(q=>q.hostile&&!q.raid&&q.hp>0&&Math.hypot(q.x,q.z)<62))F.osady?.threat(site,6)}
   for(const o of people){
@@ -558,7 +558,7 @@ export function habitat(b,G,F,ground){
     o.face=null;o.torch=false;const near=people.find(q=>q.hostile&&q.hp>0&&Math.hypot(q.x-o.x,q.z-o.z)<34);
     if(near&&!(o.fear>0)&&!o.inside&&!o.guard){o.fear=1.4;o.fx=near.x;o.fz=near.z}
     const p=vill.think(o,t,sd,people,local,L,day);tx=p[0];tz=p[1];speed=p[2]
-   }else if(!o.person&&!o.raid){const p=herd.think(o,t,sd,night);tx=p[0];tz=p[1];speed=p[2];if(o.pose&&!o.hostile&&L<54&&F.landed===b)o.pose='look'} // czujność: przestaje się paść i patrzy na bohatera, zanim ucieknie
+   }else if(!o.person&&!o.raid){const p=o.rzad?rzad.think(o,t,sd):herd.think(o,t,sd,night);tx=p[0];tz=p[1];speed=p[2];if(o.pose&&!o.hostile&&L<54&&F.landed===b)o.pose='look'} // czujność: przestaje się paść i patrzy na bohatera, zanim ucieknie
    if(o.osada){const p=F.miejsca.krok(o,t,sd,people);tx=p[0];tz=p[1];speed=p[2]}
    if(o.raid){tx=0;tz=21;speed=8.5}
    if(o===chief){tx=0;tz=21;o.activity=raid?'alarm':'watch'}
@@ -694,7 +694,7 @@ export function habitat(b,G,F,ground){
  function scare(p,r,strong){if(!root.visible)return;F.cast?.serpent?.scare(p,r);const q=p.clone().applyMatrix4(inv);if(vill?.scare)vill.scare(p,r,people,strong);else for(const o of people)if(o.hp>0&&(!o.hostile||strong)&&Math.hypot(o.x-q.x,o.z-q.z)<r){o.fear=4;o.fx=q.x;o.fz=q.z}}
  // F.forest (frontier.js): las dla modułu łamania
  const forestApi={fell(p,rad,n){const out=las.fell(p,rad,n);if(out.length){b.col=las.bezKol(b.col);leafCols=las.bezKol(leafCols)}return out},gone:GONE,rodzaje:()=>las.rodzaje(),fallMaterial:g=>las.fallMaterial(g),restore(){las.restore();job=null;again=true}};
- return {get las(){return las},get miejsca(){return miejsca},zorza:swit,cave:p=>F.miejsca?.cave(p)||0,mgla:()=>mgla,get forest(){return las&&root.visible?forestApi:null},update,hit,strike,foes,sky,scare,vill,herd,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,kepa,koryto,clearing:d=>Zw?clearing(b,d):0,get rozstawianie(){return {...stats,trwa:!!job}},LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
+ return {get las(){return las},get miejsca(){return miejsca},zorza:swit,cave:p=>F.miejsca?.cave(p)||0,mgla:()=>mgla,get forest(){return las&&root.visible?forestApi:null},update,hit,strike,foes,sky,scare,vill,herd,rzad,get breach(){return raid?.breach||0},get raid(){return raid},stream,defend,atmo,vale,lm,kepa,koryto,clearing:d=>Zw?clearing(b,d):0,get rozstawianie(){return {...stats,trwa:!!job}},LODR,FAR,fadeOf,groups,get people(){return people},get site(){return site},get tokens(){return tokens},frame,root,dispose(){
   if(raid)F.dominion.finish(site,false);
   for(const s of glints)s.material.dispose();grove.tex.dispose();las?.dispose();miejsca?.dispose();swit?.dispose();mgla?.dispose();ambience.dispose();vale?.dispose();if(parts)for(const g of Object.values(parts))g.dispose();sky.dispose();if(J)F.cast?.serpent?.off();F.cast?.debris(true);b.col=baseCols;root.removeFromParent();for(const i of live){if(i.owner?.rig===i)i.owner.rig=null;F.cast.give(i)}live.clear();const old=[];for(const o of [...root.children]){if(!o.geometry)continue;o.geometry.dispose();old.push(...[].concat(o.material));o.dispose?.();if(/^treeMeshy/.test(o.name))for(const k of o.children)if(k.geometry){k.geometry.dispose();k.dispose?.()}}
   // PERF2: dzieci LOD drzew Meshy (sight.js detailedTree: własne kopie geometrii, ten sam materiał) też zwalniane – wcześniej zostawały

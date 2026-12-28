@@ -21,7 +21,7 @@ const WOLF=[[[1,1,1],[1,1,1]],[[.8,.86,.95],[.82,.9,1]],[[.62,.62,.72],[.7,.72,.
 const TAPIR=[[[1,1,1],[1,1,1]],[[.5,.62,.86],[.62,.86,.9]],[[1.25,1.05,.6],[1.12,1.08,.7]],[[.62,.95,.55],[.72,1.02,.62]],[[.55,.42,.4],[.68,.6,.6]]];
 const CAMEL=[[[1,1,1],[1,1,1]],[[.86,.7,.62],[1.02,.86,.74]],[[1.1,1.06,.92],[1.05,1.06,1.02]],[[.9,.86,.8],[.96,.9,.8]]],CAMEL_SARGA=[[[.62,.5,.5],[.46,.4,.42]],[[.8,.44,.38],[.62,.42,.38]],[[.5,.5,.58],[.62,.58,.62]]];
 // wiek w stadzie (jak dotąd: pierwszy to przywódca, trzy młode, reszta dorosła). Młode: krótki tułów i szyja, duża głowa i uszy, długie nogi z grubymi stawami, zawiązki rogów
-const age=o=>o.id===0?'lead':o.id>5&&o.id%4===2?'young':'adult',cow=(o,s)=>rnd(s,31)<.55;
+const age=o=>o.wiek||(o.id===0?'lead':o.id>5&&o.id%4===2?'young':'adult'),cow=(o,s)=>rnd(s,31)<.55;
 // który gatunek żyje na którym świecie; brak wpisu = dotychczasowe moby i zwierzęta
 export const ROSTER={ZIELONA:{wild:'predator_zielona',herd:'herd_zielona'},NEMEA:{wild:'predator_nemea',herd:'herd_nemea'},LODOWA:{wild:'predator_lodowa',herd:'herd_lodowa'},VELIN:{wild:'predator_lodowa',herd:'herd_lodowa'},PIASKOWA:{wild:'predator_piaskowa',herd:'herd_piaskowa'},SARGA:{wild:'predator_piaskowa',herd:'herd_piaskowa'}};
 // najeźdźcy: [ciemne partie, jasne partie]; żar w szczelinach i wizjerze zawsze w barwie Dominium, żeby wróg był czytelny na każdym świecie
