@@ -29,7 +29,7 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  function inst(geo,mat,name,cap,on){const o=new T.InstancedMesh(geo,mat,cap);o.name=name;o.frustumCulled=false;o.matrixAutoUpdate=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.userData.smallGrass=true;(on||group).add(o);meshes.push(o);return o}
  const mats=new Set(),LO=[],fadeV=[];
  for(let i=0;i<KINDS.length;i++){const lv=level(i),B=BAND[lv],n=info[i].trojkaty.length,typ=OP[i].typ,row=[];
-  for(let l=0;l<n;l++){const f=new T.Vector4();fadeV.push([f,l?B[l-1]:ALW,n===1?B[B.length-1]:B[l]]);const m=plantMaterial(U,{typ,fade:f,H:H[i],st,poswiata:bio.poswiata,dziura:OP[i].typ==='drzewo'?bio.dziura:undefined,mech:OP[i].mech===false?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});mats.add(m);row.push(inst(st.geo[KINDS[i]+'_l'+l],m,nameOf(i,l),bio.cap[lv][l]))}
+  for(let l=0;l<n;l++){const f=new T.Vector4();fadeV.push([f,l?B[l-1]:ALW,n===1?B[B.length-1]:B[l]]);const m=plantMaterial(U,{typ,fade:f,H:H[i],st,poswiata:bio.poswiata,polysk:bio.polysk,dziura:OP[i].typ==='drzewo'?bio.dziura:undefined,mech:OP[i].mech===false?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});mats.add(m);row.push(inst(st.geo[KINDS[i]+'_l'+l],m,nameOf(i,l),bio.cap[lv][l]))}
   LO.push(row)}
  for(let l=1;l<3;l++)LO[0][0].add(LO[0][l]); // treeMeshy: dzieci = dalsze poziomy szczegółu
  // sześć rodzajów w jednej siatce: jedno wywołanie rysowania zamiast sześciu, rodzaj w atrybucie impK

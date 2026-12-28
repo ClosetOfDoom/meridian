@@ -4,7 +4,9 @@
    Obiekty: 6 drzew (OPIS[biom].drzewa) i 2 gaje na daleki plan. Wynik w assets/forge/las_BIOM: dal.webp, dal_n.webp, dal.json.
    Wymaga: NODE_PATH z playwright, MERIDIAN_CHROME, MERIDIAN_THREE, sharp z globalnego @gltf-transform/cli. */
 // gaj: duze [x, z, drzewo, skala], wypelnienie n drzew ze zbioru w promieniu R; dol = o ile schowac pnie pod grunt
-const OPIS={piaskowa:{tlo:[150,104,66],pliki:['olbrzym','srednie'],drzewa:['butla0','iglica0','grzyb0','kolczan0','kaktus0','palma0'],
+const OPIS={sarga:{tlo:[92,74,68],pliki:['olbrzym','srednie'],drzewa:['zarnik0','iglica0','komin0','miedziak0','czara0','kandelabr0'],
+ gaje:[{duze:[[-20,12,'zarnik0',.92],[19,14,'zarnik0',.80],[2,-21,'zarnik0',.88],[25,-14,'iglica0',.60]],n:16,zbior:['miedziak0','kandelabr0','miedziak0','miedziak0'],skala:[1.05,1.0,1.1],R:46,dol:3},{duze:[[-20,-8,'iglica0',.92],[16,-15,'iglica0',.70],[4,20,'iglica0',.82],[-10,16,'komin0',.90],[24,12,'komin0',.8]],n:12,zbior:['kandelabr0','miedziak0','kandelabr0','czara0'],skala:[1.0,1.0,1.1],R:46,dol:2}]},
+ piaskowa:{tlo:[150,104,66],pliki:['olbrzym','srednie'],drzewa:['butla0','iglica0','grzyb0','kolczan0','kaktus0','palma0'],
  gaje:[{duze:[[-20,12,'iglica0',.95],[15,16,'iglica0',.70],[4,-20,'iglica0',.80],[26,-10,'grzyb0',1.0],[-8,24,'grzyb0',.90]],n:14,zbior:['kolczan0','kaktus0','kolczan0','kolczan0'],skala:[1.0,1.0,1.1],R:46,dol:2},{duze:[[-22,-8,'butla0',.92],[20,-14,'butla0',.80],[4,22,'butla0',.98],[-6,-24,'iglica0',.55]],n:15,zbior:['kaktus0','kolczan0','kaktus0','kaktus0'],skala:[1.0,1.0,1.1],R:46,dol:2}]},
  velin:{tlo:[92,108,92],pliki:['olbrzym','srednie'],drzewa:['skrzyp0','smok0','cyprys0','skrzyp1','cyprys1','paproc0'],
  gaje:[{duze:[[-20,12,'skrzyp0',.96],[17,14,'skrzyp0',.84],[2,-20,'skrzyp0',.90],[-6,20,'skrzyp0',.74],[24,-12,'skrzyp0',.80]],n:22,zbior:['skrzyp1','skrzyp1','cyprys1','skrzyp1'],skala:[1.2,1.0,1.1],R:46,dol:4},{duze:[[-22,-8,'smok0',.92],[19,-15,'cyprys0',1.0],[4,22,'smok0',1.0],[-10,18,'cyprys0',.92]],n:20,zbior:['cyprys1','cyprys1','skrzyp1','cyprys1'],skala:[1.2,1.0,1.1],R:46,dol:4}]},

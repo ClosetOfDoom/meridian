@@ -6,7 +6,7 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {RL} from './relief.js';
 export const SKY={env:1,k:1,on:true,n:0,ms:0,max:0,w:0,apply(){}};
 // barwa gruntu odbitego od dołu
-const GROUND={NEMEA:[.15,.17,.08],ZIELONA:[.15,.18,.09],SARGA:[.46,.30,.17],PIASKOWA:[.34,.15,.07],VELIN:[.17,.17,.15],LODOWA:[.50,.56,.64]};
+const GROUND={NEMEA:[.15,.17,.08],ZIELONA:[.15,.18,.09],SARGA:[.25,.19,.165],PIASKOWA:[.34,.15,.07],VELIN:[.17,.17,.15],LODOWA:[.50,.56,.64]};
 export function skylight(G){
  const {scene,renderer}=G,room=scene.environment,V=()=>new T.Vector3();
  const half={type:T.HalfFloatType,generateMipmaps:false,magFilter:T.LinearFilter,minFilter:T.LinearFilter};

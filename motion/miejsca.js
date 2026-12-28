@@ -26,7 +26,11 @@ export const MIEJSCA={
  PIASKOWA:[{geo:'oaza0',name:'STUDNIA NIEBA',sub:'Podziemna rzeka wychodzi tu na światło. Jedyny cień na dzień drogi',d:[.98154,-.17107,-.08548],obrot:2.443,r:70,g:.5,H:46,dal:7000},
   {geo:'wydmy0',name:'DŁOŃ UMARŁEGO BOGA',sub:'Piasek zasypał resztę. Dłoń wciąż sięga po słońce',d:[.09471,.53683,-.83836],obrot:4.712,r:150,g:1.2,H:78,dal:7000},
   {geo:'swiatynia0',name:'ŚWIĄTYNIA ZASYPANYCH',sub:'Wykuta w ścianie klifu. Słońce nad bramą świeci do dziś',d:[.65082,.75819,.03972],obrot:.96,r:86,g:.8,H:60},
-  {geo:'luk0',name:'ŁUK PATRIARCHY',sub:'Wiatr drążył go dłużej, niż stoją góry',d:[.7215,-.2386,-.65001],obrot:3.403,r:70,g:1,H:68}]};
+  {geo:'luk0',name:'ŁUK PATRIARCHY',sub:'Wiatr drążył go dłużej, niż stoją góry',d:[.7215,-.2386,-.65001],obrot:3.403,r:70,g:1,H:68}],
+ // SARGA: studnia w najniższej niecce, najbliżej pierwszej osady
+ SARGA:[{geo:'studnia0',name:'PIERWSZA STUDNIA',sub:'Tu nauczono się liczyć wodę. Każdy karb na kolumnie to jeden suchy rok',d:[-0.0959,0.03351,0.99483],obrot:3.316,r:74,g:.5,H:36,dal:7000},
+  {geo:'serce0',name:'SERCE POPIOŁU',sub:'Tunel, którym uszła lawa, prowadzi na brzeg jeziora ognia',d:[0.85569,0.07274,0.51234],obrot:3.054,r:112,g:1,H:58,dal:9000},
+  {geo:'katedra0',name:'KATEDRA Z CZARNEGO SZKŁA',sub:'Iglice skrzyżowały się nad nawą. Nikt jej nie zbudował',d:[-0.3026,-0.47885,-0.8241],obrot:2.967,r:76,g:1,H:86,dal:7000}]};
 export const BIOM={ZIELONA:'zielona',LODOWA:'lodowa',PIASKOWA:'piaskowa',SARGA:'sarga',VELIN:'velin',NEMEA:'nemea'};
 export function miejsca(G,F,{ground,mark}){
  const {H,S}=G,q=V(),l=V(),list=[];
@@ -67,7 +71,7 @@ export function miejsca(G,F,{ground,mark}){
 export function widokMiejsc(G,F,b,root,las,inv,swiatlo){
  const st=forestStores[BIOM[b.n]],L=(F.miejsca?.of(b)||[]).filter(m=>st.geo[m.geo+'_l0']),C=(F.miejsca?.masywy(b)||[]).filter(m=>st.geo[m.geo+'_l0']);if(!L.length&&!C.length)return null;
  const mats=[],out=[],m4=new T.Matrix4(),w=new T.Matrix4(),p=V(),B=[[-2,-1,230,262],[230,262,640,720],[640,720,5200,6000]];
- const sh=shadowMaterial(las.uniforms,st);mats.push(sh);const M=B.map(f=>{const m=plantMaterial(las.uniforms,{typ:'drzewo',fade:new T.Vector4(...f),H:1e4,st,mech:las.bio.mechMiejsc||las.bio.mech,poswiata:las.bio.poswiata,dziura:['3.2','3.','.80,.93','.80,.93']});mats.push(m);return m});
+ const sh=shadowMaterial(las.uniforms,st);mats.push(sh);const M=B.map(f=>{const m=plantMaterial(las.uniforms,{typ:'drzewo',fade:new T.Vector4(...f),H:1e4,st,mech:las.bio.mechMiejsc||las.bio.mech,poswiata:las.bio.poswiata,polysk:las.bio.polysk,dziura:['3.2','3.','.80,.93','.80,.93']});mats.push(m);return m});
  for(const m of L){const o=[];for(let k=0;k<3;k++){const g=new T.InstancedMesh(st.geo[m.geo+'_l'+k],M[k],1);g.name='miejsce-'+m.geo+'_'+k;g.frustumCulled=false;g.matrixAutoUpdate=false;root.add(g);o.push(g)}
   const c=new T.InstancedMesh(st.geo[m.geo+'_l1'],sh,1);c.name='miejsceCien-'+m.geo;c.frustumCulled=false;c.matrixAutoUpdate=false;c.layers.set(27);root.add(c);o.push(c);out.push([m,o,efektyMiejsca(m,root,swiatlo)])}
  // masywy: jedna siatka na kształt i poziom; co klatkę wpisane są tylko te, które widać

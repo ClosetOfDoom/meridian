@@ -83,42 +83,42 @@ function streaks(root,r,u,N,{span,len,wid,a,name}){
  return (k,dt,vx,vy,vz)=>{U.drift.value.x+=vx*dt;U.drift.value.y+=vy*dt;U.drift.value.z+=vz*dt;U.fall.value.set(vx,vy,vz).normalize();U.strength.value=k;m.visible=k>.005;g.instanceCount=Math.round(N*gfx.particles)}
 }
 export function weather(root,b,eco){
- const r=random(b.seed+421),rain=eco===1,dust=eco===2,N=dust?260:760;
+ const r=random(b.seed+421),rain=eco===1,dust=eco===2,ash=b.n==='SARGA',N=ash?1100:dust?260:760; // SARGA: płatki popiołu opadają, co dziesiąty to żar niesiony wiatrem
  const roof=Array.from({length:6},()=>new T.Vector4(0,0,0,-1e6)),inv=new T.Matrix4(),q0=new T.Vector3(),near=[];let t0=null,scan=0;
- const u={t:{value:0},drift:{value:new T.Vector3()},roof:{value:roof},eye:{value:new T.Vector3()},strength:{value:0},lit:{value:1},uG:PX,px:{value:new T.Vector2(1280,720)},tint:{value:new T.Color(rain?0xbeeaff:dust?0xffbe6a:0xe8faff)}};
+ const u={t:{value:0},drift:{value:new T.Vector3()},roof:{value:roof},eye:{value:new T.Vector3()},strength:{value:0},lit:{value:1},uG:PX,px:{value:new T.Vector2(1280,720)},tint:{value:new T.Color(rain?0xbeeaff:ash?0x978c88:dust?0xffbe6a:0xe8faff)}};
  let soft=null,g=null;
  if(!rain){ // spokojny śnieg i pył: miękkie punkty
  const v=new Float32Array(N*3);for(let i=0;i<v.length;i++)v[i]=r();g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(v,3));
  const mat=new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
- vertexShader:`uniform float t,strength,uG;uniform vec3 eye,drift;varying float alpha;
+ vertexShader:`uniform float t,strength,uG;uniform vec3 eye,drift;varying float alpha;${ash?'varying float zar;':''}
  void main(){
   vec3 span=vec3(110.,68.,110.);
-  vec3 q=mod(position*span+drift-eye+span*.5,span)-span*.5;
+  vec3 q=mod(position*span+drift${ash?'*(zar=step(.9,fract(position.x*37.7)),vec3(1.+.7*zar,1.-1.35*zar,1.+.5*zar))':''}-eye+span*.5,span)-span*.5;
   q.x+=sin(position.y*94.+t*1.5)*1.4;
   vec4 mv=modelViewMatrix*vec4(eye+q,1.);
   gl_Position=projectionMatrix*mv;
-  gl_PointSize=uG*clamp(${dust?'630.':'112.'}/max(1.,-mv.z),1.,${dust?40:9}.);
+  gl_PointSize=uG*clamp(${ash?'128.':dust?'630.':'112.'}/max(1.,-mv.z),1.,${dust&&!ash?40:9}.)${ash?'*(1.-.45*zar)+.6*zar':''};
   alpha=strength*(1.-smoothstep(.31,.5,max(max(abs(q.x),abs(q.z))/110.,abs(q.y)/68.)))*smoothstep(3.,11.,-mv.z);
- }`,fragmentShader:`uniform vec3 tint;uniform float lit;varying float alpha;
+ }`,fragmentShader:`uniform vec3 tint;uniform float lit;varying float alpha;${ash?'varying float zar;':''}
  void main(){
   vec2 p=gl_PointCoord-.5;
   float f=1.-smoothstep(.03,.49,length(p));
-  gl_FragColor=vec4(tint*lit,alpha*f*${dust?'.13':'.84'});
+  gl_FragColor=vec4(${ash?'mix(tint*lit,vec3(3.2,.95,.16),zar)':'tint*lit'},alpha*f*${ash?'(.80+.2*zar)':dust?'.13':'.84'});
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }`});
  soft=new T.Points(g,mat);soft.frustumCulled=false;soft.name='weather';root.add(soft)}
- const lines=rain?streaks(root,r,u,7000,{span:[72,50],len:'2.5',wid:'.030',a:'.80',name:'weather'}):dust?streaks(root,r,u,3600,{span:[96,34],len:'3.4',wid:'.040',a:'.34',name:'weather-gale'}):streaks(root,r,u,9000,{span:[76,44],len:'1.5',wid:'.10',a:'.95',name:'weather-gale'});
+ const lines=rain?streaks(root,r,u,7000,{span:[72,50],len:'2.5',wid:'.030',a:'.80',name:'weather'}):ash?streaks(root,r,u,5200,{span:[84,44],len:'1.7',wid:'.085',a:'.70',name:'weather-gale'}):dust?streaks(root,r,u,3600,{span:[96,34],len:'3.4',wid:'.040',a:'.34',name:'weather-gale'}):streaks(root,r,u,9000,{span:[76,44],len:'1.5',wid:'.10',a:'.95',name:'weather-gale'});
  return (time,eye,day,alt)=>{
   const wx=globalThis.F?.weather,live=wx?.on(b)||null,wd=live?live.wind:1,dt=t0===null?0:Math.min(.25,Math.max(0,time-t0));t0=time;
   const wave=Math.sin(time*.046+b.seed*.38)+.26*Math.sin(time*.11);
-  const k=(live?live.precip*(dust?1+1.6*live.fog:1):T.MathUtils.smoothstep(wave,-.32,.68))*(1-T.MathUtils.smoothstep(alt,65,194)),on=k>.005;
+  const k=(live?live.precip*(ash?1:dust?1+1.6*live.fog:1):T.MathUtils.smoothstep(wave,-.32,.68))*(1-T.MathUtils.smoothstep(alt,65,194)),on=k>.005;
   u.t.value=time;u.eye.value.copy(eye);u.px.value.set(innerWidth,innerHeight).multiplyScalar(gfx.scale||1);
   u.lit.value=(.23+.77*day)*(live?1-(rain?.35:dust?.25:-.30)*live.cloud:1)+(live?live.flash:0);
-  if(soft){u.drift.value.x+=(dust?19*wd:3*wd*wd)*dt;u.drift.value.y+=(dust?-.4:-4.7)*dt;u.drift.value.z+=2*wd*dt;soft.visible=on;u.strength.value=k;g.setDrawRange(0,Math.round(N*gfx.particles))}
+  if(soft){u.drift.value.x+=(ash?7*wd*wd:dust?19*wd:3*wd*wd)*dt;u.drift.value.y+=(ash?-3.1:dust?-.4:-4.7)*dt;u.drift.value.z+=2*wd*dt;soft.visible=on;u.strength.value=k;g.setDrawRange(0,Math.round(N*gfx.particles))}
   // wichura rozciąga płatki i ziarna w smugi, porywami
   const gale=T.MathUtils.smoothstep(wd,1.1,2)*(.75+.25*Math.sin(time*.9)*Math.sin(time*.37+1)),gust=1+.18*Math.sin(time*.71+b.seed);
-  if(rain)lines(k,dt,4+9*Math.max(0,wd-1),-51,2*wd);else if(dust)lines(k*gale,dt,38*wd*gust,-2.2,9);else lines(live?Math.max(k*gale,.5*k):0,dt,(4+20*Math.max(0,wd-.8))*gust,-10.5,3*wd);
+  if(rain)lines(k,dt,4+9*Math.max(0,wd-1),-51,2*wd);else if(ash)lines(live?Math.max(k*gale,.25*k):0,dt,(5+24*Math.max(0,wd-.8))*gust,-7.5,5*wd);else if(dust)lines(k*gale,dt,38*wd*gust,-2.2,9);else lines(live?Math.max(k*gale,.5*k):0,dt,(4+20*Math.max(0,wd-.8))*gust,-10.5,3*wd);
   if(on&&(scan-=dt)<=0){scan=.25;const col=b.col||[];if(col.length){root.updateWorldMatrix(true,false);inv.copy(root.matrixWorld).invert();near.length=0;for(let i=0;i<col.length;i+=5)if(col[i+3]>=6&&col[i+4]<col[i+3]*3){q0.set(col[i],col[i+1],col[i+2]).applyMatrix4(inv);const d=Math.hypot(q0.x-eye.x,q0.z-eye.z);if(d<90)near.push([d,q0.x,q0.z,col[i+3]*.96,q0.y+col[i+4]])}near.sort((a,b)=>a[0]-b[0])}else near.length=0;for(let i=0;i<6;i++){const n=near[i];if(n)roof[i].set(n[1],n[2],n[3],n[4]);else roof[i].set(0,0,0,-1e6)}}
   return k
  }

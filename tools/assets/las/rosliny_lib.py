@@ -1,7 +1,8 @@
 # LASY BIOMOW: wspolna biblioteka roslin (numpy). Szkielet drzewa rosnie do punktow w obrysie korony (kolonizacja przestrzeni), grubosci galezi z sumy przekrojow,
 # liscie to karty na koncowkach galezi (bez kul i rdzeni). Atrybuty jak w lesie NEMEI: TEXCOORD_1 = (waga galezi, faza), TEXCOORD_2 = (trzepot, swiecenie), COLOR_0 = AO*odcien/2, a = lisc.
 # Biom: <biom>_rosliny.py -> import *, ustaw(kafle), ROD, PLIK, main().
-import sys, os, json, math, struct
+import sys; sys.dont_write_bytecode = True
+import os, json, math, struct
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'nemea'))
 import siatka

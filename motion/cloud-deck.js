@@ -79,9 +79,9 @@ export function cloudDeck(G,F){
   const W=F.weather?.on(b),cover=W?Math.max(W.cloud,.18):.35,kk=b.n+Math.round(cover*8)+gfx.ver;
   if(key!==kk||built.distanceTo(n)*(b.R+mid)>260){key=kk;build(b,n,cover)}
   const v=dt>0?q.subVectors(H.pos,was).length()/dt:0;if(v>1)dir.copy(q).normalize();if(v<14000)carve(dt,v);was.copy(H.pos);
-  const sun=b.sun||G.sunDir,e=n.dot(sun),day=sm(e,-.18,.2),dusk=(1-sm(Math.abs(e),.02,.34))*day,dark=W?1-.45*W.storm-.18*W.cloud:1,sand=b.eco===2||b.n==='PIASKOWA';
-  U.uUp.value.copy(n);U.uSun.value.copy(sun);U.uLit.value.setRGB(.035+.80*day,.045+.79*day,.085+.76*day).multiplyScalar(dark);if(sand)U.uLit.value.multiply(c1.setRGB(1,.86,.68));U.uLit.value.lerp(c1.setRGB(1.05,.56,.30),dusk*.62);
-  U.uShade.value.setRGB(.016+.14*day,.022+.23*day,.05+.40*day).multiplyScalar(dark);if(sand)U.uShade.value.multiply(c1.setRGB(1.25,.86,.62));U.uShade.value.lerp(c1.setRGB(.40,.24,.34),dusk*.55);
+  const sun=b.sun||G.sunDir,e=n.dot(sun),day=sm(e,-.18,.2),dusk=(1-sm(Math.abs(e),.02,.34))*day,dark=W?1-.45*W.storm-.18*W.cloud:1,sand=b.eco===2||b.n==='PIASKOWA',popiol=b.n==='SARGA';
+  U.uUp.value.copy(n);U.uSun.value.copy(sun);U.uLit.value.setRGB(.035+.80*day,.045+.79*day,.085+.76*day).multiplyScalar(dark);if(sand)U.uLit.value.multiply(popiol?c1.setRGB(.80,.68,.64):c1.setRGB(1,.86,.68));U.uLit.value.lerp(c1.setRGB(1.05,.56,.30),dusk*.62);
+  U.uShade.value.setRGB(.016+.14*day,.022+.23*day,.05+.40*day).multiplyScalar(dark);if(sand)U.uShade.value.multiply(popiol?c1.setRGB(1.05,.80,.74):c1.setRGB(1.25,.86,.62));U.uShade.value.lerp(c1.setRGB(.40,.24,.34),dusk*.55);
   U.uHero.value=camera.position.distanceTo(H.pos);DECK.k.value=k*Math.min(1,gfx.atmo);mesh.visible=count>0}
  const c1=new T.Color(),post=F.post;F.post=dt=>{post(dt);update(dt)};
  return {update,st,layer,sample(){make();mesh.visible=true;return mesh}}}
