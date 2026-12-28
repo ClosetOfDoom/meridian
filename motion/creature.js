@@ -95,7 +95,7 @@ export function creature(G,gltf,SP){
  // wymiary osobnika: skala kości -> miejsca stóp w spoczynku, długości nóg, droga na cykl. Przednie nogi dobierają długość tak, żeby grzbiet został poziomo.
  function build(i,tr){
   const bs=i.bs||(i.bs=new Float32Array(N));bs.fill(1);const lg=tr.leg||1,body=tr.body||1;for(let b=1;b<N;b++)bs[b]=body;
-  const GR=SP.groups||GROUP,set=(g,k)=>{for(const n of GR[g])for(const q of [n,n+'_L',n+'_R'])if(id[q]!==undefined)bs[id[q]]*=k};
+  const GR=SP.groups||GROUP,set=(g,k)=>{for(const n of GR[g]||[])for(const q of [n,n+'_L',n+'_R'])if(id[q]!==undefined)bs[id[q]]*=k};
   for(const g of Object.keys(GR))if(tr[g]&&g!=='leg'&&g!=='paw')set(g,tr[g]);set('leg',lg/body);if(tr.paw)set('paw',tr.paw);
   BS=bs;fk(RQ,null);const o=[0,0,0],low=k=>{ball(k,o);return o[1]},FL=i.FLOOR=FLOOR*bs[LEG[0][2]];
   for(let n=BI?3:0;n<3;n++){const d=(low(0)-FL)-(low(2)-FLOOR*bs[LEG[2][2]]);if(Math.abs(d)<1e-4)break;const h=P[LEG[0][0]*3+1]-low(0),k=1+d/h;for(const s of 'LR')for(const q of ['UpperArm','Forearm'])bs[id[q+'_'+s]]*=k;fk(RQ,null)}

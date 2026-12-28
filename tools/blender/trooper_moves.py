@@ -15,8 +15,8 @@ def mirror(q):
 class kit:
     def __init__(K, ZB, J, PAR, BN, VB, WB):
         K.ZB, K.J, K.PAR, K.BN, K.VB, K.WB = ZB, J, PAR, BN, VB, WB; K.low = {}
-        # grunt czuje ciało, nie ostrze, skrzydła, ogon ani czubki rogów
-        K.CIALO = (sum(WB[:, i] for i, n in enumerate(BN) if n.startswith(('Ostrze', 'Ogon', 'Skrzydlo', 'Plaszcz', 'Fartuch'))) < .4) & ~((WB[:, BN.index('Head')] > .9) & (np.abs(VB[:, 0]) > 1.1))
+        # grunt czuje ciało, nie ostrze, skrzydła, ogon, kolce nagolenników ani czubki rogów
+        K.CIALO = (sum(WB[:, i] for i, n in enumerate(BN) if n.startswith(('Ostrze', 'Ogon', 'Skrzydlo', 'Plaszcz', 'Fartuch', 'Nagolennik'))) < .4) & ~((WB[:, BN.index('Head')] > .9) & (np.abs(VB[:, 0]) > 1.1))
         K.LEN = {s: (np.linalg.norm(J[s + 'ForeArm'] - J[s + 'Arm']), np.linalg.norm(J[s + 'Hand'] - J[s + 'ForeArm']), np.linalg.norm(J[s + 'Leg'] - J[s + 'UpLeg']), np.linalg.norm(J[s + 'Foot'] - J[s + 'Leg'])) for s in LR}
         K.over = {}; K.now = ''
         # spoczynek stóp: symetryczny rozstaw pod biodrami
@@ -54,9 +54,9 @@ class kit:
             elif n.startswith('Ogon'):
                 i = int(n[-1]); nx = 'Ogon%d' % (i + 1); d0 = (J[nx] - J[n]) if nx in J else J[n] - J['Ogon%d' % (i - 1)]; tie = q['tie']; h = D['Hips'] @ V(0, 1 - tie, -tie); az = math.atan2(h[0], h[1])      # leżąc ogon kładzie się w przedłużeniu ciała
                 a = math.radians(((-52, -34, -14, 2, 16, 26)[i - 1] + q['tp'] * (.4 + .2 * i)) * (1 - tie) + (-14, -8, -2, 0, 2, 4)[i - 1] * tie); b = az + math.radians(q['ty'] * (.3 + .2 * i) + q['tw'] * math.sin(TAU * q['tph'] - i * .8)); L_ = np.linalg.norm(d0); at = P[K.PAR[n]] + D[K.PAR[n]] @ (J[n] - J[K.PAR[n]])
-                e = math.sin(a); e = max(e, min(.9, ((.62, .5, .38, .3, .2, .12)[i - 1] - at[2]) / L_)) if q['gr'] <= 0 else e; c = math.sqrt(1 - e * e); w = frame(V(math.sin(b) * c, math.cos(b) * c, e), V(0, 0, 1)) @ frame(d0, V(0, 0, 1)).T; put(n, w=w); continue
+                e = math.sin(a); e = max(e, min(.9, ((.62, .5, .38, .3, .2, .12)[i - 1] - at[2]) / L_)) if q['gr'] <= 0 else e; e += (max(-.55, min(e, (.25 - at[2]) / L_)) - e) * tie; c = math.sqrt(1 - e * e); w = frame(V(math.sin(b) * c, math.cos(b) * c, e), V(0, 0, 1)) @ frame(d0, V(0, 0, 1)).T; put(n, w=w); continue
             put(n, l)
-        lo = lowest(K, D, P); K.low[who] = min(K.low.get(who, 9), lo); dz = 0
+        lo = lowest(K, D, P, q['tie']); K.low[who] = min(K.low.get(who, 9), lo); dz = 0
         if q['gr'] > 0: dz = -lo * q['gr'] if lo > 0 else -lo
         return {n: D[K.PAR[n]].T @ D[n] for n in K.BN} | {'Root': np.eye(3)}, V(q['hx'], -q['hf'], q['hz'] + dz), P, D
     def report(K, PG, W, F, log):
@@ -76,7 +76,7 @@ def lbs(K, D, P, VB, W):
         w = W[:, i]; q = w > 0
         if q.any(): o[q] += w[q, None] * ((VB[q] - K.J[n]) @ D[n].T + P[n])
     return o
-def lowest(K, D, P): return lbs(K, D, P, K.VB[K.CIALO], K.WB[K.CIALO])[:, 2].min()
+def lowest(K, D, P, tie=0): z = lbs(K, D, P, K.VB[K.CIALO], K.WB[K.CIALO])[:, 2]; return z.min() * (1 - tie) + np.quantile(z, .04) * tie      # leżące ciało opiera się bryłą: same czubki palców i kolców wchodzą w grunt
 def build(K, arm, log): Mv.build(SimpleK(K), arm, log)
 class SimpleK:
     def __init__(s, K): s.CLIPS = K.CLIPS; s.FLOOR = 0; s.CLAMP = {}; s.K = K
@@ -160,9 +160,9 @@ def clips(K):
     LIE = dict(tie=1, gr=1, hz=0, tw=3, cl=0, bl=0)
     OP = dict(Lpo=.4, Lpf=-.4, Lpu=0, Rpo=.4, Rpf=-.4, Rpu=0)
     LB = {**LIE, **OP, 'hp': 86, 'sp': 6, 'np': -6, 'dp': 14, 'dy': 24, 'hf': -1.6, 'Lo': .85, 'Lf': .12, 'Lu': -.1, 'Ro': .7, 'Rf': -.05, 'Ru': .5, 'Lg': .9, 'Lz': 1.1, 'Lk': .5, 'Rg': .15, 'Rz': .1, 'Rx': .5, 'ws': 4, 'wu': 0, 'tp': 0}
-    LF = {**LIE, **OP, 'hp': -86, 'sp': 4, 'np': 12, 'dp': 8, 'dy': 40, 'hf': 1.6, 'Lo': .55, 'Lf': .3, 'Lu': .6, 'Ro': .6, 'Rf': .1, 'Ru': -.55, 'Lg': .1, 'Rg': .5, 'Rz': .9, 'Rx': .5, 'Rk': .5, 'ws': 30, 'wu': 10, 'Lp': 40, 'Rp': 40, 'tp': 0}
+    LF = {**LIE, **OP, 'hp': -86, 'sp': 4, 'np': 12, 'dp': 8, 'dy': 40, 'hf': 1.6, 'Lo': .5, 'Lf': .02, 'Lu': .62, 'Ro': .6, 'Rf': -.04, 'Ru': -.55, 'Lg': .1, 'Rg': .5, 'Rz': .9, 'Rx': .5, 'Rk': .5, 'ws': 30, 'wu': 10, 'Lp': 40, 'Rp': 40, 'tp': 0}
     LL = {**LIE, **OP, 'hp': 8, 'hr': 84, 'hx': 1.4, 'sp': -12, 'sr': 6, 'nr': 10, 'dr': 10, 'Lo': .1, 'Lf': .75, 'Lu': .5, 'Ro': -.42, 'Rf': .72, 'Ru': -.25, 'Lg': .6, 'Lz': .7, 'Rg': 1.0, 'Rz': 1.1, 'ws': 36, 'wu': 20, 'Lp': 20, 'Rp': 20}
-    if not ZB: LB.update(hp=84, np=-4, dp=0, dy=30, ws=0, wu=0, ty=30); LF.update(hp=-84, np=34, dp=22, dy=18, ws=20, wu=6); LL.update(hr=80, nr=-16, dr=-8, dy=34, ws=40, wu=10, ty=20)
+    if not ZB: LB.update(hp=84, np=-4, dp=0, dy=30, ws=0, wu=0, ty=30); LF.update(hp=-84, np=34, dp=22, dy=18, ws=-30, wu=-14, tp=-14); LL.update(hr=80, nr=-16, dr=-8, dy=34, ws=40, wu=10, ty=20)
     KNEE = {**GUARD, 'hz': -2.05 if ZB else -1.7, 'gr': .001, 'Lg': -.5, 'Rg': -1.2, 'Lz': .1, 'Rz': .1, 'Lp': 62, 'Rp': 66, 'Lx': .25, 'Rx': .25, 'Lk': .25, 'Rk': .25, 'Lo': .4, 'Lf': .1, 'Lu': -.85, 'Ro': .4, 'Rf': .05, 'Ru': -.85, 'ws': 30, 'wu': -6}
     def fall(side):
         E, J1 = {'B': (LB, dict(hp=16, sp=24, np=-24, dp=-18, hf=-.6, hz=-.35, Lo=.6, Lf=.5, Lu=.35, Ro=.65, Rf=.4, Ru=.3)), 'F': (LF, dict(hp=-14, sp=-22, np=26, dp=20, hf=.6, hz=-.5, Lf=-.4, Lu=-.1, Rf=-.4, Ru=0)), 'L': (LL, dict(hr=16, sr=22, nr=-22, hx=.6, hz=-.5, Ro=.8, Ru=.5, Lo=.6, Lu=-.2))}[side]
