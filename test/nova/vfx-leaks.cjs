@@ -36,18 +36,21 @@ async function open(u){
     F.nova.planetHit(F.planets[0],F.planets[0].ctr.clone().add(new T.Vector3(0,0,F.planets[0].R*1.1)),new T.Vector3(0,0,-1),new T.Vector3(1,0,0));fx++;tick(6);
     if(F.blade())F.nova.dissolve(F.blade());fx++}tick(30);
    }
-   // tekstura kości powstaje, gdy stworzenie obecne w scenie pierwszy raz pokaże dany poziom LOD; liczona osobno, dopóki jego szkielet jest w scenie (porzucona wraca do sumy)
-   const kosci=()=>{const s=new Set();G.scene.traverse(o=>{const t=o.skeleton?.boneTexture;if(t&&G.renderer.properties.get(t).__webglTexture)s.add(t)});return s.size};
-   const snap=()=>({geo:info.memory.geometries,kosci:kosci(),tex:info.memory.textures-kosci(),prog:info.programs.length,kids:G.scene.children.length,vfx:F.nova?F.nova.vfx.stats().created:0,echo:F.nova?F.nova.trail.echoes:0});
+   // tekstura kości powstaje, gdy stworzenie obecne w scenie pierwszy raz pokaże dany poziom LOD; liczona osobno, dopóki jego szkielet jest w scenie albo w puli obsady (porzucona wraca do sumy)
+   const kosci=()=>{const s=new Set();for(const r of [G.scene,...F.cast.spare])r.traverse(o=>{const t=o.skeleton?.boneTexture;if(t&&G.renderer.properties.get(t).__webglTexture)s.add(t)});return s.size};
+   const snap=()=>({geo:info.memory.geometries,kosci:kosci(),ciala:F.cast.bodies,tex:info.memory.textures-kosci(),prog:info.programs.length,kids:G.scene.children.length,vfx:F.nova?F.nova.vfx.stats().created:0,echo:F.nova?F.nova.trail.echoes:0});
    const geos=()=>{const m=new Map();G.scene.traverse(o=>{if(o.geometry)m.set(o.geometry.uuid,(o.name||o.type)+'<'+(o.parent?.name||o.parent?.type||'')+'>')});return m};
-   round();round();round();tick(120);const a=snap();const fx0=fx;
+   // tekstury materiałów obecnych w scenie przed pomiarem, jeszcze niewysłane na kartę (obiekt nie był w kadrze): ich pierwsze pokazanie to nie wyciek
+   const wGpu=t=>!!G.renderer.properties.get(t).__webglTexture,texSceny=()=>{const s=new Map(),add=(t,o,k)=>{if(t?.isTexture&&!s.has(t))s.set(t,(o.name||o.type)+'<'+(o.parent?.name||o.parent?.type||'')+'>.'+k)};
+    G.scene.traverse(o=>{for(const m of [].concat(o.material||[])){for(const k in m)add(m[k],o,k);for(const k in m.uniforms||{})add(m.uniforms[k]?.value,o,k)}});return s};
+   round();round();round();tick(120);const a=snap();const czeka=new Map([...texSceny()].filter(([t])=>!wGpu(t)));const fx0=fx;
    // program obiektu, który stał w scenie już przed pomiarem i dopiero teraz wszedł w kadr (np. wrak w tle), nie jest wyciekiem efektów
-   const P0=new Set(info.programs),M0=new Set();G.scene.traverse(o=>{for(const m of [].concat(o.material||[]))M0.add(m)});const g0=geos();
+   const T0=new Set([...texSceny().keys()].filter(wGpu)),P0=new Set(info.programs),M0=new Set();G.scene.traverse(o=>{for(const m of [].concat(o.material||[]))M0.add(m)});const g0=geos();
    // diagnostyka: geometrie wyrenderowane po rozgrzewce, których nie ma już w scenie i nie dostały dispose
    const seen=new Map(),gone=new WeakSet(),R=G.renderer,orig=R.render.bind(R);
    R.render=(sc,cam)=>{sc.traverse(o=>{if(o.geometry&&!seen.has(o.geometry)&&o!==sc){seen.set(o.geometry,(o.name||o.type)+'<'+(o.parent?.name||o.parent?.type||'')+'>'+o.geometry.type);o.geometry.addEventListener('dispose',e=>gone.add(e.target))}});return orig(sc,cam)};
    let rounds=0;while(fx-fx0<200){round();console.log('# runda '+(++rounds)+' efekty '+(fx-fx0))}
-   tick(240);const z=snap();const g1=geos();z.progNowe=info.programs.filter(p=>!P0.has(p)&&![...M0].some(m=>G.renderer.properties.get(m).programs?.has(p.cacheKey))).map(p=>p.name||p.type);z.newGeo=[...g1].filter(([k])=>!g0.has(k)).map(([,v])=>v).slice(0,8);z.goneGeo=[...g0].filter(([k])=>!g1.has(k)).length;
+   tick(240);const z=snap();const terazSc=texSceny();z.pokazane=[...czeka].filter(([t])=>wGpu(t)&&terazSc.has(t)).map(([,v])=>v);z.noweTex=[...terazSc].filter(([t])=>wGpu(t)&&!T0.has(t)&&!czeka.has(t)).map(([,v])=>v).slice(0,8);const g1=geos();z.progNowe=info.programs.filter(p=>!P0.has(p)&&![...M0].some(m=>G.renderer.properties.get(m).programs?.has(p.cacheKey))).map(p=>p.name||p.type);z.newGeo=[...g1].filter(([k])=>!g0.has(k)).map(([,v])=>v).slice(0,8);z.goneGeo=[...g0].filter(([k])=>!g1.has(k)).length;
    R.render=orig;const inS=new Set();G.scene.traverse(o=>{if(o.geometry)inS.add(o.geometry)});
    // wspólne geometrie biblioteki obsady (motion/cast.js) żyją całą grę; egzemplarz oddany do puli znika ze sceny, ale nic nie wycieka
    for(const L of [...Object.values(F.cast?.lib||{}),...Object.values(F.cast?.alt||{}).flat()])L?.scene.traverse(o=>{if(o.geometry)inS.add(o.geometry)});
@@ -61,7 +64,8 @@ async function open(u){
   console.log('info: renderer.info geometrie',r.a.geo,'->',r.z.geo);
   ok('geometrie w scenie bez wzrostu',r.z.newGeo.length===0,r.z.newGeo);
   ok('geometrie porzucone bez dispose',r.z.orphan.length===0,r.z.orphan);
-  ok('tekstury bez wzrostu',r.z.tex<=r.a.tex,[r.a.tex,r.z.tex]);
+  ok('ciała obsady wracają do puli, bez tworzenia nowych',r.a.ciala>0&&r.z.ciala<=r.a.ciala,[r.a.ciala,r.z.ciala]);
+  ok('tekstury bez wzrostu',r.z.tex-r.z.pokazane.length<=r.a.tex,[r.a.tex,r.z.tex,r.z.pokazane,r.z.noweTex]);
   ok('programy bez wzrostu',r.z.progNowe.length===0,[r.a.prog,r.z.prog,r.z.progNowe]);
   ok('dzieci sceny bez wzrostu',r.z.kids<=r.a.kids,[r.a.kids,r.z.kids]);
   ok('obiekty VFX z puli (bez tworzenia po rozgrzewce)',r.z.vfx<=r.a.vfx+2&&r.z.vfx<=48,[r.a.vfx,r.z.vfx]);

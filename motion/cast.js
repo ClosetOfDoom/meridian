@@ -230,5 +230,5 @@ export function cast(G){
  const LIE=1.75;
  // reakcja na trafienie {kind,fx,sx,amp,dur,hold}; false = ten model nie ma własnych reakcji
  const react=(inst,rx)=>!!(inst?.own&&inst.eng.react(inst,rx));
- return {take,give,drive,react,key,flyers,flock,get serpent(){return waz},alt,lib,trees,beasts,get beast(){return beasts.predator_nemea},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
+ return {/* ciała odłożone do pul (poza sceną) i liczba wszystkich zrobionych: test wycieków */get spare(){return [...Object.values(pool).flat().map(i=>i.obj),...Object.values(flyers).flatMap(f=>f?.spare||[])]},get bodies(){return Object.values(made).reduce((a,x)=>a+x,0)+Object.values(flyers).reduce((a,f)=>a+(f?.made||0),0)},take,give,drive,react,key,flyers,flock,get serpent(){return waz},alt,lib,trees,beasts,get beast(){return beasts.predator_nemea},get ready(){return pending===0},get stocked(){return pending===0&&!todo.length},get loaded(){return Object.keys(lib).filter(n=>lib[n]).length}}
 }
