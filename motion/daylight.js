@@ -86,7 +86,7 @@ void main(){
  vec3 c=clean(sceneTex,uv0,pixel);
  vec3 v=surfaceAt();float len=length(v);
  vec3 ray=mat3(toWorld)*normalize(v);
- vec3 result=c;
+ vec3 result=c,c0=c;
  // postać gracza (hero = punkt gruntu pod stopami, siła): w śniegu i mgle musi odcinać się od tła i stać na ziemi, a nie wisieć w bieli
  float body=0.,spot=0.;
  if(hero.w>0.&&len<160.){vec3 h=mat3(toWorld)*v-hero.xyz;float hy=dot(h,axis),hr=length(h-axis*hy);
@@ -207,8 +207,8 @@ void main(){
     result+=lit*vec3(1.,.40,.085)*(.25+a)*pow(max(0.,1.-l/21.),2.)*(.46+2.6*c);
    }
   }
-  // przejście w daleki plan (gałąź niżej) stopniowo: z lotu nie widać już kręgu o promieniu 850 j. z inną barwą światła
-  if(haze>0.)result=mix(result,c*mix(vec3(1.),mix(vec3(.79,.91,1.08),vec3(1.12,1.08,1.),day),min(1.,haze*4.)),smoothstep(560.,850.,len));
+  // przejście w daleki plan (gałąź niżej) stopniowo: z lotu nie widać już kręgu o promieniu 850 j. z inną barwą światła ani krawędzi osadu i mokrego gruntu (c0 = barwa sprzed pogody)
+  if(haze>0.)result=mix(result,c0*mix(vec3(1.),mix(vec3(.79,.91,1.08),vec3(1.12,1.08,1.),day),min(1.,haze*4.)),smoothstep(560.,850.,len));
   float fog=(1.-exp(-density*max(0.,len-16.)*.00126))*(1.-smoothstep(530.,850.,len));
   result=mix(result,air,(haze>0.?max(fog,haze*(1.-exp(-max(0.,len-60.)*.00062))):fog)*kL.w);
  }else if(haze>0.&&len<9000.){

@@ -15,12 +15,15 @@ export const K=Object.fromEntries(KINDS.map((k,i)=>[k,i]));
 const p3=(d,k,a=0,c=0,e=0)=>noise(d.x*k+a,d.y*k+c,d.z*k+e);
 const OSADA=1100; // przy osadach nie ma lawy
 const przyOsadzie=(b,d)=>{let m=-1;for(const s of b.sites)m=Math.max(m,d.dot(s.axis));return S(m,Math.cos(OSADA*1.7/b.R),Math.cos(OSADA/b.R))};
-export const lawa=(b,d)=>S(.74*p3(d,b.R/520,3,b.seed*.29,7)+.26*p3(d,b.R/140,1,4,b.seed*.31),.572,.612)*(1-przyOsadzie(b,d));
-export const popiol=(b,d)=>S(p3(d,b.R/470,6,2,b.seed*.17),.55,.63)*(1-lawa(b,d));
-export const szkliwo=(b,d)=>S(p3(d,b.R/330,b.seed*.23,9,5),.57,.63)*(1-lawa(b,d))*(1-popiol(b,d));
+// las pyta o te same pola kilka razy z rzędu dla jednego punktu: ostatni wynik zostaje, a zero kończy rachunek (wartości bez zmian)
+const pole=f=>{let B=null,x=0,y=0,z=0,v=0;return (b,d)=>{if(b===B&&d.x===x&&d.y===y&&d.z===z)return v;v=f(b,d);B=b;x=d.x;y=d.y;z=d.z;return v}};
+const razy=(v,f,b,d)=>v===0?0:v*(1-f(b,d));
+export const lawa=pole((b,d)=>razy(S(.74*p3(d,b.R/520,3,b.seed*.29,7)+.26*p3(d,b.R/140,1,4,b.seed*.31),.572,.612),przyOsadzie,b,d));
+export const popiol=pole((b,d)=>razy(S(p3(d,b.R/470,6,2,b.seed*.17),.55,.63),lawa,b,d));
+export const szkliwo=pole((b,d)=>razy(razy(S(p3(d,b.R/330,b.seed*.23,9,5),.57,.63),lawa,b,d),popiol,b,d));
 const wysoko=(b,d)=>{const F=globalThis.F;return F?.heightAt?F.heightAt(b,d)-b.R*(1+(b.sea||0)):99};
 // SARGA nie ma otwartej wody: najniższy grunt leży ok. 390 j. nad poziomem morza z dawnego opisu planety
-export const niecka=(b,d)=>(1-S(wysoko(b,d)+90*(p3(d,b.R/150,2,2,2)-.5),505,560))*(1-lawa(b,d));
+export const niecka=(b,d)=>{const l=1-lawa(b,d);return l===0?0:(1-S(wysoko(b,d)+90*(p3(d,b.R/150,2,2,2)-.5),505,560))*l}; // bez pamięci: grunt zmienia się po kraterze
 // barwa gruntu w shaderze planety (frontier.js) z tych samych pól, także z daleka; zar: świecenie szczelin w polach lawy
 export const gruntSargi=b=>{const q=v=>v.toFixed(3),s=b.seed,c=x=>Math.cos(x/b.R).toFixed(9);return `
 const vec3 sgO[6]=vec3[6](${b.sites.map(t=>`vec3(${t.axis.toArray().map(x=>x.toFixed(7)).join(',')})`).join(',')});
@@ -54,7 +57,8 @@ export const SARGA={id:'sarga',grupa:'lasSargi',horyzont:0xa98679,kinds:KINDS,K,
  dziura:['4.8','4.3','.84,.96','1.,1.07'],
  mlode:K.mlode0,klody:K.kloda0,glazy:K.glaz0,runo:K.krzew0,trawa:K.trawa0,krzewy:[K.krzew0],ciche:[K.zwir0,K.ostrza0,K.purchawa0],pasmoRuna:k=>k>=K.trawa0,
  zasieg:(i,I)=>i<K.krzew0?I.zasieg+2:Math.max(4.2,I.zasieg*1.2),cap:{big:[24,60,220],small:[50,110,280],floor:[260,900],tiny:[420,1400]},cien:i=>i<3?50:130,
- pien:(k,I,s)=>Math.min(5.95,I.r*s*1.02),kolo:{[K.miedziak0]:1.3,[K.kandelabr0]:1.75},cokol:[4.6,7.4,6.6],
+ pien:(k,I,s)=>Math.min(5.95,I.r*s*1.02),kolo:{[K.miedziak0]:s=>Math.min(1.3,Math.max(.92,1.3-4*(s-.66))),[K.kandelabr0]:s=>Math.min(2.65,Math.max(1,2.5-5.5*(s-.78)))}, // małe okazy mają konary na wysokości bohatera, duże tylko pień
+ cokol:[4.6,7.4,6.6],
  klodaZ:()=>0,kamien:(k,I,s)=>[I.r*s*.94,I.H*s*.88],
  gaj:{k:6,skala:.62},
  pola:b=>({glade:d=>Math.max(popiol(b,d),lawa(b,d)),wet:d=>niecka(b,d)}),
@@ -68,7 +72,8 @@ export const SARGA={id:'sarga',grupa:'lasSargi',horyzont:0xa98679,kinds:KINDS,K,
  odReki:()=>12,odOlbrzyma:[0,13,10,14,10],odsun:[0,15,12.5,0,13],nadWoda:[8,2.5,1.6,3,1.2],spadek:[.50,.85,1.0,.26,1.1],klodaOd:[11,6],
  gatunek(l,o,r,sl,h,b){const la=lawa(b,o.d),k=szkliwo(b,o.d);
   if(l===0)return la>.4?[K.komin0,r-.8-sl*4,.42+.66*o.s*o.s,(o.t-.5)*.06]:k>.5?[K.iglica0,r-.8-sl*4,.40+.60*o.s*o.s+.04*o.s,(o.t-.5)*.10]:[K.zarnik0,r-.6-sl*2.6,.70+.42*o.s,(o.t-.5)*.05];
-  if(l===1)return [o.w>.4?(o.t<.52?K.czara0:K.kandelabr0):k>.45||o.g>.4?K.kandelabr0:o.t<.70?K.miedziak0:K.kandelabr0,r-.3-sl,(o.w>.4?.52:.66)+.52*o.s,(o.t-.5)*.06];
+  // miedziak od .71: niżej jego konary wisiałyby na wysokości głowy, poza kołem kolizji
+  if(l===1)return [o.w>.4?(o.t<.52?K.czara0:K.kandelabr0):k>.45||o.g>.4?K.kandelabr0:o.t<.70?K.miedziak0:K.kandelabr0,r-.3-sl,Math.max(o.w<=.4&&k<=.45&&o.g<=.4&&o.t<.70?.71:0,(o.w>.4?.52:.66)+.52*o.s),(o.t-.5)*.06];
   if(l===2)return [o.w>.4?(o.t<.6?K.mlode2:K.mlode1):k>.45||o.g>.4?K.mlode0:o.t<.62?K.mlode1:K.mlode0,r-.15-sl*.4,.66+.55*o.s,(o.t-.5)*.10];
   return [k>.45?K.glaz0:la>.4?(o.t<.6?K.glaz1:K.glaz2):o.t<.30?K.glaz0:o.t<.70?K.glaz1:K.glaz2,r-.45-sl,.40+.95*o.s*o.s,(o.t-.5)*.24]},
  kloda(o){const k=o.t<.5?0:1;return {k:K.kloda0+k,len:k?5:8.5,s:.80+.35*o.s,glebiej:k?.2:.32}},

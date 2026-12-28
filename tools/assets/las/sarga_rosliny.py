@@ -246,7 +246,7 @@ def pole_stozka(P):
     osz = z + .32 * (x + 20) + 3 * np.sin(x * .06); rz = np.maximum(np.maximum(np.abs(osz) - 4.6 - 1.1 * szum(P / 6., 78), y - 2.3 - .25 * szum(P / 3., 79)), np.maximum(x + 16, -112 - x)); wal = np.maximum((np.maximum(np.abs(np.abs(osz) - 7.0) - 1.0, 0) + y - 4.0 - .8 * szum(P / 3.1, 80)) * .7, np.maximum(x + 22, -110 - x)); jez = np.maximum(r - 21.5 - 1.2 * W, y - 1.0); brz = np.maximum(np.abs(r - 22.6 - 1.2 * W) - 1.0 - .3 * szum(P / 1.7, 81), y - 2.6 - .5 * szum(P / 2.4, 82))
     return B.suma((d, m), (rz, 6), (wal, 5), (jez, 6), (brz, 5))
 def stozek(s, lod):
-    g, st = bryla(pole_stozka, (-114, -10, -104), (104, 76, 104), 1.75, lod, dict(jaskinia=[[0, 6, 0, 26], [0, 5, 26, 9], [4, 5, 44, 11], [6, 5, 60, 11], [3, 5, 78, 10]], lawa=[0, 1.9, 0, 22.3], para=[[8, 58, 26], [-20, 60, 18], [0, 50, -4]]), -6., (1, 1.6, 2.8)); odcien(g, 0, lambda V: naloty(V, 52)); zar(g, 0, lambda V: .85 * np.exp(-np.maximum(0, np.linalg.norm(V * [1, .8, 1], axis=1) - 20) / 9.) * (np.hypot(V[:, 0], V[:, 2]) < 44))
+    g, st = bryla(pole_stozka, (-114, -10, -104), (104, 76, 104), 1.75, lod, dict(jaskinia=[[0, 5, 26, 9], [0, 6, 0, 26], [4, 5, 44, 11], [6, 5, 60, 11], [3, 5, 78, 10]], lawa=[0, 1.9, 0, 22.3], para=[[8, 58, 26], [-20, 60, 18], [0, 50, -4]]), -6., (1, 1.6, 2.8)); odcien(g, 0, lambda V: naloty(V, 52)); zar(g, 0, lambda V: .85 * np.exp(-np.maximum(0, np.linalg.norm(V * [1, .8, 1], axis=1) - 20) / 9.) * (np.hypot(V[:, 0], V[:, 2]) < 44))
     if lod == 0: st['miejsce']['kola'].append([0, 0, 22.5, 8])
     return g, st
 
@@ -270,7 +270,7 @@ def _usyp_kat(P):
     x, y, z = P[..., 0], P[..., 1], P[..., 2]; r = np.hypot(x, z); W = szum(P / 9., 91); us = (y - (3.4 + 1.5 * W) * smooth(10.5, 16, np.abs(x) + 30 * (z < -44)) * smooth(68, 44, r) + .5 + 3 * smooth(58, 72, r) - .5 * szum(P / 2.5, 92)) * .8; return us, 5
 def katedra(s, lod):
     g, st = bryla(lambda P: _usyp_kat(P), (-74, -8, -76), (74, 10, 74), 1.5, lod, None, -4., (1, 1.7, 3)); odcien(g, 0, lambda V: naloty(V, 26, -.2)); szkla(g, [(a, b, r, 600 + k, n) for k, (a, b, r, n) in enumerate(KAT)], lod); st['H'] = 86.
-    if lod == 0: st['miejsce'] = dict(B.mapa(pole_katedry, (-74, -8, -76), (74, 92, 74), pc=60), jaskinia=[[0, 8, z, 13] for z in (-36, -20, -4, 12, 28)])
+    if lod == 0: st['miejsce'] = dict(B.mapa(pole_katedry, (-74, -8, -76), (74, 92, 74), pc=100), jaskinia=[[0, 8, z, 13] for z in (-36, -20, -4, 12, 28)])
     return g, st
 
 # MASYWY
