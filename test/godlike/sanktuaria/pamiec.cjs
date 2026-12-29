@@ -13,11 +13,13 @@ const {open}=require('../../chronicle/gracz.cjs');
    // osierocone: geometrie trzymane przez renderer, których nie ma już w scenie (żywe obiekty gry, np. statek pierwszy raz w kadrze, się nie liczą)
    orphan:()=>{const g=new Set();G.scene.traverse(o=>{if(o.geometry?._listeners?.dispose?.length)g.add(o.geometry)});return R.info.memory.geometries-g.size},
    n:()=>({orphan:PM.orphan(),geo:R.info.memory.geometries,tex:R.info.memory.textures,prog:R.info.programs.length,loaded:list.filter(s=>s.view.loaded).map(s=>s.id)}),
+   // kopie: programy o tym samym kodzie shadera pod różnymi kluczami three (np. klucz z licznikiem albo nowym numerem źródła); wlasne: programy materiałów sanktuariów
+   programy:()=>{const gl=R.getContext(),W=PM.src??=new Map(),ile=new Map();let bez=0,wlasne=0;for(const q of R.info.programs){if(!W.has(q.id)){const a=gl.getAttachedShaders(q.program)||[];W.set(q.id,a.map(x=>gl.getShaderSource(x)).join('|'))}const src=W.get(q.id);if(!src)bez++;if(q.name.startsWith('sanct_'))wlasne++;const k=q.name+src;ile.set(k,(ile.get(k)||0)+1)}return {kopie:[...ile.values()].reduce((a,n)=>a+n-1,0),bez,wlasne}},
    s:id=>list.find(s=>s.id===id),
    // wszystko, co sanktuarium pokazało: siatki, tekstury materiałów i uniformów; po odlocie każda rzecz spoza sceny musi dostać dispose
    track:id=>{const g=PM.G=new Set(),t=PM.T=new Set(),gone=PM.gone=new WeakSet(),mark=x=>x.addEventListener('dispose',()=>gone.add(x));PM.s(id).view.root.traverse(o=>{if(o.geometry&&!o.isSprite)g.add(o.geometry);for(const m of [o.material].flat())if(m){for(const v of Object.values(m))if(v?.isTexture)t.add(v);for(const u of Object.values(m.uniforms||{}))if(u?.value?.isTexture)t.add(u.value)}});g.forEach(mark);t.forEach(mark);return [g.size,t.size]},
    left:()=>{const g=new Set(),t=new Set();G.scene.traverse(o=>{if(o.geometry)g.add(o.geometry);for(const m of [o.material].flat())if(m)for(const v of Object.values(m))if(v?.isTexture)t.add(v)});const f=(S,k)=>[...S].filter(x=>!PM.gone.has(x)&&!k.has(x)&&R.properties.has?.(x)!==false);return {geo:f(PM.G,g).length,tex:f(PM.T,t).map(x=>x.image?.src?.split('/').pop()||x.constructor.name)}}};PM.home=PM.far()});
- const away=async()=>{await p.evaluate(()=>{PM.put(PM.home);PM.frames(12)});await p.waitForTimeout(400);return p.evaluate(()=>{PM.frames(4);return PM.n()})};
+ const away=async()=>{await p.evaluate(()=>{PM.put(PM.home);PM.frames(12)});await p.waitForTimeout(400);return p.evaluate(()=>{PM.frames(4);return {...PM.n(),...PM.programy()}})};
  const visit=async id=>{await p.evaluate(id=>{const s=PM.s(id);PM.put(s.world(new G.THREE.Vector3(120,90,520)));for(let i=0;i<20;i++){B.turn(s.O,.5);B.step()}PM.frames(4)},id);await p.waitForFunction(id=>PM.s(id).view.ready,id,{timeout:60000});return p.evaluate(()=>{PM.frames(8);return PM.n()})};
  const a0=await away();ok(!a0.loaded.length,'z daleka żadne sanktuarium nie jest wczytane',a0);
  const ids=await p.evaluate(()=>PM.ids);ok(ids.length>=2,'są sanktuaria do sprawdzenia',{ids});
@@ -29,8 +31,9 @@ const {open}=require('../../chronicle/gracz.cjs');
   // tekstury innych obiektów (statki, planety) dochodzą, gdy pierwszy raz wejdą w kadr, dlatego tekstury miejsca liczy się wyżej po sztuce, a tu tylko geometrie
   // jednorazowo dochodzi egzemplarz oddany do puli gry (np. zestrzelony statek); wyciek rośnie przy każdym powrocie, a zasoby miejsca sprawdza po sztuce warunek wyżej
   ok(Math.min(h[1].orphan-h[0].orphan,h[2].orphan-h[1].orphan)<=0&&h[2].orphan-h[0].orphan<=1,id+': po trzech wizytach nie przybywa geometrii bez właściciela w scenie',{osierocone:h.map(x=>x.orphan),geometrie:h.map(x=>x.geo)});
-  // inny obiekt gry może raz dołożyć swój program, gdy pierwszy raz wejdzie w kadr; przyrost przy każdym powrocie to już mnożenie
-  ok(Math.min(h[1].prog-h[0].prog,h[2].prog-h[1].prog)<=0,id+': powrót nie mnoży programów',{po:h.map(x=>x.prog)});
+  // obok niektórych sanktuariów jest planeta: jej rośliny i statki, pierwszy raz w kadrze, dokładają własne, różne programy przez kilka wizyt (liczba ogólna nic nie mówi).
+  // Mnożenie = drugi egzemplarz tego samego programu albo nowy program materiału sanktuarium po powrocie
+  ok(h[2].kopie<=h[0].kopie&&h[2].wlasne<=h[0].wlasne&&!h[2].bez,id+': powrót nie mnoży programów',{po:h.map(x=>x.prog),kopie:h.map(x=>x.kopie),wlasne:h.map(x=>x.wlasne),bezZrodla:h[2].bez});
   // odlot w trakcie wczytywania
   const urwany=async()=>{await p.evaluate(id=>{const s=PM.s(id);PM.put(s.world(new G.THREE.Vector3(120,90,520)));B.step(2);PM.put(PM.home);PM.frames(3)},id);await p.waitForTimeout(1500);return away()};
   // pierwszy urwany odlot może raz dołożyć teksturę innego obiektu gry (pierwsze wejście w kadr); wyciek rośnie za każdym razem, więc liczy się przyrost przy powtórkach
