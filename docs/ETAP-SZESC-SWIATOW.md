@@ -32,7 +32,8 @@ Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje inte
 - [~] cięcia kierunkowe, serie, ataki zachowujące pęd, pościg, krótkie mignięcia, przechwycenie, uniki z obrotem, ruch obronny pierścienia, parady, nurkowanie, przejścia powietrze–ziemia, podbicie z ziemi w powietrze
   - c0a7ede, test `walka/powietrze`; brak jeszcze nagrania
 - [x] jeden czytelny system celu: ekran, odległość, widoczność, zagrożenie, przewidywanie ruchu, dotychczasowy cel, zasłonięcie, ręczny wybór; bez przeskakiwania na obce cele
-- [ ] każda broń: zgodny obraz, kolizja i obrażenia
+- [~] każda broń: zgodny obraz, kolizja i obrażenia
+  - `docs/ZGODNOSC-BRONI.md`, test `walka/zgodnosc`; otwarte różnice opisane w dokumencie czekają na decyzję właściciela
 
 ## 4. Odczucie ciosu
 - [~] zatrzymanie, impuls kamery, odrzut broni, zachwianie wroga, cząstki wg materiału, światło, fala, ślad na powierzchni, odłamki, dźwięk; różnice: ciało, pancerz, skała, lód, drewno, tarcza, statek, powierzchnia planety
@@ -48,7 +49,8 @@ Stan: `[ ]` nie ma, `[~]` częściowo, `[x]` jest i sprawdzone. Aktualizuje inte
   - tak, to synchronizacja z ekranem. 28.12, 1080p, zasilanie z sieci, GPU mediana/p95 ms, Wysoka → Ultra: dżungla 7,0/9,7 → 8,6/11,3; osada 8,3/11,1 → 9,9/11,2; walka 10,6/13,9 → 11,8/17,9; Lewiatan 5,1/7,5 → 5,9/9,1
 - [~] preset Ultra: 1080p, RTX 5060 Laptop, stabilnie 60+ kl./s; „Wysoka” bez zmian wydajności
   - GPU mieści się w 16,7 ms (w walce p95 17,9). Klatka w walce: p95 21 ms na obu ustawieniach, ogranicza procesor; pomiar przy pracujących agentach (CPU 58%), do powtórzenia na wolnej maszynie
-- [ ] widoczność bohatera na LODOWEJ i VELINIE
+- [x] widoczność bohatera na LODOWEJ i VELINIE
+  - jasność bohater/tło (0–255), lot pod słońce: LODOWA 222/230 → 140/209, VELIN 118/205 → 68/205. Przyczyną była poświata jasnego nieba, nie sama mgła; test `wild/widocznosc`
 
 ## 7. Dźwięk
 - [~] przestrzeń, tłumienie, pogłos, kroki wg materiału, wiatr, las, zwierzęta, wodospady, pod wodą, miecz, trafienia, pierścień, bliskość bossa i czarnej dziury, miks adaptacyjny, przejście atmosfera–próżnia

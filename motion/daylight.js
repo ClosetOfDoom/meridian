@@ -69,7 +69,7 @@ const resolve=common+`
 uniform sampler2D sceneTex,volume;
 uniform vec3 lamps[8],sky,dark;uniform float lit,haze,gain;uniform sampler2D grit;uniform vec4 cloudU,cloudV;uniform float ms,leaf,soft;
 // pogoda: wx = mokro, chmury, deszcz, błysk; wc = barwa i siła pokrywy (śnieg, pył); motion/weather-cycle.js
-uniform vec4 wx,wc,seaC,hero;uniform vec2 mist;uniform vec3 mistC;
+uniform vec4 wx,wc,seaC,hero,lotnik;uniform float zimny;uniform vec2 mist;uniform vec3 mistC;
 float dropRing(vec2 p,float s){vec2 i=floor(p),f=fract(p)-.5;float h=hash(i*7.+s),t=fract(time*(1.1+.5*h)+h*9.),d=length(f+.28*vec2(h-.5,fract(h*17.)-.5));return sin((d-t*.46)*44.)*smoothstep(.09,0.,abs(d-t*.46))*(1.-t);}
 // MSAA: liść ustawiony kantem trafia w jedną próbkę i zostawia własną głębię pod barwą nieba (ciemne kropki). Samotny bliski piksel dostaje głębię tła
 vec3 surfaceAt(){
@@ -91,6 +91,8 @@ void main(){
  float body=0.,spot=0.;
  if(hero.w>0.&&len<160.){vec3 h=mat3(toWorld)*v-hero.xyz;float hy=dot(h,axis),hr=length(h-axis*hy);
   body=hero.w*(1.-smoothstep(3.,4.4,hr))*smoothstep(-.05,.45,hy)*(1.-smoothstep(8.8,9.8,hy));spot=hero.w*exp(-hr*hr/5.5)*(1.-smoothstep(.25,1.1,abs(hy)));}
+ // w powietrzu (świat zimny) maska jest kulą wokół ciała: blask słońca we mgle leży za bohaterem, a nie na nim
+ float air1=0.;if(lotnik.w>0.&&len<160.){air1=lotnik.w*(1.-smoothstep(6.5,9.,length(mat3(toWorld)*v-lotnik.xyz)));body=max(body,air1);}
  if(len<850.){
   vec3 n=normalize(cross(slope(v,vec2(pixel.x,0.)),slope(v,vec2(0.,pixel.y))));
   vec3 w=mat3(toWorld)*v,N=mat3(toWorld)*n;
@@ -240,7 +242,9 @@ void main(){
  }
 #endif
  float phase=pow(max(0.,dot(ray,sun)),6.);
- result+=mix(vec3(1.,.89,.61),vec3(1.,.41,.12),dusk)*day*density*(.019+mix(.56,.22,min(1.,haze*4.))*phase+.047*dusk)*(1.-.9*wx.y)*sum/wt*kL.z;
+ result+=mix(vec3(1.,.89,.61),vec3(1.,.41,.12),dusk)*day*density*(.019+mix(.56,.22,min(1.,haze*4.))*phase+.047*dusk)*(1.-.9*wx.y)*(1.-.85*air1)*sum/wt*kL.z;
+ // zimne światy: białe niebo i mgła zostają pod progiem poświaty (0,82), bo szeroka poświata nieba wybielała bohatera lecącego pod słońce; tarcza słońca, klinga, pierścień i latarnie świecą jak dotąd
+ if(zimny>0.){float Lz=dot(result,vec3(.2126,.7152,.0722)),hc=max(c0.r,max(c0.g,c0.b));if(Lz>.66)result*=mix(1.,(.66+.14*(1.-exp((.66-Lz)/.4)))/Lz,zimny*day*(1.-(len>2500.?smoothstep(1.9,3.2,hc):smoothstep(1.05,1.6,hc))));}
  gl_FragColor=vec4(mix(c,result,fade),1.);
 }`;
 function target(size,depth){
@@ -260,7 +264,7 @@ export function daylight(G,F){
  ortho.layers.set(27);const ortho2=new T.OrthographicCamera(-480,480,480,-480,1,2600);ortho2.layers.set(27); // daleka mapa cieni (Ultra)
  const V=()=>new T.Vector3(),cam=V(),M=new T.Matrix4(),bias=new T.Matrix4().makeScale(.5,.5,.5).setPosition(.5,.5,.5);
  const u={};for(const [k,value] of Object.entries({depthTex:color.depthTexture,shadowTex:map.depthTexture,shadowTex2:map2.depthTexture,toSun2:new T.Matrix4(),sceneTex:color.texture,volume:vol.texture,
- invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,moon:0,snow:0,kL:new T.Vector4(1,1,1,1),ms:0,leaf:1,soft:0,wx:new T.Vector4(),wc:new T.Vector4(),mist:new T.Vector2(),mistC:new T.Color(),seaC:new T.Vector4(),hero:new T.Vector4(),grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
+ invP:camera.projectionMatrixInverse,toWorld:camera.matrixWorld,toSun:new T.Matrix4(),sun:V(),axis:V(),air:new T.Color(),pixel:new T.Vector2(),lamps:Array.from({length:8},V),lit:0,day:0,dusk:0,fade:0,density:1,time:0,haze:0,aoN:12,kAo:1,sky:V(),dark:V(),gain:1,moon:0,snow:0,kL:new T.Vector4(1,1,1,1),ms:0,leaf:1,soft:0,wx:new T.Vector4(),wc:new T.Vector4(),mist:new T.Vector2(),mistC:new T.Color(),seaC:new T.Vector4(),hero:new T.Vector4(),lotnik:new T.Vector4(),zimny:0,grit:mineral(),cloudU:new T.Vector4(),cloudV:new T.Vector4()}))u[k]={value};
  // jakość z ustawień grafiki: stałe kompilowane w shaderze; wyłączone przebiegi nie są rysowane
  // gfx.light: siła składników dla laboratorium (0 = składnik nie jest liczony), `twin` = druga połowa podziału ekranu w tej samej klatce gry
  const K=gfx.light={ao:1,shadows:1,rays:1,fog:1,aoSky:1,story:1,leaf:1,air:1,soft:1,twin:false,u,color,relight(){if(active?.story)dust.swarm.visible=!!K.air&&active.zone.root.visible;u.kAo.value=K.aoSky;u.kL.value.set(K.ao,K.shadows,K.rays,K.fog);if(tune())march.material.needsUpdate=finish.material.needsUpdate=true}};
@@ -318,7 +322,8 @@ export function daylight(G,F){
   if(stale){mapAt.copy(H.pos);mapSun.copy(sun);ortho.position.copy(H.pos).addScaledVector(sun,465);
   ortho.up.copy(active.east);ortho.lookAt(H.pos);ortho.updateMatrixWorld()}
   u.toSun.value.copy(bias).multiply(ortho.projectionMatrix).multiply(ortho.matrixWorldInverse).multiply(M.makeTranslation(cam.x,cam.y,cam.z));
-  {const h=u.hero.value,A=u.axis.value,r=F.landed&&F.heightAt&&!F.swim?F.heightAt(F.landed,M1.copy(H.pos).sub(F.landed.ctr).normalize()):0,up=r?H.pos.distanceTo(F.landed.ctr)-r:9;h.w=r?Math.max(0,1-Math.max(0,up-2.4)/5):0;if(h.w){M1.multiplyScalar(r).add(F.landed.ctr).sub(cam);h.x=M1.x;h.y=M1.y;h.z=M1.z}}
+  {const h=u.hero.value,A=u.axis.value,r=F.landed&&F.heightAt&&!F.swim?F.heightAt(F.landed,M1.copy(H.pos).sub(F.landed.ctr).normalize()):0,up=r?H.pos.distanceTo(F.landed.ctr)-r:9;h.w=r?Math.max(0,1-Math.max(0,up-2.4)/5):0;if(h.w){M1.multiplyScalar(r).add(F.landed.ctr).sub(cam);h.x=M1.x;h.y=M1.y;h.z=M1.z}
+   u.zimny.value=active.eco===3?1:0;const l=u.lotnik.value;l.w=active.eco===3&&!F.swim?1-h.w:0;if(l.w){M1.copy(H.pos).sub(cam);l.x=M1.x;l.y=M1.y;l.z=M1.z}}
   // daleka mapa: co ósmą klatkę, w tej, w której bliska odpoczywa; po skoku bohatera od razu
   const wantFar=!K.twin&&defines.CASC>0&&(++far2.n>=8&&!(active.wild&&stale)||far2.at.distanceTo(H.pos)>90||far2.sun.dot(sun)<.9998);
   if(wantFar){far2.n=0;far2.at.copy(H.pos);far2.sun.copy(sun);ortho2.position.copy(H.pos).addScaledVector(sun,1300);ortho2.up.copy(active.east);ortho2.lookAt(H.pos);ortho2.updateMatrixWorld()}
@@ -367,7 +372,7 @@ export function daylight(G,F){
    dust(null);active=null;return
   }
   const fade=1-T.MathUtils.smoothstep(alt,510,1120),e=n.dot(b.sun),day=T.MathUtils.smoothstep(e,-.17,.23),dusk=1-T.MathUtils.smoothstep(Math.abs(e),.02,.37);
-  dust(b.story&&!K.air?null:b,zone,day);active={name:b.n,zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,more:b.more,wild:!!b.wild,story:!!b.story,sea:b.seaR??(b.sea===undefined?0:b.R*(1+b.sea)-.15),far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.snow.value=+(b.eco===3);u.moon.value=b.story?0:b.wild||b.eco===1?.95:0; /* poświata nieba w nocy: pod koronami ciemne barwy nie wpadają w czerń, jasne (latarnie, chorągwie) bez zmian */u.gain.value=b.gain??(b.wild?1.14:1);
+  dust(b.story&&!K.air?null:b,zone,day);active={name:b.n,eco:b.eco,zone,fade,east:b.sites[0].north,ctr:b.ctr,extra:b.extra,more:b.more,wild:!!b.wild,story:!!b.story,sea:b.seaR??(b.sea===undefined?0:b.R*(1+b.sea)-.15),far:/^(skyline|scree|treeFar|tuft)/};u.aoN.value=b.wild?Math.round(AO[gfx.ao]*.6):AO[gfx.ao];u.haze.value=b.haze??(b.wild?.72:0);u.sky.value.set(...(b.sky||[.39,.49,.64]));u.dark.value.set(...(b.night||[.79,.91,1.08]));u.snow.value=+(b.eco===3);u.moon.value=b.story?0:b.wild||b.eco===1?.95:0; /* poświata nieba w nocy: pod koronami ciemne barwy nie wpadają w czerń, jasne (latarnie, chorągwie) bez zmian */u.gain.value=b.gain??(b.wild?1.14:1);
   u.axis.value.copy(n);u.sun.value.copy(b.sun);u.time.value=S.t;
   u.day.value=day;u.dusk.value=dusk;u.density.value=b.dens??(b.wild?.66:[0,1.03,.82,.96][b.eco]);
   u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);

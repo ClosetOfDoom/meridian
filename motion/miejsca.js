@@ -50,7 +50,7 @@ export function miejsca(G,F,{ground,mark}){
  const wysokosc=(g,x,z)=>{const u=(x-g.x0)/g.krok,v=(z-g.z0)/g.krok,i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>=g.nx-1||j>=g.nz-1)return 0;const c=i*g.nz+j,a=u-i,e=v-j;return (g.top[c]*(1-a)+g.top[c+g.nz]*a)*(1-e)+(g.top[c+1]*(1-a)+g.top[c+g.nz+1]*a)*e};
  // Wierzch bryły jest gruntem tylko dla kogoś, kto jest nad nim: pod stropem i obok ściany zostaje zwykły grunt
  function over(b,d,r){const L=blisko(b,d);if(!L.length)return r;
-  for(const m of L){if(d.dot(m.n)<m.cos)continue;const g=m.dane?.siatka;if(!g||b.absT>0||b.cutT>0)return r;local(m,d,l);if(m.dane.grunt){const t=wysokosc(g,l.x,l.z);return t>0?Math.max(r,base(m)+t):r}
+  for(const m of L){if(d.dot(m.n)<m.cos)continue;const g=m.dane?.siatka;if(!g||b.absT>0||b.cutT>0)return r;local(m,d,l);if(m.dane.grunt){const t=wysokosc(g,l.x,l.z),e=base(m)+t-r;return t>0&&e>0?r+e*Math.min(1,t/3):r} // na stoku brzeg usypiska wystaje nad grunt: wejście łagodne, bez progu do 3 j.
    const i=cell(m,l.x,l.z);if(i<0)return r;const top=g.top[i];if(!top)return r;
    const stopy=H.pos.distanceTo(b.ctr)-base(m),c=g.strop[i];if(stopy<Math.max(c,top-Math.max(2.5,-(F.jv||0)/20)))return r;return Math.max(r,base(m)+top)}
   return r}
