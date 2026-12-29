@@ -191,6 +191,9 @@ Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygl
 - **Najeźdźcy** (`BARWY`): barwa tkanin (pięć chorągwi), obręcze i pas na hełmie malowane farbą, każdy naramiennik osobnej wielkości, ostrze, skrzydła i ogon, zgarbienie i przechył. Żar zostaje w barwie Dominium.
 - **Latające** (`OSOBNIK` w `motion/flyer.js`): pięć osobników o innej wielkości, głowie, ogonie, odcieniu, plamkach, wyszczerbieniu skrzydła i udziale szybowania; piąty jest młody i nigdy nie atakuje.
 - Temperament to na razie sam ruch w bezruchu i postawa, nie decyzje w walce.
+- **Wiek drapieżników** (`wiekDrapieznika()`): podrostek jest mniejszy, z większą głową i uszami i krótką grzywą, stary ma siwiznę, blizny i cięższą grzywę. Ciężki osobnik nigdy nie jest podrostkiem.
+- **Temperament** (`charakter()`: śmiałość, ciekawość, lenistwo) rządzi tylko spokojem: jak często zwierzę podnosi głowę, jak długo drapieżnik patrzy z daleka i odpoczywa, jakim krokiem obchodzi teren, jak nosi głowę. `motion/foe-mind.js` go nie czyta: test porównuje walkę dwóch skrajnych temperamentów klatka po klatce.
+- **Strumieniec** (`osobnik(key)` w `motion/serpent.js`): ziarno z nazwy świata i strumienia. Wielkość i wiek, głowa, szyja, odcień, cętki, siwizna, ciekawość. Odległości groźby i nurkowania są wspólne.
 - Test `walka/osobniki`; kadry `tools/qa/stwory-kadry.cjs --only rzadStado,rzadWrogi,rzadZbiry,rzadBrutale,rzadLat`.
 
 ## Wędrówka stada na PIASKOWEJ (`motion/karawana.js`)

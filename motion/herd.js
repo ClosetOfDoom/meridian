@@ -2,6 +2,7 @@
    stadem) i drapieżniki (terytorium, podchodzenie, pościg, posiłek, odpoczynek). Zachowanie wobec bohatera (zasięg 83 j., cios, obrażenia)
    zostaje w habitat.js bez zmian: ten moduł steruje zwierzęciem tylko wtedy, gdy nie zajmuje się nim bohater.
    Stan w polach obiektu zwierzęcia, bez alokacji na klatkę. */
+import {charakter} from './species.js';
 export const HERD=5,TERRITORY=92,SIGHT=70,ODSTEP=36;
 export function herds(ciasno=null){
  // postój poza kępami roślin i przeszkodami: najbliższe najluźniejsze miejsce wokół zadanego punktu (stałe dla zwierzęcia, odświeżane co ok. 2 s)
@@ -81,7 +82,7 @@ export function herds(ciasno=null){
   return postoj(o,t,night)
  }
  function postoj(o,t,night){
-  o.go=false;o.pose=night||foul>.5&&(o.id*.618%1)<.55?'rest':Math.sin(t*.43+o.phase*2.9)>-.35?'graze':'look';return to(o.x,o.z,0)
+  o.go=false;o.pose=night||foul>.5&&(o.id*.618%1)<.55?'rest':Math.sin(t*.43+o.phase*2.9)>-.05-.6*charakter(o).smialosc?'graze':'look';return to(o.x,o.z,0)
  }
  // samotnicy: spokojny drapieżnik schodzi innemu z drogi, zanim zajmie się czymkolwiek poza polowaniem
  function rywal(o){let x=0,z=0,n=0;for(const q of list){if(q===o||!q.hostile||q.hp<=0)continue;const ex=o.x-q.x,ez=o.z-q.z,d=Math.hypot(ex,ez);if(d>=ODSTEP+(o.ustap?12:0))continue;const k=(ODSTEP+12-d)/Math.max(d,.1);x+=d<.1?Math.sin(o.id):ex*k;z+=d<.1?Math.cos(o.id):ez*k;n++}
@@ -89,20 +90,20 @@ export function herds(ciasno=null){
  function predator(o,t,dt,night){
   o.mt-=dt;if((o.mode==='patrol'||o.mode==='rest')&&rywal(o)){o.spy=0;o.low=0;o.face=null;return out}
   const far=Math.hypot(o.x-o.home.x,o.z-o.home.z);
-  if(o.mode==='eat'){o.pose='graze';if(o.mt<=0){o.mode='rest';o.mt=24+o.id*3}return to(o.x,o.z,0)}
+  if(o.mode==='eat'){o.pose='graze';if(o.mt<=0){o.mode='rest';o.mt=(24+o.id*3)*(.8+.4*charakter(o).lenistwo)}return to(o.x,o.z,0)}
   if(o.mode==='rest'){if(o.mt<=0){o.mode='patrol';o.mt=14+(o.id*7%13)}const [x,z]=luz(o,o.den.x,o.den.z,t),d=Math.hypot(o.x-x,o.z-z);o.pose=d<3?'rest':null;return to(x,z,d<3?0:6)}
   // z daleka: przystaje przodem do bohatera, nisko, patrzy, potem odchodzi łukiem. Bliżej niż 83 j. o tym, co widzi, decyduje foe-mind.js
   const L=Math.hypot(hx-o.x,hz-o.z);o.wt=(o.wt??o.id*3%11)-dt;
   if(o.mode==='patrol'&&L>40&&L<150){
    if(o.spy>0){o.spy-=dt;o.low=.75;o.face=Math.atan2(hx-o.x,hz-o.z);if(o.spy<=0){o.low=0;o.face=null;o.wt=9+o.id*2%7}return to(o.x,o.z,0)}
    if(o.wt<=0&&ciasno?.(o.x,o.z,2.6*(o.sc||1)))o.wt=.6; // nie przystaje w środku kępy
-   if(o.wt<=0){o.spy=5+o.id*1.7%4;stats.watches++}
+   if(o.wt<=0){o.spy=3.6+5.4*charakter(o).ciekawosc;stats.watches++}
   }else if(o.spy>0){o.spy=0;o.low=0;o.face=null}
   if(o.mode==='patrol'){
    if(o.mt<=0){ // głodny: najbliższy roślinożerca w zasięgu wzroku i w granicach terytorium
     let best=null,bd=SIGHT;for(const q of list)if(!q.hostile&&q.hp>0&&!(q.down>0)&&!list.some(e=>e!==o&&e.hostile&&e.hp>0&&(e.prey===q||Math.hypot(e.x-q.x,e.z-q.z)<ODSTEP))&&Math.hypot(q.x-o.home.x,q.z-o.home.z)<TERRITORY+20){const d=Math.hypot(q.x-o.x,q.z-o.z);if(d<bd){bd=d;best=q}}
     if(best){o.prey=best;o.mode='stalk';o.mt=26;stats.hunts++}else o.mt=6}
-   const a=t*(night?.09:.06)+o.phase,r=TERRITORY*.42;const s=away(o.den.x+r*Math.sin(a),o.den.z+r*Math.cos(a));return to(s[0],s[1],7)}
+   const a=t*(night?.09:.06)+o.phase,r=TERRITORY*.42;const s=away(o.den.x+r*Math.sin(a),o.den.z+r*Math.cos(a));return to(s[0],s[1],7.9-1.8*charakter(o).lenistwo)}
   const q=o.prey;if(!q||q.hp<=0||q.down>0||far>TERRITORY+45||o.mt<=0){o.prey=null;o.mode='rest';o.mt=16;return to(o.home.x,o.home.z,7)}
   const d=Math.hypot(q.x-o.x,q.z-o.z);
   if(o.mode==='stalk'){if(d<24){o.mode='chase';o.mt=6.5;o.hunts++;if(q.pack)alarm(q,o.x,o.z,3.4)}return to(q.x,q.z,d<40?5.5:10)}

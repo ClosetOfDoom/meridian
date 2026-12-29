@@ -31,13 +31,22 @@ const CHORAGWIE=[[0,0,0,0],[.5,.05,.09,.95],[.07,.17,.42,.95],[.34,.32,.33,.9],[
 const LATY={jasna:[1,.93,.8],ciemna:[.34,.27,.22],ruda:[.95,.55,.3],siwa:[.8,.85,.92],snieg:[1.12,1.14,1.18],kawa:[.3,.22,.18],kosc:[1.3,1.12,.86]};
 /* cechy osobnika wspólne dla wszystkich gatunków: znak [położenie wzoru, siła łaty, siwizna, blizny] (najeźdźca: [strona obręczy, siła farby, liczba obręczy, pas na hełmie]),
    lata barwa łaty albo farby, tkan barwa tkanin, post [zgarbienie, przechył, pochylenie głowy], tempo żywość w bezruchu. Tylko obraz: zachowanie, HP i obrażenia ich nie czytają. */
+// wiek drapieżnika: podrostek (nigdy ciężki osobnik), dorosły, stary (siwizna i blizny); proporcje na skalach kości, wielkość ciała w grze (sc), HP i zasięgi bez zmian
+export const wiekDrapieznika=(o,s)=>{const a=rnd(s,41);return a<.34?'stary':a>.7&&!(o.heavy??((o.id|0)%2===1))?'podrostek':'dorosly'};
+const WIEK={podrostek:{vs:.93,head:1.08,ear:1.16,mane:.7,neck:.96,leg:1.04,tail:.9},stary:{head:1.03,mane:1.16,ear:.92,tail:.94},dorosly:{}};
+const postarz=(t,w)=>{for(const [k,q] of Object.entries(WIEK[w]))t[k]=(t[k]??1)*q;return t};
+/* temperament: smialosc, ciekawosc, lenistwo 0..1 z numeru zwierzęcia. Rządzi tylko spokojem: jak długo patrzy, jak często podnosi głowę, jak długo leży,
+   jakim krokiem obchodzi teren i jak nosi głowę. Walka (motion/foe-mind.js: zapowiedź, przerwy, zasięg, żetony, obrażenia) go nie czyta. */
+export function charakter(o){
+ if(o.charakter)return o.charakter;const r=((o.id||0)*.618034+(o.phase||0)*.37)%1,s=r<0?r+1:r,w=!o.hostile&&!o.raid?age(o):'';
+ return o.charakter={smialosc:w==='lead'?between(s,61,.8,1):w==='young'?between(s,61,0,.4):between(s,61,.1,.95),ciekawosc:w==='young'?between(s,62,.7,1):between(s,62,0,.9),lenistwo:between(s,63,0,1)}}
 export function osobnik(SP,o,s,tr){
  const n=o.id|0,a=rnd(s,41),b=rnd(s,42),c=rnd(s,43);
  if(SP.biped)return {znak:[b<.5?-1:1,.92,n%4,n%3===1?1:0],lata:FARBY[(n*3+1)%4],tkan:CHORAGWIE[n%5],post:[between(s,44,-.05,.12),between(s,45,-.06,.06),between(s,46,-.08,.08)],tempo:between(s,47,.75,1.3)};
- const prey=SP.role==='prey',mlode=prey&&age(o)==='young',stary=prey?age(o)==='lead':a<.34,zimny=o.land==='LODOWA'||o.land==='VELIN',cieply=o.land==='SARGA'||o.land==='PIASKOWA';
+ const prey=SP.role==='prey',w=prey?'':wiekDrapieznika(o,s),mlode=prey&&age(o)==='young',stary=prey?age(o)==='lead':w==='stary',ch=charakter(o),zimny=o.land==='LODOWA'||o.land==='VELIN',cieply=o.land==='SARGA'||o.land==='PIASKOWA';
  const jasny=tr?.dark?.[1]>1.1,L=SP.name==='herd_lodowa'&&o.land==='LODOWA'?jasny?['kawa','kawa','kawa']:['snieg','kosc','snieg']:zimny?['siwa','ciemna','jasna']:cieply?['jasna','ruda','ciemna']:['jasna','ciemna','ruda'];
- return {znak:[s*57+n*3.7,mlode?.35*b:SP.look.lata&&n%5!==1||b<.45?between(s,48,.6,.9):.25*b,stary?.75:mlode?0:.25*a,mlode?0:stary?.8:prey?.2*c:.6*c],lata:LATY[L[n%3]],tkan:[0,0,0,0],
-  post:[mlode?-.02:between(s,44,-.02,.035)*(prey?1:1.6),0,(stary?.06:0)+between(s,46,-.05,.05)],tempo:(mlode?1.3:stary?.8:1)*between(s,47,.88,1.12)}}
+ return {znak:[s*57+n*3.7,mlode?.35*b:SP.look.lata&&n%5!==1||b<.45?between(s,48,.6,.9):.25*b,stary?.75:mlode?0:.25*a,mlode?0:stary?.8:prey||w==='podrostek'?.2*c:.6*c],lata:LATY[L[n%3]],tkan:[0,0,0,0],
+  post:[mlode?-.02:(.035-.055*ch.smialosc)*(prey?1:1.6),0,(stary?.06:0)+.05-.1*ch.smialosc],tempo:(mlode?1.3:w==='podrostek'?1.18:stary?.8:1)*between(s,47,.88,1.12)*(1.1-.2*ch.lenistwo)}}
 export const SPECIES={
  // Dominium (motion/trooper.js): zbir – lekki, w płaszczu, ostrze na przedramieniu; brutal – ciężki, płyty na sprężynach, odpadają w walce
  mob_raider:{name:'mob_raider',file:'assets/forge/mob_raider/mob_raider.glb',role:'raider',biped:true,lods:[44,110],eye:6.6,marks:1,anger:[2,.3,.12],look:{ink:.2,self:.3,rim:.55},run:7.2,strike:.17,recover:.6,
@@ -90,3 +99,5 @@ export const SPECIES={
    glow:[1,.36,.05],bold:k?.6:a==='lead'?1.5:between(s,6,.75,1.25),horn:V?.001:k?.16:f?between(s,7,.5,.66):a==='lead'?1.1:between(s,7,.82,1),varB:V?(k?.3:f?between(s,7,.62,.75):between(s,7,.95,1.15)):.001,varBn:V?(k?.35:between(s,8,.85,1.15)):.001,
    mane:between(s,8,.9,1.15),ear:k?1.25:between(s,9,.9,1.12),head:k?1.22:(V?1.12:1)*between(s,10,.95,1.06),neck:k?.82:(V?.86:1)*between(s,11,.95,1.06),leg:(k?1.12:between(s,12,.95,1.05))*(V?.86:1),paw:V?1.12:1,body:k?.94:V?1.06:1,tail:between(s,13,.85,1.2)}}},
 };
+// wiek nakłada się na cechy każdego drapieżnika
+for(const SP of Object.values(SPECIES))if(SP.role==='predator'){const cechy=SP.traits;SP.traits=(o,s)=>postarz(cechy(o,s),wiekDrapieznika(o,s))}
