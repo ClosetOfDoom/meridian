@@ -266,3 +266,13 @@ SARGA has `eco:2` like PIASKOWA, so earlier it got sand, sandstorms and an orang
 - `bio.kolo[k]` can be a function of plant scale (thin trunks of small copper trees need another factor than big ones). Field functions of a biome are called several times for the same point: `pole()` keeps the last result, so do not use it for fields that read the ground height.
 
 Tests: `test/wild/las-sarga.cjs`, parts `sarga-staly`, `sarga-biegi`, `sarga-obraz`, `sarga-miejsca`.
+
+### NEMEA: swamp, stilt settlement, places, night glow
+- Flooded forest `motion/bagno.js`: shallow wading water (`b.bagno.waga(d)`), trees on stilt roots, reeds and lilies from `bagno.glb` (`nemea_rosliny.py`).
+- Settlement on stilts: layout `motion/osada-nemea.js`, meshes `tools/assets/domy/nemea_osada.py` -> `assets/forge/osady/nemea.glb`. Settlement positions and the save format are unchanged.
+- Places (`nemea_miejsca.py` -> `miejsca.glb`): `idol0` stands in wading water, `pradziad0` hollow fallen trunk with a passage, `gniazdo0` nest towers. `obce()` in `biome-nemea.js` keeps the forest out of them. Plants on a body get a small wind weight (`lekko()`), because place material has a height of 1e4.
+- Night glow `motion/poswiata.js`: one field for leaves, bark and ground (`bio.nocny`), zero by day. Leaf glow is divided by the `diffuse` uniform, because that uniform is dimmed at night.
+- `podmiany` in `biome-nemea.js`: plants and stones still placed by the old plan (`grass`, `fern`, `stone`, `bloom`, `reed`) keep position and count but use atlas geometry; `habitat.js` `podmien()` swaps them when the forest loads. Still low-poly: `cliff`, `tuft` (seen beyond 92 u), `dirt`.
+- SARGA and VELIN street lanterns (`lamp`, `flame`) are built in `tools/assets/domy/domy.py`.
+
+Tests: `test/wild/nemea-bagno.cjs`, `test/wild/nemea-miejsca.cjs` (`mokre`: place standing in water), `test/osada/pale.cjs`.
