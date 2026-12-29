@@ -184,7 +184,7 @@ export function habitat(b,G,F,ground){
  function postawDomy(){if(!b.eco||!osady[b.eco]||bank.house.userData.osada)return;for(const k of osada(bank,b)){const o=groups[k];if(!o)continue;const cap=o.instanceMatrix.count;o.removeFromParent();mats.splice(mats.indexOf(o.material),1);o.material.dispose();o.dispose();batch(k,cap)}center=null}
  const vale=lm?glen(G,root,b,bank,clock,light,()=>las):null;let mgla=null,miejsca=null;const swit=BIO?.zorza?zorza(root,BIO.zorza===true?{}:BIO.zorza):null;
  // czego nie obrasta roślinność spoza lasu: dolina i odkrywalne miejsca
- const zajete=b.dolina||F.miejsca?.of(b).length?(b,d,grass)=>!!(b.dolina&&F.vales.taken(b,d,grass)||F.miejsca?.blocked(b,d,grass?-6:14)):undefined;
+ const zajete=b.dolina||F.miejsca?.of(b).length?(b,d,grass)=>!!(b.dolina&&F.vales.taken(b,d,grass)||(grass?F.miejsca?.runo(b,d,-6):F.miejsca?.blocked(b,d,14))):undefined;
  function add(k,x,y,z,s=1,yaw=0,rx=0,rz=0){
   const o=groups[k];if(gfx.veg<1&&THIN.test(k)&&Math.abs(yaw*17.13)%1>=gfx.veg){if(into&&k!=='tuft'){const q='~'+k;let l=into.get(q);if(!l)into.set(q,l=[]);l.push(x,y,z,s)}return}
   if(into){const q=staged(k);if(q.n>=o.instanceMatrix.count){o.userData.over=(o.userData.over||0)+1;return}

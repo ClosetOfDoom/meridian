@@ -59,7 +59,7 @@ function miejsca(b){
   for(const [x,z,k,sc] of ANCHORS)for(const [u,v] of [[0,0],[10,6],[-8,12],[14,-10],[-14,-8],[0,20],[20,14],[-20,16]]){const X=x+u,Z=z+v;if(!free(s,X,Z,1)||Math.abs(X)<50&&Z>-20||s.homes.some(h=>Math.hypot(X-h[0],Z-h[1])<h[2]+13))continue;s.anchors.push({d:at(s,X,Z),k,sc,x:X,z:Z});break}
   s.anchors.push({d:at(s,...MATKA),k:2,sc:1.30,x:MATKA[0],z:MATKA[1]});return s.anchors}
  // ok(s,d,c): wolne dla klasy c w ostatnim punkcie z local(); reczne(d): drzewa ustawione ręcznie, które mogą stać w kaflu o środku d
- return {lc,local,free,anchors,sites,ok:(s,d,c)=>s===OBCE?!obce().blocked(b,d,c>3?-6:c<2?14:0):free(s,lc.x,lc.z,c),reczne:d=>sites.filter(s=>d.dot(s.axis)>=.9997).flatMap(anchors),at:(i,x,z)=>at(sites[i],x,z),
+ return {lc,local,free,anchors,sites,ok:(s,d,c)=>s===OBCE?!(c>3?obce().runo(b,d,-6):obce().blocked(b,d,c<2?14:0)):free(s,lc.x,lc.z,c),reczne:d=>sites.filter(s=>d.dot(s.axis)>=.9997).flatMap(anchors),at:(i,x,z)=>at(sites[i],x,z),
   // podszyt przy osadzie: rzadszy na placu, niższy przy ścieżce
   runo(d,c){const {lc}=this;if(!lc.s)return true;const hy=Math.hypot(lc.x,lc.z);if(hy<112&&c.t>.30+.5*S(hy,80,112))return false;if(lc.z>200&&lc.z<470){const td=trailDist(lc.x,lc.z);if(td<6.5&&c.k!==K.sciolka0){c.sc*=.62}}return true}}
 }
