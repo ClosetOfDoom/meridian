@@ -87,7 +87,7 @@ export function miejsca(G,F,{ground,mark}){
 export function widokMiejsc(G,F,b,root,las,inv,swiatlo){
  const st=forestStores[BIOM[b.n]],L=(F.miejsca?.of(b)||[]).filter(m=>st.geo[m.geo+'_l0']),C=(F.miejsca?.masywy(b)||[]).filter(m=>st.geo[m.geo+'_l0']);if(!L.length&&!C.length)return null;
  const mats=[],out=[],m4=new T.Matrix4(),w=new T.Matrix4(),p=V(),B=[[-2,-1,230,262],[230,262,640,720],[640,720,5200,6000]];
- const sh=shadowMaterial(las.uniforms,st);mats.push(sh);const M=B.map(f=>{const m=plantMaterial(las.uniforms,{typ:'drzewo',fade:new T.Vector4(...f),H:1e4,st,mech:las.bio.mechMiejsc||las.bio.mech,poswiata:las.bio.poswiata,polysk:las.bio.polysk,dziura:['3.2','3.','.80,.93','.80,.93']});mats.push(m);return m});
+ const sh=shadowMaterial(las.uniforms,st);mats.push(sh);const M=B.map(f=>{const m=plantMaterial(las.uniforms,{typ:'drzewo',fade:new T.Vector4(...f),H:1e4,st,mech:las.bio.mechMiejsc||las.bio.mech,poswiata:las.bio.poswiata,polysk:las.bio.polysk,nocny:!!las.bio.nocny,dziura:['3.2','3.','.80,.93','.80,.93']});mats.push(m);return m});
  for(const m of L){const o=[];for(let k=0;k<3;k++){const g=new T.InstancedMesh(st.geo[m.geo+'_l'+k],M[k],1);g.name='miejsce-'+m.geo+'_'+k;g.frustumCulled=false;g.matrixAutoUpdate=false;root.add(g);o.push(g)}
   const c=new T.InstancedMesh(st.geo[m.geo+'_l1'],sh,1);c.name='miejsceCien-'+m.geo;c.frustumCulled=false;c.matrixAutoUpdate=false;c.layers.set(27);root.add(c);o.push(c);out.push([m,o,efektyMiejsca(m,root,swiatlo)])}
  // masywy: jedna siatka na kształt i poziom; co klatkę wpisane są tylko te, które widać
