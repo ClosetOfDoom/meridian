@@ -11,7 +11,7 @@ const DIR='assets/forge/',ATLAS=DIR+'nemea_atlas/',N3=n=>`${DIR}nemea_${n}/nemea
  biomu=(k,miejsca=true)=>{const D=n=>`${DIR}las_${k}/${n}`;return {glb:['olbrzym','srednie','podszyt',...(miejsca?['miejsca']:[])].map(n=>D(n+'.glb')),info:D(k+'.json'),imp:D('dal.json'),tex:['kolor','nm','dal','dal_n'].map(n=>D(n+'.webp'))}};
 // NEMEA: `stare` pierwsze pliki siatek mają uv kwadratu 2048 (atlas ma dziś 2560 px, z pasem bagna po prawej), `nowe` = opis gatunków z las_nemea
 // biom -> pliki: siatki, opis gatunków, opis impostorów, atlas (barwa, normalne + prześwit), impostory (barwa, normalne)
-const PLIKI={nemea:{glb:[...['olbrzym','srodkowe','podszyt'].map(N3),DIR+'las_nemea/bagno.glb'],stare:3,info:ATLAS+'nemea.json',imp:ATLAS+'nemea_dal.json',nowe:DIR+'las_nemea/nemea.json',tex:['nemea_kolor','nemea_nm','nemea_dal','nemea_dal_n'].map(n=>ATLAS+n+'.webp')},
+const PLIKI={nemea:{glb:[...['olbrzym','srodkowe','podszyt'].map(N3),DIR+'las_nemea/bagno.glb',DIR+'las_nemea/miejsca.glb'],stare:3,info:ATLAS+'nemea.json',imp:ATLAS+'nemea_dal.json',nowe:DIR+'las_nemea/nemea.json',tex:['nemea_kolor','nemea_nm','nemea_dal','nemea_dal_n'].map(n=>ATLAS+n+'.webp')},
  zielona:{glb:['olbrzym.glb','srednie.glb','podszyt.glb','miejsca.glb'].map(Z),info:Z('zielona.json'),imp:Z('dal.json'),tex:['kolor','nm','dal','dal_n'].map(n=>Z(n+'.webp'))},
  lodowa:biomu('lodowa'),velin:biomu('velin'),piaskowa:biomu('piaskowa'),sarga:biomu('sarga')};
 export const forestStores=Object.fromEntries(Object.keys(PLIKI).map(k=>[k,{geo:{},info:null,imp:null,map:null,nm:null,dal:null,dalN:null,ready:false,failed:false}]));const started={};

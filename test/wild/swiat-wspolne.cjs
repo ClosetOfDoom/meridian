@@ -35,7 +35,7 @@ exports.swiat=async o=>{let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL
   if(robi('miejsca')){
    const m=await p.evaluate(()=>{const {H,S}=G,o=[],msgs=[],old=G.msg;G.msg=(a,b)=>{msgs.push(a);return old?.(a,b)};const Q=F.miejsca,l=V();
     for(const m of Q.of(N)){const w=(x,z)=>m.n.clone().multiplyScalar(N.R).addScaledVector(m.X,x).addScaledVector(m.Z,z).normalize(),q={geo:m.geo,name:m.name},g=m.dane.siatka,J=m.dane.jaskinia||[],inn=Q.of(N).filter(x=>x!==m).map(x=>x.n.distanceTo(m.n)*N.R);if(N.dolina)inn.push(N.dolina.n.distanceTo(m.n)*N.R);q.dal=Math.round(Math.min(...inn));
-     q.sucho=+(F.heightAt(N,m.n)-(N.sea===undefined?0:N.R*(1+N.sea))).toFixed(1);
+     q.sucho=+(F.heightAt(N,m.n)-(N.sea===undefined?0:N.R*(1+N.sea))).toFixed(1);q.grunt=+((F.tH(N,m.n,true)-(N.sea??0))*N.R).toFixed(2); // grunt: dno w środku względem lustra wody, bez samej bryły
      // przyjście z daleka: znacznik widoczny, komunikat raz
      land(N,w(0,m.r+900));m.told=false;fr(12);q.znacznik=!m.mark.o.consumed;msgs.length=0;const przod=w(0,m.r+4);land(N,przod);fr(20);land(N,w(0,m.r+90));fr(10);land(N,przod);fr(10);q.komunikat=msgs.filter(x=>x===m.name).length;q.zgaszony=m.mark.o.consumed;
      // rośliny w bryle: żaden pień ani głaz nie stoi w komórce zajętej przez bryłę
@@ -54,7 +54,7 @@ exports.swiat=async o=>{let fail=0;const ok=(c,m)=>{console.log((c?'PASS ':'FAIL
     G.msg=old;return o});
    for(const q of m)console.log('miejsce',JSON.stringify(q));
    ok(m.length>=3&&m.every(q=>q.dal>=2000),m.length+' miejsc, najbliższe sobie '+Math.min(...m.map(q=>q.dal))+' j. (≥ 2000)');
-   for(const q of m){ok(q.znacznik&&q.zgaszony&&q.komunikat===1,q.name+': znacznik z daleka, przy miejscu gaśnie, komunikat raz ('+q.komunikat+')');ok(q.sucho>1.5&&q.wBryle===0,q.name+': '+q.sucho+' j. nad wodą, pni i głazów w bryle '+q.wBryle);ok(q.wScianie===0,q.name+': z '+q.biegi+' biegów prosto w bryłę przez ścianę przeszło '+q.wScianie);
+   for(const q of m){ok(q.znacznik&&q.zgaszony&&q.komunikat===1,q.name+': znacznik z daleka, przy miejscu gaśnie, komunikat raz ('+q.komunikat+')');const mokre=o.mokre?.includes(q.geo);ok((mokre?q.grunt<0&&q.grunt>-2.2:q.sucho>1.5)&&q.wBryle===0,q.name+': '+(mokre?'dno '+q.grunt+' j. względem wody (z założenia stoi w wodzie do brodzenia)':q.sucho+' j. nad wodą')+', pni i głazów w bryle '+q.wBryle);ok(q.wScianie===0,q.name+': z '+q.biegi+' biegów prosto w bryłę przez ścianę przeszło '+q.wScianie);
     if(q.caveSrodek!==undefined)ok(q.caveSrodek>.8&&q.strefa===q.caveSrodek&&q.caveZewn===0&&q.wyjscie<6&&q.podStropem<9,q.name+': cave() w środku '+q.caveSrodek+', na zewnątrz '+q.caveZewn+'; z komory do wyjścia zabrakło '+q.wyjscie+' j. (< 6)');
     if(q.wierzch)ok(Math.abs(q.wierzch[1]-q.wierzch[0])<4,q.name+': na wierzchu '+q.wierzch[0]+' j. bohater stoi na '+q.wierzch[1])}}
   ok(!errors.length,'bez błędów strony '+errors.slice(0,2).join(' | '))

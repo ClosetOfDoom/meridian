@@ -31,7 +31,11 @@ export const MIEJSCA={
  // SARGA: studnia w najniższej niecce, najbliżej pierwszej osady
  SARGA:[{geo:'studnia0',name:'PIERWSZA STUDNIA',sub:'Tu nauczono się liczyć wodę. Każdy karb na kolumnie to jeden suchy rok',d:[-0.0959,0.03351,0.99483],obrot:3.316,r:74,g:.5,H:36,dal:7000},
   {geo:'serce0',name:'SERCE POPIOŁU',sub:'Tunel, którym uszła lawa, prowadzi na brzeg jeziora ognia',d:[0.85569,0.07274,0.51234],obrot:3.054,r:112,g:1,H:58,dal:9000},
-  {geo:'katedra0',name:'KATEDRA Z CZARNEGO SZKŁA',sub:'Iglice skrzyżowały się nad nawą. Nikt jej nie zbudował',d:[-0.3026,-0.47885,-0.8241],obrot:2.967,r:76,g:1,H:86,dal:7000}]};
+  {geo:'katedra0',name:'KATEDRA Z CZARNEGO SZKŁA',sub:'Iglice skrzyżowały się nad nawą. Nikt jej nie zbudował',d:[-0.3026,-0.47885,-0.8241],obrot:2.967,r:76,g:1,H:86,dal:7000}],
+ // NEMEA: idol w zalanym lesie (motion/bagno.js), pień w nizinnej dżungli, wieże na płaskowyżu; idol jest najbliżej pierwszej osady
+ NEMEA:[{geo:'idol0',name:'ZATOPIONY IDOL',sub:'Bagno połknęło miasto. Bóg wciąż patrzy, a w jego ustach pali się światło',d:[.186126,-.026504,.982168],obrot:1.06,r:58,g:.4,H:60,dal:9600},
+  {geo:'pradziad0',name:'POWALONY PRADZIAD',sub:'Runął, zanim powstały osady. Dżungla wyrosła z niego na nowo, a środkiem prowadzi droga',d:[.98312,.11481,-.14243],obrot:1.047,r:88,g:1.2,H:42,dal:7000},
+  {geo:'gniazdo0',name:'WIEŻE GNIAZD',sub:'Pradawni lotnicy odeszli. Na najwyższej skale zostały trzy jaja',d:[.29298,-.12976,.94727],obrot:1.571,r:70,g:1.2,H:80,dal:9000}]};
 export const BIOM={ZIELONA:'zielona',LODOWA:'lodowa',PIASKOWA:'piaskowa',SARGA:'sarga',VELIN:'velin',NEMEA:'nemea'};
 export function miejsca(G,F,{ground,mark}){
  const {H,S}=G,q=V(),l=V(),list=[];

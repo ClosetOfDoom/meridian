@@ -38,8 +38,9 @@ function miejsca(b){
  const sites=b.sites.map(s=>{const south=s.east.clone().cross(s.axis),rand=random(s.seed),homes=[];
   for(let j=0;j<10;j++){const a=1.02+j*.462+rand()*.07,r=68+rand()*25,z=Math.cos(a)*r,px=Math.sin(a)*r,x=px<-24?-88-(j%2)*18:px,sc=.75+rand()*.52;homes.push([x,z,11.86*sc])}
   return {s,axis:s.axis,e:s.east,S:south,homes,anchors:null}});
- const lc={x:0,z:0,s:null};
- const local=d=>{lc.s=null;for(const s of sites){const c=d.dot(s.axis);if(c>.9998){lc.s=s;lc.x=Q*d.dot(s.e)/c;lc.z=Q*d.dot(s.S)/c;break}}return lc.s};
+ const lc={x:0,z:0,s:null},OBCE={miejsce:true},obce=()=>globalThis.F?.miejsca;
+ // osada albo odkrywalne miejsce (motion/miejsca.js), przy którym leży kierunek d; null = dzicz bez ograniczeń
+ const local=d=>{lc.s=null;for(const s of sites){const c=d.dot(s.axis);if(c>.9998){lc.s=s;lc.x=Q*d.dot(s.e)/c;lc.z=Q*d.dot(s.S)/c;return s}}return obce()?.blocked(b,d,70)?OBCE:null};
  // wolne miejsce dla klasy c (0..5) w punkcie x,z osady; > 0 = można
  function free(s,x,z,c){const h=Math.hypot(x,z);
   if(Math.abs(x)<M.rx[c]&&z>-6&&z<(c<2?220:212))return false;
@@ -54,13 +55,13 @@ function miejsca(b){
   for(const [u,v,r] of s.homes)if(Math.hypot(x-u,z-v)<r+M.home[c])return false;
   return true}
  const at=(s,x,z)=>V().addScaledVector(s.e,x).addScaledVector(s.axis,Q).addScaledVector(s.S,z).normalize();
- function anchors(s){if(s.anchors)return s.anchors;s.anchors=[];
+ function anchors(s){if(!s.s)return [];if(s.anchors)return s.anchors;s.anchors=[];
   for(const [x,z,k,sc] of ANCHORS)for(const [u,v] of [[0,0],[10,6],[-8,12],[14,-10],[-14,-8],[0,20],[20,14],[-20,16]]){const X=x+u,Z=z+v;if(!free(s,X,Z,1)||Math.abs(X)<50&&Z>-20||s.homes.some(h=>Math.hypot(X-h[0],Z-h[1])<h[2]+13))continue;s.anchors.push({d:at(s,X,Z),k,sc,x:X,z:Z});break}
   s.anchors.push({d:at(s,...MATKA),k:2,sc:1.30,x:MATKA[0],z:MATKA[1]});return s.anchors}
  // ok(s,d,c): wolne dla klasy c w ostatnim punkcie z local(); reczne(d): drzewa ustawione ręcznie, które mogą stać w kaflu o środku d
- return {lc,local,free,anchors,sites,ok:(s,d,c)=>free(s,lc.x,lc.z,c),reczne:d=>sites.filter(s=>d.dot(s.axis)>=.9997).flatMap(anchors),at:(i,x,z)=>at(sites[i],x,z),
+ return {lc,local,free,anchors,sites,ok:(s,d,c)=>s===OBCE?!obce().blocked(b,d,c>3?-6:c<2?14:0):free(s,lc.x,lc.z,c),reczne:d=>sites.filter(s=>d.dot(s.axis)>=.9997).flatMap(anchors),at:(i,x,z)=>at(sites[i],x,z),
   // podszyt przy osadzie: rzadszy na placu, niższy przy ścieżce
-  runo(d,c){const {lc}=this,hy=Math.hypot(lc.x,lc.z);if(hy<112&&c.t>.30+.5*S(hy,80,112))return false;if(lc.z>200&&lc.z<470){const td=trailDist(lc.x,lc.z);if(td<6.5&&c.k!==K.sciolka0){c.sc*=.62}}return true}}
+  runo(d,c){const {lc}=this;if(!lc.s)return true;const hy=Math.hypot(lc.x,lc.z);if(hy<112&&c.t>.30+.5*S(hy,80,112))return false;if(lc.z>200&&lc.z<470){const td=trailDist(lc.x,lc.z);if(td<6.5&&c.k!==K.sciolka0){c.sc*=.62}}return true}}
 }
 // podszyt zalanego lasu wg wysokości nad wodą h: trzcina łanami na płyciznach, lilie i rzęsa na głębszej, spokojnej wodzie, na wyspach paprocie, taro i grzyby
 function bagienny(d,q,t,s,R,h){

@@ -78,7 +78,33 @@ def lilia(s, lod):
             zz = z * (1, .74, .46)[j]; X = hor(a + j * .5); Y = np.array([-X[2], 0, X[0]]); k = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]], float); P = p + UP * (.10 * j) + .5 * zz * (k[:, :1] * X + k[:, 1:] * Y) + UP * (np.abs(k).sum(1) > 0)[:, None] * zz * (.10, .30, .46)[j]; C = np.ones((5, 4)); C[:, :3] = (1.02, 1.0, 1.02); g.add(P, UP, tile('kwiat', k[:, 0] * .5 + .5, k[:, 1] * .5 + .5), (0, 0), np.array([[0, .16]] * 4 + [[0, .42]]), C, [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]])
     return g, {'H': .9, 'r': 0, 'zasieg': 3.6, 'przypory': []}
 
+def zrodlo_kwiatu(g, p, up, z, ton, sw, lod, c):
+    """kwiat z kafla: trzy (z daleka jedna) miski platkow, kazda wyzej i ciasniej"""
+    X, Z = basis(up, c.uniform(0, 6.28)); k = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]], float)
+    for j in range((2, 1)[lod]):
+        zz = z * (1, .58)[j]; a = .7 * j; x, y = X * math.cos(a) + Z * math.sin(a), Z * math.cos(a) - X * math.sin(a); P = p + up * (.12 * z * j) + .5 * zz * (k[:, :1] * x + k[:, 1:] * y) + up * (np.abs(k).sum(1) > 0)[:, None] * zz * (.16, .42)[j]; C = np.ones((5, 4)); C[:, :3] = ton
+        g.add(P, up, tile('kwiat', k[:, 0] * .5 + .5, k[:, 1] * .5 + .5), (.5, c.random()), np.array([[.2, sw]] * 4 + [[.2, sw * 2.2]]), C, [[0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]])
+
+def trawa(s, lod):
+    """kepa waskich, lukowatych zdzbel; s.kwiaty = drobne kwiaty na lodyzkach"""
+    g = G(); c = gen(s['seed']); n = (s['n'], s['n'] // 2)[lod]
+    for i in range(n):
+        a = i * 2.399963 + c.uniform(-.3, .3); q = 1.45 * math.sqrt((i + .4) / n); p = hor(a) * q; h = s['H'] * c.uniform(.55, 1.05); d = hor(a + c.uniform(-.8, .8)); t = np.linspace(0, 1, (5, 3)[lod])[:, None]; P = p - UP * .22 + UP * h * t * (1 - .18 * t) + d * h * .42 * t ** 2.1
+        ton = np.array(s['odcien']) * c.uniform(.82, 1.14); ribbon(g, P, h * .115 * (1, 1.7)[lod], 'banan' if i % 3 else 'szeroki', UP * .8 + d * .4, (.42 + .72 * t) * ton, .75, c.random(), (0, 1), t[:, 0] ** 1.5)
+    for i in range((s['kwiaty'], s['kwiaty'] // 2)[lod]):
+        a = i * 2.4 + .7; p = hor(a) * c.uniform(.3, 1.3); h = s['H'] * c.uniform(.62, .86); tube(g, np.array([p, p + UP * h]), np.array([.05, .035]), 3, 'kora_s', (.5, .1), (.35, .75, .25)); zrodlo_kwiatu(g, p + UP * h, nrm(UP + hor(a) * .5), .62, s['ton'], .10, lod, c)
+    return g, {'H': s['H'], 'r': 0, 'zasieg': 1.8, 'przypory': []}
+
+def kwietnik(s, lod):
+    """krzew kwiatowy osady: rozeta szerokich lisci, nad nia trzy barwy kwiatow, noca lekko swieca"""
+    g = G(); c = gen(s['seed']); frondset(g, np.array([0, -.1, 0]), (9, 6)[lod], 1.9, .95, 'szeroki', .95, 1.5, (.92, 1, .86), .25, .2, c, (4, 2)[lod], rows=(2, 1)[lod]); frondset(g, np.array([.2, 0, -.2]), (7, 4)[lod], 2.3, .8, 'paproc', .75, 1.3, (.86, 1, .8), .3, .6, c, (4, 2)[lod], rows=(2, 1)[lod])
+    for i in range((13, 8)[lod]):
+        a = i * 2.399963; q = 1.75 * math.sqrt((i + .3) / 13); h = c.uniform(1.0, 1.75) * (1.15 - .25 * q); p = hor(a) * q; e = p * 1.12 + UP * h; tube(g, np.array([p * .7, (p + e) / 2 + UP * .15, e]), np.array([.07, .055, .045]), (4, 3)[lod], 'kora_s', (.3, .1), (.35, .75, .25)); zrodlo_kwiatu(g, e, nrm(UP + hor(a) * .55 * q), c.uniform(.62, .95), ((.74, .68, .70), (.92, .84, .26), (.50, .55, 1.20), (.95, .42, .22))[i % 4], .045, lod, c)
+    return g, {'H': 1.8, 'r': 0, 'zasieg': 2.4, 'przypory': []}
+
 ROD = {
+ 'kwietnik': (kwietnik, 2, [dict(seed=121)]),
+ 'trawa': (trawa, 2, [dict(seed=131, H=2.5, n=17, odcien=(.66, .80, .54), kwiaty=0), dict(seed=132, H=2.2, n=15, odcien=(.76, .84, .50), kwiaty=0), dict(seed=133, H=2.0, n=13, odcien=(.70, .80, .56), kwiaty=3, ton=(.98, .46, .20))]),
  'bagienne': (bagienne, 3, [
   dict(seed=71, H=62, r=2.5, korzenie=11, stopa=8.4, odejscie=12.5, zebra=7, korona=.52, rozwidlenie=.56, zasieg=25, kepy=24, kepa=(6.6, 9.4), splaszcz=.46, lean=.03, la=.9, gie=.8, lisc='o', karty=17, brody=26, liany=14, epifity=7, huby=5, kora=KORA, odcien=(.80, .92, .74)),
   dict(seed=83, H=31, r=1.05, korzenie=9, stopa=3.9, odejscie=7.2, zebra=5, korona=.46, rozwidlenie=.52, zasieg=13.5, kepy=13, kepa=(4.3, 6.0), splaszcz=.50, lean=.15, la=2.6, gie=1.4, lisc='s', karty=13, brody=12, liany=6, epifity=3, huby=4, kora=KORA * [.92, .94, .96], odcien=(.90, 1.0, .74))]),
@@ -86,5 +112,7 @@ ROD = {
  'trzcina': (trzcina, 2, [dict(seed=101, H=5.6, n=11, prom=1.7, odcien=(1, 1, .94))]),
  'lilia': (lilia, 2, [dict(seed=111, kwiaty=3)]),
 }
-PLIK = {'bagno': ['bagienne', 'kikut', 'trzcina', 'lilia']}
-if __name__ == '__main__': main('nemea', ROD, PLIK)
+PLIK = {'bagno': ['bagienne', 'kikut', 'trzcina', 'lilia', 'kwietnik', 'trawa'], 'miejsca': ['idol', 'pradziad', 'gniazdo']}
+if __name__ == '__main__':
+    from nemea_miejsca import MIEJSCA
+    main('nemea', dict(ROD, **MIEJSCA), PLIK)
