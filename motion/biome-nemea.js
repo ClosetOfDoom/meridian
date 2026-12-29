@@ -78,7 +78,11 @@ const opis=k=>{const i=K[k],tree=i<K.kloda0;return {
  lv:i<K.mlode0?'big':i<K.paproc0?'small':i===K.runo0||i===K.sciolka0||i===K.grzyby0?'tiny':'floor',typ:i<K.paproc0||i===K.lilia0?'drzewo':i===K.runo0?'runo':i>=K.sciolka0?'drzewo':'ziele',
  nazwa:i===0?'treeMeshy':i===3?'treeMeshyB':tree?'treeLas':i<=K.kloda1?'logLas':i<=K.glaz1?'stoneLas':i<=K.paproc1?'fernLas':i<=K.taro1?'bushLas':i===K.trzcina0?'bushLas':i===K.lilia0?'litterLas':i===K.runo0?'grassLas':i===K.sciolka0?'litterLas':i===K.grzyby0?'shroomLas':'logRoot'}};
 export const NEMEA={id:'nemea',grupa:'lasNemei',nocny:true,
- kinds:KINDS,K,opis:KINDS.map(opis),
+ // partie dawnego planu (habitat.js, nemea.js): [bryła z atlasu, typ, wysokość, zanik od..do]
+ podmiany:{grass0:['trawa0_l0','runo',2.5,100,132],grass1:['trawa1_l0','runo',2.2,100,132],grass2:['trawa0_l0','runo',2.5,100,132],grass3:['trawa2_l0','runo',2,100,132],
+  fern0:['taro0_l0','ziele',4,150,190],fern1:['paproc1_l0','ziele',2.4,150,190],fern2:['taro1_l0','ziele',4,150,190],fern3:['paproc0_l0','ziele',2.4,150,190],
+  stone0:['glaz0_l0','drzewo',5,400,441],stone1:['glaz1_l0','drzewo',3,400,441],stone2:['glaz0_l0','drzewo',5,400,441],stone3:['glaz1_l0','drzewo',3,400,441],
+  bloom:['kwietnik0_l0','ziele',1.8,420,520],reed:['trzcina0_l0','ziele',5.6,420,520]},kinds:KINDS,K,opis:KINDS.map(opis),
  mlode:K.mlode0,klody:K.kloda0,glazy:K.glaz0,runo:K.paproc0,trawa:K.runo0,ciche:[K.sciolka0,K.korzen0,K.lilia0],pasmoRuna:k=>k>=K.runo0&&k<K.korzen0,
  zasieg:i=>i<K.glaz0?0:i<=K.glaz1?5:4.2,cap:{big:[24,64,220],small:[48,90,220],floor:[420,1400],tiny:[420,1100]},cien:i=>i<3?60:180,
  // kolizje. Najgrubszy olbrzym jest ścianą (r ≥ 6): zatrzymuje falę miecza i kamerę; pozostałe pnie r < 6. cokol: promień nasady z przyporami na wysokości bohatera

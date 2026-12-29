@@ -26,7 +26,7 @@ import {mokro} from './weather-cycle.js';
 import {widokMiejsc} from './miejsca.js';
 import {zorza} from './zorza.js';
 const BIOMY={ZIELONA,LODOWA,VELIN,PIASKOWA,SARGA};
-import {forestStores,mossy} from './forest-assets.js';
+import {forestStores,mossy,plantMaterial} from './forest-assets.js';
 import * as T from 'three';
 import {catalog,V,random,tau,model} from './grove.js';
 import {dress,furnish,CAP,SWAY} from './nemea.js';
@@ -177,7 +177,9 @@ export function habitat(b,G,F,ground){
  for(const k in bank)batch(k,CAP[k]??VCAP[k]??(b.eco?SCAP[k]:undefined)??(k==='skyline'?26000:['scree','tuft'].includes(k)?16000:k==='shade'?400:k==='paver'?390:k.startsWith('grass')?2100:k.startsWith('tree')?320:k.startsWith('fern')||k.startsWith('leaves')?320:160),SWAY[k]??VSWAY[k]??(k.startsWith('grass')?.13:k.startsWith('fern')?.048:(k.startsWith('tree')||k.startsWith('leaves')||k==='palm')?.017:0));
  // LAS (motion/forest.js) NEMEI i ZIELONEJ: drzewa, podszyt, głazy i dalekie gaje; ?las=0 albo brak plików = dawny las
  let las=null;const BIO=J&&b.eco?NEMEA:BIOMY[b.n]||null,LAS=BIO&&new URLSearchParams(location.search).get('las')!=='0';
- function plantForest(){if(las||!LAS||!forestStores[BIO.id].ready)return;las=forest(G,b,root,ground,{frame,inv,bio:BIO,lm});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(Zw||b.bagno)mgla=mglaDolin(G,b,root,ground,inv);if(Zw)vale?.las();miejsca=widokMiejsc(G,F,b,root,las,inv,light);if(center){job=null;again=true}}
+ function plantForest(){if(las||!LAS||!forestStores[BIO.id].ready)return;las=forest(G,b,root,ground,{frame,inv,bio:BIO,lm});const o=groups.skyline,m=o.material;o.geometry.dispose();o.geometry=las.skyGeo.clone();o.material=las.skyMat;mats.push(las.skyMat);m.dispose();if(BIO.podmiany)podmien(BIO.podmiany,forestStores[BIO.id]);if(Zw||b.bagno)mgla=mglaDolin(G,b,root,ground,inv);if(Zw)vale?.las();miejsca=widokMiejsc(G,F,b,root,las,inv,light);if(center){job=null;again=true}}
+ // rośliny i głazy rozstawiane jeszcze dawnym planem (osada, brzegi rzeki): te same miejsca i liczba sztuk, bryła i materiał z atlasu lasu
+ function podmien(P,st){for(const k in P){const [geo,typ,H,b0,b1]=P[k],o=groups[k];if(!o||!st.geo[geo])continue;const m=plantMaterial(las.uniforms,{typ,fade:new T.Vector4(-2,-1,b0,b1),H,st,poswiata:BIO.poswiata,nocny:!!BIO.nocny});mats.splice(mats.indexOf(o.material),1,m);o.material.dispose();o.geometry.dispose();o.geometry=st.geo[geo].clone();o.material=m}}
  // budynki wczytane dopiero po wejściu w strefę: te same partie z nową bryłą, osada układa się od nowa (kominy liczą wysokość z dachu)
  function postawDomy(){if(!b.eco||!osady[b.eco]||bank.house.userData.osada)return;for(const k of osada(bank,b)){const o=groups[k];if(!o)continue;const cap=o.instanceMatrix.count;o.removeFromParent();mats.splice(mats.indexOf(o.material),1);o.material.dispose();o.dispose();batch(k,cap)}center=null}
  const vale=lm?glen(G,root,b,bank,clock,light,()=>las):null;let mgla=null,miejsca=null;const swit=BIO?.zorza?zorza(root,BIO.zorza===true?{}:BIO.zorza):null;
