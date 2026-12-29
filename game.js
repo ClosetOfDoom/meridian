@@ -557,7 +557,7 @@ document.addEventListener('pointerlockchange',()=>{if(!window.__atlasOpen&&!docu
 addEventListener('keydown',e=>{if(e.code==='Space'&&S.running&&!e.repeat){if(S.mode==='free'&&window.F?.hover)F.hover.space();else S.hover=!S.hover}});
 async function startGame(mode){if(!heroLoaded||S.starting)return;S.starting=true;
   if(mode==='free'){S.mode='free';try{const m=await import('./free.js');window.F=m.init(window.G)}catch(e){console.error('free',e);S.mode='camp';S.starting=false;return}}
-  $('start').style.display='none';document.body.classList.add('playing');$('hud').classList.add('on');S.running=true;S.mx=S.my=0;if(mode!=='free')rozgrzej(renderer,scene,camera,()=>composer.readBuffer,apepForma,headG);grab();auInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
+  $('start').style.display='none';document.body.classList.add('playing');$('hud').classList.add('on');S.running=true;S.mx=S.my=0;if(mode!=='free'){if(MS.ok)MS.wake??=makeSolarWake(scene,renderer,{limit:720});rozgrzej(renderer,scene,camera,()=>composer.readBuffer,apepForma,headG,[FL[0].s,seals[0].g,new THREE.Mesh(shotGeo,shotMid),scene.getObjectByName('MeridianSolarWake')])};grab();auInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
   if(mode==='free')msg('Wolny lot','Planety, czarne dziury i to, co w nich mieszka');else msg('Leć ku planecie','Zerwij Pieczęcie Cesarzowej Ciemności')}
 const goMode=m=>{let seen=0;try{seen=localStorage.getItem('mer_intro')}catch(_){}
   if(seen||S.starting||!heroLoaded){startGame(m);return}

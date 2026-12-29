@@ -70,8 +70,9 @@ export function fenrirBody(scene,loader,{n0,R0,ile=4}){
  return F}
 /* Przygotowanie przed walką (kampania nie ładuje free.js, więc nie ma tam motion/warmup.js): tekstury po jednej na zadanie, programy zlecone
    sterownikowi, na końcu niewidocznie mały kadr, który wysyła siatkę na kartę. Bez tego pierwsza klatka walki stała 230–320 ms. */
-export function rozgrzej(r,scene,camera,bufor,F,glowa){if(F.grzane)return;if(!F.ready){if(!F.brak)setTimeout(()=>rozgrzej(r,scene,camera,bufor,F,glowa),200);return}F.grzane=1;
- const co=[F.G,F.links,glowa].filter(Boolean),tex=new Set();for(const c of co)c.traverse(o=>{if(o.material)for(const k of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'])if(o.material[k])tex.add(o.material[k])});
+// dodatki: to, co pojawia się pierwszy raz tuż przed przebudzeniem (błysk, pieczęć, strzał, smuga pierścienia), tylko tekstury i programy
+export function rozgrzej(r,scene,camera,bufor,F,glowa,dodatki=[]){if(F.grzane)return;if(!F.ready){if(!F.brak)setTimeout(()=>rozgrzej(r,scene,camera,bufor,F,glowa,dodatki),200);return}F.grzane=1;
+ const co=[F.G,F.links,glowa,...dodatki].filter(Boolean),tex=new Set();for(const c of co)c.traverse(o=>{if(o.material)for(const k of ['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap'])if(o.material[k])tex.add(o.material[k])});
  const t=[...tex],krok=()=>{if(t.length){r.initTexture(t.shift());return setTimeout(krok,40)}
   const rt=r.getRenderTarget();try{r.setRenderTarget(bufor());for(const c of co)r.compile(c,camera,scene)}finally{r.setRenderTarget(rt)}let n=0;
   (function gotowe(){if(F.G.visible)return;/* walka już trwa */if(n++<60&&!r.info.programs.every(p=>p.isReady()))return setTimeout(gotowe,50);

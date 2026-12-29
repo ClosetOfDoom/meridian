@@ -227,6 +227,7 @@ Wszystko liczy się z ziarna osobnika (`o.id`, `s`), więc to samo zwierzę wygl
 - Apep: brzeg segmentu to punkt w połowie drogi między sąsiadami, więc styki nie mają szczelin (zmierzone do zgięcia 0,43 rad na segment). Szerokość łusek = kula trafień (do 4%); obręcze i kolce wystają poza nią. Obok zniszczonego segmentu widać żarzący się przekrój. 3 rysowania instancji.
 - Fenrir: siatka na sześciu kościach szyi prowadzonych krzywą od barków do głowy, więc kark nadąża za głową w każdą stronę. Łańcuchy biegną od okuć do żywych pieczęci i znikają razem z nimi. Tułów, szyja i lód NIE są przeszkodą ani celem: pocisk przez nie przelatuje, liczy się tylko głowa.
 - Kampania nie ma `warmup.js`, dlatego `rozgrzej()` przygotowuje tekstury, programy i siatki przed walką.
+- **Klatka przebudzenia**: 100–129 ms z wcześniejszego pomiaru to był błąd pomiaru, nie gry. Kamera stała podczas rozgrzewki we wnętrzu planety i skakała do bossa w mierzonej klatce, więc po raz pierwszy rysował się w niej także bohater (dwa programy po 59 ms). W kamerze gry klatka trwa 4–8 ms na RTX 5060 i nie buduje niczego nowego. `rozgrzej()` przygotowuje teraz także błysk, pieczęć, strzał i smugę pierścienia: ich programy powstawały dotąd przy pierwszym użyciu. Test `walka/przebudzenie`.
 - Budowa: `sh tools/assets/bossy/budowa.sh [apep,fenrir]`. Test `walka/bossy-ciala`. Kadry: `bossy-kadry.cjs … --only apepCialo,fenrirCialo`.
 - Bez pliku GLB wracają dawne bryły i walce.
 
