@@ -207,6 +207,11 @@ def sarga():
     B.kloda([A(0, 36, 5.5), A(0, 36, 11.4)], [.95, .8], 10); B.belka(A(0, 32.8, 6.6), A(0, 34.9, 9.8), .4); B.obrot([(9.4, 46.4), (9.5, 45.7), (6.7, 43.4)], 32, SCIANA, 1.03, T=[0, .3, 1]); B.obrot([(.1, 46.4), (9.4, 46.4)], 32, SCIANA, .95, T=[0, 1], na=A(0, -90, 0)); B.obrot([(8.9, 48.4), (9.0, 46.4)], 32, PAS, 1.05, T=[0, 1]); B.obrot([(9.0, 46.4), (8.7, 48.4), (8.9, 48.4)], 32, SCIANA, .8, T=[0, .6, .7], na=None)
     for i in range(8): a = tau * (i + .5) / 8; B.obrot([(.75, 54.6), (.5, 53.8), (.5, 48), (.75, 46.4)], 10, SCIANA, 1.05, tuple(hor(a, 7.2)[[0, 2]]), 1, T=[0, .1, .9, 1])
     B.obrot([(8.3, 54.4), (5, 55.4), (.1, 55.6)], 32, SCIANA, .5, T=[0, .5, 1], na=A(0, 90, 0)); kopula(B, 0, 0, 55.4, 8.0, 8.6, 64, 11, 16); M['tower'] = B
+    # latarnia: gliniany slup z pasem wzoru, na nim azurowa glowica pod kopulka; plomien wisi w srodku
+    B = Bryla(84); B.obrot([(.30, 7.1), (.40, 5.2), (.56, 2.0), (.80, .5), (.95, -1.2)], 16, SCIANA, 1.02, powt=1); B.obrot([(.50, 3.9), (.56, 3.0)], 16, PAS, 1.05, T=[0, 1], powt=1); B.obrot([(1.05, 7.75), (1.18, 7.45), (.75, 7.05), (.30, 6.9)], 16, SCIANA, 1.05, powt=1); B.obrot([(.1, 7.75), (1.05, 7.75)], 16, SCIANA, .8, na=A(0, -90, 0))
+    for i in range(8): a = tau * i / 8; B.kloda([hor(a, 1.0, 7.7), hor(a, 1.30, 8.7), hor(a, 1.24, 9.6), hor(a, .98, 10.35)], [.13, .11, .11, .13], 6, SCIANA, 1.0); B.kloda([hor(a, 1.31, 8.75), hor(a + tau / 16, 1.22, 9.25), hor(a + tau / 8, 1.27, 9.7)], .07, 5, SCIANA, .95, False); B.kloda([hor(a + tau / 8, 1.31, 8.75), hor(a + tau / 16, 1.22, 9.25), hor(a, 1.27, 9.7)], .07, 5, SCIANA, .95, False)
+    B.obrot([(.75, 10.1), (1.32, 10.3), (1.36, 10.55)], 16, SCIANA, .62, na=A(0, 90, 0)); kopula(B, 0, 0, 10.5, 1.3, 1.5, 24, 5, 8); M['lamp'] = B
+    B = Bryla(85); B.obrot([(.05, 10.1), (.42, 9.7), (.70, 8.9), (.62, 8.2), (.05, 7.85)], 12, GLADKA, hexc(0xffb347) * 1.45, powt=1); M['flame'] = B
     K = {}
     def kub(c): b = Bryla(); [b.siatka([[A(x - hx, y1, z - hz), A(x + hx, y1, z - hz), A(x + hx, y1, z + hz), A(x - hx, y1, z + hz), A(x - hx, y1, z - hz)], [A(x - hx, y0, z - hz), A(x + hx, y0, z - hz), A(x + hx, y0, z + hz), A(x - hx, y0, z + hz), A(x - hx, y0, z - hz)]], 7, 0., 0., 1., A(x, (y0 + y1) / 2, z)) or b.plat(A(x - hx, y1, z - hz), A(x + hx, y1, z - hz), A(x + hx, y1, z + hz), A(x - hx, y1, z + hz), 7, UP) for x, z, hx, hz, y0, y1 in c]; return b
     def dol(b=None): b = b or Bryla(); o = naroz(10.7, 9.7, 3.7, 4); o.append(o[0]); b.siatka([[A(x, y, z) for x, z in o] for y in (15.2, -1)], 7, 0., 0., 1., A(0, 7, 0)); b.siatka([[A(x, 15.2, z) for x, z in o], [A(0, 15.2, 0)] * len(o)], 7, 0., 0., 1., UP); return b
@@ -267,6 +272,14 @@ def velin():
         R.belka(A(s * 6, 27.0, -1.7), A(s * 6, 27.0, 1.7), 1.7, .35, KAMIEN, 1.05, obrot=UP); [R.belka(A(s * 6 + x, 27.3, z), A(s * 6 + x, 28.4, z), .22, listwa=KAMIEN) for x in (-1.1, 1.1) for z in (-1.1, 1.1)]; R.belka(A(s * 6, 28.6, -1.6), A(s * 6, 28.6, 1.6), 1.6, .22, KAMIEN, .95, obrot=UP)
     M['roof1'] = R; R = Bryla(83); R.kloda([A(0, 44, 0), A(0, 53, 0)], [.24, .12], 7); choragiew(R, .15, 52.4, 0, 6, 3., faza=2); R.obrot([(.05, 54.6), (.42, 53.7), (.1, 52.9)], 10, GLADKA, hexc(0x9fd8d8) * 1.7, powt=1); M['roof2'] = R; M['lights'] = L
     M['paver'] = bruk(84, hexc(0x8b93a2) * 1.5)
+    # latarnia portowa: kamienna stopa, kuty slup, osmioboczna latarnia ze szprosami pod gontowym daszkiem
+    B = Bryla(85); B.obrot([(.34, 1.7), (.62, 1.35), (.66, .55), (.95, .3), (1.0, -1.2)], 16, KAMIEN, 1., powt=1, rf=sciany8); B.kloda([A(0, 1.2, 0), A(0, 4.2, 0), A(0, 7.4, 0)], [.24, .17, .15], 10, tint=.62)
+    for y, r in ((1.9, .34), (4.3, .28), (7.0, .30)): B.kloda([A(0, y - .14, 0), A(0, y + .14, 0)], r, 10, tint=.55)
+    for s in (-1, 1): B.kloda([A(s * .12, 5.4, 0), A(s * .85, 5.9, 0), A(s * 1.05, 6.8, 0), A(s * .72, 7.35, 0)], [.08, .07, .07, .09], 6, tint=.55)
+    B.obrot([(.98, 7.85), (1.05, 7.65), (.35, 7.3)], 16, DREWNO, .6, powt=1, rf=sciany8); B.obrot([(.05, 7.85), (.98, 7.85)], 16, DREWNO, .5, rf=sciany8, na=A(0, -90, 0))
+    for i in range(8): a = tau * (i + .5) / 8; B.kloda([hor(a, .92, 7.8), hor(a, 1.12, 10.1)], .075, 5, tint=.55); B.kloda([hor(a, 1.02, 8.95), hor(a + tau / 8, 1.02, 8.95)], .05, 4, tint=.55, konce=False)
+    B.obrot([(.1, 10.1), (1.3, 10.1)], 16, DREWNO, .5, rf=sciany8, na=A(0, 90, 0)); B.pokrycie(obly(krzywa([(1.62, 9.95), (1.15, 10.5), (.62, 11.3), (.12, 12.5)]), sciany8), 16, 4, .09, postrz=.16); B.kloda([A(0, 12.3, 0), A(0, 13.5, 0)], [.09, .03], 6, tint=.6); M['lamp'] = B
+    B = Bryla(86); B.obrot([(.05, 10.0), (.78, 9.95), (.74, 8.9), (.62, 7.95), (.05, 7.9)], 16, GLADKA, hexc(0xffc46a) * 1.35, powt=1); M['flame'] = B
     # wieza: kamienny trzon, drewniana galeria, latarnia pod iglica
     B = Bryla(91); sk = lambda v: lerp(9.6, 6.9, max(v, 0) / 33.)
     B.rzedami([(sk(33 - 3 * i), 33 - 3 * i) for i in range(12)] + [(10.6, -3)], 48, KAMIEN, 1., rf=sciany8, powt=5)
