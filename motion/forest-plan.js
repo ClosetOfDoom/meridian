@@ -40,6 +40,8 @@ export function forestPlan(b,ground,bio=NEMEA,lm=null){
  function turn(f,o,len){let alt=null;for(let t=0;t<12;t++){const yaw=(o.y*tau+t*Math.PI/12)%tau,e=V().addScaledVector(eastOf(o.d),Math.cos(yaw)).addScaledVector(southOf(o.d),-Math.sin(yaw)),P=LOGS.map(q=>V().copy(o.d).addScaledVector(e,len*q/R).normalize());
    if(P.some(q=>near0(f,q,bio.klodaOd[0])))continue;if(!P.some(q=>near0(f,q,bio.klodaOd[1],1)))return yaw;alt??=yaw}return alt??o.y*tau}
  function slope(f,d,r,step=5){const a=V().copy(d);a.setComponent(f.i,a.getComponent(f.i)+step/R).normalize();const c=V().copy(d);c.setComponent(f.j,c.getComponent(f.j)+step/R).normalize();return Math.hypot(ground(b,a)-r,ground(b,c)-r)/step}
+ // zalany las: grunt pod wodą (ground() kończy się na poziomie morza); bg(d) > 0 = bagno
+ const bag=bio.bagno&&b.bagno?b.bagno:null,bg=d=>bag&&bag.waga(d)>bio.bagno.prog,wPod=(d,r)=>r>tide+.01?r:tide+Math.min(0,bag.dno(d));
  const pit=d=>b.pits?.some(q=>d.distanceTo(q.n)*R<q.r*1.05);
  // kafel drzew: lista liczb [rodzaj, x,y,z (od środka planety), skala, obrót, pochylenie, ...]
  const W=8;
@@ -48,8 +50,8 @@ export function forestPlan(b,ground,bio=NEMEA,lm=null){
  function trees(f,cx,cy){const out=[],ids=out.ids=[],N=R/TREE,u0=cx/N,v0=cy/N;
   for(let l=0;l<5;l++){const n=Math.round(R/L[l].step),x0=Math.ceil(u0*n-1e-9),x1=Math.ceil((cx+1)/N*n-1e-9),y0=Math.ceil(v0*n-1e-9),y1=Math.ceil((cy+1)/N*n-1e-9);
    for(let x=x0;x<x1;x++)for(let y=y0;y<y1;y++){const o=cand(l,f,x,y);if(!o||!(o.win??=wins(l,f,x,y,o))||pit(o.d))continue;
-    if(l&&near0(f,o.d,bio.odOlbrzyma[l]))continue;
-    const od=l&&l!==3?aside(f,o,bio.odsun[l],L[l].c):o.d,r=ground(b,od);if(r<tide+bio.nadWoda[l])continue;const sl=slope(f,od,r);if(sl>bio.spadek[l])continue;let yaw=o.y*tau;
+    const mk=bg(o.d);if(l&&near0(f,o.d,(mk?bio.bagno:bio).odOlbrzyma[l])||mk&&l===2&&near0(f,o.d,bio.bagno.odSrodkowego,1))continue;
+    const od=l&&l!==3&&(!mk||l===1)?aside(f,o,(mk?bio.bagno:bio).odsun[l],L[l].c):o.d;let r=ground(b,od);if(mk)r=wPod(od,r);else if(r<tide+bio.nadWoda[l])continue;const sl=slope(f,od,r);if(sl>bio.spadek[l])continue;let yaw=o.y*tau;
     if(l===3){const {k,len,s,glebiej}=bio.kloda(o,b);yaw=turn(f,o,len*s);const e=V().addScaledVector(eastOf(o.d),Math.cos(yaw)).addScaledVector(southOf(o.d),-Math.sin(yaw)),a=ground(b,p.copy(o.d).addScaledVector(e,len*s/R).normalize()),c=ground(b,d2.copy(o.d).addScaledVector(e,-len*s/R).normalize());if(o.site&&(!freeAt(p,2)||!freeAt(d2,2)))continue;put(out,k,o.d,Math.min(r,(a+c)/2)-glebiej,s,yaw,0,Math.atan2(a-c,2*len*s));ids.push(f.id+'/'+l+'/'+x+'/'+y)}
     else{const w=bio.gatunek(l,o,r,sl,r-tide,b);if(w){put(out,w[0],od,w[1],w[2],yaw,w[3]);ids.push(f.id+'/'+l+'/'+x+'/'+y)}}}}
   // ustawione ręcznie: rama lądowiska i Matka na NEMEI, pradawne dęby na ZIELONEJ
@@ -66,11 +68,12 @@ export function forestPlan(b,ground,bio=NEMEA,lm=null){
  // kafel podszytu: wysokość gruntu z siatki 9x9 (dwuliniowo), rośliny wg wilgotności, cienia i odległości od ścieżki
  function floor(f,cx,cy){const out=[],N=R/FLOOR,G=8,h=new Float64Array((G+1)*(G+1));
   for(let i=0;i<=G;i++)for(let j=0;j<=G;j++)h[i*(G+1)+j]=ground(b,dir(f,(cx+i/G)/N,(cy+j/G)/N,p));
-  const mid=dir(f,(cx+.5)/N,(cy+.5)/N),near=!!local(mid),rough=b.pits?.some(q=>mid.distanceTo(q.n)*R<q.r*1.2+FLOOR),rnd=random((h32(cx,cy,b.seed+f.id*13)*4294967296)>>>0);
+  const mid=dir(f,(cx+.5)/N,(cy+.5)/N),bagT=bag&&mid.dot(bag.n)>bag.cos-.0002,near=!!local(mid),rough=b.pits?.some(q=>mid.distanceTo(q.n)*R<q.r*1.2+FLOOR),rnd=random((h32(cx,cy,b.seed+f.id*13)*4294967296)>>>0);
   const H=(u,v,d)=>{if(rough)return ground(b,d);u*=G;v*=G;const i=Math.min(G-1,u|0),j=Math.min(G-1,v|0),a=u-i,c=v-j,o=i*(G+1)+j;return (h[o]*(1-c)+h[o+1]*c)*(1-a)+(h[o+G+1]*(1-c)+h[o+G+2]*c)*a};
   const n=bio.gestosc;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const u=(i+rnd())/n,v=(j+rnd())/n,q=rnd(),t=rnd(),s=rnd(),y=rnd()*tau,d=dir(f,(cx+u)/N,(cy+v)/N,d2);if(!own(f,d))continue;
-   const r=H(u,v,d);if(r<tide+bio.nadWodaRuno||pit(d))continue;
+   let r=H(u,v,d);const mk=bagT&&bg(d);if(mk)r=wPod(d,r);if(!mk&&r<tide+bio.nadWodaRuno||pit(d))continue;
    const c=bio.podszyt(d,q,t,s,glade(d),wet(d),R,b,r-tide);if(!c)continue;if(near){const q1=local(d);if(q1){if(!Z.ok(q1,d,c.cls))continue;if(!Z.runo(d,c,q1))continue}}
+   if(c.naWodzie)r=tide+.05;
    const na=lezy(c.k,d,y);if(na&&na[2]>bio.naStok.spadek)put(out,bio.naStok.zamiast,d,r-.05,c.sc,y,(t-.5)*.16);else if(na)put(out,c.k,d,r-c.off,c.sc,y,na[0],na[1]);else put(out,c.k,d,r-c.off,c.sc,y,c.plasko?0:(t-.5)*.16)}
   // rośliny wokół olbrzymów i drzew ustawionych ręcznie
   const wo=bio.wokol,krok=bio.warstwy[0].step,n0=Math.round(R/krok),a0=Math.ceil(cx/N*n0),a1=Math.ceil((cx+1)/N*n0),b0=Math.ceil(cy/N*n0),b1=Math.ceil((cy+1)/N*n0);

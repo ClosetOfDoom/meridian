@@ -97,6 +97,7 @@ export function ground(b,n,fallback){
  let hit=cell(a)||row>0&&cell(a-w-1)||row<h-1&&cell(a+w+1);
  if(!hit)for(let i=-1;i<2&&!hit;i++){const y=row+i;if(y<0||y>=h)continue;hit=cell(y*(w+1)+(col+1)%w)||cell(y*(w+1)+(col+w-1)%w)}
  let r=hit?point.length():fallback(b,n);
+ if(b.bagno)r=b.bagno.wys(n,r);
  for(const c of b.pits||[])r+=offset(c,n,b.R);
  return b.sea===undefined?r:Math.max(r,b.R*(1+b.sea))
 }
@@ -131,53 +132,62 @@ export function excavate(b,normal,power,G,water){
 /* Siatka globu z kraterami. Drobna siatka powstaje tylko w trójkątach przy kraterach; reszta globu to kopia pierwowzoru
    razem z jego normalnymi. Liczenie normalnych całego globu i wpływu kraterów poza ich zasięgiem dawało 200–370 ms
    w klatce startu z planety. */
-function retessellate(b){
- const src=b.reference,P=src.attributes.position.array,K=src.attributes.color.array,I=src.index.array,R=b.R,pits=b.pits;
+export function retessellate(b){
+ const src=b.reference,P=src.attributes.position.array,K=src.attributes.color.array,I=src.index.array,R=b.R,pits=b.pits||[],bag=b.bagno;
  if(!src.attributes.normal)src.computeVertexNormals();
  const N0=src.attributes.normal.array,d=V(),N=V(),step=Math.min(60,Math.max(22,Math.ceil(R*6/src.parameters.widthSegments/9)));
- const margin=R*8/src.parameters.widthSegments,keep=new Uint32Array(I.length),fine=[];let kn=0;
+ const margin=R*8/src.parameters.widthSegments,keep=new Uint32Array(I.length),fine=[],mokre=bag?bag.trojkaty??=niecka(b,I,P):null;let kn=0;
  for(let j=0;j<I.length;j+=3){
+  if(mokre?.has(j))continue;
   const o=3*I[j];N.set(P[o],P[o+1],P[o+2]).normalize();let hit=false;
   for(const h of pits)if(N.distanceTo(h.n)*R<h.r*1.35+margin){hit=true;break}
   if(hit)fine.push(j);else{keep[kn++]=I[j];keep[kn++]=I[j+1];keep[kn++]=I[j+2]}
  }
- const base=P.length/3,per=(step+1)*(step+2)/2,total=base+fine.length*per;
- const pos=new Float32Array(total*3),col=new Float32Array(total*3),nor=new Float32Array(total*3),idx=new Uint32Array(kn+fine.length*step*step*3);
- pos.set(P);col.set(K);nor.set(N0);idx.set(keep.subarray(0,kn));
- let vi=base,ii=kn;
- for(const j of fine){
-  const a0=3*I[j],b0=3*I[j+1],c0=3*I[j+2];let prev=0;
-  for(let a=0;a<=step;a++){
-   const row=vi;
-   for(let z=0;z<=step-a;z++){
-    const u=a/step,v=z/step,w=1-u-v;
-    let x=P[a0]*w+P[b0]*u+P[c0]*v,y=P[a0+1]*w+P[b0+1]*u+P[c0+1]*v,q=P[a0+2]*w+P[b0+2]*u+P[c0+2]*v;
-    d.set(x,y,q).normalize();let shade=1,rock=0,light=0;
-    for(const pit of pits){
-     const radius=d.distanceTo(pit.n)*R/pit.r;if(radius>1.4)continue; // dalej krater nie zmienia ani wysokości, ani barwy
-     const h=offset(pit,d,R);x+=d.x*h;y+=d.y*h;q+=d.z*h;
-     const du=pit.u.dot(d),dv=pit.v.dot(d),ang=Math.atan2(dv,du),X=du*R/pit.r,Z=dv*R/pit.r;
-     const grit=.45+.23*Math.cos(17*X+12*Z+Math.sin(Z*12))+.25*Math.sin(34*Z-6*Math.cos(X*9));
-     const vein=Math.abs(Math.sin(5.5*ang+2.6*radius+Math.sin(7*ang-5*radius)+.32*Math.sin(24*radius+9*ang)));
-     const rim=Math.exp(-((radius-.89-.074*Math.sin(ang*5)-.08*grit)**2)/.02);
-     light=Math.max(light,.16*rim*(.37+grit)+.065*grit*sm(.22,.62,radius)*(1-sm(.66,.93,radius))+.69*(1-sm(.01,.17,vein))*(1-sm(.45,.88,radius))+.22*(1-sm(.02,.2,radius)));
-     rock=Math.max(rock,1-sm(.86,1.09+.18*grit,radius));shade*=1-.7*(1-sm(.45,1.17,radius))}
-    const o=3*vi++;pos[o]=x;pos[o+1]=y;pos[o+2]=q;
-    for(let k=0;k<3;k++){const own=(K[a0+k]*w+K[b0+k]*u+K[c0+k]*v)*shade;col[o+k]=own+((light+.028)*LAVA[k]-own)*rock}
-    if(a){idx[ii++]=prev+z;idx[ii++]=row+z;idx[ii++]=prev+z+1;if(z){idx[ii++]=prev+z;idx[ii++]=row+z-1;idx[ii++]=row+z}}
-   }prev=row
-  }
- }
+ // trójkąty z listy podzielone na st*st części: wierzchołki pierwowzoru, w niecce bagna już z jej kształtem i barwą mułu
+ function podziel(list,st){
+  const per=(st+1)*(st+2)/2,n=list.length*per,o={pos:new Float32Array(n*3),col:new Float32Array(n*3),gl:new Float32Array(n*3),w:new Float32Array(n),idx:new Uint32Array(list.length*st*st*3)};let vi=0,ii=0;
+  for(const j of list){const a0=3*I[j],b0=3*I[j+1],c0=3*I[j+2];let prev=0;
+   for(let a=0;a<=st;a++){const row=vi;
+    for(let z=0;z<=st-a;z++){const u=a/st,v=z/st,w=1-u-v,q=3*vi;for(let k=0;k<3;k++){o.pos[q+k]=P[a0+k]*w+P[b0+k]*u+P[c0+k]*v;o.col[q+k]=K[a0+k]*w+K[b0+k]*u+K[c0+k]*v;o.gl[q+k]=N0[a0+k]*w+N0[b0+k]*u+N0[c0+k]*v}
+     if(bag){d.set(o.pos[q],o.pos[q+1],o.pos[q+2]);const r=d.length(),f=o.w[vi]=bag.waga(d.divideScalar(r));if(f>0){const s=bag.wys(d,r)/r;o.pos[q]*=s;o.pos[q+1]*=s;o.pos[q+2]*=s;const m=bag.barwa(d,r*s);for(let k=0;k<3;k++)o.col[q+k]+=(m[k]-o.col[q+k])*Math.min(1,f*1.6)}}
+     vi++;if(a){o.idx[ii++]=prev+z;o.idx[ii++]=row+z;o.idx[ii++]=prev+z+1;if(z){o.idx[ii++]=prev+z;o.idx[ii++]=row+z-1;o.idx[ii++]=row+z}}}prev=row}}
+  return o}
+ const bloki=[];if(fine.length)bloki.push(podziel(fine,step));if(mokre)bloki.push(bag.siatka??=podziel([...mokre],72)); // niecka liczona raz: kolejny krater tylko ją kopiuje
+ const base=P.length/3;let total=base,ik=kn;for(const o of bloki){total+=o.pos.length/3;ik+=o.idx.length}
+ const pos=new Float32Array(total*3),col=new Float32Array(total*3),nor=new Float32Array(total*3),idx=new Uint32Array(ik);
+ pos.set(P);col.set(K);nor.set(N0);idx.set(keep.subarray(0,kn));let vb=base,ii=kn;
+ for(const B of bloki){const n=B.pos.length/3;pos.set(B.pos,vb*3);col.set(B.col,vb*3);for(let k=0;k<B.idx.length;k++)idx[ii++]=B.idx[k]+vb;
+  if(pits.length)for(let i=0;i<n;i++){const o=3*(vb+i);let x=pos[o],y=pos[o+1],q=pos[o+2];d.set(x,y,q).normalize();let shade=1,rock=0,light=0,tkn=false;
+   for(const pit of pits){
+    const radius=d.distanceTo(pit.n)*R/pit.r;if(radius>1.4)continue; // dalej krater nie zmienia ani wysokości, ani barwy
+    tkn=true;const h=offset(pit,d,R);x+=d.x*h;y+=d.y*h;q+=d.z*h;
+    const du=pit.u.dot(d),dv=pit.v.dot(d),ang=Math.atan2(dv,du),X=du*R/pit.r,Z=dv*R/pit.r;
+    const grit=.45+.23*Math.cos(17*X+12*Z+Math.sin(Z*12))+.25*Math.sin(34*Z-6*Math.cos(X*9));
+    const vein=Math.abs(Math.sin(5.5*ang+2.6*radius+Math.sin(7*ang-5*radius)+.32*Math.sin(24*radius+9*ang)));
+    const rim=Math.exp(-((radius-.89-.074*Math.sin(ang*5)-.08*grit)**2)/.02);
+    light=Math.max(light,.16*rim*(.37+grit)+.065*grit*sm(.22,.62,radius)*(1-sm(.66,.93,radius))+.69*(1-sm(.01,.17,vein))*(1-sm(.45,.88,radius))+.22*(1-sm(.02,.2,radius)));
+    rock=Math.max(rock,1-sm(.86,1.09+.18*grit,radius));shade*=1-.7*(1-sm(.45,1.17,radius))}
+   if(!tkn)continue;pos[o]=x;pos[o+1]=y;pos[o+2]=q;for(let k=0;k<3;k++){const own=col[o+k]*shade;col[o+k]=own+((light+.028)*LAVA[k]-own)*rock}}
+  B.v0=vb;vb+=n}
  for(let t=kn;t<ii;t+=3){
   const a=3*idx[t],e=3*idx[t+1],f=3*idx[t+2],x=pos[f]-pos[e],y=pos[f+1]-pos[e+1],z=pos[f+2]-pos[e+2],X=pos[a]-pos[e],Y=pos[a+1]-pos[e+1],Z=pos[a+2]-pos[e+2];
   const nx=y*Z-z*Y,ny=z*X-x*Z,nz=x*Y-y*X;
   nor[a]+=nx;nor[a+1]+=ny;nor[a+2]+=nz;nor[e]+=nx;nor[e+1]+=ny;nor[e+2]+=nz;nor[f]+=nx;nor[f+1]+=ny;nor[f+2]+=nz;
  }
  for(let o=3*base;o<nor.length;o+=3){const l=Math.hypot(nor[o],nor[o+1],nor[o+2])||1;nor[o]/=l;nor[o+1]/=l;nor[o+2]/=l}
+ // brzeg niecki: gładkie normalne globu, żeby granica drobnych trójkątów nie odcinała się od sąsiadów
+ if(mokre){const B=bag.siatka;for(let i=0;i<B.w.length;i++){const f=Math.min(1,B.w[i]*5),o=3*(B.v0+i);if(f<1)for(let k=0;k<3;k++)nor[o+k]=B.gl[3*i+k]*(1-f)+nor[o+k]*f}}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(col,3));g.setAttribute('normal',new T.BufferAttribute(nor,3));
- g.setIndex(new T.BufferAttribute(idx.subarray(0,ii),1));// kula pierwowzoru z zapasem na wał krateru: liczenie jej od nowa po wszystkich wierzchołkach kosztowało kilka ms w klatce startu
+ g.setIndex(new T.BufferAttribute(idx,1));// kula pierwowzoru z zapasem na wał krateru: liczenie jej od nowa po wszystkich wierzchołkach kosztowało kilka ms w klatce startu
  if(!src.boundingSphere)src.computeBoundingSphere();g.boundingSphere=src.boundingSphere.clone();g.boundingSphere.radius+=.25*Math.max(0,...pits.map(p=>p.r));
  if(b.mesh.geometry!==b.reference)b.mesh.geometry.dispose();
  b.mesh.geometry=g
 }
+// numery (w indeksie) trójkątów globu, które koło niecki bagna naprawdę przecina
+function niecka(b,I,P){const bag=b.bagno,out=new Set(),Q=[V(),V(),V()],e=V(),q=V(),c0=bag.cos-(.05*bag.zas+900)/b.R*bag.zas/b.R*2;
+ for(let j=0;j<I.length;j+=3){let blisko=false;for(let k=0;k<3;k++){const o=3*I[j+k];Q[k].set(P[o],P[o+1],P[o+2]).normalize();if(Q[k].dot(bag.n)>c0)blisko=true}if(!blisko)continue;
+  for(const v of Q)v.sub(bag.n).multiplyScalar(b.R);let w=true,hit=false;
+  for(let k=0;k<3;k++){const a=Q[k];e.subVectors(Q[(k+1)%3],a);const t=T.MathUtils.clamp(-a.dot(e)/(e.lengthSq()||1),0,1);if(q.copy(a).addScaledVector(e,t).length()<bag.zas)hit=true;if(q.crossVectors(a,Q[(k+1)%3]).dot(bag.n)<0)w=false}
+  if(hit||w)out.add(j)}
+ return out}
 const LAVA=[1.65,.55,.19];

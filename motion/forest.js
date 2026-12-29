@@ -29,11 +29,11 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
  function inst(geo,mat,name,cap,on){const o=new T.InstancedMesh(geo,mat,cap);o.name=name;o.frustumCulled=false;o.matrixAutoUpdate=false;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);o.userData.smallGrass=true;(on||group).add(o);meshes.push(o);return o}
  const mats=new Set(),LO=[],fadeV=[];
  for(let i=0;i<KINDS.length;i++){const lv=level(i),B=BAND[lv],n=info[i].trojkaty.length,typ=OP[i].typ,row=[];
-  for(let l=0;l<n;l++){const f=new T.Vector4();fadeV.push([f,l?B[l-1]:ALW,n===1?B[B.length-1]:B[l]]);const m=plantMaterial(U,{typ,fade:f,H:H[i],st,poswiata:bio.poswiata,polysk:bio.polysk,dziura:OP[i].typ==='drzewo'?bio.dziura:undefined,mech:OP[i].mech===false?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});mats.add(m);row.push(inst(st.geo[KINDS[i]+'_l'+l],m,nameOf(i,l),bio.cap[lv][l]))}
+  for(let l=0;l<n;l++){const f=new T.Vector4();fadeV.push([f,l?B[l-1]:ALW,n===1?B[B.length-1]:B[l]]);const m=plantMaterial(U,{typ,fade:f,H:H[i],st,poswiata:bio.poswiata,polysk:bio.polysk,nocny:!!bio.nocny,dziura:OP[i].typ==='drzewo'?bio.dziura:undefined,mech:OP[i].mech===false?null:OP[i].mech===true||!OP[i].mech?bio.mech:OP[i].mech});mats.add(m);row.push(inst(st.geo[KINDS[i]+'_l'+l],m,nameOf(i,l),bio.cap[lv][l]))}
   LO.push(row)}
  for(let l=1;l<3;l++)LO[0][0].add(LO[0][l]); // treeMeshy: dzieci = dalsze poziomy szczegółu
- // sześć rodzajów w jednej siatce: jedno wywołanie rysowania zamiast sześciu, rodzaj w atrybucie impK
- const q=quad(),qi=q.clone();let IMP;{const f=new T.Vector4();fadeV.push([f,BAND.big[2],BAND.big[3]]);const m=impostorMaterial(U,{st,kinds:[0,1,2,3,4,5].map(i=>st.imp.obiekty[KINDS[i]]),fade:f});mats.add(m);IMP=inst(qi,m,'treeFarLas',6000)}
+ // wszystkie rodzaje drzew w jednej siatce: jedno wywołanie rysowania zamiast sześciu lub ośmiu, rodzaj w atrybucie impK
+ const q=quad(),qi=q.clone();let IMP;{const f=new T.Vector4();fadeV.push([f,BAND.big[2],BAND.big[3]]);const m=impostorMaterial(U,{st,kinds:KINDS.slice(0,YOUNG).map(k=>st.imp.obiekty[k]),fade:f});mats.add(m);IMP=inst(qi,m,'treeFarLas',6000)}
  const kindRoom=n=>{const a=new Float32Array(n);if(qi.attributes.impK)a.set(qi.attributes.impK.array);qi.setAttribute('impK',new T.InstancedBufferAttribute(a,1).setUsage(T.DynamicDrawUsage))};kindRoom(6000);
  const shadowM=shadowMaterial(U,st);mats.add(shadowM);const SH=[];for(let i=0;i<RUNO;i++){const o=inst(st.geo[KINDS[i]+'_l'+(info[i].trojkaty.length-1)],shadowM,'cienLas'+i,bio.cien(i));o.userData.smallGrass=false;o.layers.set(27);SH.push(o)}
  const farF=new T.Vector4();
@@ -136,7 +136,7 @@ export function forest(G,b,root,ground,{frame,inv,bio,lm}){
    for(let i=0;i<c.n;i++){const o=i*16;if(Math.hypot(m[o+12]-at.x,m[o+14]-at.z)<=COLR)kola(c,i,out)}}}
  const w=V();
  function kola(c,i,out){const a=c.a,m=c.m,k=a[i*W],s=a[i*W+4],o=i*16,I=info[k],add=(lx,ly,lz,r,h)=>{w.set(lx,ly,lz).applyMatrix4(m4.fromArray(m,o)).applyMatrix4(frame);out.push(w.x,w.y,w.z,r,h)};
-    if(k<3){// Nasada: jeden niski, okrągły cokół w dwóch stopniach. Osobne koło na każdą przyporę tworzyło kieszenie, w których biegnący prosto bohater stawał na dobre.
+    if(k<3||bio.cokol[k]){// Nasada: jeden niski, okrągły cokół w dwóch stopniach. Osobne koło na każdą przyporę tworzyło kieszenie, w których biegnący prosto bohater stawał na dobre.
      const R0=bio.pien(k,I,s),R1=bio.cokol[k]*s;add(0,0,0,R0,I.H*s*.9);add(0,0,0,R1,5*s);add(0,0,0,(R0+R1)/2,8.5*s)}
     else if(k<LOG)add(0,0,0,Math.max(.6,(typeof bio.kolo?.[k]==='function'?bio.kolo[k](s):bio.kolo?.[k]??I.r)*s),I.H*s*.8); // kolo: pień pochyły od ziemi potrzebuje szerszego koła niż jego grubość
     else if(k<STONE){const e=Math.ceil(I.L/(I.r*.75));for(let j=0;j<=e;j++){const u=j/e-.5;add(u*I.L*.96,0,bio.klodaZ(k,u,I),I.r*s*(1.05-.3*(u+.5)),I.r*1.55*s)}}

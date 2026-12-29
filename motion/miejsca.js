@@ -31,7 +31,11 @@ export const MIEJSCA={
  // SARGA: studnia w najniższej niecce, najbliżej pierwszej osady
  SARGA:[{geo:'studnia0',name:'PIERWSZA STUDNIA',sub:'Tu nauczono się liczyć wodę. Każdy karb na kolumnie to jeden suchy rok',d:[-0.0959,0.03351,0.99483],obrot:3.316,r:74,g:.5,H:36,dal:7000},
   {geo:'serce0',name:'SERCE POPIOŁU',sub:'Tunel, którym uszła lawa, prowadzi na brzeg jeziora ognia',d:[0.85569,0.07274,0.51234],obrot:3.054,r:112,g:1,H:58,dal:9000},
-  {geo:'katedra0',name:'KATEDRA Z CZARNEGO SZKŁA',sub:'Iglice skrzyżowały się nad nawą. Nikt jej nie zbudował',d:[-0.3026,-0.47885,-0.8241],obrot:2.967,r:76,g:1,H:86,dal:7000}]};
+  {geo:'katedra0',name:'KATEDRA Z CZARNEGO SZKŁA',sub:'Iglice skrzyżowały się nad nawą. Nikt jej nie zbudował',d:[-0.3026,-0.47885,-0.8241],obrot:2.967,r:76,g:1,H:86,dal:7000}],
+ // NEMEA: idol w zalanym lesie (motion/bagno.js), pień w nizinnej dżungli, wieże na płaskowyżu; idol jest najbliżej pierwszej osady
+ NEMEA:[{geo:'idol0',name:'ZATOPIONY IDOL',sub:'Bagno połknęło miasto. Bóg wciąż patrzy, a w jego ustach pali się światło',d:[.186126,-.026504,.982168],obrot:1.06,r:58,g:.4,H:60,dal:9600},
+  {geo:'pradziad0',name:'POWALONY PRADZIAD',sub:'Runął, zanim powstały osady. Dżungla wyrosła z niego na nowo, a środkiem prowadzi droga',d:[.98312,.11481,-.14243],obrot:1.047,r:88,g:1.2,H:42,dal:7000,sciezki:[[0,-94,0,94,5.5]]},
+  {geo:'gniazdo0',name:'WIEŻE GNIAZD',sub:'Pradawni lotnicy odeszli. Na najwyższej skale zostały trzy jaja',d:[.29298,-.12976,.94727],obrot:1.571,r:70,g:1.2,H:80,dal:9000,sciezki:[[0,0,3,76,4]]}]};
 export const BIOM={ZIELONA:'zielona',LODOWA:'lodowa',PIASKOWA:'piaskowa',SARGA:'sarga',VELIN:'velin',NEMEA:'nemea'};
 export function miejsca(G,F,{ground,mark}){
  const {H,S}=G,q=V(),l=V(),list=[];
@@ -55,6 +59,11 @@ export function miejsca(G,F,{ground,mark}){
    const stopy=H.pos.distanceTo(b.ctr)-base(m),c=g.strop[i];if(stopy<Math.max(c,top-Math.max(2.5,-(F.jv||0)/20)))return r;return Math.max(r,base(m)+top)}
   return r}
  const blocked=(b,d,zapas=0)=>{for(const m of blisko(b,d,zapas))if(d.dot(m.n)>m.cos&&d.distanceTo(m.n)*b.R<m.r+zapas)return m;return null};
+ // runo i trawa: miejsce ze ścieżkami (x0,z0,x1,z1,pół szerokości) zarasta aż do bryły, wolne zostają sama bryła i ścieżki; pozostałe miejsca mają goły krąg
+ const runo=(b,d,zapas=0)=>{const m=blocked(b,d,zapas);if(!m?.sciezki||!m.dane)return m;const g=m.dane.siatka;local(m,d,l);
+  for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const c=cell(m,l.x+i*g.krok,l.z+j*g.krok);if(c>=0&&g.top[c])return m}
+  for(const [x0,z0,x1,z1,w] of m.sciezki){const X=x1-x0,Z=z1-z0,t=Math.max(0,Math.min(1,((l.x-x0)*X+(l.z-z0)*Z)/(X*X+Z*Z)));if(Math.hypot(l.x-x0-X*t,l.z-z0-Z*t)<w+.9*Math.sin(l.z*.31)+.6*Math.sin(l.z*.83+l.x))return m}
+  return null};
  function cols(b,n,out,zas=260){for(const m of blisko(b,n,zas)){const D=m.n.distanceTo(n)*b.R;if(D>m.r+zas||!m.dane)continue;const R=base(m);for(const [x,z,r,h] of m.dane.kola){q.copy(m.n).multiplyScalar(R).addScaledVector(m.X,x).addScaledVector(m.Z,z).add(b.ctr);out.push(q.x,q.y,q.z,r,h)}}}
  // 0 na zewnątrz .. 1 w głębi groty; w kanionie i dolinie między ścianami do 0,5
  function cave(p){let k=0;for(const b of by.keys()){l.copy(p).sub(b.ctr);const R=l.length();if(R>b.R*1.1)continue;for(const m of blisko(b,l.divideScalar(R))){q.copy(p).sub(b.ctr);if(q.dot(m.n)<m.cos*R||!m.dane)continue;const x=q.dot(m.X),z=q.dot(m.Z),y=R-base(m);for(const [a,b,c,r] of m.dane.jaskinia||[])k=Math.max(k,1-sm(Math.hypot(x-a,y-b,z-c),r*.45,r*1.05))}}
@@ -77,13 +86,13 @@ export function miejsca(G,F,{ground,mark}){
  function update(){for(const m of list){const b=m.b,off=b.absT>0||b.cutT>0||!F.planets.includes(b)||!m.dane,D=off?1e9:H.pos.distanceTo(q.copy(b.ctr).addScaledVector(m.n,base(m)));m.D=D;
    m.mark??=mark?.(m.name,V());if(m.mark){m.mark.o.consumed=off||F.near!==b&&F.landed!==b||D<m.r+260||D>(m.dal||6000);if(!m.mark.o.consumed)m.mark.pos.copy(b.ctr).addScaledVector(m.n,base(m)+(m.H||60)+20)}
    if(off)continue;if(D>1800)m.told=false;else if(!m.told&&D<m.r+30&&S.mode==='free'&&!S.over){m.told=true;m.znane=true;G.msg(m.name,m.sub)}}}
- return {list,of,masywy:b=>ciche.filter(m=>m.b===b),over,blocked,cols,cave,update,base,local,woda,wodospady,mieszkancy,krok}
+ return {list,of,masywy:b=>ciche.filter(m=>m.b===b),over,blocked,runo,cols,cave,update,base,local,woda,wodospady,mieszkancy,krok}
 }
 // obraz w strefie planety: trzy poziomy szczegółu, cień, ten sam materiał co las
 export function widokMiejsc(G,F,b,root,las,inv,swiatlo){
  const st=forestStores[BIOM[b.n]],L=(F.miejsca?.of(b)||[]).filter(m=>st.geo[m.geo+'_l0']),C=(F.miejsca?.masywy(b)||[]).filter(m=>st.geo[m.geo+'_l0']);if(!L.length&&!C.length)return null;
  const mats=[],out=[],m4=new T.Matrix4(),w=new T.Matrix4(),p=V(),B=[[-2,-1,230,262],[230,262,640,720],[640,720,5200,6000]];
- const sh=shadowMaterial(las.uniforms,st);mats.push(sh);const M=B.map(f=>{const m=plantMaterial(las.uniforms,{typ:'drzewo',fade:new T.Vector4(...f),H:1e4,st,mech:las.bio.mechMiejsc||las.bio.mech,poswiata:las.bio.poswiata,polysk:las.bio.polysk,dziura:['3.2','3.','.80,.93','.80,.93']});mats.push(m);return m});
+ const sh=shadowMaterial(las.uniforms,st);mats.push(sh);const M=B.map(f=>{const m=plantMaterial(las.uniforms,{typ:'drzewo',fade:new T.Vector4(...f),H:1e4,st,mech:las.bio.mechMiejsc||las.bio.mech,poswiata:las.bio.poswiata,polysk:las.bio.polysk,nocny:!!las.bio.nocny,dziura:['3.2','3.','.80,.93','.80,.93']});mats.push(m);return m});
  for(const m of L){const o=[];for(let k=0;k<3;k++){const g=new T.InstancedMesh(st.geo[m.geo+'_l'+k],M[k],1);g.name='miejsce-'+m.geo+'_'+k;g.frustumCulled=false;g.matrixAutoUpdate=false;root.add(g);o.push(g)}
   const c=new T.InstancedMesh(st.geo[m.geo+'_l1'],sh,1);c.name='miejsceCien-'+m.geo;c.frustumCulled=false;c.matrixAutoUpdate=false;c.layers.set(27);root.add(c);o.push(c);out.push([m,o,efektyMiejsca(m,root,swiatlo)])}
  // masywy: jedna siatka na kształt i poziom; co klatkę wpisane są tylko te, które widać
