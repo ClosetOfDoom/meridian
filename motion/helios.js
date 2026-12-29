@@ -72,7 +72,7 @@ export function solar(G,F,targets){
  const dust=swarm(cloud,72),trail=swarm(beam,520);
  const decals=Array.from({length:10},()=>{const m=glow(scene);m.visible=false;return m});
  let stamp=0,last=-1,blend=0,rig;
- const restore=[],pt=V(),dir=V(),side=V(),top=V(),end=V(),basis=new T.Matrix4();
+ const restore=[],pt=V(),dir=V(),side=V(),top=V(),end=V(),impact=V(),deep={o:null,t:0,d:0},basis=new T.Matrix4();
  function save(b){restore.push([b,b.quaternion.clone()])}
  function aim(b,child,d,w){
  const inv=b.parent.getWorldQuaternion(new T.Quaternion()).invert();
@@ -183,6 +183,11 @@ export function solar(G,F,targets){
  b.mesh.updateWorldMatrix(true,false);const q=strike(b.mesh,pt,dir,.04,len);
  if(q<len){len=q;hit={type:'planet',o:b}}}
  end.copy(pt).addScaledVector(dir,len);
+ // trafienie liczy się na kuli wokół celu; obraz dochodzi do kadłuba albo ciała, a nie urywa się w próżni przed nim
+ const real=len;impact.copy(end);if(hit&&(hit.type==='ship'||hit.type==='beast')&&F.combat?.surface){
+  // przecięcie z siatką kosztuje ok. 1 ms, więc liczone co 0,05 s i przy zmianie celu; pomiędzy ta sama głębokość za kulą trafień
+  if(deep.o!==hit.o||t-deep.t>=.05||t<deep.t){deep.o=hit.o;deep.t=t;F.combat.surface(hit.type,hit.o,impact,dir,end);deep.d=side.subVectors(end,impact).dot(dir)}
+  len=Math.max(1,len+deep.d);end.copy(pt).addScaledVector(dir,len)}else deep.o=null
  side.crossVectors(dir,camera.position.clone().sub(pt));if(side.lengthSq()<1e-6)side.crossVectors(dir,G.up);
  side.normalize();top.crossVectors(dir,side).normalize();
  beam.visible=true;beam.position.copy(pt).lerp(end,.5);beam.quaternion.setFromRotationMatrix(basis.makeBasis(dir,side,top));
@@ -195,15 +200,15 @@ export function solar(G,F,targets){
  const w=.4+.6*T.MathUtils.smoothstep(f*len,0,45);
  p.setXYZ(i,f-.5,r*w*Math.cos(a),r*w*Math.sin(a)*width);
  size.setX(i,env*(.2+.65*(i%9)/9)*Math.min(1,8*x))});
- tip.visible=true;tip.position.copy(end);tip.scale.setScalar(width*(hit?2.6:1.3));dye(tip,col);
- z.hit=hit?.type;z.len=len;
+ tip.visible=true;tip.position.copy(end);if(real!==len)tip.position.addScaledVector(dir,-Math.min(width,len*.5));/* blask przed poszyciem, nie w nim */tip.scale.setScalar(width*(hit?2.6:1.3));dye(tip,col);
+ z.hit=hit?.type;z.len=real;
  if(hit&&t-last>.065){
  last=t;const m=decals[stamp++%decals.length];m.visible=true;m.position.copy(end).addScaledVector(dir,-.3);
  m.userData.until=t+1.15;m.scale.setScalar(15+8*tier);dye(m,col);m.material.opacity=.275;
  if(F.combat){// miejscowy ślad cieplny na powierzchni, w normalnej trafionego obiektu; na statku i stacji przypięty do bryły
   const o=hit.o,H2=F.combat.heat,sz=4+2.2*tier;
   if(hit.type==='planet'){if(groundKind(o,F.heightAt(o,side.copy(end).sub(o.ctr).normalize()))!=='water')H2.onPlanet(o,end,sz*1.6,{power:1})} // na wodzie para zamiast żaru
-  else if(hit.type==='ship')F.combat.scorch(o.m,end,dir,Math.min(sz*1.4,(o.hr||20)*.16));
+  else if(hit.type==='ship')F.combat.scorch(o.m,impact,dir,Math.min(sz*1.4,(o.hr||20)*.16));
   else if(hit.type==='solid')H2.mark(end,side.copy(dir).negate(),sz,{parent:o.m,life:6})}
  burst(end,8,66,.34,1.8,col)}
  z.acc+=dt;
@@ -213,8 +218,8 @@ export function solar(G,F,targets){
  if(hit.type==='local')F.life.hit(o.world,1,2*mult);
  if(hit.type==='rock')G.astBreak(o,0);
  if(hit.type==='solid')F.solids.hit(o,2*mult,end);
- if(hit.type==='ship')targets.ship(o,2*mult,end,'beam');
- if(hit.type==='beast')targets.beast(o,1.4*mult,end)}
+ if(hit.type==='ship')targets.ship(o,2*mult,impact,'beam');
+ if(hit.type==='beast')targets.beast(o,1.4*mult,impact)}
  }
  return {update,cloud,beam,reset(){for(const [b,q] of restore)b.quaternion.copy(q);restore.length=0}};
 }

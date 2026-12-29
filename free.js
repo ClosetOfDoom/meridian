@@ -249,7 +249,7 @@ function sunUpdate(dt,on){const S2=SUN;S2.k=lerp(S2.k,on?1:0,clamp(dt*(on?4:3),0
   for(let i=SPR.bolts.length-1;i>=0;i--){const b=SPR.bolts[i];b.t+=dt;const tp=b.tg.p,live=b.tg.k==='b'?beastOK(b.tg.o):b.tg.o.m.visible;
     if(live){T3.copy(tp).sub(b.s.position);const d=T3.length();T3.multiplyScalar(1/Math.max(d,1));b.v.lerp(T3.multiplyScalar(1900),clamp(dt*6,0,1));
       const rad=b.tg.k==='b'?b.tg.o.L*.3+20:b.tg.o.m.scale.x*1.1+20;
-      if(d<rad){F.damage.apply(b.tg.o,{amount:b.tg.k==='b'&&b.tg.o.boss?1.1:F.damage.POWER.spirit,type:'spirit',point:b.s.position});burst(b.s.position,16,220,.5,6,0xffd070);b.t=99}}
+      if(d<rad){F.damage.apply(b.tg.o,{amount:b.tg.k==='b'&&b.tg.o.boss?1.1:F.damage.POWER.spirit,type:'spirit',point:b.s.position});/* wybuch rysowany na kadłubie albo ciele, nie na kuli trafień */if(b.tg.k==='s'?b.tg.o.m.visible:!b.tg.o.encounter)F.combat?.surface(b.tg.k==='s'?'ship':'beast',b.tg.o,V().copy(b.s.position),T3.copy(tp).sub(b.s.position),b.s.position);burst(b.s.position,16,220,.5,6,0xffd070);b.v.setScalar(0);b.t=99}}
     b.s.position.addScaledVector(b.v,dt);emit(b.s.position.x,b.s.position.y,b.s.position.z,rnd(-30,30),rnd(-30,30),rnd(-30,30),.25,.65*gs,0xffc450,.8);
     if(b.t>2.6){scene.remove(b.s);b.s.material.dispose();SPR.bolts.splice(i,1)}}}
 F.SPR=SPR;const SPR_I=14;
@@ -569,6 +569,11 @@ function solarCutFx(){W.cd=Math.max(W.cd,1.1);W.rec=4;W.swing=.36;W.var=2;const 
   const axis=V(1,0,0).applyQuaternion(m.quaternion).normalize();
   waves.push({m,dir,axis,vert,t:0,g:1,dist:0,hit:new Set(),fx:0});
   nova.release(tipPos(V()),dir,axis);F.combat?.kick(dir,1.9);burst(m.position,15,145,.23,1.35,0xffd070);SFX.boom&&SFX.boom(1)}
+// Zgodność obrazu z obrażeniami: fala naładowana rani w kuli 170·skala wokół środka, ale na ekranie jest cienkim łukiem. Cel, którego kula dosięgła,
+// czeka w w.czeka i obrywa, gdy dojdzie do niego widoczny łuk (najpóźniej z końcem fali). Kto obrywa i za ile: bez zmian.
+const _fd=V(),_fx=V();
+function lukDoszedl(w,c,r){const s=w.m.scale.x;_fd.copy(c).sub(w.m.position);if(_fd.length()>255*s+r)return false;/* cel odskoczył daleko: rozlicza go koniec fali */const x=Math.min(1,Math.abs(_fd.dot(_fx.set(1,0,0).applyQuaternion(w.m.quaternion)))/(170*s));return _fd.dot(w.dir)-r<=-72*x*x*s}
+function wavePending(w,end){const Q=w.czeka;for(let i=0;i<Q.length;){const q=Q[i];if(end||lukDoszedl(w,q.c,q.r)){Q.splice(i,1);q.fn()}else i++}}
 function wavesUpdate(dt){
   for(let i=swings.length-1;i>=0;i--){const s=swings[i];
     if(s.offset){
@@ -584,15 +589,16 @@ function wavesUpdate(dt){
     for(w.st??=wt0;w.st<w.t-1e-6;w.st+=1/60)F.breakage?.from(w.dir,.8,'wave'),F.smash(T3.lerpVectors(w.p0,w.m.position,Math.max(0,(w.st-wt0)/dt)),Math.min(450,40+Math.min(70,Math.exp(w.st*1.55))*9),120,undefined,1/60);
     w.g=Math.min(70,Math.exp(w.t*1.55));const k=w.t/3.2;w.m.material.uniforms.uA.value=Math.min(1,w.t*18)*(1-Math.pow(Math.max(0,k-.6)/.4,2));w.m.material.uniforms.uT.value=S.t;w.m.material.uniforms.age.value=w.t;
     const sc=(.5+Math.min(1,w.t*2.5)*.55)*w.g;w.m.scale.setScalar(sc);const half=150*sc,reach=170*sc;
-    const p=w.m.position;
+    const p=w.m.position,czeka=w.czeka??=[];
     w.dust=(w.dust||0)+dt*115;
     while(w.dust>=1){w.dust--;const x=rnd(-1,1),q=T2.set(170*x,(1-x*x)*32,-72*x*x).multiplyScalar(w.m.scale.x).applyQuaternion(w.m.quaternion);
       emit(p.x+q.x,p.y+q.y,p.z+q.z,w.dir.x*1300+q.x,w.dir.y*1300+q.y,w.dir.z*1300+q.z,rnd(.08,.27),rnd(.7,2.1)*Math.min(6,Math.sqrt(w.g)),Math.random()<.7?0xffac39:0xfff7ce,.8)}
-    for(const sp of sparks.slice()){if(sp.ph!==0||w.hit.has(sp))continue;const rc=sp.rc||sp.r;if(rc<14||sp.fragment)continue;if(p.distanceTo(sp.g.position)<rc+reach){w.hit.add(sp);splitBH(sp,w)}}
-    {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&!o.mine&&p.distanceTo(o.p)<o.s+reach)G.astBreak(k,0)}F.orbits?.hitJunk(p,reach)}
-    for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);hitBeast(be,7,be.pos)}}
+    for(const sp of sparks.slice()){if(sp.ph!==0||w.hit.has(sp))continue;const rc=sp.rc||sp.r;if(rc<14||sp.fragment)continue;if(p.distanceTo(sp.g.position)<rc+reach){w.hit.add(sp);czeka.push({c:sp.g.position,r:rc,fn:()=>{if(sparks.includes(sp)&&sp.ph===0)splitBH(sp,w)}})}}
+    {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&!o.mine&&!w.hit.has(o)&&p.distanceTo(o.p)<o.s+reach){w.hit.add(o);czeka.push({c:o.p,r:o.s,fn:()=>{if(o.alive&&!o.mine&&G.A[k]===o)G.astBreak(k,0)}})}}F.orbits?.hitJunk(p,reach)}
+    for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);czeka.push({c:be.pos,r:be.L*.3,fn:()=>{if(beastOK(be))hitBeast(be,7,be.pos)}})}}
     if(!w.hit.has(F.sanct)&&F.sanct?.area(p,reach))w.hit.add(F.sanct);
-    F.life.hit(p,reach,9,null,w.hit);hitSky(p,reach,9,w.dir,{type:'wave',id:w.id??=F.damage.newId()},true);F.solids.area(p,reach,99,w.hit);for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);hitShip(e,99,e.m.position,'blade')}}
+    F.life.hit(p,reach,9,null,w.hit);hitSky(p,reach,9,w.dir,{type:'wave',id:w.id??=F.damage.newId()},true);F.solids.each((o,c,R)=>{if(w.hit.has(o)||c.distanceTo(p)>R+reach)return;w.hit.add(o);czeka.push({c,r:R,fn:()=>F.solids.hit(o,99,c)})});for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);czeka.push({c:e.m.position,r:FS.rad(e),fn:()=>{if(e.m.visible)hitShip(e,99,e.m.position,'blade')}})}}
+    wavePending(w,w.t>3.2);
     for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh||w.hit.has(b))continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
       if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();w.hit.add(b);
         // NOVA: płaszczyzna cięcia przez miejsce trafienia fali (nie zawsze przez środek); kontakt i pęknięcie startują z punktu wejścia
@@ -742,12 +748,12 @@ function fixedBHAbsorb(){for(const bh of bhs){if(!bh.fs){const g=new THREE.Objec
   for(const b of defs){if(!b.made||b.absT>0||F.landed===b)continue;if(b.ctr.distanceTo(bh.ctr)<bh.Rs*9+b.R){b.absT=1;b.absS=bh.fs;b.absPh=0;b.absK=0;b.absTo=null;b.absP=null;if(!(b.cutT>0))b.cutT=1e-6;if(b.atmM)b.atmM.visible=false}}}}
 function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.visible&&F.lens&&W.ch?F.lens:null;
   for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.t+=dt;const p=s.g.position,r=s.r;s.r1.material.rotation+=dt*5;s.r2.material.rotation-=dt*2;
-  if(s.ph===0){s.g.scale.setScalar(.105+.895*sm(0,s.big?.46:.12,s.t));const prev=p.clone(),spent=F.shot.fly(s,dt);const gr=s.big?1-Math.pow(1-Math.min(1,s.t/2.6),3):1,rc=s.big?s.rS+(r-s.rS)*gr:r;if(s.flare>0){s.flare=Math.max(0,s.flare-dt);}setBH(s,rc*(1+(s.flare||0)*.18),1+(s.flare||0)*1.4);s.r1.material.opacity=.32+.22*sm(.15,1,s.t)+(s.flare||0);s.r2.material.opacity=.09+.10*sm(.15,1,s.t);
+  if(s.ph===0){s.g.scale.setScalar(.105+.895*sm(0,s.big?.46:.12,s.t));const prev=p.clone(),spent=F.shot.fly(s,dt);const gr=s.big?1-Math.pow(1-Math.min(1,s.t/2.6),3):1,rc=s.big?s.rS+(r-s.rS)*gr:r;if(s.flare>0){s.flare=Math.max(0,s.flare-dt);}/* mały pocisk: kula na ekranie ma promień kolizji (32 j. w offer niżej); s.rc zostaje dla zasad odbicia i rozcięcia */const wid=s.big?rc:Math.min(32,r);setBH(s,wid*(1+(s.flare||0)*.18),1+(s.flare||0)*1.4);s.r1.material.opacity=.32+.22*sm(.15,1,s.t)+(s.flare||0);s.r2.material.opacity=.09+.10*sm(.15,1,s.t);
     if(s.big&&defs.some(b=>b.absT>0&&b.absS===s&&b.absPh===0))s.v.multiplyScalar(Math.pow(.04,dt));
-    const clearance=sm(1.05,3.8,camera.position.distanceTo(p)/Math.max(.01,rc*s.g.scale.x));
+    const clearance=sm(1.05,3.8,camera.position.distanceTo(p)/Math.max(.01,wid*s.g.scale.x));
     s.r1.material.opacity*=clearance;s.r2.material.opacity*=clearance;s.disk.material.uniforms.uA.value*=clearance;
-    if(camera.position.distanceTo(p)>rc*2.7)F.lens={pos:p,r:rc*s.g.scale.x,k:.55*sm(.09,.55,s.t)};s.rc=rc;
-    s.embers=(s.embers||0)+(s.t<.15?0:dt*(s.big?110:48));const emitCount=Math.floor(s.embers);s.embers-=emitCount;for(let q=0;q<emitCount;q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=rc*rnd(1.7,3.2);emit(p.x+Math.cos(a)*qq*R,p.y+u*R,p.z+Math.sin(a)*qq*R,-Math.cos(a)*qq*R*3.2-s.v.x*.25+Math.sin(a)*R*.9,-u*R*3.2-s.v.y*.25,-Math.sin(a)*qq*R*3.2-s.v.z*.25-Math.cos(a)*R*.9,.38,2.4+(s.big?Math.min(rc*.02,14):0),q%2?0xffc040:0xffffff,.5)}
+    if(camera.position.distanceTo(p)>wid*2.7)F.lens={pos:p,r:wid*s.g.scale.x,k:.55*sm(.09,.55,s.t)};s.rc=rc;
+    s.embers=(s.embers||0)+(s.t<.15?0:dt*(s.big?110:48));const emitCount=Math.floor(s.embers);s.embers-=emitCount;for(let q=0;q<emitCount;q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=wid*rnd(1.7,3.2);emit(p.x+Math.cos(a)*qq*R,p.y+u*R,p.z+Math.sin(a)*qq*R,-Math.cos(a)*qq*R*3.2-s.v.x*.25+Math.sin(a)*R*.9,-u*R*3.2-s.v.y*.25,-Math.sin(a)*qq*R*3.2-s.v.z*.25-Math.cos(a)*R*.9,.38,2.4+(s.big?Math.min(rc*.02,14):0),q%2?0xffc040:0xffffff,.5)}
     let hit=s.t>s.life||spent;
     if(!hit&&!s.captured){
       const boss=F.boss;
@@ -789,20 +795,20 @@ function sparksUpdate(dt){fixedBHAbsorb();absorbUpdate(dt);F.lens=bhP&&bhP.g.vis
             if(!hit){
         const d=p.clone().sub(prev),L=d.length();d.normalize();
         let best=L+1,consume=null,source=null;
-        const strike=(o,q)=>{p.copy(prev).addScaledVector(d,best);F.damage.apply(o,{amount:F.damage.POWER.arrow+s.k*F.damage.POWER.arrowK,type:'arrow',point:p.clone(),dir:d})}; // GODLIKE/COMBAT: strzała rani przez F.damage, już nie kasuje celu
+        const strike=(o,q)=>{p.copy(prev).addScaledVector(d,best);const at=p.clone(),k=F.damage.kindOf(o);if(k==='ship'||k==='beast')F.combat?.surface(k,o,at,d,p);/* błysk na kadłubie, obrażenia liczone z punktu na kuli trafień */F.damage.apply(o,{amount:F.damage.POWER.arrow+s.k*F.damage.POWER.arrowK,type:'arrow',point:at,dir:d})}; // GODLIKE/COMBAT: strzała rani przez F.damage, już nie kasuje celu
         const offer=(c,R,fn)=>{const t=entry(prev,d,c,R+Math.min(32,r));if(t<=L&&t<best){consume=fn;source=c;best=t}};
         F.solids.each((o,c,R)=>offer(c,R,()=>strike(o,c)));
         for(const e of tgtsShips())if(e.m.visible&&e!==F.dock&&!(e.dying>0)&&!(e.suck>0))offer(e.m.position,FS.rad(e)*1.1,()=>strike(e));
         for(const be of beasts)if(!be.encounter&&beastOK(be))offer(be.pos,be.L*.3,()=>strike(be)); // rana w chwili trafienia: dawny wybuch po 0,8 s chybiał bestię, która zdążyła odlecieć
         {const sky=F.life.zone?.sky;if(F.life.zone?.root.visible)for(const o of sky.actors)if(o.hostile&&o.hp>0)offer(o.world,7,()=>strike(o));if(F.life.zone?.root.visible)for(const o of F.life.zone.people)if(!o.person&&o.hp>0&&o.world)offer(o.world,4.5*(o.sc||1),()=>strike(o));const w=F.aim.cast(prev,d,L+.01,0,null,false);if(w&&w.t<best&&w.kind!=='solid')offer(w.point.clone(),.01,()=>{})}
         if(G.A)for(let k2=0;k2<G.AN;k2++){const a=G.A[k2];if(a.alive)offer(a.p,a.s,()=>{a.alive=false})}
-        if(consume){p.copy(prev).addScaledVector(d,best);for(let j=0;j<20;j++){
+        if(consume){p.copy(prev).addScaledVector(d,best);consume();for(let j=0;j<20;j++){
            const v=source.clone().add(V(rnd(-12,12),rnd(-12,12),rnd(-12,12))),dv=p.clone().sub(v).multiplyScalar(5);
            emit(v.x,v.y,v.z,dv.x,dv.y,dv.z,.2,1.3,j%3?0x9d62ff:0xffe6be,0)}
-          consume();s.absorbed=1;hit=true;s.micro=true;burst(p,16,75,.25,2,0xac74ff)}
+          s.absorbed=1;hit=true;s.micro=true;burst(p,16,75,.25,2,0xac74ff)}
       }}
     if(hit){s.ph=1;s.t=0;s.v.set(0,0,0);for(const b of defs)if(b.absT>0&&b.absS===s&&b.absPh===0&&b.absK<1)b.absPh=1}}
-  else{const k=s.t/.8,rc=s.rc||r;const sc=s.big?rc*(1-k*.85):r+k*11;setBH(s,Math.max(.1,sc),1-k*.5);const clearance=sm(1.05,3.8,camera.position.distanceTo(p)/Math.max(.01,sc));
+  else{const k=s.t/.8,rc=s.rc||r;const w0=Math.min(32,r),sc=s.big?rc*(1-k*.85):s.micro?w0+k*11:w0+(r-w0)*Math.min(1,k)+k*11;/* wybuch rośnie do promienia, w którym rani */setBH(s,Math.max(.1,sc),1-k*.5);const clearance=sm(1.05,3.8,camera.position.distanceTo(p)/Math.max(.01,sc));
     s.r1.material.opacity=clearance*.5;s.r2.material.opacity=clearance*.18;s.disk.material.uniforms.uA.value*=clearance;
     if(camera.position.distanceTo(p)>sc*2.7)F.lens={pos:p,r:Math.max(.1,sc),k:Math.max(0,1-k)*.9};
     for(let q=0;q<(s.big?16:9);q++){const a=rnd(0,6.283),u=rnd(-1,1),qq=Math.sqrt(1-u*u),R=(s.big?rc*rnd(1.4,2.2):rnd(90,130));emit(p.x+Math.cos(a)*qq*R,p.y+u*R,p.z+Math.sin(a)*qq*R,-Math.cos(a)*qq*R*2.4+Math.sin(a)*40,-u*R*2.4,-Math.sin(a)*qq*R*2.4-Math.cos(a)*40,.5,3.2+(s.big?Math.min(rc*.01,10):0),q%2?0xffd070:0xffffff,.3)}
@@ -1733,7 +1739,7 @@ function voidUpdate(dt){
       const blink=1;e.a=lerp(e.a,(L?.35:1)*blink*clamp(D*2,0,1),clamp(dt*4,0,1));
       if(d<110&&!L){e.hit-=dt;if(e.hit<=0){e.hit=1.1;hurt(8,e.pos);flash(.25,'#400018')}}
       if(d>1500||D<.2)kill(e)}
-    e.sp.position.copy(e.pos);e.sp.material.opacity=e.a;{const bl=Math.abs(Math.sin(e.t*1.7+e.t*e.t*.05));e.sp.scale.set(e.w,e.w/2*(bl>.97?.15:1),1)}}
+    e.sp.position.copy(e.pos);e.sp.material.opacity=e.a;{const bl=Math.abs(Math.sin(e.t*1.7+e.t*e.t*.05));const w=e.w+(Math.max(e.w,220)-e.w)*clamp((330-d)/220,0,1);/* atak sięga 110 j.: oczy rosną, gdy podchodzą, i wtedy obraz sięga tak samo */e.sp.scale.set(w,w/2*(bl>.97?.15:1),1)}}
 }
 function kill(e){e.on=false;e.sp.visible=false;e.sp.material.opacity=0}
 F.vd=voidUpdate;

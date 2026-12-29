@@ -142,13 +142,26 @@ export function shipSystem(G,F,env){
    p.g.material.opacity=.45+.3*Math.sin(S.t*6+i)+(p.t>p.life-12?-.3:0);
    if(d<70){F.res+=p.val;stats.pickups--;F.matGot=(F.matGot||0)+p.val;G.msg('+'+p.val+' MATERII','z wraku statku');G.burst(p.m.position,6,60,.3,3,0x7affc8);dropPk(p);PKM.splice(i,1);continue}
    if(p.t>p.life){dropPk(p);PKM.splice(i,1)}}
-  for(let i=TRC.length-1;i>=0;i--){const s=TRC[i];s.t+=dt;s.s.position.addScaledVector(s.v,dt);s.s.material.opacity=1-s.t/s.life;if(s.t>s.life){scene.remove(s.s);s.s.material.dispose();TRC.splice(i,1)}}}
+  for(let i=TRC.length-1;i>=0;i--){const s=TRC[i];s.t+=dt;const end=s.trafi?homing(s,dt):s.t>s.life;if(!end){s.s.position.addScaledVector(s.v,dt);s.s.material.opacity=s.solid?Math.min(1,(s.life-s.t)*4+(s.trafi?1:0)):1-s.t/s.life}if(end){scene.remove(s.s);s.s.material.dispose();TRC.splice(i,1)}}}
  function angStep(q,w,dt){const a=w.length()*dt;if(a<1e-6)return;qa.setFromAxisAngle(t4.copy(w).normalize(),a);q.premultiply(qa)}
  function pulse(p,r,col=0xffd070){const s=sprite(col,r,.8);s.position.copy(p);scene.add(s);DEB.push({m:s,sp:1,t:0,life:1.1,r,v:V(),w:V()})}
  /* pocisk kosmetyczny (wrogi ogień nie rani bohatera: bez zmian balansu) */
  function tracer(from,to,col=0xff7a50,spread=40){
-  if(TRC.length>40)return;stats.tracers=(stats.tracers||0)+1;const s=sprite(col,16,1);s.position.copy(from);scene.add(s);
-  const v=t1.copy(to).sub(from).normalize().multiplyScalar(1100);v.x+=rnd(-spread,spread);v.y+=rnd(-spread,spread);v.z+=rnd(-spread,spread);TRC.push({s,v:v.clone(),t:0,life:1.6})}
+  if(TRC.length>40)return null;stats.tracers=(stats.tracers||0)+1;const s=sprite(col,16,1);s.position.copy(from);scene.add(s);
+  const v=t1.copy(to).sub(from).normalize().multiplyScalar(1100);v.x+=rnd(-spread,spread);v.y+=rnd(-spread,spread);v.z+=rnd(-spread,spread);const q={s,v:v.clone(),t:0,life:1.6};TRC.push(q);return q}
+ /* strzał statku w statek: celny pocisk dolatuje do kadłuba i dopiero wtedy zabiera HP, chybiony mija cel. Poza zasięgiem widzenia gracza
+    (near=false) i przy pełnej puli pocisków obrażenia od razu. O trafieniu decyduje ten sam rzut co dawniej, w tej samej kolejności losowań */
+ const VOLLEY=2600;
+ function volley(e,tgt,col,dmg,chance,near){
+  const q=near?tracer(e.m.position,tgt.m.position,col,40):null,on=Math.random()<chance,from=e.m.position.clone();
+  if(!q){if(on)hit(tgt,dmg,from,'laser','npc',true);return}
+  const d=tgt.m.position.distanceTo(from);q.life=d/VOLLEY+.35;q.cel=tgt;q.solid=true;
+  if(on)q.trafi=()=>{if(!hit(tgt,dmg,from,'laser','npc',true)||!tgt.m.visible)return;tgt.hitL=tgt.m.worldToLocal(q.s.position.clone());G.burst(q.s.position,8,rad(tgt),.25,Math.max(2,rad(tgt)*.05),col)};
+  else{t2.copy(q.v).addScaledVector(t1.copy(tgt.m.position).sub(from).normalize(),-q.v.dot(t1));if(t2.lengthSq()<1)t2.set(0,1,0).cross(t1);t2.normalize();q.v.copy(tgt.m.position).addScaledVector(t2,rad(tgt)*1.7).sub(from).setLength(VOLLEY)}}
+ /* prowadzi celny pocisk do kadłuba celu; true = doleciał */
+ function homing(s,dt){if(!s.cel.m.visible){s.trafi();return true}const c=s.cel.pp||s.cel.m.position/* miejsce widoczne, nie punkt trasy */,r=rad(s.cel)*.8,d=t1.copy(c).sub(s.s.position).length(),step=VOLLEY*dt;
+  if(d-r<=step){if(d>r)s.s.position.addScaledVector(t1.divideScalar(d),d-r);s.trafi();return true}
+  s.v.copy(t1).multiplyScalar(VOLLEY/d);return false}
  /* ——— sterowanie przesunięciem AI ——— */
  /* telemetria testowa: F.fleet.logOn=true -> F.fleet.log (zdarzenia zmian stanu AI, zadan eskorty); bez wplywu na symulacje */
  const LOG=[];function lg(e,ev,x){if(!api.logOn)return;if(LOG.length>6000)LOG.shift();LOG.push({t:+S.t.toFixed(2),id:e.tick??e.id,type:e.type,ev,...x})}
@@ -426,6 +439,6 @@ export function shipSystem(G,F,env){
   if(hp!==undefined&&(opts.hpExplicit||!opts.type)){e.max=hp;e.maxSet=true}
   Object.assign(e,opts.extra||{});ensure(e);ships.push(e);return e}
  function hudLine(e){ensure(e);const mh=maxHp(e);return e.tp.n+(e.faction==='pirate'?' · PIRAT':'')+'   ·   '+Math.max(0,Math.ceil(e.hp??mh))+' / '+mh+'   ·   '+Math.round(H.pos.distanceTo(e.m.position))+' m'+(STAGE[Math.min(e.stg||0,4)]||'')}
- const api={TYPES,showSeen,hideSeen,log:LOG,logOn:false,dispose,pulse,releaseBH,ensure,available,hit,kill,update,attract,register,rad,stageOf,hpFrac,breakup,tracer,addMat,bhStep,callEscort,launch,hudLine,stats,debris:DEB,pickups:PKM,tracers:TRC,toFree,cripple,maxHp,LOD_FULL,LOD_SIM,all,respawn,vanish};
+ const api={TYPES,showSeen,hideSeen,log:LOG,logOn:false,dispose,pulse,releaseBH,ensure,available,hit,kill,update,attract,register,rad,stageOf,hpFrac,breakup,tracer,volley,addMat,bhStep,callEscort,launch,hudLine,stats,debris:DEB,pickups:PKM,tracers:TRC,toFree,cripple,maxHp,LOD_FULL,LOD_SIM,all,respawn,vanish};
  return api
 }

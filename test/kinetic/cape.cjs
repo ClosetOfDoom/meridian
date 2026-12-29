@@ -12,7 +12,7 @@
    - niezależność od Hz: przesunięcie w biegu ustalonym różni się < 6 cm (ok. 3°) między 30/60/120 Hz */
 const L=require('./lib.cjs'),assert=require('node:assert/strict');
 (async()=>{
- const g=await L.open(process.argv[2]);const out=[];
+ const g=await L.open(process.argv[2]);await g.p.evaluate(()=>K.golyGrunt('PIASKOWA'));const out=[];
  try{
   await g.p.evaluate(()=>{
    const {THREE:T}=G;

@@ -13,10 +13,10 @@ export const TOUGH={fighter:9,cutter:9,wreck:9,transport:16.6,miner:16.6,freight
 export const ARMOR={freighter:9.8},SHIELD={mother:14};
 export const POWER={blade:2,heavy:3,bolt:1.2,arrow:2,arrowK:8,spirit:3,boss:24};
 // mnożnik słabego punktu wg pocisku: trzy strzały w dysze (3 × 2,8) nie mogą zabić myśliwca (9), minimum to cztery
-const REGEN=8,WEAK={bolt:1.5,arrow:1.4},IDS=8,DISTANT={bolt:1,arrow:1};
+const REGEN=8,WEAK={bolt:1.5,arrow:1.4},IDS=8,DISTANT={bolt:1,arrow:1},SHOT={bolt:1,arrow:1,beam:1};
 const VIA={blade:'blade',style:'blade',wave:'blade',bolt:'beam',beam:'beam',arrow:'arrow',spirit:'arrow',blast:'blast'};
 export function damageSystem(G,F,X){
- const {S}=G,recs=new WeakMap(),V=()=>new G.THREE.Vector3(),fw=V(),v1=V();let seq=1;
+ const {S}=G,recs=new WeakMap(),V=()=>new G.THREE.Vector3(),fw=V(),v1=V(),v2=V(),v3=V();let seq=1;
  const res={o:null,kind:'',ok:false,dealt:0,armor:0,shield:0,crit:false,resist:0,killed:false,type:''};
  const kindOf=o=>o.parts&&o.m?'solid':o.wings?'manta':o.g&&o.L?'beast':o.home&&o.id!==undefined&&o.m===undefined?'mob':'ship';
  const mobClass=o=>o.raid?'raid':o.hostile?'hostile':'passive';
@@ -48,16 +48,18 @@ export function damageSystem(G,F,X){
   if(o.invuln){res.type='immune';if(!cont)F.combat?.hit(k==='mob'||k==='manta'?'mob':k,o,pts,0,point||posOf(k,o),VIA[type]||type,{type:'immune'});return res}
   if(!hp&&point&&DISTANT[type]&&weakAt(k,o,point)){pts*=WEAK[type];res.crit=true;res.type='weak'}
   r.t=S.t;
+  // iskry, błysk i liczba pokazują się na kadłubie albo ciele, nie na kuli trafień; obrażenia i słaby punkt policzone z prawdziwego punktu
+  let at=point;if(point&&SHOT[type]&&F.combat?.surface&&(k==='ship'||k==='beast'&&!o.encounter))at=F.combat.surface(k,o,point,dir&&dir.lengthSq()>0?dir:v2.subVectors(point,G.H.pos),v3);
   if(k==='ship'){
    if(!hp&&r.sh>0){res.shield=Math.min(r.sh,pts);r.sh-=res.shield;pts-=res.shield;res.type='shield'}
    if(!hp&&pts>0&&r.ar>0){res.armor=Math.min(r.ar,pts);r.ar-=res.armor;pts-=res.armor;res.type=r.ar>0?'armor':'break'}
-   const h0=hpOf(k,o),raw=pts*f;if(X.FS.hit(o,raw,point,type,source)===false)return null;
+   const h0=hpOf(k,o),raw=pts*f;if(X.FS.hit(o,raw,at,type,source)===false)return null;
    res.killed=!(o.hp>0)||o.dying>0||o.dead>0;const got=res.killed?Math.min(h0,raw):h0-o.hp;res.dealt=got/f;
    if(pts>0&&!res.killed&&got<raw*.999)res.resist=1-got/raw;
-   if(source==='player'&&!cont)F.combat?.hit('ship',o,pts,res.dealt+res.armor+res.shield,point||o.m.position,VIA[type]||type,{type:res.killed?'hit':res.type==='hit'&&res.resist?'resist':res.type,pct:res.resist,killed:res.killed});
+   if(source==='player'&&!cont)F.combat?.hit('ship',o,pts,res.dealt+res.armor+res.shield,at||o.m.position,VIA[type]||type,{type:res.killed?'hit':res.type==='hit'&&res.resist?'resist':res.type,pct:res.resist,killed:res.killed});
   }else if(k==='beast'){
    let raw=pts*f;if(o.boss&&!o.encounter)raw=Math.min(raw,POWER.boss);const h0=o.hp;
-   if(cont){o.hp-=raw;if(o.hp<=0)X.beastDie(o)}else X.beastRaw(o,raw,point||o.pos,res.crit,f,VIA[type]||type);
+   if(cont){o.hp-=raw;if(o.hp<=0)X.beastDie(o)}else X.beastRaw(o,raw,at||o.pos,res.crit,f,VIA[type]||type);
    res.dealt=Math.max(0,h0-Math.max(0,o.hp))/f;res.killed=o.hp<=0||o.state==='dead'
   }else if(k==='solid'){const h0=o.hp;F.solids.hit(o,pts*f,point||o.parts[0].c);res.dealt=Math.min(h0,pts*f)/f;res.killed=o.hp<=0}
   else if(k==='manta'){const h0=o.hp;F.life.zone.sky.harm(o,pts*f,dir);res.dealt=Math.min(h0,pts*f)/f;res.killed=o.hp<=0}

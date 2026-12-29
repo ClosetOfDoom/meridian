@@ -34,6 +34,7 @@ import {uiWarm,HURT} from './motion/ui-warm.js';
 import {gfx,bindGfx,keep as keepFx,PX} from './motion/gfx.js';
 import {alive,fabric} from './motion/relief.js';
 import {glowa} from './motion/boss-body.js';
+import{apepBody,fenrirBody,rozgrzej} from './motion/boss-forms.js';
 import {look,uniforms as lookUniforms,HEAD as LOOK_HEAD,TAPS as LOOK_TAPS,COLOR as LOOK_COLOR} from './motion/grade.js';
 
 const $=id=>document.getElementById(id);
@@ -369,6 +370,7 @@ const ember=new THREE.Color(0xff6420),segGeo=plates();
 const segMesh=new THREE.InstancedMesh(segGeo,new THREE.MeshToonMaterial({color:0xffffff,vertexColors:true,gradientMap:toonGrad}),APN);
 const segInk=new THREE.InstancedMesh(segGeo,inkMat,APN);scene.add(segMesh,segInk);segMesh.frustumCulled=segInk.frustumCulled=false;
 const headG=new THREE.Group();scene.add(headG);headG.visible=false;
+const apepForma=apepBody(scene,gl,APN,new THREE.Color(0xff5a18));apep.forma=apepForma; // ciało z Blendera; bez pliku zostają dawne bryły (segMesh)
 apep.eyes=[];apep.mats=[];
 gl.load('assets/living/apep_head.glb',g=>{apep.actor=perform(g);const m=g.scene;m.scale.setScalar(62);m.rotation.y=0;m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.envMapIntensity=.9;o.material.emissive=new THREE.Color(0xff2a00);o.material.emissiveIntensity=0;apep.mats.push(o.material)}});headG.add(m);apep.model=m},undefined,e=>console.error('apep head',e));
 function apepGlow(v){for(const m of apep.mats)m.emissiveIntensity=v}
@@ -399,12 +401,13 @@ function updApep(dt){if(!apep.active)return;const P=apep.pos,hd=P[0];apep.t+=dt;
   // głowa orientacja
   if(apep.vel.lengthSq()>1)T2.copy(hd).add(apep.vel);else T2.copy(hd).addScaledVector(T3.copy(P[0]).sub(P[2]),1);headG.position.copy(hd);headG.lookAt(T2);apep.cialo.krok(dt,headG,apep.model);if(apep.state==='dead')apepFall(dt);
   // instancje
+  if(apepForma.ready){segMesh.visible=segInk.visible=false;apepForma.update(P,apep.radius,apep.alive,i=>apep.state==='tele'?Math.exp(-Math.pow((i-apep.tele/1.1*APN)/6,2)):0,headG)}else{
   for(let i=0;i<APN;i++){if(i===0||!apep.alive[i]){_m.makeScale(0,0,0);segMesh.setMatrixAt(i,_m);segInk.setMatrixAt(i,_m);continue}
     const heat=apep.state==='tele'?Math.exp(-Math.pow((i-apep.tele/1.1*APN)/6,2)):0;
     _cc.set(i%3===0?0xe0a020:0x2a1934).lerp(ember,heat);segMesh.setColorAt(i,_cc);
     T1.copy(P[i-1]).sub(P[i]);if(T1.lengthSq()<1e-6)T1.set(0,0,1);T3.set(0,0,0);T2.set(0,1,0);tmpM.lookAt(T1,T3,T2);_q.setFromRotationMatrix(tmpM);
     _s.set(apep.radius[i],apep.radius[i],apep.radius[i]*1.28);_m.compose(P[i],_q,_s);segMesh.setMatrixAt(i,_m);_s.multiplyScalar(1.1);_m.compose(P[i],_q,_s);segInk.setMatrixAt(i,_m)}
-  segMesh.instanceMatrix.needsUpdate=segInk.instanceMatrix.needsUpdate=true;if(segMesh.instanceColor)segMesh.instanceColor.needsUpdate=true;
+  segMesh.instanceMatrix.needsUpdate=segInk.instanceMatrix.needsUpdate=true;if(segMesh.instanceColor)segMesh.instanceColor.needsUpdate=true}
   // kontakt ze mną
   if(apep.state==='dive'&&H.inv<=0&&hd.distanceTo(H.pos)<70){hurt(18);const k=T1.copy(H.pos).sub(hd).normalize();H.pos.addScaledVector(k,60);H.spd=60;apep.state='back';apep.tele=2.5;burst(H.pos,40,200,.7,6,0xff5a2e)}}
 const spits=[];const spitGeo=new THREE.IcosahedronGeometry(7,1),spitMat=new THREE.MeshBasicMaterial({color:0xff3a3a});
@@ -429,7 +432,7 @@ function shatterPlanet(){SFX.shatter();
   shock.mesh=new THREE.Mesh(new THREE.SphereGeometry(1,32,20),new THREE.MeshBasicMaterial({color:0xffc060,transparent:true,opacity:.5,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(shock.mesh);shock.on=true;shock.t=0;shock.r=R0;
   burst(new THREE.Vector3(),700,520,2.8,16,0xffc060,.5);burst(new THREE.Vector3(),400,320,3.6,22,0xff5a1a,.4);
   flash(1,'#fff3c0');S.shake=2;
-  for(const s of seals){s.g.visible=false}headG.visible=false;segMesh.visible=segInk.visible=false;boss(false);
+  for(const s of seals){s.g.visible=false}headG.visible=false;segMesh.visible=segInk.visible=false;apepForma.hide();if(fen.dt<0)fen.forma.hide();boss(false);
   setTimeout(()=>msg('Planeta '+(LVI+1)+' zniszczona',LV[LVI].name+' · Pierwotny pokonany'),900);
   setTimeout(nextLevel,8500)}
 const shock={mesh:null,on:false,t:0,r:0};
@@ -554,7 +557,7 @@ document.addEventListener('pointerlockchange',()=>{if(!window.__atlasOpen&&!docu
 addEventListener('keydown',e=>{if(e.code==='Space'&&S.running&&!e.repeat){if(S.mode==='free'&&window.F?.hover)F.hover.space();else S.hover=!S.hover}});
 async function startGame(mode){if(!heroLoaded||S.starting)return;S.starting=true;
   if(mode==='free'){S.mode='free';try{const m=await import('./free.js');window.F=m.init(window.G)}catch(e){console.error('free',e);S.mode='camp';S.starting=false;return}}
-  $('start').style.display='none';document.body.classList.add('playing');$('hud').classList.add('on');S.running=true;S.mx=S.my=0;grab();auInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
+  $('start').style.display='none';document.body.classList.add('playing');$('hud').classList.add('on');S.running=true;S.mx=S.my=0;if(mode!=='free')rozgrzej(renderer,scene,camera,()=>composer.readBuffer,apepForma,headG);grab();auInit();if(AU.ctx&&AU.ctx.state==='suspended')AU.ctx.resume();
   if(mode==='free')msg('Wolny lot','Planety, czarne dziury i to, co w nich mieszka');else msg('Leć ku planecie','Zerwij Pieczęcie Cesarzowej Ciemności')}
 const goMode=m=>{let seen=0;try{seen=localStorage.getItem('mer_intro')}catch(_){}
   if(seen||S.starting||!heroLoaded){startGame(m);return}
@@ -780,13 +783,24 @@ function nextLevel(){LVI++;
   H.pos.set(0,150,1900);H.q.setFromAxisAngle(new THREE.Vector3(0,1,0),Math.PI);H.spd=130;S.hover=false;S.hp=100;H.inv=3;S.over=false;camInit=false;
   setupSeals(lv);flash(1,'#bfe8ff');S.phase='fly';
   msg('Hiperskok','Planeta '+(LVI+1)+' · '+lv.name);
-  if(lv.boss==='fenrir')setTimeout(fenWake,1800)}
+  if(lv.boss==='fenrir'){rozgrzej(renderer,scene,camera,()=>composer.readBuffer,fen.forma,fenG);setTimeout(fenWake,1800)}}
 /* ---------- Fenrir ---------- */
 const fenG=new THREE.Group();fenG.visible=false;scene.add(fenG);
 const fen={active:false,hp:10,state:'idle',t:0,vol:5,ring:8,model:null,base:new THREE.Vector3(0,.45,.89).normalize().multiplyScalar(R0+210),hd:new THREE.Vector3(),rot:0,hit:false,ringR:0,ringN:new THREE.Vector3(),ringOn:false,mats:[]};
-fen.hd.copy(fen.base);fen.cialo=glowa();
+fen.hd.copy(fen.base);fen.cialo=glowa();fen.forma=fenrirBody(scene,gl,{n0:fen.base,R0,ile:4});const fenCele=[null,null,null,null]; // tułów, kark i łańcuchy z Blendera; bez pliku zostają dawne walce
 const fenBubble=new THREE.Mesh(new THREE.SphereGeometry(105,32,20),new THREE.MeshBasicMaterial({color:0x6fe0ff,transparent:true,opacity:.22,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));fenG.add(fenBubble);
-const fenRing=new THREE.Mesh(new THREE.TorusGeometry(1,.03,8,120),new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.0,depthWrite:false,blending:THREE.AdditiveBlending}));fenRing.visible=false;scene.add(fenRing);
+// fala mrozu: przekrój 34×47 j. na całej drodze, czyli strefa rażenia 42×55 bez 8 j. bohatera. Dawniej grubość rosła z promieniem (5 j. przy starcie, 60 na końcu)
+const FEN_FALA=[34,47],fenRing=new THREE.Mesh(new THREE.TorusGeometry(1,.03,16,160),new THREE.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.0,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));fenRing.name='FenrirPierscien';fenRing.frustumCulled=false;
+{const u=fenRing.userData.u={uR:{value:40},uT:{value:0}};fenRing.material.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
+ s.vertexShader='uniform float uR;varying vec2 vKat;varying vec3 vNo,vOk;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  float ro=length(transformed.xy),of=(ro-1.)/.03,oz=transformed.z/.03;vec2 os=transformed.xy/ro;vKat=vec2(atan(os.y,os.x),atan(oz,of));
+  transformed=vec3(os*(1.+of*${FEN_FALA[0]}./uR),oz*${FEN_FALA[1]}./uR);
+  vNo=normalize(normalMatrix*vec3(os*of/${FEN_FALA[0]}.,oz/${FEN_FALA[1]}.));vOk=normalize(-(modelViewMatrix*vec4(transformed,1.)).xyz);`);
+ s.fragmentShader='uniform float uT;varying vec2 vKat;varying vec3 vNo,vOk;\n'+s.fragmentShader.replace('#include <dithering_fragment>',`#include <dithering_fragment>
+  float br=pow(1.-abs(dot(normalize(vNo),normalize(vOk))),1.7);
+  float sm=.5+.5*sin(vKat.x*46.+sin(vKat.y*3.+uT*2.6)*2.2+uT*3.),kr=.5+.5*sin(vKat.x*131.-vKat.y*4.+uT*5.);
+  gl_FragColor.rgb*=.17+.72*br+.26*sm*sm*sm+.14*kr*kr*kr*kr;`)}}
+fenRing.visible=false;scene.add(fenRing);
 const chainMat=new THREE.MeshToonMaterial({color:0x8fa4bd,gradientMap:toonGrad}),chainGeo=new THREE.CylinderGeometry(3,3,1,6);chainGeo.rotateX(Math.PI/2);
 const chains=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(chainGeo,chainMat);m.visible=false;scene.add(m);chains.push(m)}
 gl.load('assets/living/fenrir_head.glb',g=>{rime(g.scene);fen.actor=perform(g);const m=g.scene;m.scale.setScalar(66);m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.envMapIntensity=.9;o.material.emissive=new THREE.Color(0x35c8ff);o.material.emissiveIntensity=0;fen.mats.push(o.material)}});const pv=new THREE.Group();pv.add(m);pv.rotation.y=fen.rot;fenG.add(pv);fen.model=pv},undefined,e=>console.error('fenrir',e));
@@ -802,24 +816,25 @@ function fenUpdate(dt){if(!fen.active){if(fen.dt>=0)fenFall(dt);return}fen.t+=dt
   fenG.quaternion.slerp(tmpQ,clamp(dt*2.2,0,1));
   fenBubble.visible=shield;fenBubble.material.opacity=.16+Math.sin(fen.t*3)*.05;fenBubble.rotation.y+=dt*.4;
   // łańcuchy
-  for(let i=0;i<chains.length;i++){const q=seals[i],c=chains[i];if(!q||!q.alive||i>=S.sealsTotal){c.visible=false;continue}c.visible=true;T2.copy(q.wpos).sub(fen.hd);const L=T2.length();c.position.copy(fen.hd).addScaledVector(T2,.5);c.scale.set(1,1,L);c.lookAt(q.wpos)}
+  for(let i=0;i<chains.length;i++){const q=seals[i],c=chains[i];if(!q||!q.alive||i>=S.sealsTotal){c.visible=false;continue}c.visible=!fen.forma.ready;T2.copy(q.wpos).sub(fen.hd);const L=T2.length();c.position.copy(fen.hd).addScaledVector(T2,.5);c.scale.set(1,1,L);c.lookAt(q.wpos)}
   // ataki
   const enr=!shield;fen.vol-=dt;fen.ring-=dt;
   if(fen.state==='idle'&&fen.vol<=0){fen.state='tele';fen.t2=1.0;SFX.roar()}
   if(fen.state==='tele'){fen.t2-=dt;fenGlow(.16+.96*(1-fen.t2)**2);if(fen.t2<=0){fen.state='idle';fenGlow(0);fen.vol=enr?2.6:3.8;const n=enr?9:6;T1.copy(H.pos).sub(fen.hd).normalize();T2.crossVectors(T1,T3.set(0,1,0)).normalize();T3.crossVectors(T1,T2).normalize();
       for(let i=0;i<n;i++){const a=(i/n)*6.283,r=enr?.2:.16;const dir=T1.clone().addScaledVector(T2,Math.cos(a)*r*(i%2?1:.55)).addScaledVector(T3,Math.sin(a)*r*(i%2?1:.55)).normalize();shard(fen.hd.clone().addScaledVector(dir,70),dir.multiplyScalar(enr?200:170))}SFX.spit()}}
   if(fen.ring<=0&&!fen.ringOn){fen.ringOn=true;fen.hit=false;fen.ringR=40;fen.wait=1.1;fen.ring=enr?6:9;fen.ringN.set(rnd(-1,1),rnd(-.4,.4),rnd(-1,1)).normalize();if(Math.abs(fen.ringN.y)<.2)fen.ringN.y=.2;fen.ringN.normalize();fenRing.visible=true;fenRing.position.copy(fen.hd);fenRing.quaternion.setFromUnitVectors(T1.set(0,0,1),fen.ringN);SFX.dive()}
-  if(fen.ringOn){if(fen.wait>0){fen.wait-=dt;fenRing.material.opacity=.35+.25*Math.sin(S.t*20);fenRing.scale.setScalar(fen.ringR)}else{fen.ringR+=dt*430;fenRing.scale.setScalar(fen.ringR);fenRing.material.opacity=.8;
+  if(fen.ringOn){fenRing.userData.u.uT.value=S.t;if(fen.wait>0){fen.wait-=dt;fenRing.material.opacity=.35+.25*Math.sin(S.t*20);fenRing.scale.setScalar(fenRing.userData.u.uR.value=fen.ringR)}else{fen.ringR+=dt*430;fenRing.scale.setScalar(fenRing.userData.u.uR.value=fen.ringR);fenRing.material.opacity=.8;
       T1.copy(H.pos).sub(fen.hd);const hh=T1.dot(fen.ringN),rad=Math.sqrt(Math.max(0,T1.lengthSq()-hh*hh));if(!fen.hit&&Math.abs(rad-fen.ringR)<42&&Math.abs(hh)<55){fen.hit=true;hurt(16)}
       if(fen.ringR>2200){fen.ringOn=false;fenRing.visible=false}}}
-  fen.actor?.boss(dt,fen.state,fen.t2,1);fen.cialo.krok(dt,fenG,fen.model);
+  fen.actor?.boss(dt,fen.state,fen.t2,1);fen.cialo.krok(dt,fenG,fen.model);fenBody(dt,fen.state==='tele'?1-Math.max(0,fen.t2):0,0);
   if(dsr<78&&H.inv<=0){hurt(10);H.pos.addScaledVector(T1.copy(H.pos).sub(fen.hd).normalize(),90);H.spd=60}
 }
 function fenDie(){if(!fen.active)return;fen.active=false;window.F?.memory?.record('boss_defeated',{id:'fenrir'});boss(false);msg('Fenrir pokonany','Zapłon…');burst(fen.hd,60,260,1,9,0x9fe8ff,.9);flash(.35,'#bfe8ff');fen.dt=0;fenBubble.visible=false;fenRing.visible=false;for(const c of chains)c.visible=false;SFX.win();igniteShatter()}
 // śmierć: głowa opada na stronę ostatniego ciosu, żar w szczelinach miga i gaśnie, łeb osuwa się ku planecie i pęka w lód
-function fenFall(dt){const t=fen.dt+=dt,k=t/1.7;fen.hd.addScaledVector(T1.copy(fen.hd).normalize(),-46*k*dt);fenG.position.copy(fen.hd);fen.actor?.boss(dt,'idle',0,1);fen.cialo.krok(dt,fenG,fen.model);fen.cialo.bezwlad(fen.model,k,.16*Math.exp(-2*t)*Math.sin(t*15));fenGlow(t<1.2?Math.max(0,.5-t*.42)*(.55+.45*Math.sin(t*27)):(t-1.2)*1.3);
+function fenBody(dt,napiecie,smierc){if(!fen.forma.ready)return;fenG.updateMatrixWorld(true);for(let i=0;i<4;i++){const q=seals[i];fenCele[i]=q&&q.alive&&i<S.sealsTotal&&fen.active?q.wpos:null}fen.forma.update(dt,fen.model?.children[0]||fenG,fenCele,napiecie,smierc)}
+function fenFall(dt){const t=fen.dt+=dt,k=t/1.7;fen.hd.addScaledVector(T1.copy(fen.hd).normalize(),-46*k*dt);fenG.position.copy(fen.hd);fen.actor?.boss(dt,'idle',0,1);fen.cialo.krok(dt,fenG,fen.model);fen.cialo.bezwlad(fen.model,k,.16*Math.exp(-2*t)*Math.sin(t*15));fenBody(dt,0,Math.min(1,t/1.9));fenGlow(t<1.2?Math.max(0,.5-t*.42)*(.55+.45*Math.sin(t*27)):(t-1.2)*1.3);
   if(Math.random()<dt*50)emit(fen.hd.x+rnd(-45,45),fen.hd.y+rnd(-45,45),fen.hd.z+rnd(-45,45),rnd(-20,20),rnd(-20,20),rnd(-20,20),.9,4,0xbfefff,.5);
-  if(t>1.9){fen.dt=-1;fenG.visible=false;fenGlow(0);burst(fen.hd,200,420,1.8,14,0x9fe8ff,.9);burst(fen.hd,60,220,1.4,11,0xffffff,1.2);flash(.4,'#bfe8ff');S.shake=Math.max(S.shake,.8)}}
+  if(t>1.9){fen.dt=-1;fenG.visible=false;fenGlow(0);if(fen.forma.G.visible)fen.forma.punkty(v=>burst(v,26,240,1.5,13,0xbfefff,.9));fen.forma.hide();burst(fen.hd,200,420,1.8,14,0x9fe8ff,.9);burst(fen.hd,60,220,1.4,11,0xffffff,1.2);flash(.4,'#bfe8ff');S.shake=Math.max(S.shake,.8)}}
 
 /* ---------- pętla ---------- */
 let last=performance.now();

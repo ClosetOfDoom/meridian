@@ -20,7 +20,7 @@ const spring=(w,x=0)=>({x,v:0,to:x,w,step(dt,w=this.w){const e=Math.exp(-w*dt),d
 export function aureola(G,F){
  const {S,H,ring,heroRoot,burst,SFX}=G,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),fx=ringFx(G),{u}=fx;
  const lift=spring(15),arc=spring(11.5),open=spring(10),grow=spring(9,1),dist=spring(12,1.05),plates=spring(9),dome=spring(RULE.dome.open),rec=spring(13),wob=spring(7),arm=spring(12);
- const st={key:false,t:0,energy:100,wait:0,store:0,storeT:0,lock:0,over:0,brk:0,active:false,up:false,want:false,since:0,side:1,spin:0,cd:0,pulse:0,blade:null,dome:false,gnd:false,reqs:new Map(),ids:new Map(),aimWas:false,rmb:false,
+ const st={fala:[],key:false,t:0,energy:100,wait:0,store:0,storeT:0,lock:0,over:0,brk:0,active:false,up:false,want:false,since:0,side:1,spin:0,cd:0,pulse:0,blade:null,dome:false,gnd:false,reqs:new Map(),ids:new Map(),aimWas:false,rmb:false,
   count:{raise:0,block:0,perfect:0,reflect:0,overload:0,pulse:0,blade:0,bladeHits:0,dome:0,missed:0},last:null,stress:0,dropped:''};
  const D=V(0,0,1),dir=V(0,-1,0),Q=new T.Quaternion(),R=new T.Quaternion(),q=new T.Quaternion(),Q0=new T.Quaternion().setFromAxisAngle(V(1,0,0),Math.PI/2),DOWN=V(0,-1,0),ZA=V(0,0,1),ax=V(),a=V(),b=V(),c=V(),d=V(),home=V(),homeW=V(),nrm=V(0,0,1),veilQ=new T.Quaternion(),mi=new T.Matrix4(),tilt=new T.Euler();
  const free=()=>S.mode==='free'&&!S.over&&!F.talk&&!window.__PAUSE&&!F.dock&&!F.swim&&!F.life?.trip&&!F.jcOn&&!(F.megaT>0)&&!F.style?.active;
@@ -43,6 +43,7 @@ export function aureola(G,F){
  const state=()=>st.blade?'ORBITAL_BLADE':st.dome?'SOLAR_DOME':st.active?(st.since<RULE.perfect?'PERFECT_REFLECTION':'SHIELD'):asked()||(F.hover?.on?'HOVER':'FLIGHT_DISC');
  // ————— logika: na początku klatki —————
  function pre(dt){
+  if(st.fala.length)pulseHits();
   if(st.key)st.t+=dt;
   st.lock=Math.max(0,st.lock-dt);st.cd=Math.max(0,st.cd-dt);st.pulse=Math.max(0,st.pulse-dt);
   if(st.over&&!st.lock&&st.energy>=RULE.back){st.over=0;u.uBreak.value=0}
@@ -123,11 +124,15 @@ export function aureola(G,F){
  function pulse(){
   if(st.pulse>0||arc.x<.7||st.dome)return false;st.pulse=RULE.pulseCd;st.count.pulse++;const s=st.store/100;st.store=0;st.energy=Math.max(1,st.energy-6);
   const n=normalW(V()),reach=70+190*s;rec.v-=9+5*s;fx.hit(0,0,1.3);u.uFlash.value=1;S.shake=Math.max(S.shake,.12+.3*s);G.AU?.tone?.(90,420+300*s,.3,'triangle',.2);
-  fx.shock(center(V()),n,1.6*scaleW(),reach,s);F.react?.shock(H.pos,reach,.45+.55*s,n,.8);
+  const w=fx.shock(center(V()),n,1.6*scaleW(),reach,s);F.react?.shock(H.pos,reach,.45+.55*s,n,.8);
   burst(center(V()).addScaledVector(n,scaleW()),18+Math.round(50*s),220+260*s,.45,3.5+2*s,0xffc552);let k=0;
-  for(const t of F.style?.targets?.(reach+400)||[]){a.subVectors(t.p,H.pos);const l=a.length()||1;if(l>reach+t.r||a.dot(n)/l<.5)continue;a.divideScalar(l);const out=a.clone();F.style.damage(t,1+6*s);F.style.launch(t,60+160*s,220+520*s,out);k++}
+  for(const t of F.style?.targets?.(reach+400)||[]){a.subVectors(t.p,H.pos);const l=a.length()||1;if(l>reach+t.r||a.dot(n)/l<.5)continue;a.divideScalar(l);st.fala.push({t,w,out:a.clone(),s});k++}
   F.life?.hit?.(V().copy(H.pos).addScaledVector(n,Math.min(24,reach*.3)),Math.min(30,16+18*s),1+5*s,n);
   st.lastPulse={s,k,reach};return true}
+ // cel wybrany w chwili impulsu obrywa, gdy dochodzi do niego widoczna fala (najpóźniej, zanim fala zgaśnie)
+ function pulseHits(){st.fala=st.fala.filter(({t,w,out,s})=>{
+  if(w.on&&w.t<w.dur*.75&&w.m.scale.x<t.p.distanceTo(w.m.position)-t.r)return true;
+  if(F.damage.alive(t.o)){F.style.damage(t,1+6*s);F.style.launch(t,60+160*s,220+520*s,out)}return false})}
  // po opuszczeniu tarczy: premia do kontry (Zaćmienie), zużywana przez style.js
  function spend(){const k=st.store/100;st.store=0;return 1+.5*k}
  // ————— ORBITAL BLADE —————
@@ -233,7 +238,7 @@ export function aureola(G,F){
   const col=st.over?'#ff5a3a':e<.35?'#ff9a4a':'#8fd6ff';if(el._c!==col)fill.style.background=el._c=col}
  // natychmiastowe odpuszczenie (rozmowa, dokowanie): F trzeba puścić i wcisnąć od nowa; ruch powrotny zostaje płynny
  function drop(why='?'){st.dropped=why;st.dome=st.up=st.active=st.want=false}
- function reset(){drop('reset');st.blade=null;st.energy=100;st.store=0;st.over=st.lock=st.stress=0;st.brk=0;u.uBreak.value=0;st.reqs.clear();st.side=1;for(const s of [lift,arc,open,plates,dome,rec,wob,arm])s.snap(0);dist.snap(1.05);grow.snap(1);fx.veil.visible=false;fx.waveOff();for(const h of u.uHit.value)h.w=0;st.last=null}
+ function reset(){drop('reset');st.fala.length=0;st.blade=null;st.energy=100;st.store=0;st.over=st.lock=st.stress=0;st.brk=0;u.uBreak.value=0;st.reqs.clear();st.side=1;for(const s of [lift,arc,open,plates,dome,rec,wob,arm])s.snap(0);dist.snap(1.05);grow.snap(1);fx.veil.visible=false;fx.waveOff();for(const h of u.uHit.value)h.w=0;st.last=null}
  return {pre,draw,pose,onHurt,intercept,covers,tax,request,release,claims,pulse,throwRing,spend,drop,reset,collapse,st,fx,RULE,home,
   get state(){return state()},get active(){return st.active||st.dome},get perfect(){return st.active&&st.since<RULE.perfect},get levitating(){return !!(st.up||st.blade||st.dome||asked()==='ASCENDANT_HALO')},
   get holds(){return st.want},get arc(){return arc.x},get open(){return open.x},get domeK(){return dome.x},

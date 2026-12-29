@@ -9,7 +9,7 @@
      (każda stopa zrobiła krok, poślizg stóp w kontakcie < 25 cm/s), na końcu twarz w strefie martwej (< 75° od kamery) */
 const L=require('./lib.cjs'),assert=require('node:assert/strict');
 (async()=>{
- const g=await L.open(process.argv[2]);const out=[];
+ const g=await L.open(process.argv[2]);await g.p.evaluate(()=>K.golyGrunt('PIASKOWA'));const out=[];
  try{
   await g.p.evaluate(()=>{
    const {THREE:T,H,S,keys}=G;

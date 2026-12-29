@@ -7,7 +7,7 @@
 const L=require('./lib.cjs'),assert=require('node:assert/strict');
 const dirs={W:[1,0],WD:[1,1],D:[0,1],SD:[-1,1],S:[-1,0],SA:[-1,-1],A:[0,-1],WA:[1,-1]};
 (async()=>{
- const g=await L.open(process.argv[2]);const rows=[];
+ const g=await L.open(process.argv[2]);await g.p.evaluate(()=>K.golyGrunt('PIASKOWA'));const rows=[];
  try{
   const HZ=(process.env.HZ||'30,60,120').split(',').map(Number),ONLY=process.env.DIRS?.split(',');
   for(const hz of HZ)for(const [name,[f,s]] of Object.entries(dirs)){if(ONLY&&!ONLY.includes(name))continue;

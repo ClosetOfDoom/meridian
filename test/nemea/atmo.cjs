@@ -54,7 +54,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   ok(med<=4,'dodatkowe draw calle (mediana): '+med+' ≤ 4');
   // 60 s przy osadzie: liczniki obiektów, pamięci i programów; koszt CPU update emiterów
   const snap=()=>p.evaluate(()=>{let objs=0,pool=0;G.scene.traverse(o=>{if(o.userData.vfxPool){pool++;return}objs++});const m=G.renderer.info.memory;
-   return {objs,pool,geo:m.geometries,tex:m.textures,prog:G.renderer.info.programs.length,root:F.life.zone.root.children.length}});
+   return {objs,pool,geo:m.geometries,tex:m.textures,prog:G.renderer.info.programs.length,progs:G.renderer.info.programs.map(p=>p.id+' '+p.name+' '+p.cacheKey.replace(/\s+/g,' ').slice(-260)),root:F.life.zone.root.children.length}});
   await p.evaluate(()=>{const a=F.life.zone.atmo,u=a.update;a.__cost={n:0,ms:0,max:0};a.update=function(...x){const t=performance.now();const r=u.apply(this,x);const d=performance.now()-t;a.__cost.n++;a.__cost.ms+=d;if(d>a.__cost.max)a.__cost.max=d;return r}});
   // bez polowań: upolowane zwierzę oddaje model do puli (motion/herd.js), liczba obiektów spada o jego kości, a to nie jest wyciek
   await p.evaluate(()=>{for(const o of F.life.zone.people)if(o.hostile&&!o.raid){o.mode='patrol';o.mt=1e9}});
@@ -78,7 +78,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   console.log('120 s: przed',JSON.stringify(s0),'po',JSON.stringify(s1),'koszt update',JSON.stringify(cost));
   ok(s1.objs===s0.objs&&s1.root===s0.root,'liczba obiektów sceny stała po 60 s ('+s0.objs+' → '+s1.objs+', root strefy '+s0.root+' → '+s1.root+')');
   ok(!zas.wyciek.length&&s1.geo-s0.geo<=zas.g&&s1.tex-s0.tex<=zas.t,'brak wycieku geometrii i tekstur, przyrost to wyłącznie pierwsze pokazania ('+s0.geo+'/'+s0.tex+' → '+s1.geo+'/'+s1.tex+')');
-  ok(s1.prog===s0.prog,'brak kompilacji shaderów w trakcie gry (programy '+s0.prog+' → '+s1.prog+')');
+  ok(s1.prog===s0.prog,'brak kompilacji shaderów w trakcie gry (programy '+s0.prog+' → '+s1.prog+')'+s1.progs.filter(x=>!s0.progs.includes(x)).map(x=>'\n   nowy: '+x).join(''));
   // na ostro: pierwsza klatka trybu z emisją bez nowych programów (program cząstek wspólny z NovaDust, poświata w prekompilacji strefy)
   ok(cost.avg<=.3,'koszt CPU update emiterów: średnio '+cost.avg.toFixed(4)+' ms (max '+cost.max.toFixed(3)+' ms) ≤ 0,3 ms');
   // każda godzina: brak NaN, tęcza tylko w dzień przy wysokim słońcu
