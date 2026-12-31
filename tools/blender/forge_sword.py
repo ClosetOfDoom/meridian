@@ -37,12 +37,14 @@ CL = {
   .66: dict(H=(-3, -3, 1, 0, -24, 1), S=(-3, -20, 2), G=(-.43, .06, .22), B=(-.72, .62, .10), L=(.30, -.40, .14), FL=(2, 18, 0, 5, 0))}),
  # 03 ukośne cięcie kończące: znad prawego barku w dół na lewo, z wypadem prawej nogi
  'Crown': (.292, {0: g(H=(-4, -2, 2, -2, -26, 2), S=(-5, -26, 3), G=(-.42, .20, .20), B=(-.60, .76, .06), L=(.28, -.24, .24), FL=(2, 18, 0, 5, 0), FR=(-4, -10, 0, -28, 0)),
-  .13: dict(H=(-4, -3, -4, -4, -32, 3), S=(-10, -34, 5), G=(-.36, .30, .02), B=(-.40, .62, -.66), L=(.20, -.08, .38), FR=(-4, -6, 5, -24, 0)),
-  .215: dict(H=(0, -6, 5, 4, -8, 1), S=(2, -18, 2), G=(-.32, .27, .28), B=(-.52, .82, .16), L=(.28, -.20, .24), FR=(-6, 26, 4, -8, -8)),
+  .13: dict(H=(-6, -9, -8, -4, -44, 4), S=(-12, -38, 6), G=(-.36, .30, .02), B=(-.40, .62, -.66), L=(.16, -.06, .40), FR=(-5, -8, 6, -30, 0), FL=(2, 18, 0, 0, 0)),
+  .215: dict(H=(0, -9, 5, 5, -12, 1), S=(0, -20, 3), G=(-.32, .27, .28), B=(-.52, .82, .16), L=(.28, -.20, .24), FR=(-6, 26, 4, -8, -8)),
   .292: dict(H=(4, -11, 13, 11, 14, -1), S=(12, 8, -2), G=(-.10, -.02, .50), B=(-.16, .30, .94), L=(.35, -.36, -.02), FR=(-6, 42, 0, -4, 0), FL=(3, 10, 0, 14, 22)),
-  .365: dict(H=(6, -15, 15, 14, 30, -2), S=(18, 26, -4), G=(.12, -.30, .42), B=(.72, -.40, .57), L=(.36, -.44, -.16), FL=(3, 10, 0, 18, 32)),
-  .50: dict(H=(6, -16, 15, 13, 34, -2), S=(18, 30, -4), G=(.16, -.36, .33), B=(.88, -.33, .34), L=(.36, -.46, -.16)),
-  .75: dict(H=(3, -9, 9, 7, 18, -1), S=(8, 16, -1), G=(-.02, -.40, .38), B=(.36, -.22, .90), L=(.35, -.52, -.04), FL=(3, 10, 0, 14, 14), FR=(-6, 38, 0, -8, 0))}),
+  .365: dict(H=(7, -17, 16, 15, 32, -3), S=(20, 27, -5), G=(.12, -.30, .42), B=(.72, -.40, .57), L=(.38, -.40, -.22), FL=(3, 10, 0, 18, 34)),
+  # dobieg: masa ostrza ciągnie bark i biodra jeszcze za cel, dopiero potem nogi hamują i ciało się podnosi
+  .44: dict(H=(8, -19, 17, 16, 42, -4), S=(21, 36, -7), G=(.19, -.36, .30), B=(.94, -.33, .02), L=(.40, -.36, -.30), FL=(3, 10, 0, 22, 38)),
+  .56: dict(H=(5, -13, 13, 11, 30, -2), S=(13, 25, -3), G=(.13, -.42, .32), B=(.90, -.38, .22), L=(.37, -.44, -.18), FL=(3, 10, 0, 18, 26)),
+  .75: dict(H=(1, -6, 7, 4, 10, 0), S=(5, 9, 0), G=(-.10, -.46, .34), B=(.18, -.34, .92), L=(.34, -.54, -.02), FL=(3, 12, 0, 12, 8), FR=(-6, 36, 0, -10, 0))}),
  # 04 ciężkie cięcie oburącz znad głowy
  'Fall': (.32, {0: g(H=(-3, -2, 1, -2, -20, 1), S=(-4, -18, 1), G=(-.32, .20, .24), B=(-.40, .88, .20), L=(.16, -.05, .34), T=.0, FL=(2, 16, 0, 5, 0), FR=(-4, -12, 0, -26, 0)),
   .17: dict(H=(0, 1, -7, -8, -4, 0), S=(-16, -4, 0), D=(-4, 0, 0), G=(-.05, .40, .10), B=(-.06, .30, -.95), T=1, FL=(2, 12, 0, 4, 10), FR=(-4, -14, 0, -20, 16)),
@@ -204,6 +206,20 @@ SKY = {
   .5: dict(H=(0, .6, 0, 43, -15, .8), S=(4.5, -17, 0), G=(-.222, .024, .455), B=(.025, .06, 1)), 1.0: g(H=(0, 0, 0, 42, -14, 0), S=(4, -16, 0), D=(-22, 0, 0), G=(-.22, .02, .46), B=(.02, .05, 1), L=(.40, -.40, -.26), A=(-1,))})}
 CL.update(SKY)
 
+# Miednica rusza pierwsza: ruch bioder wyprzedza resztę o LEAD s, a kręgosłup oddaje różnicę, więc klatka piersiowa, dłoń i klinga
+# idą dokładnie tym samym torem i w tym samym czasie (chwila trafienia bez zmian), a między biodrami i barkami powstaje skręt jak u szermierza.
+LEAD = .030
+def pelvis_first(tr, ts):
+    end = ts[-1]; H, S_ = [], []; s0 = lambda k, t: sample(tr[k], t) if k in tr else GD[k]
+    for t in ts:
+        d = LEAD*max(0, min(1, t/.07, (end-t)/.16)); h, h1, s = s0('H', t), s0('H', min(end, t+d)), s0('S', t); H.append((t, h1)); S_.append((t, (s[0]+h[3]-h1[3], s[1]+(h[4]-h1[4])/YAW, s[2]+h[5]-h1[5])))
+    tr['H'], tr['S'] = H, S_
+# Głębszy zamach: w kluczach przed cięciem biodra skręcają się mocniej, siadają i cofają ciężar na tylną nogę (Crown ma to we własnych kluczach).
+COIL = ('Dawn', 'Zenith', 'East', 'West', 'Retreat', 'Counter')
+def coil(name, keys, strike):
+    if name in COIL:
+        for t, k in keys.items():
+            if 0 < t < strike-.1 and 'H' in k: h = k['H']; k['H'] = (h[0], h[1]-2.5, h[2]-2.5, h[3], h[4]*1.22, h[5]*1.2)
 def tracks(keys):
     out = {}
     for t, k in keys.items():
@@ -277,9 +293,11 @@ def roll(F, dt, n):
 
 def solve_clip(name, keys, air=False, strike=0):
     keys = {t: dict(k) for t, k in keys.items()}
+    if '--sztywno' not in argv: coil(name, keys, strike)
     if strike in keys and strike:  # klucz trafienia zapisany w układzie klatki piersiowej: na świat
         k = keys[strike]; k['B'] = tuple((lambda v: (v.x, v.z, -v.y))(eul(*k['H'][3:]) @ (eul(k['S'][0], k['S'][1]*YAW, k['S'][2]) @ W(k['B'])).normalized()))
     tr = tracks(keys); end = max(keys); n = round(end*(30 if end > 1.6 else FPS)); ts = [end*i/n for i in range(n+1)]; F = []
+    if strike and name != 'Parry' and '--sztywno' not in argv: pelvis_first(tr, ts)
     for t in ts:
         C, c = body(tr, t, air); v = lambda k: sample(tr[k], t) if k in tr else GD[k]
         G = c+C @ W(v('G')); B = W(v('B')).normalized(); hero.shoulder('Right', G); A = hero.wm('RightArm').translation.copy()
