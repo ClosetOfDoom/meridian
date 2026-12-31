@@ -8,7 +8,7 @@
    Reakcje: react(inst, rx), rx = {kind 0 bark | 1 głowa | 2 zgięcie | 3 utrata równowagi | 4 powalenie, fx, sx, amp, dur, hold, up, twist, side};
    fx: pchnięcie wzdłuż ciała (+ do przodu), sx: w bok (+ w lewo zwierzęcia, lokalne +X). Pole o.rx właściciela (motion/deaths.js) jest odczytywane samo: nowy obiekt = nowa reakcja;
    tu upływa jego czas (t, hold) i tu znika po dur, tak samo jak u postaci z motion/cast.js – hold wstrzymuje też odrzut w deaths.reel. */
-import * as T from 'three';
+import * as T from 'three';import {LEAD} from './impact.js';
 import {osobnik} from './species.js';
 import {trooper} from './trooper.js';
 const FPS=30,TAU=Math.PI*2,clamp=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -124,7 +124,7 @@ export function creature(G,gltf,SP){
  }
  // ————— reakcje —————
  function react(i,rx){
-  if(!i?.own||!rx||i.dead)return false;const q={t:0,kind:rx.kind|0,fx:rx.fx||0,sx:rx.sx||0,amp:rx.amp??1,dur:rx.dur||.35,up:rx.up||0,tw:rx.twist||0,side:rx.side||0};i.hold=rx.hold||0;if(BI)return tr0.react(i,q);
+  if(!i?.own||!rx||i.dead)return false;const q={t:0,kind:rx.kind|0,fx:rx.fx||0,sx:rx.sx||0,amp:rx.amp??1,dur:rx.dur||.35,up:rx.up||0,tw:rx.twist||0,side:rx.side||0};i.hold=rx.hold||0;i.lead=LEAD;i.trem=0;i.remA=q.amp;if(BI)return tr0.react(i,q);
   if(q.kind===4){i.knock={t:0,dur:Math.max(.9,q.dur),side:q.sx>0?'death':'deathR'};i.stag=null;i.hitT=9;i.rx.length=0;return true}
   if(q.kind===3){i.stag={t:0,dur:Math.max(.5,q.dur),side:q.sx<=0?'stagger':'staggerR'};i.hitT=9;i.re=true;return true}
   // słabsze: pełny klip z właściwej strony w tempie reakcji, na nim warstwa zależna od rodzaju, siły i ruchu ostrza
@@ -137,6 +137,7 @@ export function creature(G,gltf,SP){
    const a=e*r.amp,wob=Math.cos((r.t)*17)*.35+.65,b=r.kind===1?.25:r.kind===2?1.2:.8,h=r.kind===1?2.1:.6;
    R[0]+=a*b*(r.fx>0?.12:-.1)*Math.abs(r.fx);R[1]+=-a*b*.2*r.sx*wob;R[2]+=-a*b*.15*r.sx;R[3]+=a*h*-.42*(-r.fx)*wob*(r.fx<0?1:-.5);R[4]+=a*h*.4*r.sx*wob;R[5]+=a*h*-.3*r.sx*wob;R[6]+=a*(r.kind===2?.62:.16);R[7]+=a*.35;
    R[1]+=a*b*.14*r.tw;R[3]-=a*h*.3*r.up;R[4]+=a*h*(.14*r.tw+(r.kind===1?.12*r.side:0));if(r.up<0)R[6]+=a*.22}
+  if(i.trem>0){const q=Math.sin(i.trem*330)*.028*(i.remA||1);R[2]+=q;R[1]-=q*.6;R[5]+=q*1.5} // drżenie ciała pod zatrzymaną klingą
   for(let k=0;k<8;k++)R[k]=clamp(R[k],-1.1,1.1)}
  // ————— stan —————
  let pick='idle',at=0;
@@ -198,7 +199,7 @@ export function creature(G,gltf,SP){
   i.kurs=i.yaw+wrap(yaw-i.yaw);if(i.dead||dt<=0)yaw=i.yaw;else{ease(i,'kursV',i.kurs,20,dt);yaw=i.kursV}
   sc*=i.vs;const s=sc,e=r=>1-Math.exp(-r*dt),near=!o.far||act==='down'||o.warn>0;
   if(o.rx&&o.rx!==i.seen){i.seen=o.rx;react(i,o.rx)}else if(!o.rx)i.seen=null;
-  const dt1=dt,still=Math.min(i.hold,dt);i.hold-=still;dt-=still; // zastygnięcie razem z ostrzem: stoi klip, reakcja i ogon
+  const dt1=dt,go0=Math.min(i.lead||0,dt),still=Math.min(i.hold,dt-go0);if(i.lead>0)i.lead-=go0;i.hold-=still;dt-=still;i.trem=still>0?(i.trem||0)+still:0; // najpierw drgnięcie od ciosu, potem zastygnięcie razem z ostrzem: stoi klip, reakcja i ogon
   if(o.rx){const r=o.rx;r.hold=Math.max(0,(r.hold||0)-dt1);r.t=(r.t||0)+dt;if(r.t>=(r.dur||.35))o.rx=i.seen=null}
   const hop=o.hop||0,gy=y-(act==='down'?0:hop),dx=x-i.x,dz=z-i.z,go=Math.hypot(dx,dz),v=dt1>0?go/dt1/s:0,m=o.mind;
   i.w+=(clamp(wrap(yaw-i.yaw)/Math.max(dt1,1e-3),-6,6)-i.w)*e(9);const dyaw=wrap(yaw-i.yaw);

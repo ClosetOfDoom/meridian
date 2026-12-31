@@ -11,9 +11,14 @@ export function deaths(G,F){
  // kierunek ciosu w układzie strefy (poziomo); bez kierunku: od bohatera
  function local(o,dir,inv){if(dir)d.copy(dir);else d.copy(o.world).sub(H.pos);d.transformDirection(inv);d.y=0;if(d.lengthSq()<1e-6)d.set(Math.sin(o.yaw||0),0,Math.cos(o.yaw||0));return d.normalize()}
  /* ——— moby ——— */
+ // cięcie z prawdziwego toru klingi (motion/blade-contact.js) w układzie strefy: cx, cz poziomo, cy w górę; bez miecza: kierunek trafienia
+ const cut={on:false,x:0,y:0,z:0,high:.5};
+ function readCut(c,inv){cut.on=!!c?.cut&&!!c.hit&&W().swing>0;if(!cut.on)return;p.copy(c.cut).transformDirection(inv);cut.x=p.x;cut.y=p.y;cut.z=p.z;cut.high=c.high??.5}
+ // kierunek poziomy: k1 od bohatera, k2 wzdłuż cięcia
+ function lean(k1,k2){if(cut.on){const x=d.x*k1+cut.x*k2,z=d.z*k1+cut.z*k2,l=Math.hypot(x,z);if(l>1e-3){ax.set(x/l,0,z/l);return ax}}return ax.copy(d)}
  function stagger(o,got,dir,inv){
-  local(o,dir,inv);
-  if(o.hp<=0){o.stun=0;o.warn=0;o.dth={t:0,x:d.x,z:d.z,on:false};bodies.push(o);st.bodies++;
+  local(o,dir,inv);readCut(F.contact?.cur,inv);
+  if(o.hp<=0){o.stun=0;o.warn=0;lean(.75,.7);o.dth={t:0,x:ax.x,z:ax.z,on:false};bodies.push(o);st.bodies++;
    if(bodies.length>MAX_BODIES){const old=bodies.find(b=>b.dth.t<BODY);if(old){old.dth.t=BODY;st.evicted++}}return}
   // próg wytrącenia: ok. 40% wytrzymałości w krótkim czasie przerywa zapowiedziany cios; słabsze trafienie tylko nim wstrząsa
   if(o.block>0)got*=.4; // zasłona: życie traci jak dotąd, ale trudniej go wytrącić
@@ -21,16 +26,18 @@ export function deaths(G,F){
   if(hard){o.poise=0;o.stagT=now;o.warn=0;o.cool=Math.max(o.cool||0,.9);st.staggers++}
   const c=F.contact?.cur,cls=c?.hit&&G.S.t-(o.poiseT??0)<.01&&W().swing>0?c.def.cls:'light',mass=o.heavy?.6:1;
   const down=hard&&cls==='finisher'&&!o.heavy&&!(o.block>0);
-  o.stun=Math.max(o.stun||0,down?1.25:hard?.42:.13);const v=(down?26:hard?17:7)*(o.heavy||o.block>0?.55:1);o.kx=d.x*v;o.kz=d.z*v;
-  react(o,cls,hard,down,mass,c)}
+  // cios kończący wytrąca z równowagi każdego lżejszego wroga (krok podparcia), nawet gdy nie przerywa zamiaru
+  const reelK=cls==='finisher'&&!hard&&!o.heavy&&!(o.block>0);
+  o.stun=Math.max(o.stun||0,down?1.25:hard?.42:reelK?.3:.13);const v=(down?26:hard?17:reelK?12:7)*(o.heavy||o.block>0?.55:1);lean(1,.45);o.kx=ax.x*v;o.kz=ax.z*v;
+  react(o,cls,hard||reelK,down,mass,c)}
  const W=()=>F.W;
  /* reakcja ciała na cios (poza w motion/cast.js, human/hurt): kierunek względem postaci, siła z klasy ciosu i masy, inna przy każdym trafieniu.
     kind: 0 barki, 1 głowa, 2 zgięcie w pasie, 3 utrata równowagi (krok), 4 powalenie; hold: cel zastyga razem z ostrzem */
  function react(o,cls,hard,down,mass,c){
-  const y=o.yaw||0,fx=d.x*Math.sin(y)+d.z*Math.cos(y),sx=d.x*Math.cos(y)-d.z*Math.sin(y),mv=c?.move||'';
-  let k=down?4:hard?3:mv==='Zenith'?1:mv==='Fall'?2:cls==='heavy'?(o.rxN|0)%2*2:(o.rxN|0)%3;const r=o.rx;if(r&&r.kind===k&&k<3)k=(k+1)%3;o.rxN=(o.rxN|0)+1;
+  lean(.5,1);const y=o.yaw||0,fx=ax.x*Math.sin(y)+ax.z*Math.cos(y),sx=ax.x*Math.cos(y)-ax.z*Math.sin(y),mv=c?.move||'';
+  let k=down?4:hard?3:cut.on?cut.high>.78?1:cut.high<.22?2:0:mv==='Zenith'?1:mv==='Fall'?2:cls==='heavy'?(o.rxN|0)%2*2:(o.rxN|0)%3;const r=o.rx;if(r&&r.kind===k&&k<3)k=(k+1)%3;o.rxN=(o.rxN|0)+1;
   o.rx={t:0,kind:k,fx,sx,amp:(cls==='light'?.72:cls==='heavy'?1:1.2)*mass*(o.block>0?.45:1),dur:down?1.25:hard?.62:cls==='light'?.34:.46,
-   hold:c?.hit?c.def.stop:0,up:mv==='Zenith'?1:mv==='Fall'||mv==='Crown'?-1:0,twist:mv==='East'?1:mv==='West'?-1:mv==='Zenith'?.6:-.6,side:(o.rxN&1)?1:-1};
+   hold:c?.hit?c.hold??c.def.stop:0,up:cut.on?clamp(cut.y*1.4,-1,1):mv==='Zenith'?1:mv==='Fall'||mv==='Crown'?-1:0,twist:cut.on?clamp(sx*1.25,-1,1):mv==='East'?1:mv==='West'?-1:mv==='Zenith'?.6:-.6,side:(o.rxN&1)?1:-1};
   st.reacts=(st.reacts||0)+1;if(down)st.downs=(st.downs||0)+1}
  // odrzut podczas wytrącenia (gaśnie w ok. 0,2 s)
  function reel(o,dt){if(o.rx?.hold>0){dt=Math.max(0,dt-o.rx.hold);if(!dt)return}o.stun=Math.max(0,o.stun-dt);const e=Math.exp(-9*dt),s=(1-e)/9;o.x+=(o.kx||0)*s;o.z+=(o.kz||0)*s;o.kx=(o.kx||0)*e;o.kz=(o.kz||0)*e}

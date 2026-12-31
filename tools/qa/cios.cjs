@@ -29,6 +29,8 @@ const [W,H]=opt('px',film?'1280x720':'480x400').split('x').map(Number);
     const pin=()=>{if(!q)return;q.x=x0;q.z=z0+odl;q.yaw=Math.PI;q.cool=9;q.warn=0;q.kx=q.kz=0;if(q.mind){q.mind.act='';q.mind.keep=9}};
     C.put(x0,z0,x0,z0+odl);for(let i=0;i<150;i++){pin();C.put(x0,z0,x0,z0+odl);K.step(1)}F.W.guard=3;for(let i=0;i<40;i++){pin();K.step(1)}
     C.fw=F.hd.clone();const up=H.pos.clone().sub(F.landed.ctr).normalize();C.mid=H.pos.clone().addScaledVector(C.fw,odl*.5).addScaledVector(up,3.6);
+    C.ev=null;if(!C.sub&&F.impacts){C.sub=1;F.impacts.on(e=>{if(C.ev||!e.o)return;const up=H.pos.clone().sub(F.landed.ctr).normalize(),fw=C.fw,rt=V().crossVectors(fw,up),R=v=>[v.dot(rt),v.dot(up),v.dot(fw)].map(x=>+x.toFixed(2)),bone=n=>{const b=e.o.rig?.obj?.getObjectByName(n);return b?R(b.getWorldPosition(V()).sub(H.pos)):null};
+     C.ev={p:R(e.p.clone().sub(H.pos)),dir:R(e.dir),normal:R(e.normal),speed:+e.speed.toFixed(1),stop:+e.stop.toFixed(4),mat:e.material,how:e.weapon,biodra:bone('Hips'),glowa:bone('Head'),klinga:[R(F.bladeSweep.a.clone().sub(H.pos)),R(F.bladeSweep.b.clone().sub(H.pos))]}})}
     C.seed(23);if(przed)new Function('F','G','q',przed)(F,G,q);
     const hit=(await import(new URL('motion/duel.js',location.href).href)).moves[mv][1];if(mv==='Crown'||mv==='Fall'||mv==='East'||mv==='West'){F.duel.start('Dawn');F.W.pq=[];S.clip=null;F.duel.cancel()}
     F.duel.start(mv);let t=0,k=0,was=false;const fr=[],log=[],n0=F.contact.stats.hits,hp0=q?.hp;
@@ -36,12 +38,12 @@ const [W,H]=opt('px',film?'1280x720':'480x400').split('x').map(Number);
      if(t>=hit+od-1e-6&&k++%co===0){const im=views.map(v=>C.shot(v));fr.push({im,t:(t-hit>=0?'+':'')+(t-hit).toFixed(3)})}
      K.step(1,hz);t+=1/hz;const bl=F.bladeSweep;log.push({t:+(t-hit).toFixed(4),clip:S.clip&&+S.clip.t.toFixed(4),tip:bl?.b.clone().sub(H.pos).toArray().map(x=>+x.toFixed(2)),stop:+(F.nova.hitstop||0).toFixed(4),foe:q&&{hp:q.hp,st:q.rig?.st,x:+q.x.toFixed(2),z:+q.z.toFixed(2)},cam:+(F.combat.kickOffset||0).toFixed(3)})}
     if(q){const i=Z.people.indexOf(q);if(i>=0)Z.people.splice(i,1);F.cast.debris?.(true)}
-    return {fr,log,trafienia:F.contact.stats.hits-n0,hp:[hp0,q?.hp],kontakt:F.contact.log?.at?.(-1)&&{how:F.contact.log.at(-1).how,rel:F.contact.log.at(-1).rel,d:F.contact.log.at(-1).d}}},[mv,foe,views,od,DO,co,hz,odl,przed,film]);
+    return {fr,log,trafienia:F.contact.stats.hits-n0,hp:[hp0,q?.hp],zdarzenie:C.ev||null,kontakt:F.contact.log?.at?.(-1)&&{how:F.contact.log.at(-1).how,rel:F.contact.log.at(-1).rel,d:F.contact.log.at(-1).d}}},[mv,foe,views,od,DO,co,hz,odl,przed,film]);
    const name=mv+'-'+foe+(tag?'-'+tag:''),f=path.join(out,name);
    if(film){const d=fs.mkdtempSync(path.join(out,'kl-'));r.fr.forEach((x,i)=>L.save(path.join(d,String(i).padStart(4,'0')+'.jpg'),x.im[0]));
     const ff=(rate,o)=>spawnSync('ffmpeg',['-y','-loglevel','error','-framerate',String(rate),'-i',path.join(d,'%04d.jpg'),'-r','60','-c:v','libx264','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',o],{stdio:'inherit'});ff(hz/co,f+'.mp4');ff(hz/co/4,f+'-025x.mp4');fs.rmSync(d,{recursive:true})}
    else{const list=[];for(let s=0;s<r.fr.length;s+=cols)views.forEach((v,vi)=>{for(let i=s;i<s+cols;i++){const x=r.fr[Math.min(i,r.fr.length-1)];list.push({src:x.im[vi],t:vi?'':x.t})}});L.save(f+'.jpg',await L.sheet(p,list,cols,name+'  '+views.join(' / ')+'  trafienia '+r.trafienia+'  hp '+r.hp.join('->')))}
-   delete r.fr;fs.writeFileSync(f+'.json',JSON.stringify(r));console.log(f,JSON.stringify({trafienia:r.trafienia,hp:r.hp,kontakt:r.kontakt,stopMax:Math.max(...r.log.map(x=>x.stop))}))}
+   delete r.fr;fs.writeFileSync(f+'.json',JSON.stringify(r));console.log(f,JSON.stringify({trafienia:r.trafienia,hp:r.hp,kontakt:r.kontakt,zdarzenie:r.zdarzenie,stopMax:Math.max(...r.log.map(x=>x.stop))}))}
   if(g.errors.length)throw Error(g.errors.slice(0,3).join('\n'))
  }finally{await g.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

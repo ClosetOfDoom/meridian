@@ -8,6 +8,7 @@ import * as T from 'three';
     weapon    'blade'|'edge'|'wave'|'charged'|'beam'|'arrow'|'parry'|'rupture'; cls 'light'|'heavy'|'finisher'|'charged'|'parry'
     kind, o   rodzaj celu i cel; killed; stop – zatrzymanie w sekundach (0 = bez zatrzymania)
    Zatrzymanie dotyczy tylko klipu bohatera i trafionego ciała. Świat, kamera, wejście gracza i render idą dalej. */
+export const LEAD=.02; // tyle ciało trafionego zdąży drgnąć, zanim zastygnie razem z ostrzem [s]
 export const STOP={light:[.025,.04],heavy:[.045,.07],finisher:[.06,.085],charged:[.075,.11],parry:[.055,.085]};
 export const BUDGET=.13,RECOVER=.22; // najwyżej tyle zatrzymania naraz; oddaje się z prędkością RECOVER s na sekundę gry
 const clamp=(x,a,b)=>x<a?a:x>b?b:x;
@@ -34,7 +35,7 @@ export function impactBus(G,F){
   e.id=x.id||0;e.n=x.n||1;e.p.copy(x.p);e.dir.copy(x.dir);if(e.dir.lengthSq()<1e-8)e.dir.copy(G.fwd);e.dir.normalize();
   if(x.normal)e.normal.copy(x.normal).normalize();else e.normal.copy(e.dir).negate();
   e.speed=x.speed||0;e.power=x.power??1;e.material=x.material||'flesh';e.weapon=x.weapon||'blade';e.cls=x.cls||'light';e.kind=x.kind||'';e.o=x.o||null;e.killed=!!x.killed;e.mass=x.mass??massOf(e.kind,e.o);e.move=x.move||'';
-  e.stop=x.stop===0?0:stopOf(e.cls,x.k??.25+.3*e.mass);
+  e.stop=typeof x.stop==='number'?x.stop:stopOf(e.cls,x.k??.25+.3*e.mass);
   stats.events++;stats.byWeapon[e.weapon]=(stats.byWeapon[e.weapon]||0)+1;
   if(e.stop&&F.nova?.freeze(e.stop))stats.stops++;
   log.push({t:G.S.t,id:e.id,n:e.n,weapon:e.weapon,cls:e.cls,kind:e.kind,material:e.material,speed:+e.speed.toFixed(1),stop:+e.stop.toFixed(4),p:e.p.clone(),dir:e.dir.clone(),normal:e.normal.clone()});if(log.length>64)log.shift();

@@ -69,7 +69,10 @@ export function bladeContact(G,F,X){
   // przeszkoda: najpierw odległość do powierzchni, potem linia wzroku
   const slack=kind==='ship'||kind==='solid'||kind==='beast'||kind==='rock'?4:3.2;
   if(!open(p,o,slack,s)){if(!s.blocked.has(o)){s.blocked.add(o);stats.blocked++;log.push({t:S.t,move:s.move,kind,how:'blocked'});if(log.length>200)log.shift()}return}
-  s.wait?.delete(o);s.cut=cutOf(s,how,p,part);
+  s.wait?.delete(o);s.cut=cutOf(s,how,p,part);s.at=(s.at||V()).copy(p);
+  // wysokość trafienia na ciele (0 biodra, 1 głowa) i zatrzymanie trafionego celu: czyta je reakcja (motion/deaths.js)
+  s.high=kind==='mob'&&axis(o)?(t1.subVectors(p,ax0).dot(t2.subVectors(ax1,ax0))/Math.max(t2.lengthSq(),1e-6)):.5;
+  s.hold=stopOf(s,(F.combat?.weight?.(kind,o)??1)*(how==='wave'?.8:1))*(s.n?.7:1);
   let ok=true;wd.subVectors(p,H.pos);if(wd.lengthSq()<1e-4)wd.copy(s.dir);wd.normalize();
   if(kind==='rock'){if(!o.alive)return;G.astBreak(part,0)}
   else ok=!!F.damage.apply(o,{amount:s.dmg,type:'blade',point:p.clone(),dir:s.dir.lengthSq()?s.dir:wd,id:s.id});
@@ -80,7 +83,7 @@ export function bladeContact(G,F,X){
   const mat=materialOf(kind,o);
   const far=how==='wave'?.8:1,stop=s.stopped?0:stopOf(s,(F.combat?.weight?.(kind,o)??1)*far);
   normalOf(kind,o,p,part,nrm);
-  const e=F.impacts?.emit({id:s.id,n:s.n,p,dir:s.cut,normal:nrm,speed:s.cutSpeed,power:s.k*far,weapon:how,cls:s.def.cls,material:mat,kind,o,move:s.move,stop:0,killed:o.hp<=0});if(e)e.stop=stop;
+  F.impacts?.emit({id:s.id,n:s.n,p,dir:s.cut,normal:nrm,speed:s.cutSpeed,power:s.k*far,weapon:how,cls:s.def.cls,material:mat,kind,o,move:s.move,stop,killed:o.hp<=0});
   if(s.n<=3)F.nova.contact(mat,p,how==='wave'?wd:t1.copy(wd).addScaledVector(s.cut,1.1).normalize(),{stop:stop>0,sec:stop,power:s.k*far,now:true});
   s.stopped=true;if(s.n===1)F.duel.extend?.(.25);
   for(const f of api.subs)f(r,s)}
@@ -118,10 +121,10 @@ export function bladeContact(G,F,X){
     const d=segDist(T0,e0,e1,cp0);if(d<=r+.45*grow()){
      // wróg z ciałem: cios wchodzi dopiero, gdy klinga dojdzie do tułowia, a przy muśnięciu w miejscu największego zbliżenia (nie na brzegu kuli celu)
      const R=kind==='mob'?axis(o):0;if(R){const D=segSeg(e0,e1,ax0,ax1),w=(s.wait??=new Map()).get(o),how=segK>1/(1+EDGE)?'edge':'blade';
-      if(D>R){if(!w||D<w.d-1e-4){if(w){w.d=D;w.p.copy(cp0);w.how=how;w.k=segK}else s.wait.set(o,{d:D,p:cp0.clone(),how,k:segK,kind,part});continue}segK=w.k;register(s,kind,o,w.p,w.how,part);return}
+      if(D>R){if(!w||D<w.d){if(w){w.d=D;w.p.copy(cp0);w.how=how;w.k=segK}else s.wait.set(o,{d:D,p:cp0.clone(),how,k:segK,kind,part});continue}if(D<w.d+.25)continue;segK=w.k;register(s,kind,o,w.p,w.how,part);return}
       register(s,kind,o,cp0,how,part);return}
      const how=segK>1/(1+EDGE)?'edge':'blade';hitPoint(cp0,T0,r,d);register(s,kind,o,cp0,how,part);return}}});
-  if(k1>=1||rel>=WAIT)flush(s)}
+  if(k1<1||rel>=WAIT)flush(s)}
  const WAIT=.05; // najpóźniej tyle po chwili trafienia cel dotknięty tylko brzegiem kuli dostaje cios
  function flush(s){if(s.wait)for(const [o,w] of [...s.wait]){segK=w.k;register(s,w.kind,o,w.p,w.how,w.part)}}
   // punkt kontaktu: najbliższy punkt klingi, a gdy jest w środku bryły – miejsce wejścia na powierzchni

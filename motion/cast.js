@@ -1,7 +1,7 @@
 // Obsada z Meshy (assets/meshy, pakowane tools/meshy_pack.mjs): mieszkancy osad, strazniki, moby, zwierzeta i drzewa.
 // Postacie maja szkielet i dwa klipy (walk, run); klony SkeletonUtils z pula, zeby przebudowa osady nie tworzyla ich od nowa.
 // Dopoki model sie nie wczyta (albo gdy plik brakuje), habitat rysuje stare postacie proceduralne.
-import * as T from 'three';
+import * as T from 'three';import {LEAD} from './impact.js';
 import {relief,alive} from './relief.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -169,7 +169,7 @@ export function cast(G){
  }
  // reakcja na trafienie (dane: motion/deaths.js): szybkie szarpnięcie w kierunku ciosu, głowa zostaje za tułowiem, potem powrót z lekkim przeregulowaniem
  function hurt(inst,o,dt){
-  const r=o.rx;let h=dt;if(r.hold>0){const u=Math.min(r.hold,dt);r.hold-=u;h-=u}r.t+=h;inst.wound=false;inst.hitT=9;
+  const r=o.rx;let h=dt;r.lead??=LEAD;const g0=Math.min(r.lead,h);r.lead-=g0;if(r.hold>0){const u=Math.min(r.hold,h-g0);r.hold-=u;h-=u}r.t+=h;inst.wound=false;inst.hitT=9;
   const D=r.dur,t=r.t;if(t>=D){o.rx=null;return}
   const a=r.amp*ss(-.02,.05,t)*(1-ss(.3*D,.82*D,t))-r.amp*.1*ss(.7*D,.85*D,t)*(1-ss(.85*D,D,t)),lag=r.amp*ss(.02,.11,t)*(1-ss(.35*D,.95*D,t)),f=r.fx,s=r.sx,w=r.twist;
   if(r.kind===4){ // powalenie: na plecy albo na twarz (obrót całej postaci w drive), ręce szukają podparcia przy wstawaniu
