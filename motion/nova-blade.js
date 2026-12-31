@@ -3,6 +3,7 @@ import {vfxManager} from './vfx/core.js';
 import {slashTrail} from './vfx/trail.js';
 import {impacts} from './vfx/impacts.js';
 import {waveVeil} from './sunsteel.js';
+import {stopClock,stopOf} from './impact.js';
 // NOVA: warstwa wizualna miecza słońca. Logika walki (trafienia, obrażenia, okna combo) zostaje w free.js / duel.js.
 // - ślad cięcia z kości (vfx/trail.js) z kompensacją lotu,
 // - faza ładowania: energia zbiera się do ostrza (cząstki do środka, lokalne światło), gotowość,
@@ -31,7 +32,7 @@ export function novaBlade(G,F,{quality='high'}={}){
  const veils=Array.from({length:9},()=>{const m=waveVeil();scene.add(m);return {m,w:null,t:0,life:0,on:false,v:V()}});
  try{vfx.prewarm([trail.mesh,...trail.echoMeshes,veils[0].m])}catch(e){console.warn('NOVA prewarm',e)}
  const hv=V(),hp0=V(),a=V(),b=V(),m=V(),t1=V(),t2=V(),dir=V(),upv=V(),prevTip=V();
- let hvOn=false,since=9,hasPrev=false,wasVisible=false,lastBlade=0,ready=0,hitstop=0,hsClip=null,hsTs=1,chargeT=0,strikeBoost=0;
+ let hvOn=false,since=9,hasPrev=false,wasVisible=false,lastBlade=0,ready=0,hsClip=null,hsTs=1,hsQ=1,chargeT=0,strikeBoost=0;
  const stats={trailFrames:0,resets:0,impacts:0,hitstops:0,releases:0,dissolves:0,chargeEmits:0};
  function bladePoints(blade){
   blade.updateWorldMatrix(true,false);const L=blade.userData.L||9.5;
@@ -131,7 +132,7 @@ export function novaBlade(G,F,{quality='high'}={}){
  function contactNow(material,p,d,{power=1,stop=true,scale=1,sec=0}={}){
   stats.impacts++;
   hits.impact(material,p,d,localUp(upv),{power,scale:scale*Math.max(1,S.grow||1)});
-  if(stop)hitStop(sec||(power>1.2?.085:.06))
+  if(stop)hitStop(sec||stopOf(power>1.2?'finisher':'heavy'))
  }
  // fala naładowanego cięcia wchodzi w planetę: punkt kontaktu na powierzchni, błysk, pierścień wzdłuż powierzchni,
  // roztopiony gruz wyrzucany z punktu wejścia (skala z promienia planety)
@@ -177,10 +178,15 @@ export function novaBlade(G,F,{quality='high'}={}){
  function veilsUpdate(dt){for(const e of veils){if(!e.on)continue;e.t+=dt;const u=e.m.material.uniforms;u.uT.value+=dt;
   if(e.w){if(e.w.done){e.on=false;e.w=null;e.m.visible=false}continue}
   const k=e.t/e.life;if(k>=1){e.on=false;e.m.visible=false;continue}e.m.position.addScaledVector(e.v,dt);u.k.value=.12+.88*k}}
+ // zatrzymanie klipu bohatera (zegar w motion/impact.js): dłuższe z dwóch, bez sumowania, wspólny budżet na serie i wiele celów
+ const clock=stopClock();
  function hitStop(sec){
-  if(hitstop>0){hitstop=Math.max(hitstop,sec);return}if(!S.clip)return; // iskry o ścianę i trafienie w jednym ciosie: dłuższe z dwóch, bez sumowania
-  hitstop=sec;hsClip=S.clip;hsTs=S.clip.ts;S.clip.ts=hsTs*.06;stats.hitstops++;
-  S.shake=Math.max(S.shake||0,.08)
+  if(!S.clip)return 0;const was=clock.left,s=clock.add(sec);if(!s)return 0;
+  if(was<=0||hsClip!==S.clip){hsClip=S.clip;hsTs=S.clip.ts;S.clip.ts=hsTs*.02;stats.hitstops++}return s
+ }
+ // raz na klatkę, tuż przed przesunięciem klipu (game.js): tempo klipu w tej klatce
+ function tempo(dt){
+  hsQ=clock.tempo(dt);if(hsClip){if(S.clip!==hsClip){hsClip=null;clock.clear();hsQ=1}else{S.clip.ts=hsTs*hsQ;if(hsQ>=1){S.clip.ts=hsTs;hsClip=null}}}return hsQ
  }
  // cios bez względu na trafienie: wzmocnienie śladu i fala plazmy zrzucana z czubka w kierunku cięcia
  // Chwila trafienia w duel.js przypada na początek szybkiej fazy zamachu (ostrze jeszcze za barkiem), więc echo,
@@ -215,10 +221,9 @@ export function novaBlade(G,F,{quality='high'}={}){
  }
  function update(dt){
   for(let i=queue.length-1;i>=0;i--){const q=queue[i];q.t-=dt;if(q.t<=0){queue.splice(i,1);q.fn()}}
-  if(hitstop>0){hitstop-=dt;if(hitstop<=0||S.clip!==hsClip){if(hsClip&&S.clip===hsClip)hsClip.ts=hsTs;hitstop=0;hsClip=null}}
   veilsUpdate(dt);vfx.update(dt)
  }
  function reset(){queue.length=0;for(const e of veils){e.on=false;e.w=null;e.m.visible=false}trail.reset();vfx.clear();hasPrev=false}
  function dispose(){for(const e of veils){e.m.removeFromParent();e.m.geometry.dispose();e.m.material.dispose()}trail.dispose();vfx.dispose()}
- return {sample,update,release,wave,contact,strike,crescent,ground,planetHit,dissolve,reset,dispose,vfx,trail,hits,stats,get hitstop(){return hitstop}}
+ return {sample,update,release,wave,contact,strike,crescent,ground,planetHit,dissolve,reset,dispose,vfx,trail,hits,stats,freeze:hitStop,tempo,get pace(){return hsQ},get hitstop(){return clock.left}}
 }

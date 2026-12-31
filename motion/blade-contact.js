@@ -1,6 +1,8 @@
 import * as T from 'three';
 import {moves} from './duel.js';
 import {materialOf} from './matter.js';
+import {STOP} from './impact.js';
+export {STOP};
 /* KONTAKT MIECZA (F.contact): co i kiedy trafia zwykły cios. Dawniej trafiała niewidoczna kula o promieniu 58–91 j. przed bohaterem.
    Cztery rozdzielone źródła obrażeń:
    1. KLINGA     – odcinek od jelca do czubka, próbkowany po finalnej pozie dłoni w fazie cięcia (WINDOW wokół chwili trafienia);
@@ -13,12 +15,11 @@ import {materialOf} from './matter.js';
 export const WINDOW=[-.085,.13],WAVE_AT=.045,STEP=1,EDGE=.5;
 // reach: zasięg fali od osi bohatera na ziemi [j]; life: czas rozejścia [s]; stop: zatrzymanie klipu bohatera przy kontakcie [s]
 export const STRIKES={
- Dawn:{cls:'light',reach:19,life:.17,stop:.028},Zenith:{cls:'light',reach:20,life:.18,stop:.032},
- East:{cls:'heavy',reach:30,life:.21,stop:.05},West:{cls:'heavy',reach:30,life:.21,stop:.05},
- Crown:{cls:'finisher',reach:36,life:.24,stop:.072},Fall:{cls:'finisher',reach:34,life:.23,stop:.078}};
+ Dawn:{cls:'light',reach:19,life:.17,stop:.03},Zenith:{cls:'light',reach:20,life:.18,stop:.034},
+ East:{cls:'heavy',reach:30,life:.21,stop:.056},West:{cls:'heavy',reach:30,life:.21,stop:.056},
+ Crown:{cls:'finisher',reach:36,life:.24,stop:.074},Fall:{cls:'finisher',reach:34,life:.23,stop:.078}};
 // w locie fala ciosu niesie dalej (walka ze statkami); reach rośnie z siłą ciosu tak jak dawny zasięg
 export const AIR={light:92,heavy:112,finisher:118,life:.24,travel:.5};
-export const STOP={light:[.02,.035],heavy:[.04,.065],finisher:[.06,.09]};
 const TIP=7.6; // promień czubka od osi bohatera w chwili trafienia (pomiar klipów)
 export function bladeContact(G,F,X){
  const {S,H}=G,W=F.W,V=()=>new T.Vector3(),clamp=T.MathUtils.clamp;
@@ -31,6 +32,7 @@ export function bladeContact(G,F,X){
  // odległość punktu p od odcinka u–v; zapisuje najbliższy punkt odcinka
  function segDist(p,u,v,out){t3.subVectors(v,u);const l=t3.lengthSq(),k=l>1e-9?clamp(cp.subVectors(p,u).dot(t3)/l,0,1):0;out.copy(u).addScaledVector(t3,k);segK=k;return out.distanceTo(p)}
  let segK=0;
+ const cutV=V(),nrm=V(),ax0=V(),ax1=V(),q0v=V(),q1v=V();
  /* ——— cele: kule brył, te same co dla pocisków (motion/aim.js) ——— */
  const BONES=['Head','Neck','Spine','Hips','Tail'];
  function targets(R,fn){
@@ -67,6 +69,7 @@ export function bladeContact(G,F,X){
   // przeszkoda: najpierw odległość do powierzchni, potem linia wzroku
   const slack=kind==='ship'||kind==='solid'||kind==='beast'||kind==='rock'?4:3.2;
   if(!open(p,o,slack,s)){if(!s.blocked.has(o)){s.blocked.add(o);stats.blocked++;log.push({t:S.t,move:s.move,kind,how:'blocked'});if(log.length>200)log.shift()}return}
+  s.wait?.delete(o);s.cut=cutOf(s,how,p,part);
   let ok=true;wd.subVectors(p,H.pos);if(wd.lengthSq()<1e-4)wd.copy(s.dir);wd.normalize();
   if(kind==='rock'){if(!o.alive)return;G.astBreak(part,0)}
   else ok=!!F.damage.apply(o,{amount:s.dmg,type:'blade',point:p.clone(),dir:s.dir.lengthSq()?s.dir:wd,id:s.id});
@@ -75,9 +78,28 @@ export function bladeContact(G,F,X){
   const r={t:S.t,move:s.move,kind,how,d:+p.distanceTo(H.pos).toFixed(2),rel:+rel.toFixed(3),p:p.clone(),o};log.push(r);if(log.length>200)log.shift();if(dbg.on)dbg.hits.push({...r,until:S.t+1.2});
   // czucie: zatrzymanie klipu tylko przy pierwszym kontakcie ciosu; kolejne cele dostają sam efekt materiału
   const mat=materialOf(kind,o);
-  if(s.n<=3)F.nova.contact(mat,p,wd,{stop:!s.stopped,sec:stopOf(s,(F.combat?.weight?.(kind,o)??1)*(how==='wave'?.8:1)),power:s.k*(how==='wave'?.8:1),now:true});
+  const far=how==='wave'?.8:1,stop=s.stopped?0:stopOf(s,(F.combat?.weight?.(kind,o)??1)*far);
+  normalOf(kind,o,p,part,nrm);
+  const e=F.impacts?.emit({id:s.id,n:s.n,p,dir:s.cut,normal:nrm,speed:s.cutSpeed,power:s.k*far,weapon:how,cls:s.def.cls,material:mat,kind,o,move:s.move,stop:0,killed:o.hp<=0});if(e)e.stop=stop;
+  if(s.n<=3)F.nova.contact(mat,p,how==='wave'?wd:t1.copy(wd).addScaledVector(s.cut,1.1).normalize(),{stop:stop>0,sec:stop,power:s.k*far,now:true});
   s.stopped=true;if(s.n===1)F.duel.extend?.(.25);
   for(const f of api.subs)f(r,s)}
+ // kierunek i prędkość ostrza w punkcie kontaktu względem celu: z ruchu klingi w tej klatce, a dla fali z jej rozchodzenia się
+ function cutOf(s,how,p,part){
+  if(how==='wave'||!sweep.active){s.cutSpeed=how==='wave'?reachOf(s)/s.def.life:0;return cutV.copy(s.wdir||s.dir).lengthSq()>1e-6?cutV.normalize():cutV.subVectors(p,H.pos).normalize()}
+  const k=clamp(segK*(1+EDGE),0,1);q1v.lerpVectors(a,b,k).sub(H.pos);q0v.lerpVectors(pa,pb,k).sub(ph);cutV.subVectors(q1v,q0v);const l=cutV.length();s.cutSpeed=l/Math.max(s.dt||1/60,1e-4);
+  return l>1e-4?cutV.divideScalar(l):cutV.copy(s.dir)}
+ // normalna powierzchni w punkcie kontaktu: od osi ciała, a bez osi od środka bryły; zwrócona na zewnątrz
+ function normalOf(kind,o,p,part,out){
+  if(kind==='mob'&&axis(o)){segDist(p,ax0,ax1,t1);out.subVectors(p,t1)}else out.subVectors(p,o.world||o.pos||o.m?.position||o.p||H.pos);
+  return out.lengthSq()>1e-6?out.normalize():out.subVectors(H.pos,p).normalize()}
+ // oś ciała wroga (biodra–głowa) i promień tułowia: obraz trafienia ma się zgadzać z ciałem, a nie z kulą celu
+ function axis(o){const r=o.rig;if(!r?.obj)return 0;r.b0??=r.obj.getObjectByName('Hips')||null;r.b1??=r.obj.getObjectByName('Head')||null;if(!r.b0||!r.b1)return 0;
+  r.b0.getWorldPosition(ax0);r.b1.getWorldPosition(ax1);return 1.05*(o.sc||1)*(o.heavy?1.3:1)}
+ // odległość odcinka klingi od osi ciała; cp0 – punkt klingi, segK – jego miejsce na klindze
+ function segSeg(u,v,x,y){const d1=t3.subVectors(v,u),d2=q0v.subVectors(y,x),r=q1v.subVectors(u,x),A=d1.lengthSq(),E=d2.lengthSq(),f=d2.dot(r),c=d1.dot(r),B=d1.dot(d2),D=A*E-B*B;
+  let m=D>1e-6?clamp((B*f-c*E)/D,0,1):0,n=(B*m+f)/Math.max(E,1e-6);if(n<0){n=0;m=clamp(-c/Math.max(A,1e-6),0,1)}else if(n>1){n=1;m=clamp((B-c)/Math.max(A,1e-6),0,1)}
+  segK=m;cp0.copy(u).addScaledVector(d1,m);return cp0.distanceTo(q1v.copy(x).addScaledVector(d2,n))}
  // zatrzymanie klipu bohatera [s]: widełki klasy ciosu; świat, kamera i wejście gracza nigdy nie stają
  const stopOf=(s,k)=>{const [lo,hi]=STOP[s.def.cls];return clamp(s.def.stop*k,lo,hi)};
  // klinga w ścianie, budowli albo gruncie: iskry i krótki opór, raz na cios
@@ -93,7 +115,15 @@ export function bladeContact(G,F,X){
   for(let i=1;i<=N;i++){const k=k0+(k1-k0)*i/N;s.path.push(arc(pa,a,k,V()),arc(pb,b,k,V()))}
   targets(R,(kind,o,p,r,part)=>{if(s.hit.has(o))return;stats.tests++;const key=part??0;const q0=was(o,key,p,t2).clone(),P=p.clone();
    for(let i=0;i<=N;i++){const k=k0+(k1-k0)*i/N;t1.lerpVectors(ph,H.pos,k);arc(pa,a,k,e0).add(t1);arc(pb,b,k,e1).add(t1);e1.addScaledVector(t1.subVectors(e1,e0),EDGE);const T0=t1.lerpVectors(q0,P,k).clone();
-    const d=segDist(T0,e0,e1,cp0);if(d<=r+.45*grow()){const how=segK>1/(1+EDGE)?'edge':'blade';hitPoint(cp0,T0,r,d);register(s,kind,o,cp0,how,part);return}}})}
+    const d=segDist(T0,e0,e1,cp0);if(d<=r+.45*grow()){
+     // wróg z ciałem: cios wchodzi dopiero, gdy klinga dojdzie do tułowia, a przy muśnięciu w miejscu największego zbliżenia (nie na brzegu kuli celu)
+     const R=kind==='mob'?axis(o):0;if(R){const D=segSeg(e0,e1,ax0,ax1),w=(s.wait??=new Map()).get(o),how=segK>1/(1+EDGE)?'edge':'blade';
+      if(D>R){if(!w||D<w.d-1e-4){if(w){w.d=D;w.p.copy(cp0);w.how=how;w.k=segK}else s.wait.set(o,{d:D,p:cp0.clone(),how,k:segK,kind,part});continue}segK=w.k;register(s,kind,o,w.p,w.how,part);return}
+      register(s,kind,o,cp0,how,part);return}
+     const how=segK>1/(1+EDGE)?'edge':'blade';hitPoint(cp0,T0,r,d);register(s,kind,o,cp0,how,part);return}}});
+  if(k1>=1||rel>=WAIT)flush(s)}
+ const WAIT=.05; // najpóźniej tyle po chwili trafienia cel dotknięty tylko brzegiem kuli dostaje cios
+ function flush(s){if(s.wait)for(const [o,w] of [...s.wait]){segK=w.k;register(s,w.kind,o,w.p,w.how,w.part)}}
   // punkt kontaktu: najbliższy punkt klingi, a gdy jest w środku bryły – miejsce wejścia na powierzchni
  function hitPoint(p,c,r,d){if(d>=r)return p;t3.subVectors(H.pos,c);const l=t3.length();if(l<1e-3)return p;if(kindDeep(r,d))p.copy(c).addScaledVector(t3,r*.8/l);return p}
  const kindDeep=(r,d)=>r>9&&d<r*.7;
@@ -138,8 +168,9 @@ export function bladeContact(G,F,X){
   const q=W.pq?.find(q=>q.duel&&q.cut);
   if(cur&&!cur.event&&!q){cur=null}                                    // cios przerwany przed trafieniem
   if((!cur||cur.event&&rel>0)&&q&&q.t<=-WINDOW[0]){if(cur)finish(cur);begin(q);rel=-q.t-dt}
-  if(cur){const s=cur,slow=F.nova.hitstop>0?.06:1,r0=rel;rel=q&&!s.event?-q.t:rel+dt*slow;
+  if(cur){const s=cur,slow=F.nova.pace??1,r0=rel;s.dt=dt;rel=q&&!s.event?-q.t:rel+dt*slow;
    if(vis&&W.swing>0&&rel>WINDOW[0]&&r0<WINDOW[1]){const w=Math.max(rel-r0,1e-6);sweep.active=true;blade(s,clamp((WINDOW[0]-r0)/w,0,1),clamp((WINDOW[1]-r0)/w,0,1));clang(s)}
+   else if(s.event&&s.wait?.size)flush(s);
    if(s.wave&&!s.wave.done)wave(s,dt);
    if(s.event&&!s.fired&&rel>=WAVE_AT)launch(s);
    if(s.fired&&s.wave.done&&rel>=WINDOW[1]){finish(s);cur=null}}
