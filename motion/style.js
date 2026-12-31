@@ -103,7 +103,10 @@ export function style(G,F,X){
    st.parry=0;st.parryCd=.35;st.counter=COUNTER_WINDOW;st.counterKind='parry';st.count.parry++;strike(2);H.inv=Math.max(H.inv,.5);
    const t=targets(1200)[0];
    if(t){damage(t,4*mul());const dir=V().copy(t.p).sub(H.pos).normalize();launch(t,260,500,dir);reflectFx(t.p)}
-   burst(H.pos,40,320,.5,5,0xffffff);burst(H.pos,20,240,.6,6,0xffd070);flash(.22,'#fff2c0');S.shake=Math.max(S.shake,.4);SFX.sword?.(2);say('✦ IDEALNA PARADA');
+   // zatrzymanie i iskry w miejscu, w którym klinga spotkała cios: przed bohaterem, na wysokości piersi
+   {const f=V().copy(F.landed?F.hd:G.fwd).normalize(),p=V().copy(H.pos).addScaledVector(upv(),4.6*(S.grow||1)).addScaledVector(f,3.4*(S.grow||1));
+    F.nova?.hits.impact('metal',p,f,upv(),{power:1.3});F.impacts?.emit({id:'parada'+st.count.parry,p,dir:f,normal:V().copy(f).negate(),speed:60,power:1.4,weapon:'parry',cls:'parry',material:'metal',kind:t?.kind||'',o:t?.o||null,mass:1.5,k:.6,move:'Parry'});F.combat?.kick(V().copy(f).negate(),1.5,p)}
+   burst(H.pos,20,240,.6,6,0xffd070);flash(.14,'#fff2c0');S.shake=Math.max(S.shake,.2);SFX.sword?.(2);say('✦ IDEALNA PARADA');
    return true
   }
   if(H.inv<=0)breakChain();return false
@@ -132,7 +135,8 @@ export function style(G,F,X){
    F.solids.area(c,reach,3);F.life.hit(c,reach,5,dir);
    for(const t of targets(reach+300))if(t.p.distanceTo(c)<reach+t.r){damage(t,2.6*mul());launch(t,t.kind==='ship'?900:520,260,dir);n++}
    burst(c,36,300,.5,5,0xffd070);burst(H.pos,20,160,.6,6,0xffc83a);S.shake=Math.max(S.shake,.3);
-   if(n)say('↑ WZNIESIENIE')
+   // G nadal wciśnięte w chwili cięcia: ostrze rozcina grunt (motion/solar-rupture.js); stuknięcie działa jak dotąd
+   if(G.keys.KeyG&&F.landed&&F.rupture?.cast(dir))say('☀ SŁONECZNE PĘKNIĘCIE');else if(n)say('↑ WZNIESIENIE')
   },'Rising')
  }
  function aerial(){

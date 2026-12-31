@@ -55,7 +55,7 @@ import {orbits} from './motion/orbits.js';
 import {sunArc,disposeArc} from './motion/sunsteel.js';
 import {novaBlade,surfaceMaterial,PROP_MATERIAL} from './motion/nova-blade.js';
 import {breakage} from './motion/breakage.js';import {aniso} from './motion/aniso.js';
-import {combatFeel} from './motion/combat-feel.js';import {impactBus} from './motion/impact.js';
+import {combatFeel} from './motion/combat-feel.js';import {impactBus} from './motion/impact.js';import {solarRupture} from './motion/solar-rupture.js';import {shockLens} from './motion/vfx/shock.js';
 import {solar,entry} from './motion/helios.js';
 import {stellarShot} from './motion/stellar-shot.js'; // §12: zasięg i lot strzały
 import {warmup} from './motion/warmup.js';
@@ -575,7 +575,10 @@ function solarCutFx(){W.cd=Math.max(W.cd,1.1);W.rec=4;W.swing=.36;W.var=2;const 
 // czeka w w.czeka i obrywa, gdy dojdzie do niego widoczny łuk (najpóźniej z końcem fali). Kto obrywa i za ile: bez zmian.
 const _fd=V(),_fx=V();
 function lukDoszedl(w,c,r){const s=w.m.scale.x;_fd.copy(c).sub(w.m.position);if(_fd.length()>255*s+r)return false;/* cel odskoczył daleko: rozlicza go koniec fali */const x=Math.min(1,Math.abs(_fd.dot(_fx.set(1,0,0).applyQuaternion(w.m.quaternion)))/(170*s));return _fd.dot(w.dir)-r<=-72*x*x*s}
-function wavePending(w,end){const Q=w.czeka;for(let i=0;i<Q.length;){const q=Q[i];if(end||lukDoszedl(w,q.c,q.r)){Q.splice(i,1);q.fn()}else i++}}
+function wavePending(w,end){const Q=w.czeka;for(let i=0;i<Q.length;){const q=Q[i];if(end||lukDoszedl(w,q.c,q.r)){Q.splice(i,1);waveImpact(w,q);q.fn()}else i++}}
+// zdarzenie uderzenia fali: miejsce styku łuku z powierzchnią celu; bohater czuje opór tylko przy celu na wyciągnięcie ostrza (dalsze rażą samym obrazem i dźwiękiem)
+function waveImpact(w,q){if(!F.impacts)return;_fx.copy(w.m.position).sub(q.c);const l=_fx.length()||1,al=Math.min(l,q.r);_fx.multiplyScalar(al/l);const pt=_fd.copy(q.c).add(_fx),n=V().copy(_fx).normalize(),d=pt.distanceTo(H.pos);w.n=(w.n||0)+1;
+  F.impacts.emit({id:w.id??=F.damage.newId(),n:w.n,p:pt,dir:w.dir,normal:n,speed:2300*(1+w.t*1.1),power:1.4,weapon:'charged',cls:'charged',material:q.m||'plasma',kind:q.kind||'',o:q.o||null,mass:q.r>120?3:q.r>30?2:1,stop:d<90&&w.n===1?undefined:0})}
 function wavesUpdate(dt){
   for(let i=swings.length-1;i>=0;i--){const s=swings[i];
     if(s.offset){
@@ -596,10 +599,10 @@ function wavesUpdate(dt){
     while(w.dust>=1){w.dust--;const x=rnd(-1,1),q=T2.set(170*x,(1-x*x)*32,-72*x*x).multiplyScalar(w.m.scale.x).applyQuaternion(w.m.quaternion);
       emit(p.x+q.x,p.y+q.y,p.z+q.z,w.dir.x*1300+q.x,w.dir.y*1300+q.y,w.dir.z*1300+q.z,rnd(.08,.27),rnd(.7,2.1)*Math.min(6,Math.sqrt(w.g)),Math.random()<.7?0xffac39:0xfff7ce,.8)}
     for(const sp of sparks.slice()){if(sp.ph!==0||w.hit.has(sp))continue;const rc=sp.rc||sp.r;if(rc<14||sp.fragment)continue;if(p.distanceTo(sp.g.position)<rc+reach){w.hit.add(sp);czeka.push({c:sp.g.position,r:rc,fn:()=>{if(sparks.includes(sp)&&sp.ph===0)splitBH(sp,w)}})}}
-    {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&!o.mine&&!w.hit.has(o)&&p.distanceTo(o.p)<o.s+reach){w.hit.add(o);czeka.push({c:o.p,r:o.s,fn:()=>{if(o.alive&&!o.mine&&G.A[k]===o)G.astBreak(k,0)}})}}F.orbits?.hitJunk(p,reach)}
-    for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);czeka.push({c:be.pos,r:be.L*.3,fn:()=>{if(beastOK(be))hitBeast(be,7,be.pos)}})}}
+    {const A=G.A;if(A)for(let k=0;k<A.length;k++){const o=A[k];if(o.alive&&!o.mine&&!w.hit.has(o)&&p.distanceTo(o.p)<o.s+reach){w.hit.add(o);czeka.push({c:o.p,r:o.s,m:'rock',kind:'rock',o,fn:()=>{if(o.alive&&!o.mine&&G.A[k]===o)G.astBreak(k,0)}})}}F.orbits?.hitJunk(p,reach)}
+    for(const be of beasts){if(!beastOK(be)||w.hit.has(be))continue;if(p.distanceTo(be.pos)<be.L*.4+reach){w.hit.add(be);czeka.push({c:be.pos,r:be.L*.3,m:'beast',kind:'beast',o:be,fn:()=>{if(beastOK(be))hitBeast(be,7,be.pos)}})}}
     if(!w.hit.has(F.sanct)&&F.sanct?.area(p,reach))w.hit.add(F.sanct);
-    F.life.hit(p,reach,9,null,w.hit);hitSky(p,reach,9,w.dir,{type:'wave',id:w.id??=F.damage.newId()},true);F.solids.each((o,c,R)=>{if(w.hit.has(o)||c.distanceTo(p)>R+reach)return;w.hit.add(o);czeka.push({c,r:R,fn:()=>F.solids.hit(o,99,c)})});for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);czeka.push({c:e.m.position,r:FS.rad(e),fn:()=>{if(e.m.visible)hitShip(e,99,e.m.position,'blade')}})}}
+    F.life.hit(p,reach,9,null,w.hit);hitSky(p,reach,9,w.dir,{type:'wave',id:w.id??=F.damage.newId()},true);F.solids.each((o,c,R)=>{if(w.hit.has(o)||c.distanceTo(p)>R+reach)return;w.hit.add(o);czeka.push({c,r:R,m:'rock',kind:'solid',o,fn:()=>F.solids.hit(o,99,c)})});for(const e of tgtsShips()){if(!e.m.visible||w.hit.has(e))continue;if(p.distanceTo(e.m.position)<FS.rad(e)*1.2+reach){w.hit.add(e);czeka.push({c:e.m.position,r:FS.rad(e),m:'metal',kind:'ship',o:e,fn:()=>{if(e.m.visible)hitShip(e,99,e.m.position,'blade')}})}}
     wavePending(w,w.t>3.2);
     for(const b of defs){if(unfinished(b)||b.cutT>0||F.landed===b||!b.grp||!b.mesh||w.hit.has(b))continue;T1.copy(b.ctr).sub(p);const al=T1.dot(w.dir),lat=Math.sqrt(Math.max(0,T1.lengthSq()-al*al));
       if(Math.abs(al)<b.R*1.02+reach*.25+spd*dt*2&&lat<b.R+half*.9){const n=V().crossVectors(w.axis,w.dir).normalize();w.hit.add(b);
@@ -873,10 +876,10 @@ F.smash=function(pos,rad,maxN=60,onHit){let n=0;
 function smashAhead(c,r,dir){let first=null;F.breakage?.from(dir,.25+.12*(F.contact.cur?.k||1),'blade');F.smash(c,r,60,(kind,p)=>{if(!first)first=[PROP_MATERIAL[kind]||'rock',p.clone()]},undefined,'cut');if(first)nova.contact(first[0],first[1],dir,{stop:!F.contact.cur?.stopped,sec:.03})}
 function shellFade(){for(const b of defs){const d=camera.position.distanceTo(b.ctr);const f=clamp((d-b.R*1.0)/(b.R*.2),0,1);const u=b.atmM&&b.atmM.material.uniforms.uF;if(u)u.value=f;const v=b.cl&&b.cl.material.uniforms.uF;if(v)v.value=clamp((d-b.R*1.02)/(b.R*.16),0,1)}}
 F.duel=duel(G,F,{strike:slashHit,nova:solarCutFx,salvo:sunSalvo});
-F.style=style(G,F,{beasts,beastOK,ships:tgtsShips,FS,hitBeast,hitShip,bladeParts,excavate});
+F.rupture=solarRupture(G,F);F.style=style(G,F,{beasts,beastOK,ships:tgtsShips,FS,hitBeast,hitShip,bladeParts,excavate});
 function combat(dt){shellFade();findHand();
   if(W.cmbT>0)W.cmbT-=dt;if(W.sc&&!(W.pq&&W.pq.length))W.sc=0;if(W.pq&&W.pq.length){for(const p of W.pq)p.t-=dt;while(W.pq.length&&W.pq[0].t<=0){const f=W.pq.shift().fn;if(!S.over)f()}}W.cd-=dt;W.rec=Math.max(0,W.rec-dt);W.swing=Math.max(0,W.swing-dt);W.castT=Math.max(0,(W.castT||0)-dt);muzzle(_mz);S.muzzle=_mz;
-  rayUpdate(dt);wavesUpdate(dt);nova.update(dt);sparksUpdate(dt);laserSmash(dt);bladeUpdate(dt);poseUpdate();bowFxEnd(dt);
+  rayUpdate(dt);wavesUpdate(dt);nova.update(dt);F.rupture.update(dt);F.shock.update(dt);sparksUpdate(dt);laserSmash(dt);bladeUpdate(dt);poseUpdate();bowFxEnd(dt);
   F.duel.tick(dt);F.style.tick(dt);if(S.over){W.lz=null;W.ch=false;S.lmbDown=S.lmbUp=false;return}
   if(S.lmbDown&&F.style.lmb()){S.lmbDown=false;W.ch=false}
   if(S.lmbDown){
@@ -1914,7 +1917,7 @@ F.structure=structures(G,F); // STRUCT: destrukcja strukturalna (motion/structur
 // COMBAT2: reakcje mas, przerwanie ataku, impuls kamery, liczby obrażeń, odłamki i ślady cieplne (motion/combat-feel.js)
 F.damage=damageSystem(G,F,{FS,beastOK:be=>be.encounter?be.state!=='dead':beastOK(be),beastRaw,beastDie});F.deaths=deaths(G,F);
 F.aerial=aerial(G,F);F.aim=aiming(G,F,{FS,ships:tgtsShips,beasts,beastOK,bhs,unfinished,heightAt,ret:$('ret')});
-F.impacts=impactBus(G,F);F.contact=bladeContact(G,F,{FS,ships:tgtsShips,beasts,beastOK,smash:smashAhead}); // KONTAKT: klinga, krawędź i fala ciosu
+F.impacts=impactBus(G,F);F.shock=shockLens(G,F);F.impacts.on(F.shock.hit);F.contact=bladeContact(G,F,{FS,ships:tgtsShips,beasts,beastOK,smash:smashAhead}); // KONTAKT: klinga, krawędź i fala ciosu
 if(/[?&]bladedebug=1/.test(location.search))F.contact.debug(true);
 F.combat=combatFeel(G,F,{beasts,beastOK,ships:tgtsShips,maxHp:FS.maxHp});{const post=F.post;F.post=dt=>{post(dt);F.combat.update(dt)}}
 {const post=F.post;F.post=dt=>{post(dt);F.sanct.update(dt);F.vales.update(dt);F.miejsca.update(dt)}}

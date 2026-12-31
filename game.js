@@ -455,14 +455,15 @@ const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.65,.6
  m.fragmentShader=m.fragmentShader.replace(a,a+`vec2 px=2.5/vec2(textureSize(tDiffuse,0));vec3 ob=max(max(texture2D(tDiffuse,vUv+px*vec2(1.,.4)).rgb,texture2D(tDiffuse,vUv+px*vec2(-1.,-.4)).rgb),max(texture2D(tDiffuse,vUv+px*vec2(-.4,1.)).rgb,texture2D(tDiffuse,vUv+px*vec2(.4,-1.)).rgb));
  float szczyt=max(texel.r,max(texel.g,texel.b)),sasiad=max(ob.r,max(ob.g,ob.b));texel.rgb*=min(1.,(1.1+1.6*sasiad)/max(szczyt,1e-3));`);m.needsUpdate=true}
 composer.addPass(new OutputPass());
-const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uSpeed:{value:0},uStr:{value:0},uPx:{value:1},uInk:{value:1},uVig:{value:1},uBH:{value:new THREE.Vector4(0,0,0,0)},uHero:{value:new THREE.Vector3(0,0,0)},...lookUniforms()},
+const comic=new ShaderPass({uniforms:{tDiffuse:{value:null},uTime:{value:0},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uSpeed:{value:0},uStr:{value:0},uPx:{value:1},uInk:{value:1},uVig:{value:1},uBH:{value:new THREE.Vector4(0,0,0,0)},uSH:{value:new THREE.Vector4(0,0,0,0)},uHero:{value:new THREE.Vector3(0,0,0)},...lookUniforms()},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uTime,uSpeed,uStr,uPx,uInk,uVig;uniform vec4 uBH;uniform vec3 uHero;varying vec2 vUv;
+  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uTime,uSpeed,uStr,uPx,uInk,uVig;uniform vec4 uBH,uSH;uniform vec3 uHero;varying vec2 vUv;
   ${LOOK_HEAD}  void main(){vec2 uv=vUv;vec2 c=uv-.5;uv-=c*uSpeed*.03*dot(c,c)*4.;
    float d0=0.,rsB=uBH.z;vec2 aspB=vec2(uRes.x/uRes.y,1.);
    if(uBH.w>0.){vec2 p=(uv-uBH.xy)*aspB;d0=length(p);float f=rsB/max(d0,1e-4);float tw=uBH.w;
      float ang=tw*.9*f*f*exp(-d0/(rsB*5.));float cs=cos(ang),sn=sin(ang);p=mat2(cs,-sn,sn,cs)*p;
      p*=1.+tw*2.4*f*f;float wH=1.;if(uHero.z>0.)wH=smoothstep(uHero.z*.7,uHero.z*2.6,length((vUv-uHero.xy)*aspB));uv=mix(uv,uBH.xy+p/aspB,wH);}
+   if(uSH.w>.001){vec2 q=(uv-uSH.xy)*aspB;float e=length(q),x=(e-uSH.z)/(uSH.z*.32+.002);uv-=q/max(e,1e-4)/aspB*uSH.w*uSH.z*.17*exp(-x*x)*sign(x+.35);} // drgnięcie powietrza przy uderzeniu (motion/vfx/shock.js)
    vec3 col;
    if(uStr>.002){float rr=length(c);float e=smoothstep(.22,.8,rr);vec2 dir=-c*e*uStr*.07;col=vec3(0.);
      for(int i=0;i<6;i++){vec2 o=dir*float(i)/5.;vec2 q=uv+o;col.r+=texture2D(tDiffuse,q*1.0+dir*.12*float(i)/5.).r;col.g+=texture2D(tDiffuse,q).g;col.b+=texture2D(tDiffuse,q-dir*.12*float(i)/5.).b;}

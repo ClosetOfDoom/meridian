@@ -220,11 +220,13 @@ export function novaBlade(G,F,{quality='high'}={}){
   t1.copy(H.pos).addScaledVector(d,10).sub(b.ctr).normalize();
   const h=F.tH?F.tH(b,t1):0,mat=surfaceMaterial(b,t1,F);
   m.copy(b.ctr).addScaledVector(t1,b.R*(1+Math.max(h,b.sea??-1))+.3);
-  contact(mat,m,d,{power:1.2,stop:false});return mat
+  contact(mat,m,d,{power:1.2,stop:false});
+  // ślad ostrza w gruncie: wydłużony wzdłuż cięcia, stygnie, woda go nie trzyma (stała pula 72 śladów)
+  F.combat?.heat?.onPlanet(b,m,1.15*Math.max(1,S.grow||1),{along:t2.copy(d),len:7*Math.max(1,S.grow||1),life:13,power:.85});return mat
  }
  function update(dt){
   for(let i=queue.length-1;i>=0;i--){const q=queue[i];q.t-=dt;if(q.t<=0){queue.splice(i,1);q.fn()}}
-  veilsUpdate(dt);vfx.update(dt)
+  vfx.vacuum=!F.landed&&!(F.near&&H.pos.distanceTo(F.near.ctr)<F.near.R*1.25);veilsUpdate(dt);vfx.update(dt)
  }
  function reset(){queue.length=0;for(const e of veils){e.on=false;e.w=null;e.m.visible=false}trail.reset();vfx.clear();hasPrev=false}
  function dispose(){for(const e of veils){e.m.removeFromParent();e.m.geometry.dispose();e.m.material.dispose()}trail.dispose();vfx.dispose()}

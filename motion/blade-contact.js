@@ -53,7 +53,7 @@ export function bladeContact(G,F,X){
  /* ——— cios ——— */
  function begin(q){
   const id=q.move,d=STRIKES[id]||STRIKES.Dawn,air=!F.landed&&!F.dock;
-  cur={id:F.damage.newId(),move:id,def:d,air,k:q.k,dmg:(q.k>1.2?3:2)*(F.style?.mul()||1),hit:new Set(),n:0,wave:null,path:[],stopped:false,fired:false,event:false,dir:V(),counted:false,blocked:new Set(),b:F.landed,col:F.landed?.col||null};
+  cur={id:F.damage.newId(),move:id,def:d,air,k:q.k,dmg:(q.k>1.2?3:2)*(F.style?.mul()||1),hit:new Set(),n:0,wave:null,path:[],pathT:[],stopped:false,fired:false,event:false,dir:V(),counted:false,blocked:new Set(),b:F.landed,col:F.landed?.col||null};
   rel=-q.t;stats.strikes++;seen.clear();return cur}
  // chwila trafienia (duel.js): ustala kierunek; zwraca bieżący cios
  function strike(dir,k,move){
@@ -107,7 +107,9 @@ export function bladeContact(G,F,X){
  const stopOf=(s,k)=>{const [lo,hi]=STOP[s.def.cls];return clamp(s.def.stop*k,lo,hi)};
  // klinga w ścianie, budowli albo gruncie: iskry i krótki opór, raz na cios
  function clang(s){if(s.clang||!F.landed||!F.aim?.cast)return;t1.subVectors(b,chest);const l=t1.length();if(l<1)return;t1.divideScalar(l);const h=F.aim.cast(chest,t1,l,0,null,false);if(!h||h.kind!=='wall'&&h.kind!=='structure')return;
-  s.clang=true;stats.clangs=(stats.clangs||0)+1;cp0.copy(h.point);F.nova.contact('rock',cp0,t1.clone(),{stop:!s.stopped,sec:STOP.light[0],power:.8,now:true})} // nie zajmuje zatrzymania: trafiony cel w tym samym ciosie nadal je dostaje
+  s.clang=true;stats.clangs=(stats.clangs||0)+1;cp0.copy(h.point);
+  // rozcięcie w ścianie: wzdłuż ruchu klingi, na powierzchni zwróconej do bohatera
+  cutV.subVectors(b,pb).sub(t2.subVectors(H.pos,ph));nrm.copy(h.normal||t1);if(nrm.dot(t1)>0||!h.normal)nrm.copy(t1).negate();if(cutV.lengthSq()>1e-4)F.combat?.heat?.mark(cp0,nrm,.34*grow(),{along:cutV,len:2.4*grow(),life:11,power:.9});F.nova.contact('rock',cp0,t1.clone(),{stop:!s.stopped,sec:STOP.light[0],power:.8,now:true})} // nie zajmuje zatrzymania: trafiony cel w tym samym ciosie nadal je dostaje
  /* ——— 1–2: klinga i krawędź ——— */
  // punkt klingi między klatkami względem bohatera: po łuku (długość promienia zachowana), więc przy 30 Hz zamach nie skraca się do cięciwy
  function arc(p,q,k,out){t2.subVectors(p,ph);t3.subVectors(q,H.pos);const l=t2.length()*(1-k)+t3.length()*k;out.lerpVectors(t2,t3,k);const m=out.length();return m>1e-3&&m>l*.5?out.multiplyScalar(l/m):out}
@@ -115,7 +117,7 @@ export function bladeContact(G,F,X){
   const move=Math.max(t1.subVectors(b,pb).sub(t2.subVectors(H.pos,ph)).length(),1e-3),N=clamp(Math.ceil(move*(k1-k0)/(STEP*grow())),1,40);
   const len=a.distanceTo(b),R=TIP*grow()+len*(1+EDGE)+30;
   // ślad drogi klingi względem bohatera: z niego powstaje fala
-  for(let i=1;i<=N;i++){const k=k0+(k1-k0)*i/N;s.path.push(arc(pa,a,k,V()),arc(pb,b,k,V()))}
+  for(let i=1;i<=N;i++){const k=k0+(k1-k0)*i/N;s.path.push(arc(pa,a,k,V()),arc(pb,b,k,V()));s.pathT.push(s.r0+(rel-s.r0)*k)}
   targets(R,(kind,o,p,r,part)=>{if(s.hit.has(o))return;stats.tests++;const key=part??0;const q0=was(o,key,p,t2).clone(),P=p.clone();
    for(let i=0;i<=N;i++){const k=k0+(k1-k0)*i/N;t1.lerpVectors(ph,H.pos,k);arc(pa,a,k,e0).add(t1);arc(pb,b,k,e1).add(t1);e1.addScaledVector(t1.subVectors(e1,e0),EDGE);const T0=t1.lerpVectors(q0,P,k).clone();
     const d=segDist(T0,e0,e1,cp0);if(d<=r+.45*grow()){
@@ -132,7 +134,11 @@ export function bladeContact(G,F,X){
  const kindDeep=(r,d)=>r>9&&d<r*.7;
  /* ——— 3: fala ciosu ——— */
  function launch(s){
-  s.fired=true;const g=grow(),pts=s.path,n=pts.length/2;let P=pts;
+  s.fired=true;const g=grow(),pts=s.path,T_=s.pathT;
+  // droga klingi ucięta dokładnie w chwili wypuszczenia fali: przy długiej klatce dalszy ciąg zamachu nie zmienia jej kształtu ani zasięgu
+  let m=T_.length;while(m>1&&T_[m-1]>WAVE_AT)m--;
+  if(m<T_.length&&m>0){const k=clamp((WAVE_AT-T_[m-1])/Math.max(T_[m]-T_[m-1],1e-6),0,1);pts[m*2].lerpVectors(pts[m*2-2],pts[m*2],k);pts[m*2+1].lerpVectors(pts[m*2-1],pts[m*2+1],k);pts.length=m*2+2}
+  const n=pts.length/2;let P=pts;
   // brak śladu (cios bez widocznej klingi, bardzo długa klatka): łuk z tabeli ruchów
   if(n<3){P=[];upAt(up);side.crossVectors(s.wdir,up).normalize();for(let i=0;i<=12;i++){const an=(-70+140*i/12)*Math.PI/180;t1.copy(s.wdir).multiplyScalar(Math.cos(an)).addScaledVector(side,Math.sin(an));P.push(t1.clone().multiplyScalar(3.6*g).addScaledVector(up,4*g),t1.clone().multiplyScalar(TIP*g).addScaledVector(up,4*g))}}
   // najwyżej 28 żeber, równo wzdłuż drogi; koniec zamachu poza wyprzedzeniem ±100° nie niesie fali
@@ -172,7 +178,7 @@ export function bladeContact(G,F,X){
   if(cur&&!cur.event&&!q){cur=null}                                    // cios przerwany przed trafieniem
   if((!cur||cur.event&&rel>0)&&q&&q.t<=-WINDOW[0]){if(cur)finish(cur);begin(q);rel=-q.t-dt}
   if(cur){const s=cur,slow=F.nova.pace??1,r0=rel;s.dt=dt;rel=q&&!s.event?-q.t:rel+dt*slow;
-   if(vis&&W.swing>0&&rel>WINDOW[0]&&r0<WINDOW[1]){const w=Math.max(rel-r0,1e-6);sweep.active=true;blade(s,clamp((WINDOW[0]-r0)/w,0,1),clamp((WINDOW[1]-r0)/w,0,1));clang(s)}
+   if(vis&&W.swing>0&&rel>WINDOW[0]&&r0<WINDOW[1]){const w=Math.max(rel-r0,1e-6);s.r0=r0;sweep.active=true;blade(s,clamp((WINDOW[0]-r0)/w,0,1),clamp((WINDOW[1]-r0)/w,0,1));clang(s)}
    else if(s.event&&s.wait?.size)flush(s);
    if(s.wave&&!s.wave.done)wave(s,dt);
    if(s.event&&!s.fired&&rel>=WAVE_AT)launch(s);
