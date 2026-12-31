@@ -11,7 +11,7 @@ export const KEY='mer_klawisze_v1';
 export const GROUPS=[
  ['Ruch',[['KeyW','Do przodu'],['KeyS','Do tyłu, hamowanie'],['KeyA','W lewo'],['KeyD','W prawo'],['ShiftLeft','Bieg / dopalacz'],['ControlLeft','Wolny chód'],['Space','Skok / zawis'],['KeyC','W dół (w zawisie)'],['KeyE','Start z planety']]],
  ['Walka',[['Mouse0','Atak'],['Mouse2','Celowanie'],['Mouse1','Namierzenie celu'],['KeyF','Parada / tarcza'],['Digit1','Broń: Błysk'],['Digit2','Broń: Łuk'],['Digit3','Broń: Cosmic Bolt'],['Digit4','Broń: Stwórca'],['KeyR','Następna broń'],['KeyB','Wariant broni']]],
- ['Zdolności',[['Digit5','Koło zdolności'],['KeyX','Krok słoneczny'],['KeyG','Wzniesienie'],['KeyZ','Zejście Heliosa'],['KeyV','Chwyt'],['KeyQ','Duch Słońca'],['Tab','Mrugnięcie na orbitę'],['KeyY','Unik przed Lewiatanem']]],
+ ['Zdolności',[['Digit5','Koło zdolności'],['KeyX','Krok słoneczny'],['KeyG','Wzniesienie, przytrzymaj: Pęknięcie'],['KeyZ','Zejście Heliosa'],['KeyV','Chwyt'],['KeyQ','Duch Słońca'],['Tab','Mrugnięcie na orbitę'],['KeyY','Unik przed Lewiatanem']]],
  ['Świat i gra',[['KeyT','Interakcja'],['KeyM','Mapa'],['KeyJ','Następna planeta'],['KeyK','Następna osada'],['KeyN','Przewijanie doby'],['Digit0','Ustawienie kamery'],['KeyI','Odwróć oś Y'],['KeyH','Pomoc'],['KeyP','Pauza'],['KeyO','Ustawienia'],['F8','Wycisz']]]];
 export const TOGGLES=[['ShiftLeft','Bieg / dopalacz'],['ControlLeft','Wolny chód'],['Mouse2','Celowanie'],['KeyF','Tarcza'],['KeyV','Chwyt'],['Digit5','Koło zdolności']];
 const NAME=new Map(GROUPS.flatMap(g=>g[1])),

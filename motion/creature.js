@@ -10,6 +10,7 @@
    tu upływa jego czas (t, hold) i tu znika po dur, tak samo jak u postaci z motion/cast.js – hold wstrzymuje też odrzut w deaths.reel. */
 import * as T from 'three';import {LEAD} from './impact.js';
 import {osobnik} from './species.js';
+import {seeThrough} from './see-through.js';
 import {trooper} from './trooper.js';
 const FPS=30,TAU=Math.PI*2,clamp=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)},wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const LEAP=.27; // jak w foe-mind.js: ostatnie 0,27 s zapowiedzi to skok
@@ -96,7 +97,7 @@ export function creature(G,gltf,SP){
  {vec3 pol=normalize(directionalLights[0].direction+normalize(vViewPosition));float b=pow(saturate(dot(normal,pol)),mix(90.,9.,szorst));
   reflectedLight.directSpecular+=directionalLights[0].color*smoothstep(.32,.52,b)*pow(1.-szorst,2.4)*.5;}
  #endif`).replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;','vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular + totalEmissiveRadiance;')};
-  return m}
+  return seeThrough(m,G)}
  const proto=skin();src.traverse(o=>{if(o.isMesh){o.material=proto;o.geometry.computeBoundingSphere();o.boundingSphere=o.geometry.boundingSphere.clone();/* klony ją dziedziczą; bez niej three liczy kulę przy pierwszym rysowaniu każdego egzemplarza, wierzchołek po wierzchołku (służy tylko kolejności rysowania) */o.frustumCulled=false;o.castShadow=false;o.visible=o.name==='body0'}});
  const box=new T.Box3().setFromObject(src);
  let api=null;
@@ -160,7 +161,8 @@ export function creature(G,gltf,SP){
   if(i.stag){i.stag.t+=dt;if(i.stag.t<i.stag.dur){pick=i.stag.side;at=i.stag.t/i.stag.dur;return}i.stag=null}
   // wytrącenie (motion/deaths.js): mocne = pełny klip, słabe = warstwa reakcji; kierunek z odrzutu
   const st=o.stun||0;if(st>i.stun+.02&&!(o.rx&&o.rx===i.seen)){const kx=o.kx||0,kz=o.kz||0,l=Math.hypot(kx,kz)||1,s=(Math.cos(i.yaw)*kx-Math.sin(i.yaw)*kz)/l,f=(Math.sin(i.yaw)*kx+Math.cos(i.yaw)*kz)/l;if(st>.3){i.hitT=0;i.hitD=clips.hitF.T;i.re=true;i.hit=Math.abs(s)>.55?(s<0?'hitL':'hitR'):'hitF'}else react(i,{kind:0,fx:f,sx:s,amp:.8,dur:.32})}i.stun=st;
-  if((i.hitT+=dt)<i.hitD&&v<11){pick=i.hit;at=i.hitT/i.hitD;return}
+  if((i.hitT+=dt)<i.hitD&&(v<11||st>0)){ // wytrącony nie biegnie: v to jeszcze rozpęd i odrzut
+   pick=i.hit;at=i.hitT/i.hitD;return}
   if(PREY)return grazer(i,o,act,v,dt);
   if((i.landT+=dt)<clips.land.T&&(v<3||ma==='recover')&&ma!=='back'){if(i.near){pick=i.near;at=Math.min(1,.5+i.landT/clips[i.near].T)}else{pick='land';at=i.landT/clips.land.T}return}
   if(ma==='back'&&(v>4||i.st==='back')&&i.backT<clips.back.T){i.backT+=dt;pick='back';at=Math.min(1,i.backT/clips.back.T);return}if(ma!=='back')i.backT=0;

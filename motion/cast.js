@@ -7,6 +7,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {clone as skClone} from 'three/addons/utils/SkeletonUtils.js';
 import {creature} from './creature.js';
+import {seeThrough} from './see-through.js';
 import {SPECIES} from './species.js';
 import {FLYERS,FLOCK,flyer} from './flyer.js';
 import {SERPENT,serpent} from './serpent.js';
@@ -49,7 +50,7 @@ export function cast(G){
  const meshy=n=>{
   pending++;
   const set=(g,vs)=>{
-   const mats=new Map(),one=m=>mats.get(m)||(mats.set(m,fur(toon(m))),mats.get(m)),
+   const mats=new Map(),one=m=>mats.get(m)||(mats.set(m,seeThrough(fur(toon(m)),G)),mats.get(m)),
     fur=m=>{if(n==='npc_velin'){m.color.setScalar(.6);m.emissiveIntensity=.2}return m}; // białe futra przepalały się w słońcu do poświaty bloom
    g.scene.traverse(o=>{if(o.isMesh){o.material=one(o.material);o.frustumCulled=false;o.castShadow=false}});
    const body=i=>{const s=skClone(g.scene),del=[];s.traverse(o=>{if(o.isMesh&&o.name!=='body'+i)del.push(o)});for(const o of del)o.removeFromParent();return s};
