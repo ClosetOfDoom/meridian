@@ -22,43 +22,33 @@ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return vn(p)*.55+vn(p*2.13+3.1)*.28+vn(p*4.7+7.)*.17;}
 void main(){
- float age=vA.x,v=vA.y,pw=vA.z;
+ /* Światło cięcia: cienka, biała od żaru krawędź na torze czubka, za nią smugi wzdłuż ruchu, złote i bursztynowe ku środkowi.
+    Bez kryjącej płyty: tło prawie nie ciemnieje (alfa najwyżej ok. .3), a kształt daje sam tor klingi. */
+ float age=vA.x,v=vA.y,pw=vA.z,wide=1.,ends=1.;
  #ifdef ECHO
- // końce wstęgi i pasmo zewnętrzne rozchodzą się w języki plazmy (bez prostej krawędzi płyty)
- float along=clamp(age/max(uM,.05),0.,1.),ends=smoothstep(0.,.3,along)*(1.-smoothstep(.55,1.,along));
- age=mix(age*.5,1.,uE*uE);pw=min(1.,pw*1.6+.25)*(1.-uE*.3);
+ // fala: ten sam tor w powiększeniu; szerokość krawędzi w świecie zostaje stała, więc im dalej, tym cieńszy łuk
+ float along=clamp(age/max(uM,.05),0.,1.);ends=smoothstep(0.,.34,along)*(1.-smoothstep(.5,1.,along));
+ float e=1.-(1.-uE)*(1.-uE);wide=mix(1.,uS,e);age=uE*uE*.75+.08;pw=min(1.,pw*1.6+.25);
  #endif
- float ext=max(0.,v-1.)/max(uExt,.01);         // 0..1 w paśmie energii
- float blade=clamp(v,0.,1.);
- vec2 q=vec2(age*6.5-uT*5.,v*2.6+uT*1.1);
- float n=fbm(q),n2=fbm(q*2.9+vec2(uT*3.,1.7));
- float turb=n*.7+n2*.3;
- // rozpad: starsze części i zewnętrzna krawędź rozpadają się na języki plazmy
- float thr=age*.95+ext*.62+(1.-blade)*.35-.22;
+ float ext=max(0.,v-1.)/max(uExt,.01),edge=1.+uExt*.3*smoothstep(0.,.2,age);
+ float d=(v-edge)*wide;                                       // odległość od krawędzi w długościach klingi
+ float inn=max(0.,-d),out_=max(0.,d);
+ float fine=vn(vec2(age*3.-uT*2.,v*wide*21.)),big=fbm(vec2(age*5.5-uT*4.,v*wide*4.5+uT*.7)); // włókna biegną wzdłuż ruchu
+ float reach=mix(.95,.12,pow(age,.6))*(1.+.5*uC);               // smuga zwęża się ku krawędzi: łuk kończy się ostrzem
+ float veil=exp(-inn/max(reach*.42,.02))*exp(-out_*9.)*smoothstep(.12,.6,v);
+ float tear=smoothstep(age*1.05-.12,age*1.05+.2,fine*.62+big*.38+.1);
+ float body=veil*tear*(.3+.7*fine);
+ float core=exp(-inn*mix(19.,14.,uC))*exp(-out_*24.)*smoothstep(age*1.1-.25,age*1.1+.1,big*.7+.3);
+ float fade=(1.-age)*(1.-age);
+ vec3 amber=vec3(1.,.2,.015),gold=vec3(1.,.52,.1),white=vec3(1.,.93,.74);
+ vec3 tone=mix(amber,gold,exp(-inn*5.)*(1.-age*.6));
+ vec3 c=tone*body*fade*(1.05+.5*uC)+white*core*(1.-age)*(1.7+.7*uC)+amber*exp(-abs(d)*4.)*fade*.26;
+ float k=pw*ends;c*=uI*k;
  #ifdef ECHO
- thr+=(1.-ends)*.55+smoothstep(.25,1.,ext)*.35;
+ c*=1.-smoothstep(.55,1.,uE);
  #endif
- float body=smoothstep(thr-.05,thr+.08,turb);
- float rim=exp(-abs(turb-thr)*38.)*step(thr-.05,turb)*(1.-age);   // gorąca krawędź rozpadu
- float young=1.-smoothstep(0.,.5,age);
- float core=exp(-abs(v-1.)*mix(16.,10.,uC))*young;
- float hot=exp(-abs(v-1.)*3.5);
- vec3 deep=vec3(1.,.1,.008),gold=vec3(1.,.36,.035),pale=vec3(1.,.72,.36);
- vec3 plasma=mix(deep,gold,hot*(1.-age*.7));
- plasma=mix(plasma,pale,core*.6);
- plasma=mix(plasma,vec3(1.,.18,.35),uC*.25*ext);
- float fadeIn=smoothstep(.2,.85,blade); // przy ciele smuga gaśnie: czytelna ma być sylwetka i klinga
- float a=body*fadeIn*(1.-age*age)*(.22+.78*hot)*(1.-ext*.5)*pw;
- vec3 c=plasma*a*(.75+uC*.5)+pale*rim*.55*fadeIn*pw+vec3(1.,.82,.6)*core*body*pw*(.85+uC*1.1);
- c*=uI;
- float al=clamp(a*.62,0.,1.);
- #ifdef ECHO
- // echo: jasna krawędź natarcia, ciało prawie przezroczyste
- float lead=smoothstep(.55,1.,v/(1.+uExt));
- float soft=ends*(1.-smoothstep(.45,1.,ext));
- c*=(.35+1.35*lead)*soft;al*=.7*lead*soft;
- #endif
- if(al<.003&&max(c.r,c.g)<.004)discard;
+ float al=clamp((body*.24+core*.3)*fade*k,0.,.32);
+ if(max(c.r,c.g)<.006)discard;
  gl_FragColor=vec4(c,al);
 }`;
 const V=()=>new T.Vector3();
@@ -128,8 +118,8 @@ export function slashTrail(scene,{samples=36,sub=3,name='NovaSlashTrail'}={}){
   pos.setXYZ(o+2,tmp.x,tmp.y,tmp.z);aux.setXYZ(o+2,age,1+ext,pw);
  }
  // echo: kopia bieżącego śladu, która rozchodzi się od barku na zasięg ciosu i rozpada (fala plazmy kształtu
- // faktycznego zamachu zamiast sztywnego półksiężyca). Stałe 3 sloty, bez tworzenia geometrii w trakcie gry.
- const echoes=Array.from({length:3},()=>{
+ // faktycznego zamachu zamiast sztywnego półksiężyca). Stałe 4 sloty, bez tworzenia geometrii w trakcie gry.
+ const echoes=Array.from({length:4},()=>{
   const g=new T.BufferGeometry();g.setIndex(geo.index);
   const ep=new T.BufferAttribute(new Float32Array(C*ROWS*3),3),ea=new T.BufferAttribute(new Float32Array(C*ROWS*3),3);
   g.setAttribute('position',ep);g.setAttribute('aux',ea);
@@ -140,7 +130,7 @@ export function slashTrail(scene,{samples=36,sub=3,name='NovaSlashTrail'}={}){
   m.matrixAutoUpdate=false;
   return {m,g,ep,ea,u,t:0,life:.22,on:false,q:new T.Quaternion()}
  });
- const nA=V(),nB=V(),nN=V(),mT=new T.Matrix4(),mR=new T.Matrix4(),mP=new T.Matrix4();
+ const nA=V(),nB=V(),nN=V(),nP=V(),mT=new T.Matrix4(),mR=new T.Matrix4(),mP=new T.Matrix4();
  // face: kierunek do kamery; echo obraca płaszczyznę zamachu o część kąta ku kamerze (czytelność z kamery gry)
  function echo(scale=4,{life:el=.22,intensity=1,charge=0,pivot=null,rel=null,travel=null,face=null,faceK=.55}={}){
   if(n<3)return false;
@@ -149,8 +139,11 @@ export function slashTrail(scene,{samples=36,sub=3,name='NovaSlashTrail'}={}){
   e.ep.array.set(pos.array);e.ea.array.set(aux.array);e.ep.needsUpdate=e.ea.needsUpdate=true;
   e.adv=travel?travel.clone():null;if(rel)e.u.uP.value.copy(rel);else if(pivot)e.u.uP.value.copy(pivot).sub(anchor);else{e.u.uP.value.set(0,0,0);for(let i=0;i<n;i++)e.u.uP.value.add(ring[i].b);e.u.uP.value.multiplyScalar(1/n)}
   e.q.identity();
-  if(face){const P=e.u.uP.value;nA.subVectors(ring[0].t,P);nB.subVectors(ring[n-1].t,P);nN.crossVectors(nA,nB);
-   if(nN.lengthSq()>1e-6){nN.normalize();if(nN.dot(face)<0)nN.negate();e.q.setFromUnitVectors(nN,face);e.q.slerp(_id,1-faceK)}}
+  if(face){const P=e.u.uP.value;P.copy(ring[0].t).add(ring[n-1].t).multiplyScalar(.5); // środek cięcia, nie bohater: łuk otwiera się tam, gdzie przeszła klinga
+   nA.subVectors(ring[0].t,ring[n>>1].b);nB.subVectors(ring[n-1].t,ring[n>>1].b);nN.crossVectors(nA,nB);
+   if(nN.lengthSq()>1e-6){nN.normalize();// obrót tylko wokół cięciwy zamachu: początek i koniec cięcia zostają na swoich miejscach w kadrze, otwiera się sam łuk
+    const ch=nA.copy(ring[0].t).sub(ring[n-1].t);if(ch.lengthSq()>1e-4){ch.normalize();nB.copy(face).addScaledVector(ch,-face.dot(ch));
+     if(nB.lengthSq()>1e-4){nB.normalize();if(nN.dot(nB)<0)nN.negate();const an=Math.atan2(nP.crossVectors(nN,nB).dot(ch),nN.dot(nB));e.q.setFromAxisAngle(ch,Math.max(-.95,Math.min(.95,an*faceK)))}}}}
   e.u.uM.value=Math.min(1,(now-ring[n-1].time)/life);e.u.uS.value=scale;e.u.uE.value=0;e.u.uI.value=intensity;e.u.uC.value=charge;e.t=0;e.life=el;e.on=true;e.m.visible=true;place(e,0);return true
  }
  const _id=new T.Quaternion();

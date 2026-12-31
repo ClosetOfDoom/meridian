@@ -58,8 +58,9 @@ export function solInvictus(G,F){
   st.state=falling?'DISMISSING':rising&&k<1?'SUMMONING':power>=1?'FULLY CHARGED':charge?'CHARGING':lv>0?'SOLAR RESONANCE':swing?'ACTIVE':'DORMANT';
   U.uT.value=t%1000;U.uFront.value=k>=1?1.4:-.3+1.36*k*k*(3-2*k);
   const ease=(u,v,r)=>u.value+=(v-u.value)*(1-Math.exp(-r*dt));
-  ease(U.uBase,st.state==='DORMANT'?1.25:lv?1.7+.2*lv:1.9,9);ease(U.uEdge,swing?1.1:lv?.4+.12*lv:.05,14);ease(U.uEng,.36+.16*lv+.2*(swing?1:0),8);
-  U.uFill.value=charge?.04+power*1.1:Math.max(0,U.uFill.value-dt*5);ease(U.uHeat,power>=1?.85+.15*Math.sin(t*19):lv*.14+.3*power,10);
+  // cięcie: krawędź rozżarza się do bieli przed kontaktem, a po trafieniu (F.nova.pace<1: klinga w ciele) żar jeszcze skacze
+  const bite=swing&&(window.F?.nova?.pace??1)<.9;ease(U.uBase,st.state==='DORMANT'?1.25:swing?2.9:lv?1.7+.2*lv:1.9,swing?26:9);ease(U.uEdge,bite?4.2:swing?2.6:lv?.4+.12*lv:.05,swing?34:8);ease(U.uEng,.36+.16*lv+.2*(swing?1:0),8);
+  U.uFill.value=charge?.04+power*1.1:Math.max(0,U.uFill.value-dt*5);ease(U.uHeat,bite?1:power>=1?.85+.15*Math.sin(t*19):Math.max(swing?.6:0,lv*.14+.3*power),swing?30:10);
   // jedna fala energii od jelca do czubka: po przyzwaniu, w chwili cięcia i przy pełnym ładunku
   const full=power>=1;if(k>=1&&!st.lit||full&&!st.full||swing&&!st.sw&&k>=1)st.wave=0;st.lit=k>=1;st.full=full;st.sw=swing;
   if(st.wave>=0){st.wave+=dt*5.5;if(st.wave>1.6)st.wave=-1}U.uWave.value=st.wave<0?-9:st.wave;

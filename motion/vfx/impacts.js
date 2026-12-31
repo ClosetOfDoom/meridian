@@ -24,8 +24,10 @@ export function impacts(vfx){
  const out=new T.Vector3(),back=new T.Vector3();
  // wspólna tożsamość: złoty błysk i krótkie iskry ostrza słońca
  function solar(p,dir,up,power,k){
-  vfx.flash(p,{size:(5+3*power)*k,life:.09+.04*power,color:0xffc060,prio:2});
-  sparks(p,dir,up,vfx.count(8*power,p,2),{speed:[50,140],life:[.12,.3],size:[.2,.38],colors:[0xfff6d8,0xffc45a,0xff8a20],grav:40,drag:3,stretch:3});
+  // szczelina światła wzdłuż cięcia, snop drobnych iskier plazmy tam, dokąd poszło ostrze, i kilka wolniejszych żarzących się kropel
+  vfx.flash(p,{size:(4.2+2.6*power)*k,life:.07+.03*power,color:0xffb850,prio:2,dir});
+  sparks(p,dir,up,vfx.count(22*power,p,4),{speed:[36,130],life:[.1,.3],size:[.07,.15],colors:[0xfff6d8,0xffd070,0xff9a28],spread:.34,grav:50,drag:4,stretch:.9});
+  sparks(p,dir,up,vfx.count(9*power,p,2),{speed:[14,52],life:[.35,.85],size:[.1,.18],colors:[0xffb040,0xff7a18],spread:.8,grav:46,drag:1.4,stretch:1.2});
   vfx.pulse(p,{intensity:4+3*power,distance:90*k,color:0xffb050,life:.16})
  }
  const P={
@@ -110,9 +112,8 @@ export function impacts(vfx){
   },
   flesh(p,dir,up,power,k){
    out.copy(dir).lerp(up,.3).normalize();
-   sparks(p,out,up,vfx.count(18*power,p,4),{speed:[30,90],life:[.5,.9],size:[.4,.8],colors:[0x7a0f3a,0xa8104a,0x5a0828],spread:.8,grav:150,drag:1,stretch:1.4,shape:0,layer:dust,alpha:.95,end:.7});
-   sparks(p,out,up,vfx.count(10*power,p,2),{speed:[50,120],life:[.2,.4],size:[.25,.4],colors:[0xff3aa0,0xff80c0],grav:30,drag:3});
-   vfx.flash(p,{size:5*k,life:.08,color:0xff60b0,prio:1});
+   sparks(p,out,up,vfx.count(18*power,p,4),{speed:[30,90],life:[.5,.9],size:[.18,.42],colors:[0x7a0f3a,0xa8104a,0x5a0828],spread:.8,grav:150,drag:1,stretch:1.4,shape:0,layer:dust,alpha:.95,end:.7});
+   sparks(p,out,up,vfx.count(10*power,p,2),{speed:[50,120],life:[.2,.4],size:[.1,.18],colors:[0xff3aa0,0xff80c0],spread:.5,grav:60,drag:3});
   },
   plasma(p,dir,up,power,k){
    sparks(p,dir,up,vfx.count(18*power,p,4),{speed:[40,140],life:[.3,.7],size:[.3,.6],colors:[0xffe0a0,0xffa030,0xff6010],grav:20,drag:2.2});

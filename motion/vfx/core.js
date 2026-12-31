@@ -12,10 +12,13 @@ export const QUALITY={
 };
 const flashVert=`varying vec2 vU;uniform float uS;
 void main(){vU=position.xy;vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.);c.xy+=position.xy*uS;gl_Position=projectionMatrix*c;}`;
-const flashFrag=`varying vec2 vU;uniform float uA,uR;uniform vec3 uC;
+const flashFrag=`varying vec2 vU;uniform float uA,uR,uL;uniform vec3 uC;
 void main(){float r=length(vU),a=atan(vU.y,vU.x);
- float rays=pow(max(0.,cos(a*4.+uR)),24.)*exp(-r*2.2)+pow(max(0.,cos(a*3.-uR*.7)),40.)*exp(-r*3.)*.6;
- float g=exp(-r*r*9.)*1.6+exp(-r*3.5)*.55;
+ // bez kierunku: miękka kula z ledwie widocznymi promieniami; z kierunkiem (uL): wąska szczelina światła wzdłuż cięcia
+ float rays=(pow(max(0.,cos(a*4.+uR)),24.)*exp(-r*2.6)*.45+pow(max(0.,cos(a*3.-uR*.7)),40.)*exp(-r*3.4)*.3)*(1.-uL);
+ vec2 q=vec2(cos(uR)*vU.x+sin(uR)*vU.y,-sin(uR)*vU.x+cos(uR)*vU.y);
+ rays+=uL*exp(-abs(q.y)*(26.+44.*abs(q.x)))*exp(-abs(q.x)*2.8)*1.5;
+ float g=(exp(-r*r*mix(9.,34.,uL))*1.6+exp(-r*mix(3.5,6.5,uL))*mix(.55,.4,uL));
  vec3 c=mix(uC,vec3(1.,.98,.92),exp(-r*r*30.))*(g+rays*1.2);
  float al=uA*clamp(g+rays,0.,1.)*(1.-smoothstep(.8,1.,r));if(al<.003)discard;
  gl_FragColor=vec4(c*uA,al);}`;
@@ -40,7 +43,7 @@ export function vfxManager(G,{quality='high'}={}){
  const quad=new T.PlaneGeometry(2,2),ringGeo=new T.RingGeometry(.02,1,72,1);
  const pools={flash:[],ring:[]},active=[];
  const mk={
-  flash(){const m=new T.Mesh(quad,new T.ShaderMaterial({uniforms:{uA:{value:0},uS:{value:1},uR:{value:0},uC:{value:new T.Color()}},vertexShader:flashVert,fragmentShader:flashFrag,transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,toneMapped:false}));m.frustumCulled=false;m.renderOrder=9;m.name='NovaFlash';return m},
+  flash(){const m=new T.Mesh(quad,new T.ShaderMaterial({uniforms:{uA:{value:0},uS:{value:1},uR:{value:0},uL:{value:0},uC:{value:new T.Color()}},vertexShader:flashVert,fragmentShader:flashFrag,transparent:true,depthWrite:false,depthTest:false,blending:T.AdditiveBlending,toneMapped:false}));m.frustumCulled=false;m.renderOrder=9;m.name='NovaFlash';return m},
   ring(){const m=new T.Mesh(ringGeo,new T.ShaderMaterial({uniforms:{uA:{value:0},uK:{value:0},uT:{value:0},uC:{value:new T.Color()}},vertexShader:ringVert,fragmentShader:ringFrag,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));m.frustumCulled=false;m.renderOrder=8;m.name='NovaRing';return m}
  };
  const POOL_MAX=24;
@@ -59,11 +62,11 @@ export function vfxManager(G,{quality='high'}={}){
   kill(w);return true
  }
  function kill(i){const f=active[i];active.splice(i,1);give(f.kind,f.m)}
- function flash(p,{size=6,life=.12,color=0xffc060,prio=1,rot=Math.random()*6.3}={}){
+ function flash(p,{size=6,life=.12,color=0xffc060,prio=1,rot=Math.random()*6.3,dir=null}={}){
   if(lod(p)<=0&&prio<2)return null;if(!admit(prio))return null;
   // COMBAT2: błysk zajmuje najwyżej ok. 1/3 wysokości kadru (nie zasłania bohatera ani celu) i słucha suwaka błysków
   const vf=window.F?.vol?.f??1;if(vf<=.02)return null;size=Math.min(size,camera.position.distanceTo(p)*.2);const amp=.25+.75*vf;
-  const m=take('flash');m.position.copy(p);const u=m.material.uniforms;u.uC.value.set(color);u.uR.value=rot;u.uS.value=size;u.uA.value=amp;
+  const m=take('flash');m.position.copy(p);const u=m.material.uniforms;if(dir){tmp.copy(dir).transformDirection(camera.matrixWorldInverse);rot=Math.atan2(tmp.y,tmp.x)}u.uL.value=dir?1:0;u.uC.value.set(color);u.uR.value=rot;u.uS.value=size;u.uA.value=amp;
   const f={kind:'flash',m,t:0,life,prio,size,update(k){u.uA.value=amp*(1-k)*(1-k);u.uS.value=size*(.75+.5*Math.sqrt(k))}};active.push(f);return f
  }
  function ring(p,normal,{size=20,life=.35,color=0xffa040,prio=1}={}){

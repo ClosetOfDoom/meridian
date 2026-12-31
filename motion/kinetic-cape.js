@@ -59,7 +59,7 @@ export function capeChain(mesh,ends,pos,ch,pivot,len){
     ha.lerp(tmp,1-Math.exp(-14*h));hv.copy(vel)}
    for(const [j,L] of leg.entries())L.forEach((b,s)=>{if(b){legA[j][s].copy(legB[j][s]);legB[j][s].setFromMatrixPosition(b.matrixWorld).applyMatrix4(Mi)}});
    if(!legs){legs=true;legA.forEach((L,j)=>L.forEach((p,s)=>p.copy(legB[j][s])))}
-   gdir.copy(up||tmp.set(0,1,0)).normalize().multiplyScalar(-9.8*scale*(water?.15:1)).addScaledVector(ha,-1);
+   gdir.copy(up||tmp.set(0,1,0)).normalize().multiplyScalar(-9.8*scale*(water?.15:1+1.5*(1-T.MathUtils.smoothstep(hv.length()/scale,1,4.5)))).addScaledVector(ha,-1); // ciężki płaszcz: gdy bohater stoi, tkanina poderwana skrętem tułowia opada w ok. 0,2 s, zamiast wisieć jak flaga
    // opór kwadratowy (bieg 7 m/s ~35°, sprint 11 m/s ~60°, lot: poziomo) + słabe tłumienie liniowe
    const lim=water?6*scale:60*scale,cq=(.1+.1*wind)/scale;
    acc+=Math.min(dt,.1);

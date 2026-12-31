@@ -134,7 +134,7 @@ export function combatFeel(G,F,X){
  function solidHit(o,dmg,h0,p){const killed=o.hp<=0;const f=F.damage?.scale('solid',o)||1;hit('solid',o,dmg/f,Math.min(dmg,h0)/f,p,W.lz?'beam':'blade',{killed})}
  // mieszkańcy strefy i drapieżniki: bez bryły do wychylenia, tylko informacja i lekki impuls
  function mobHit(o,dmg,h0){const cc=F.contact?.cur,p=W.swing>0&&cc?.at&&cc.cut?cc.at:o.world;if(!p||h0<=0)return;const killed=o.hp<=0;strikeDir(p,'blade',d);if(W.swing>0&&!(cc&&cc.n>0))kick(d,MASS.light.kick*(cc?cc.def.cls==='light'?.75:cc.def.cls==='heavy'?1.5:2.1:.7)*(o.heavy?1.25:1),p);
-  if(F.vfx)for(let i=0,n=F.vfx.count(12,p,4);i<n;i++){t1.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.9).add(d).normalize().multiplyScalar(18+Math.random()*50);F.vfx.add.emit(p.x,p.y,p.z,t1.x,t1.y,t1.z,.18+Math.random()*.25,.2,.2,1,.7,.35,1,1,2.6,0,0,0,3)}
+  if(F.vfx)for(let i=0,n=F.vfx.count(12,p,4);i<n;i++){t1.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(.9).add(d).normalize().multiplyScalar(18+Math.random()*50);F.vfx.add.emit(p.x,p.y,p.z,t1.x,t1.y,t1.z,.18+Math.random()*.25,.1,.2,1,.7,.35,1,1,1.2,0,0,0,3)}
   const f=F.damage?.scale(o.wings?'manta':'mob',o)||1;read.hit(o,p,Math.min(h0,dmg)/f,{killed});F.vitals?.mark(o)}
  function report(o,{dmg=0,dealt=dmg,p,type='hit',via='blade',killed=false}={}){return hit(o.pos?'beast':'ship',o,dmg,dealt,p||o.pos||o.m.position,via,{type,killed})}
  // obrażenia otrzymane przez bohatera (game.js hurt): kierunek ze źródła, a bez źródła z najbliższego atakującego

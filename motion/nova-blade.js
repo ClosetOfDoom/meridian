@@ -204,7 +204,10 @@ export function novaBlade(G,F,{quality='high'}={}){
  }
  // fala ciosu: geometria (środek, skala, przesunięcie, czas) z motion/blade-contact.js, więc widać dokładnie to, co trafia
  function crescent(o,tries=3){const c={rel:o.pivot,life:o.life,travel:o.travel,intensity:1.25+(o.k>1.2?.25:0),charge:o.k>1.2?.45:0};
-  if(trail.echo(o.scale,c)){stats.echoes=(stats.echoes||0)+1;return true}if(tries>0)later(.017,()=>crescent(o,tries-1));return false}
+  if(trail.echo(o.scale,c)){stats.echoes=(stats.echoes||0)+1;
+   // powidok cięcia: ten sam tor, niewiele większy od zamachu i zwrócony ku kamerze, bo prawdziwą płaszczyznę cięcia widać z gry często od krawędzi. Sam obraz: niczego nie trafia.
+   G.camera.getWorldDirection(t2).negate();trail.echo(Math.min(1.9,o.scale),{rel:o.pivot,life:.17,intensity:1.15+(o.k>1.2?.35:0),charge:c.charge,face:t2,faceK:.62});return true}
+  if(tries>0)later(.017,()=>crescent(o,tries-1));return false}
  function strikeNow(d,k=1){strikeBoost=Math.max(strikeBoost,.7);
   if(!F.contact)echoTry(k,4);
   const tip=trail.tip(t1);if(!tip)return;
