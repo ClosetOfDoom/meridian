@@ -9,7 +9,8 @@ export const RUPTURE={len:128,step:2.1,v0:62,v1:138,cd:7,dmg:4,last:6.5,life:11}
 const N=64,COL=9,WIDE=12,ARM=.56,CAP=44,clamp=(x,a,b)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 // dwa ramiona szczeliny: rozchodzą się tuż za bohaterem, obiegają oś ciosu i schodzą się w miejscu ostatniego wybuchu (ta sama funkcja w shaderze)
 const arm=(s,L)=>ARM*Math.pow(Math.max(0,Math.sin(Math.PI*clamp(s/L,0,1))),.7);
-const ROCK={rock:0x4b3d36,sand:0x6a4a30,snow:0x7f95a2,ice:0x86b0c0,foliage:0x4a3a2a,water:0x4b3d36};
+// ciemny, świeżo wyrwany materiał: żar ma być najjaśniejszy na ekranie, a nie sama skała
+const ROCK={rock:0x241b18,sand:0x3a2417,snow:0x4a5a66,ice:0x4c7382,foliage:0x231a13,water:0x241b18};
 function spike(seed){ // nieregularny odłamek: pięć ścian, zwężenie, krzywy czubek; podstawa pod gruntem
  let s=seed*7919;const r=()=>{s=s*16807%2147483647;return s/2147483647},P=[],K=5,rows=[[-.3,1.05],[.18,.92],[.52,.62],[.8,.3]],ring=rows.map(([y,w],j)=>Array.from({length:K},(_,i)=>{const a=(i+.55*r())/K*6.283,q=w*(.72+.5*r());return [Math.cos(a)*q+(j>1?.12*(j-1)*(r()-.3):0),y+(j?.1*(r()-.5):0),Math.sin(a)*q*.8]})),tip=[.22*(r()-.4),1,.2*(r()-.5)];
  for(let j=0;j<3;j++)for(let i=0;i<K;i++){const a=ring[j][i],b=ring[j][(i+1)%K],c=ring[j+1][i],d=ring[j+1][(i+1)%K];P.push(...a,...c,...b,...b,...c,...d)}
@@ -49,7 +50,7 @@ export function solarRupture(G,F){
    {float age=max(0.,uNow-vHot.x),cool=exp(-age*vHot.z),low=1.-smoothstep(-.1,.95,vP.y);
     float n=rn(vP.xy*3.1+vHot.y*17.)*.6+rn(vP.zy*6.7-vHot.y*9.)*.4,vein=smoothstep(.10,.0,abs(n-.5));
     float h=clamp(cool*(.35+1.1*low)+vein*cool*1.4-(1.-cool)*.35,0.,1.6);
-    totalEmissiveRadiance+=mix(vec3(.75,.05,.003),mix(vec3(1.,.30,.03),vec3(1.,.5,.14),clamp(h-.75,0.,1.)),clamp(h*1.5,0.,1.))*h*h*.8;
+    totalEmissiveRadiance+=mix(vec3(.75,.05,.003),mix(vec3(1.,.20,.012),vec3(1.,.40,.06),clamp(h-.75,0.,1.)),clamp(h*1.5,0.,1.))*h*h*.8;
     diffuseColor.rgb*=mix(1.,.45,low*.7);}`)};mat.customProgramCacheKey=()=>'rupture1';
  const kinds=[1,2,3].map(k=>{const g=spike(k*13+5),h=new T.InstancedBufferAttribute(new Float32Array(CAP*3),3).setUsage(T.DynamicDrawUsage);g.setAttribute('hot',h);const m=new T.InstancedMesh(g,mat,CAP);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.castShadow=true;m.receiveShadow=true;m.name='RuptureRock';for(let i=0;i<CAP;i++)m.setColorAt(i,new T.Color(1,1,1));m.count=0;root.add(m);return {m,h,n:0}});
  const rocks=Array.from({length:CAP*3},(_,i)=>({k:i%3,i:i/3|0,on:false,p:V(),q:new T.Quaternion(),ax:V(),l:1,w:1,t:0,hold:3,still:false}));
@@ -83,10 +84,12 @@ export function solarRupture(G,F){
  function erupt(e){
   const b=A.b,z=e.z*K,along=at(e.s,c,n);sd.crossVectors(along,n).normalize();ax.copy(along);
   if(e.side){c.addScaledVector(sd,e.side);const l=level(b,q.copy(c).normalize());if(Math.abs(l-c.length())<4*K)c.setLength(l)}
+  // obraz rośnie z odległością szybciej niż pole rażenia (z): dalsze wybuchy mają być widać ponad bohaterem i trafionymi
+  const v=z*(e.last?1.5:1.12+.62*clamp(e.s/A.len,0,1));
   const m=e.wet?'water':A.mat,cnt=e.wet?0:e.last?11:3+(rnd()*3.4|0);st.eruptions++;
   for(let k=0;k<cnt;k++){
-   const r=rocks[head=(head+1)%rocks.length],ang=rnd()*6.283,rad=(k?1.6+3.4*rnd():0)*z,main_=k===0;
-   r.on=true;r.still=false;r.t=-(k*.012+.02*rnd());r.l=(main_?10+4*rnd():3.2+5.6*rnd())*z*(e.last?1.35:1);r.w=(main_?1.9+.7*rnd():.8+1.1*rnd())*z*(e.last?1.2:1);r.hold=2.3+1.7*rnd()+(e.last?1.2:0);
+   const r=rocks[head=(head+1)%rocks.length],ang=rnd()*6.283,rad=(k?1.6+3.4*rnd():0)*z*1.1,main_=k===0;
+   r.on=true;r.still=false;r.t=-(k*.012+.02*rnd());r.l=(main_?10+4*rnd():3.2+5.6*rnd())*v*(e.last?1.35:1);r.w=(main_?1.9+.7*rnd():.8+1.1*rnd())*v*(e.last?1.2:1);r.hold=2.3+1.7*rnd()+(e.last?1.2:0);
    r.p.copy(c).addScaledVector(sd,Math.cos(ang)*rad).addScaledVector(ax,Math.sin(ang)*rad*1.25);const h=level(b,q.copy(r.p).normalize());if(Math.abs(h-r.p.length())<4*K)r.p.setLength(h);
    // skały pochylają się w stronę biegu i na zewnątrz wybuchu
    r.ax.copy(n).addScaledVector(ax,.30+.34*rnd()).addScaledVector(sd,Math.cos(ang)*(main_?.12:.52)).addScaledVector(ax,Math.sin(ang)*(main_?.05:.36)).normalize();
@@ -94,9 +97,9 @@ export function solarRupture(G,F){
    const kd=kinds[r.k];kd.h.setXYZ(r.i,time.value+r.t,rnd(),e.last?.42:.6+.4*rnd());kd.h.needsUpdate=true;tint.setHex(ROCK[m]||ROCK.rock).multiplyScalar(.75+.5*rnd());kd.m.setColorAt(r.i,tint);kd.m.instanceColor.needsUpdate=true}
   // świat: cząstki, żar na gruncie, obrażenia, kamera, dźwięk
   const w=c.clone().add(b.ctr),dir=ax.clone().addScaledVector(n,.9).normalize(),vfx=F.vfx,near=.6+.4*Math.min(1,z);
-  if(vfx){vfx.flash(w,{size:4*z,life:.09,color:0xff8a28,prio:e.last?3:1,dir});vfx.pulse(w,{intensity:7*near,distance:70*z,color:0xff9038,life:e.last?.5:.24});
-   for(let k=0,cn=vfx.count((e.last?64:20)*near,w,5);k<cn;k++){t1.copy(dir).multiplyScalar(.75+rnd()).addScaledVector(sd,(rnd()-.5)*1.3).addScaledVector(ax,(rnd()-.5)*.8);const sp=(16+42*rnd())*Math.sqrt(z),hot=rnd();
-    vfx.add.emit(w.x,w.y,w.z,t1.x*sp,t1.y*sp,t1.z*sp,.45+.8*rnd(),(.12+.22*rnd())*near,.35,1,.3+.5*hot,.04+.3*hot*hot,1,rnd()<.4?0:1,1.1,-n.x*62,-n.y*62,-n.z*62,.7)}}
+  if(vfx){vfx.flash(c.clone().add(b.ctr).addScaledVector(n,3*v),{size:7*v,life:.11,color:0xff8a28,prio:e.last?3:1,dir});vfx.pulse(w,{intensity:7*near,distance:70*z,color:0xff9038,life:e.last?.5:.24});
+   for(let k=0,cn=vfx.count((e.last?64:20)*near,w,5);k<cn;k++){t1.copy(dir).multiplyScalar(.75+rnd()).addScaledVector(sd,(rnd()-.5)*1.3).addScaledVector(ax,(rnd()-.5)*.8);const sp=(20+54*rnd())*Math.sqrt(v),hot=rnd();
+    vfx.add.emit(w.x,w.y,w.z,t1.x*sp,t1.y*sp,t1.z*sp,.45+.8*rnd(),(.15+.27*rnd())*near,.35,1,.3+.5*hot,.04+.3*hot*hot,1,rnd()<.4?0:1,1.1,-n.x*62,-n.y*62,-n.z*62,.7)}}
   F.nova?.hits.impact(m,w,ax,n,{power:e.last?1.5:.62*near,scale:z*.8,solarLayer:false});
   if(!e.wet)F.combat?.heat?.onPlanet(b,w,(e.last?6.5:2.6)*z,{along:ax,len:(e.last?7:3.6)*z,life:RUPTURE.life,power:e.last?1.3:1});
   const r=(e.last?9.5:7.5)*z+2*K,dmg=(e.last?RUPTURE.last:RUPTURE.dmg)*(F.style?.mul()||1);q.copy(w).addScaledVector(n,2.5*z);
