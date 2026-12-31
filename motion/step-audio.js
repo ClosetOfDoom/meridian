@@ -13,7 +13,7 @@ import {clearing} from './verdure.js';
 import {lawa} from './biome-sarga.js';
 import {moves} from './duel.js';
 import {materialOf} from './matter.js';
-export const CAP={step:6,hit:8,misc:8,clink:3,swiat:6};
+export const CAP={step:6,hit:8,misc:8,clink:3,swiat:6,moc:5};
 /* posadzki sanktuariów: '' = reszta podłóg danego sanktuarium */
 const FLOOR={orion:{'':'stone'},polaris:{'':'ice',p1:'stone',p2:'stone',p3:'stone',p4:'stone',grand:'stone',lower:'stone',gang:'wood',gangLip:'wood'},
  leo:{'':'stone',arena:'sand',blade:'metal'},cassio:{'':'stone',sea:'water'},cygnus:{'':'foliage',landing:'sand'},ursa:{'':'wood'},
@@ -23,7 +23,7 @@ const GREENERY=/^(grass|fern|leaves|bush|bluet|tuft)/;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function bodyAudio(G){
  const {AU,SFX,S,H,camera}=G,MS=window.__MS,V=()=>new T.Vector3();
- const bank=new Map(),lastV={},lastR={},live={swiat:0,step:0,hit:0,misc:0,clink:0,flow:0},stats={steps:0,played:0,dropped:0,peak:0};
+ const bank=new Map(),lastV={},lastR={},live={moc:0,swiat:0,step:0,hit:0,misc:0,clink:0,flow:0},stats={steps:0,played:0,dropped:0,peak:0};
  const p1=V(),p2=V(),p3=V(),dir=V(),up=V(),hero=V(),tip=V(),tip0=V(),hero0=V(),inv=new T.Matrix4();
  let worker=null,hooked=null,frame=0;
  // ——— próbki ———
@@ -172,7 +172,12 @@ export function bodyAudio(G){
   if(W.lz){if(S.t-beamT<.11){struck[nStruck]=(struck[nStruck]||V()).copy(r.p);nStruck=Math.min(3,nStruck+1);return}beamT=S.t}
   const heavy=r.cls==='heavy'||r.cls==='boss',k=(W.lz?.45:1)*(r.type==='immune'?.5:1);
   const e=impact(matOf(r),r.p,clamp(.42+.34*r.power+(r.killed?.12:0),0,1)*k,heavy?.84:r.cls==='light'?1.08:1);if(e)e.kind=r.kind}
- function hook(F){const C=F.combat;if(!C||hooked===C)return;hooked=C;C.on(onHit);F.sfxBreak=(n,p,v=.7,rate=1)=>play('swiat',n,v,{p,ref:300,rate}); // łamanie drzew i skał (motion/breakage.js)
+ // moc ciosu nakładana na barwę materiału: raz na cios (pierwszy cel), proporcjonalnie do klasy i masy celu
+ const MOC={light:[0,.17,0],heavy:[.34,.26,.10],finisher:[.55,.36,.24],charged:[.75,.5,.4],parry:[.30,.22,0]};
+ function onImpact(e){if(e.n>1)return;const m=MOC[e.cls]||MOC.light,q=clamp(.7+.2*e.mass,.7,1.2),near=!!(window.F?.landed||window.F?.dock);
+  if(m[0])play('moc','bas',m[0]*q,{p:e.p,ref:420,rate:1.06-.09*e.mass});if(m[1])play('moc','plazma',m[1],{p:e.p,ref:320,rate:e.cls==='light'?1.16:1});
+  if(m[2]&&near)play('moc','poglos',m[2]*q,{p:e.p,ref:520})}
+ function hook(F){const C=F.combat;if(!C||hooked===C)return;hooked=C;C.on(onHit);F.impacts?.on(onImpact);F.sfxBreak=(n,p,v=.7,rate=1)=>play('swiat',n,v,{p,ref:300,rate}); // łamanie drzew i skał (motion/breakage.js)
   const mob=C.mobHit;C.mobHit=function(o,dmg,h0){mob.apply(C,arguments);if(o?.world&&h0>0){const e=impact('flesh',o.world,.62+(o.hp<=0?.15:0),1.05,220);if(e)e.kind='mob'}};
   // asteroida rozbita klingą (wszystkie cięcia skały przechodzą przez G.astBreak)
   const br=G.astBreak;G.astBreak=function(i){const a=G.A[i];if(a?.alive&&F.W.swing>0&&a.p.distanceTo(H.pos)<400+a.s){const e=impact('rock',a.p,.85,.95);if(e)e.kind='rock'}return br.apply(this,arguments)}}

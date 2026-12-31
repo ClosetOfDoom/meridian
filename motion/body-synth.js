@@ -3,9 +3,9 @@
 // (grain), zestrojone rezonanse uderzonej bryły (modes) i przesuwane tony (sweep). Głośność wyrównana w render().
 export const STEP=['stone','sand','soil','foliage','metal','ice','water','wood','snow'];
 export const HIT=['flesh','metal','shield','rock','armor','hull','wood','ice'];
-const MISC=['thud','splash','flap','clink','dodge','jump','takeoff','boost','summon','dismiss','raise','block','perfect','parry','trzask','upadek','glaz','krysztal','miekko'];
+const MISC=['thud','splash','flap','clink','dodge','jump','takeoff','boost','summon','dismiss','raise','block','perfect','parry','trzask','upadek','glaz','krysztal','miekko','bas','plazma','poglos'];
 /* liczba wariantów: kroki i trafienia powtarzają się najczęściej */
-const VARIANTS={flap:3,clink:4,trzask:3,upadek:3,glaz:3,krysztal:3};
+const VARIANTS={bas:2,plazma:3,poglos:2,flap:3,clink:4,trzask:3,upadek:3,glaz:3,krysztal:3};
 export const NAMES=[...STEP.map(n=>'step:'+n),...HIT.map(n=>'hit:'+n),...MISC];
 export const variantsOf=n=>n.startsWith('step:')?4:n.startsWith('hit:')?3:VARIANTS[n]||1;
 const TAU=Math.PI*2;
@@ -64,6 +64,10 @@ const RECIPE={
  glaz:[1.9,(k,d)=>{k.sweep(0,88*d,34,.16,.8,.002,.12);k.grain(0,1.7,'lp',1500*d,.7,.0008,.10,300);k.modes(0,[[204,.36,.05],[371,.3,.04]],d);k.crumbs(.04,1.2,58,.6,'bp',420,2600,1.5,.014);for(let i=0;i<5;i++)k.sweep(.15+.9*k.R(),(120+60*k.R())*d,60,.05,.26,.002,.04)}],
  krysztal:[2.0,(k,d)=>{k.grain(0,1.2,'hp',5600*d,.7,.0003,.010);k.modes(0,[[1318,.26,.4],[1975,.26,.46],[2960,.2,.36],[4186,.14,.25]],d,.001);k.crumbs(.02,1.0,52,.4,'hp',3800,9000,1.4,.006);for(let i=0;i<7;i++)k.modes(.05+.9*k.R(),[[(1500+2800*k.R()),.12,.12]],d);k.sweep(0,140*d,60,.08,.34,.001,.06)}],
  miekko:[.9,(k,d)=>{k.sweep(0,96*d,40,.14,.7,.004,.11);k.grain(0,1.1,'bp',520*d,.6,.006,.08,240);k.crumbs(.03,.4,20,.26,'bp',600,1800,1.2,.014)}],
+ // warstwy mocy ciosu (F.impacts): niskie uderzenie, wyładowanie plazmy z ostrza, wybrzmienie otoczenia
+ bas:[.62,(k,d)=>{k.sweep(0,118*d,36,.13,1.0,.0015,.105);k.sweep(0,61*d,31,.2,.5,.003,.13);k.grain(0,1.0,'lp',340*d,.7,.001,.030,120);k.grain(0,.22,'bp',1400*d,.8,.0004,.006)}],
+ plazma:[.55,(k,d)=>{k.grain(0,.9,'bp',3300*d,1.1,.0008,.045,900);k.grain(.006,.45,'hp',5200*d,.7,.004,.060,2600);k.sweep(0,1240*d,210,.13,.30,.001,.060,.35);k.crumbs(.015,.34,34,.34,'hp',3600,8200,1.6,.0035)}],
+ poglos:[1.5,(k,d)=>{k.grain(.035,.8,'lp',620*d,.6,.06,.24,180);k.grain(.09,.34,'bp',1300*d,.5,.09,.26,500);k.sweep(.03,74*d,40,.4,.34,.04,.26)}],
  // ciało i przejścia
  thud:[.5,(k,d)=>{k.sweep(0,112*d,44,.10,.60,.002,.070);k.grain(0,1.2,'bp',260*d,.6,.002,.050,140);k.grain(0,.35,'bp',800*d,.7,.003,.030)}],
  splash:[1.1,(k,d)=>{k.sweep(0,140*d,48,.12,.5,.004,.09);k.grain(0,1.1,'bp',900*d,.5,.012,.17,480);k.grain(.05,.55,'bp',2600*d,.6,.05,.17,1300);for(let i=0;i<14;i++){const f=350+700*k.R();k.sweep(.1+.6*k.R(),f,f*1.6,.04,.1*(.4+k.R()),.004,.016)}}],
@@ -80,7 +84,7 @@ const RECIPE={
  perfect:[1.3,(k,d)=>{k.grain(0,.8,'hp',4200*d,.7,.0004,.006);k.sweep(0,440*d,880,.10,.30,.004,.12);k.modes(0,[[880,.36,.32],[1318,.34,.34],[2217,.24,.28],[3322,.15,.2]],d);k.sweep(0,150,80,.08,.36,.002,.05)}],
  parry:[1.35,(k,d)=>{k.grain(0,1.1,'hp',5200*d,.7,.0003,.007);k.modes(0,[[1452,.36,.34],[2313,.36,.38],[3194,.28,.30],[4731,.2,.2],[6120,.12,.13]],d);k.modes(.028,[[1980,.2,.2],[2870,.18,.18]],d);k.grain(.02,.30,'bp',5600*d,1.4,.03,.05,3200);k.sweep(0,240,90,.05,.34,.001,.03)}]};
 /* głośność: najgłośniejsze 30 ms po odjęciu najniższych tonów (bas słychać słabiej); szczyt najwyżej .95 */
-const LOUD=n=>n.startsWith('step:')?.085:n==='clink'?.06:n==='flap'?.07:n==='thud'?.11:.13;
+const LOUD=n=>n.startsWith('step:')?.085:n==='clink'?.06:n==='flap'?.07:n==='thud'?.11:n==='poglos'?.07:.13;
 function loud(o,sr){const w=Math.round(.03*sr),a=1-Math.exp(-TAU*350/sr);let lp=0,s=0,m=0;const q=new Float32Array(w);
  for(let i=0;i<o.length;i++){lp+=(o[i]-lp)*a;const x=o[i]-lp*.6,e=x*x;s+=e-q[i%w];q[i%w]=e;if(s>m)m=s}return Math.sqrt(m/w)}
 export function render(name,variant=0,sr=44100){
