@@ -26,9 +26,10 @@ void main(){
     Bez kryjącej płyty: tło prawie nie ciemnieje (alfa najwyżej ok. .3), a kształt daje sam tor klingi. */
  float age=vA.x,v=vA.y,pw=vA.z,wide=1.,ends=1.;
  #ifdef ECHO
- // fala: ten sam tor w powiększeniu; szerokość krawędzi w świecie zostaje stała, więc im dalej, tym cieńszy łuk
- float along=clamp(age/max(uM,.05),0.,1.);ends=smoothstep(0.,.34,along)*(1.-smoothstep(.5,1.,along));
- float e=1.-(1.-uE)*(1.-uE);wide=mix(1.,uS,e);age=uE*uE*.75+.08;pw=min(1.,pw*1.6+.25);
+ // fala: ten sam tor w powiększeniu. Krawędź grubieje z zasięgiem (wolniej niż sam łuk), a końce schodzą się ku środkowi,
+ // więc rozchodzi się sierp, a nie długa złota nitka przez pół ekranu
+ float along=clamp(age/max(uM,.05),0.,1.),e=1.-(1.-uE)*(1.-uE);ends=smoothstep(.16*e,.34+.10*e,along)*(1.-smoothstep(.5-.06*e,1.-.2*e,along));
+ wide=mix(1.,pow(uS,.42),e);age=uE*uE*.75+.08;pw=min(1.,pw*1.6+.25);
  #endif
  float ext=max(0.,v-1.)/max(uExt,.01),edge=1.+uExt*.3*smoothstep(0.,.2,age);
  float d=(v-edge)*wide;                                       // odległość od krawędzi w długościach klingi
@@ -45,7 +46,7 @@ void main(){
  vec3 c=tone*body*fade*(1.05+.5*uC)+white*core*(1.-age)*(1.7+.7*uC)+amber*exp(-abs(d)*4.)*fade*.26;
  float k=pw*ends;c*=uI*k;
  #ifdef ECHO
- c*=1.-smoothstep(.55,1.,uE);
+ c*=1.-smoothstep(.36,.8,uE);
  #endif
  float al=clamp((body*.24+core*.3)*fade*k,0.,.32);
  if(max(c.r,c.g)<.006)discard;

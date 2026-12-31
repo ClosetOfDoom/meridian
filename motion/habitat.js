@@ -181,7 +181,8 @@ export function habitat(b,G,F,ground){
  // rośliny i głazy rozstawiane jeszcze dawnym planem (osada, brzegi rzeki): te same miejsca i liczba sztuk, bryła i materiał z atlasu lasu
  function podmien(P,st){for(const k in P){const [geo,typ,H,b0,b1]=P[k],o=groups[k];if(!o||!st.geo[geo])continue;const m=plantMaterial(las.uniforms,{typ,fade:new T.Vector4(-2,-1,b0,b1),H,st,poswiata:BIO.poswiata,nocny:!!BIO.nocny});mats.splice(mats.indexOf(o.material),1,m);o.material.dispose();o.geometry.dispose();o.geometry=st.geo[geo].clone();o.material=m}}
  // budynki wczytane dopiero po wejściu w strefę: te same partie z nową bryłą, osada układa się od nowa (kominy liczą wysokość z dachu)
- function postawDomy(){if(!b.eco||!osady[b.eco]||bank.house.userData.osada)return;for(const k of osada(bank,b)){const o=groups[k];if(!o)continue;const cap=o.instanceMatrix.count;o.removeFromParent();mats.splice(mats.indexOf(o.material),1);o.material.dispose();o.dispose();batch(k,cap)}center=null}
+ let podmiana=false; // modele osady doszły później niż strefa: przebudowa miejsca bez podmiany żywych postaci
+ function postawDomy(){if(raid||!b.eco||!osady[b.eco]||bank.house.userData.osada)return;for(const k of osada(bank,b)){const o=groups[k];if(!o)continue;const cap=o.instanceMatrix.count;o.removeFromParent();mats.splice(mats.indexOf(o.material),1);o.material.dispose();o.dispose();batch(k,cap)}if(center)podmiana=true;center=null}
  const vale=lm?glen(G,root,b,bank,clock,light,()=>las):null;let mgla=null,miejsca=null;const swit=BIO?.zorza?zorza(root,BIO.zorza===true?{}:BIO.zorza):null;
  // czego nie obrasta roślinność spoza lasu: dolina i odkrywalne miejsca
  const zajete=b.dolina||F.miejsca?.of(b).length?(b,d,grass)=>!!(b.dolina&&F.vales.taken(b,d,grass)||(grass?F.miejsca?.runo(b,d,-6):F.miejsca?.blocked(b,d,14))):undefined;
@@ -257,7 +258,7 @@ export function habitat(b,G,F,ground){
   job=null;const keep=refresh&&last.distanceTo(n)*b.R<60; // przejście obok (nie przeniesienie): rośliny zostają, nowy układ dojrzewa w tle
   if(raid)F.dominion.finish(site,false);
   raid=null;settled=s?[]:(b.pits||[]).slice();bare=!!s;b.podest=null;root.userData.most=null;
-  if(root.userData.river){const m=root.userData.river;m.removeFromParent();m.geometry.dispose();m.material.dispose();root.userData.river=null}site=s;center=n.clone();colliders=[];people=[];tokens=[];chief=null;fall=null;
+  if(root.userData.river){const m=root.userData.river;m.removeFromParent();m.geometry.dispose();m.material.dispose();root.userData.river=null}const zywi=podmiana&&site===s?people:null,szef=chief;podmiana=false;site=s;center=n.clone();colliders=[];people=[];tokens=[];chief=null;fall=null;
   const axis=s?s.axis:n,e=s?s.east:V(0,1,0).cross(axis);
   if(e.lengthSq()<.001)e.set(1,0,0).cross(axis);e.normalize();
   const south=e.clone().cross(axis),r=ground(b,axis);
@@ -310,6 +311,8 @@ export function habitat(b,G,F,ground){
    if((s||wild).defeated.has(i)||(!s&&ground(b,V(x,b.R,z).transformDirection(frame))<=tide+.65))continue;
    people.push({x,z,id:i,home:{x,z},hostile,phase:a,yaw:a,sc:hostile?1.4:1,walk:0,hp:3,cool:0,warn:0})
   }
+  // ta sama strefa z nowymi domami: zostają te same postacie (miejsce, zdrowie, walka), zmienia się tylko ich dom
+  if(zywi){const nowe=people;people=zywi.filter(o=>!o.rzad);for(const o of people){kp.set(o.x,0,o.z).applyMatrix4(reframe);o.x=kp.x;o.z=kp.z;const p=nowe.find(p=>p.id===o.id&&!!p.person===!!o.person);if(p)o.home=p.home}if(people.includes(szef))chief=szef}
   herd.init(people,s,s&&fall?{x:-57,z:125,r:16}:null);rzad?.przestaw(people);bare=false;sink();
   b.col=keep?colliders.concat(leafCols):colliders;if(keep)again=true;else refresh=0;flush()
  }

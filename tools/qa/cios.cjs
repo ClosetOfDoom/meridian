@@ -25,7 +25,7 @@ const [W,H]=opt('px',film?'1280x720':'480x400').split('x').map(Number);
    const r=await p.evaluate(async([mv,foe,views,od,DO,co,hz,odl,przed,film])=>{const T=G.THREE,V=(...a)=>new T.Vector3(...a),{H,S}=G,Z=F.life.zone,x0=0,z0=100;
     C.seed(11);K.each=null;K.clearKeys();F.style.reset();F.duel.cancel();S.clip=null;S.hp=100;H.inv=1e6;F.W.wpn=0;F.W.cd=0;
     for(const m of Z.sky.actors)m.hostile=false;for(const o of Z.people)if(!o.person&&o.hostile&&!o.raid)o.hp=0;for(let k=Z.people.length-1;k>=0;k--)if(Z.people[k].raid)Z.people.splice(k,1);
-    let q=null;if(foe!=='brak'){const pred=foe==='drapieznik';q={x:x0,z:z0+odl,id:foe==='brutal'?100:101,home:{x:x0,z:z0+odl},hostile:true,phase:.3,yaw:Math.PI,sc:pred?1.7:1.55,walk:0,hp:foe==='brutal'?8:4,cool:9,warn:0};if(!pred)q.raid=true;else q.pred=true;Z.people.push(q)}
+    let q=null;if(foe!=='brak'){const pred=foe==='drapieznik';q={x:x0,z:z0+odl,id:foe==='brutal'?100:101,home:{x:x0,z:z0+odl},hostile:true,phase:.3,yaw:Math.PI,sc:pred?1.7:1.55,walk:0,hp:foe==='brutal'?8:4,cool:9,warn:0};if(!pred)q.raid=true;else{q.pred=true;q.den={...q.home}}Z.people.push(q)}
     const pin=()=>{if(!q)return;q.x=x0;q.z=z0+odl;q.yaw=Math.PI;q.cool=9;q.warn=0;q.kx=q.kz=0;if(q.mind){q.mind.act='';q.mind.keep=9}};
     C.put(x0,z0,x0,z0+odl);for(let i=0;i<150;i++){pin();C.put(x0,z0,x0,z0+odl);K.step(1)}F.W.guard=3;for(let i=0;i<40;i++){pin();K.step(1)}
     C.fw=F.hd.clone();const up=H.pos.clone().sub(F.landed.ctr).normalize();C.mid=H.pos.clone().addScaledVector(C.fw,odl*.5).addScaledVector(up,3.6);

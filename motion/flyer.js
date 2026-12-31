@@ -80,7 +80,7 @@ export function flyer(G,gltf,form){
    // przechył do wnętrza zakrętu
    f.set(0,0,1).applyQuaternion(o.m.quaternion);const y=Math.atan2(f.x,f.z),r=i.yaw===null||dt<=0?0:Math.atan2(Math.sin(y-i.yaw),Math.cos(y-i.yaw))/dt;i.yaw=y;i.roll+=((o.sit==='siad'?0:clamp(-r*1.05,-.85,.85))-i.roll)*(1-Math.exp(-dt*3.2));
   }
-  i.root.rotation.z=i.roll;
+  i.root.rotation.z=i.roll+(o.imp?.roll||0);if(o.imp)i.root.rotation.x=o.imp.pitch; // zachwianie po trafieniu (motion/aerie.js)
   let lv=i.level;lv=D<DIST[0]*(lv>0?.92:1.08)?0:D<DIST[1]*(lv>1?.92:1.08)?1:2;if(lv!==i.level||i.lod[lv].visible===false){i.level=lv;i.lod.forEach((m,k)=>m.visible=k===lv)}
   i.acc+=dt;if(D>260&&++i.skip%3)return;i.mixer.update(i.acc);i.acc=0}
  function hit(i,left){i.busy=.42;i.st==='hitL'||i.st==='hitR'?i.act[i.st].reset().play():0;i.play(left?'hitL':'hitR',.06)}

@@ -108,8 +108,9 @@ export function aerie(G,F,b,group,frame,land=null){
     const target=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,V().crossVectors(dir,right),dir));
     if(o.rig&&o.mode==='warn')target.copy(level(o)); // zapowiedź: staje dęba w miejscu, przodem do bohatera
     m.quaternion.slerp(target,1-Math.exp(-dt*5));
-    m.position.addScaledVector(dir,Math.min(len,speed*dt))
+    m.position.addScaledVector(dir,Math.min(len,speed*dt*(o.imp&&o.mode!=='dive'?Math.min(1,(o.imp.t/.6)**2):1))) // trafiony odzyskuje ciąg skrzydeł po 0,6 s
    }
+   if(o.imp)zachwianie(o,dt);
    o.world.copy(m.position).applyMatrix4(frame);
    // płaszczka między kamerą a bohaterem rozsiewa się do siatki punktów, zamiast zasłaniać postać (bez zmiany zachowania)
    {const c=G.camera.position,L=seg.subVectors(G.H.pos,c).length(),k=dir.subVectors(o.world,c).dot(seg)/(L*L);
@@ -145,10 +146,19 @@ export function aerie(G,F,b,group,frame,land=null){
   if(o.m.position.distanceTo(local)<.5&&l<.6){o.sit='siad';o.sy=Math.atan2(dir.x,dir.z)||o.sy||0;o.nap=20+o.i*3;return 0}
   return o.sit==='siada'?12:Math.min(speed,14+l*.5)}
  const sight=V(),su=V();
+ /* Trafiony lotnik: najpierw zastyga razem z ostrzem, potem ucieka w kierunku cięcia, obraca się wokół osi ciała i traci wysokość,
+    a na końcu wyrównuje skrzydłami z lekkim przeregulowaniem. Decyzji (tryb, odlot, odnowienie) nie zmienia; nurkującego nie spycha z toru, tylko nim szarpie. */
+ function zachwianie(o,dt){const p=o.imp;if(p.hold>0){p.hold-=dt;p.lead-=dt;if(p.lead<=0){o.m.position.copy(p.at);return}}else p.t+=dt;
+  const t=p.t,e=Math.exp(-t*3.4);if(o.mode!=='dive'){o.m.position.addScaledVector(p.v,dt*e);if(t<.55)o.m.position.y-=dt*p.sink*Math.sin(Math.PI*Math.min(1,t/.55));if(land.on?.())o.m.position.y=Math.max(o.m.position.y,land.height(o.m.position.x,o.m.position.z)+5)}
+  if(p.lead>0||p.hold<=0)p.at.copy(o.m.position);p.roll=p.side*p.amp*1.25*Math.exp(-t*3.1)*Math.cos(t*7.4)*Math.min(1,(t+.02)/.05);p.pitch=-p.amp*.42*Math.exp(-t*4)*Math.cos(t*6);
+  if(t>1.3){o.imp=null;if(o.rig){o.rig.root.rotation.x=0}}}
+ function uderz(o,dir,amp){const v=V();if(dir)v.copy(dir).transformDirection(su2.copy(frame).invert());else v.copy(o.m.position).sub(player).normalize();
+  const bok=sight.set(1,0,0).applyQuaternion(o.m.quaternion).dot(v);o.imp={t:0,v:v.clone().multiplyScalar(46*amp),sink:36*amp,amp,side:bok<0?1:-1,roll:0,pitch:0,lead:.02,hold:F.contact?.cur?.hold||0,at:o.m.position.clone()}}
+ const su2=new T.Matrix4();
  function lane(o){const C=F.landed?.col;if(!C)return true;su.set(0,1,0).transformDirection(frame);return !walled(C,o.world,sight.copy(G.H.pos).addScaledVector(su,4).sub(o.world),su)}
  function harm(o,dmg,dir=null){
   if(!o.hostile||o.hp<=0)return false;
-  const h0=o.hp;o.hp-=dmg;if(o.rig&&o.hp>0&&o.mode!=='dive')flock.hit(o.rig,!dir||sight.set(1,0,0).applyQuaternion(o.m.quaternion).transformDirection(frame).dot(dir)<0);F.combat?.mobHit(o,dmg,h0);o.away=2.4;if(o.mode!=='dive')o.mode='circle';o.cool=Math.max(o.cool,2.6);G.burst(o.world,5,45,.28,1.4,0xff9a4f);
+  const h0=o.hp;o.hp-=dmg;{const c=F.contact?.cur;if(o.hp>0)uderz(o,c?.cut?.lengthSq()>.5?c.cut:dir,Math.min(1.2,.55+dmg*.16))}if(o.rig&&o.hp>0&&o.mode!=='dive')flock.hit(o.rig,!dir||sight.set(1,0,0).applyQuaternion(o.m.quaternion).transformDirection(frame).dot(dir)<0);F.combat?.mobHit(o,dmg,h0);o.away=2.4;if(o.mode!=='dive')o.mode='circle';o.cool=Math.max(o.cool,2.6);G.burst(o.world,5,45,.28,1.4,0xff9a4f);
   if(o.hp<=0){if(!F.deaths?.fall(o,dir,frame))o.m.visible=false;region.skyDead.add(o.i);F.res+=10;G.burst(o.world,19,66,.65,1.8,0x68dbff)}
   return true
  }

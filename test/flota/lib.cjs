@@ -19,6 +19,7 @@ exports.open=async function(url,opt={}){
     window.__reseed=v=>{main=gen(Math.imul(v+1,2654435761))}},+process.env.MERIDIAN_RNG);
   await p.addInitScript(()=>{window.__NORAF=true;window.__NOREN=true;window.__MUSOFF=true});if(!opt.storage&&!opt.seed)await p.addInitScript(()=>{try{if(!sessionStorage.__init){localStorage.clear();sessionStorage.__init=1}}catch(e){}});
   if(opt.seed)await p.addInitScript(seed=>{try{if(!sessionStorage.__init){localStorage.clear();for(const k in seed)localStorage.setItem(k,seed[k]);sessionStorage.__init=1}}catch(e){}},opt.seed);
+  if(opt.przed)await opt.przed(p); // np. wstrzymanie pliku w sieci (test/zycie/podmiana-domow.cjs)
   await p.goto(u.href,{waitUntil:'domcontentloaded'});
   await p.waitForFunction(()=>window.__M?.mixer&&window.__MS?.ok&&!!window.G);
   await p.evaluate(()=>window.__M.startFree());
