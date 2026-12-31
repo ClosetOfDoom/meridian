@@ -377,7 +377,9 @@ export function daylight(G,F){
   u.day.value=day;u.dusk.value=dusk;u.density.value=b.dens??(b.wild?.66:[0,1.03,.82,.96][b.eco]);
   u.air.value.setHex(b.horizon).multiplyScalar(.68).lerp(temp.setHex(0xff9061),dusk*.68).lerp(temp.setHex(0x162544),1-day);
   // pogoda: przygaszone, chłodniejsze powietrze, gęstsza mgła, mokro albo pokrywa
-  if(wk){const a=u.air.value,l=a.r*.3+a.g*.5+a.b*.2;if(b.eco===2)a.lerp((b.n==='SARGA'?temp.setRGB(.34,.235,.205):temp.setRGB(.60,.31,.125)).multiplyScalar(.25+.75*day),.75*W.cloud);else a.lerp(temp.setRGB(l*.80,l*.87,l*.95),.72*W.cloud);
+  if(wk){const a=u.air.value,l=a.r*.3+a.g*.5+a.b*.2;if(b.eco===2)a.lerp((b.n==='SARGA'?temp.setRGB(.34,.235,.205):temp.setRGB(.60,.31,.125)).multiplyScalar(.25+.75*day),.75*W.cloud);else{a.lerp(temp.setRGB(l*.80,l*.87,l*.95),.72*W.cloud);
+    // gruba warstwa chmur zabiera też światło nieba: w ulewie i burzy ciemnieje powietrze, mgła i grunt, nie tylko promień słońca
+    const g=mokro(b)?day*Math.min(1,.45*W.precip*W.cloud+.55*W.storm):0;a.multiplyScalar(1-.42*g);u.sky.value.multiplyScalar(1-.30*g)}
    u.density.value*=1+1.9*W.fog;u.haze.value=Math.min(.88,u.haze.value+(.8-.5*u.haze.value)*W.fog*.75);u.wx.value.set(W.wet,W.cloud*(b.eco===2?.8:1),mokro(b)?W.precip:0,W.flash);const c=mokro(b)?null:COVER[klimat(b)];u.wc.value.set(...(c||[0,0,0]),c?W.cover:0);u.mist.value.set(mokro(b)?W.fog:W.fog*.8,alt);
    {const m=u.mistC.value.copy(u.air.value),q=(m.r*.3+m.g*.55+m.b*.15)*1.04;if(b.eco===2)m.multiply(b.n==='SARGA'?temp.setRGB(1.02,.90,.86):temp.setRGB(1.06,.88,.70));else m.lerp(temp.setRGB(q*.98,q,q*1.02),.45);m.multiplyScalar(1+.16*day);
    // świt i zmierzch: mgła przyziemna łapie niskie słońce
