@@ -11,7 +11,7 @@ Pomiar: `node test/walka/zgodnosc.cjs <url>` (w regresji jako `walka/zgodnosc`),
 | Łuk, naciąg 0,30 | kula 32 j. | 32 j. | styk | obraz 63,6 j., o 31,5 za duży | 0,1 j. |
 | Łuk, naciąg 0,45 | kula 32 j. | 32 j. | styk | obraz 135,6 j., o 103,5 za duży | 0,1 j. |
 | Błysk | pocisk 2,4 j. | 7 j. | styk | 4,6 j. | balans (wybaczanie celowania) |
-| Promień, stopień 1/2/3 | połowa szerokości 4,8 / 6,8 / 8,7 j. | sama oś wiązki | co 0,2 s | 4,8 / 6,8 / 8,7 j. | balans |
+| Promień, stopień 1/2/3 | połowa szerokości 4,8 / 6,8 / 8,7 j. | 4,8 / 6,8 / 8,7 j.; cel w osi ma pierwszeństwo, ściany i teren liczą się osią | co 0,2 s | 4,8 / 6,8 / 8,7 j. (trafiała sama oś) | 0 j. (2.01.2027, za zgodą Filipa) |
 | Promień, strzała, Błysk na statku | koniec obrazu i iskry na kadłubie | kula 0,93–1,1 promienia statku | styk | wiązka urywała się 43–208 j. przed kadłubem | 0 j.; gdy tor mija bryłę, obraz kończy się w miejscu największego zbliżenia |
 | Pierścień, impuls | czasza 70–260 j. | stożek 70–260 j. | gdy czasza dochodzi do celu | cel obrywał 0,1–0,63 s przed czaszą | jedna klatka |
 | Pierścień, rzut | obręcz 17,1 j., z koroną 21,3 j. | 17 j. | styk | 0,1 j. (korona 4,3 j.) | balans |
@@ -31,7 +31,7 @@ Pomiar: `node test/walka/zgodnosc.cjs <url>` (w regresji jako `walka/zgodnosc`),
 ## Do decyzji (balans)
 
 1. Statki strzelają do bohatera, ale nigdy go nie ranią.
-2. Promień trafia tylko osią, choć wiązka ma do 17 j. szerokości.
+2. (Zrobione 2.01.2027) Promień trafia całą widoczną szerokością.
 3. Fala naładowana rani też cele wyraźnie nad i pod widocznym łukiem.
 4. Statki trafia się w kulę większą od kadłuba: strzał obok bryły też rani.
 5. Fala naładowana na mieszkańców, płaszczki i śmieci orbitalne działa w całej kuli od razu. Przy celach w pobliżu to najwyżej kilka klatek przed łukiem (wyliczone z prędkości fali, bez pomiaru).

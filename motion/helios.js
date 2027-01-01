@@ -171,7 +171,11 @@ export function solar(G,F,targets){
  if(Number.isFinite(G.lock?.depth))target.copy(camera.position).addScaledVector(dir,G.lock.depth);
  dir.subVectors(target,pt).normalize();
  let len=reach,hit=null;
- function test(type,o,c,r){const d=entry(pt,dir,c,r);if(d<len){len=d;hit={type,o}}}
+ const env=Math.min(1,z.t*14,(z.dur-z.t)*4),width=(10+tier*4)*env;
+ // połowa jasnej części wiązki (siatka 1,15 szerokości, maska krawędzi .84): cel muśnięty krawędzią obrywa tylko wtedy, gdy oś nie trafia w żaden inny
+ const pol=width*1.15/2*.84,mus={d:Infinity,hit:null,c:new T.Vector3()};
+ function test(type,o,c,r){const d=entry(pt,dir,c,r);if(d<len){len=d;hit={type,o}}
+  else if(type!=='solid'&&!(d<Infinity)){side.subVectors(c,pt);const s=side.dot(dir);if(s>0&&s<mus.d&&side.addScaledVector(dir,-s).lengthSq()<(r+pol)**2){mus.d=s;mus.hit={type,o};mus.c.copy(c)}}}
  for(const [i,o] of G.A.entries())if(o.alive)test('rock',i,o.p,o.s);
  F.solids?.each((o,c,r)=>test("solid",o,c,r));
  for(const e of targets.ships())if(e!==F.dock&&e.m.visible&&!e.dying&&!e.suck)test('ship',e,e.m.position,(e.hr??e.m.scale.x)*1.1);
@@ -182,16 +186,16 @@ export function solar(G,F,targets){
  if(b.cutT>0||!b.mesh?.visible||entry(pt,dir,b.ctr,b.R*1.3)>len)continue;
  b.mesh.updateWorldMatrix(true,false);const q=strike(b.mesh,pt,dir,.04,len);
  if(q<len){len=q;hit={type:'planet',o:b}}}
+ const musniecie=mus.hit&&mus.d<len&&(!hit||hit.type==='planet'||hit.type==='solid');if(musniecie){len=mus.d;hit=mus.hit}
  end.copy(pt).addScaledVector(dir,len);
  // trafienie liczy się na kuli wokół celu; obraz dochodzi do kadłuba albo ciała, a nie urywa się w próżni przed nim
- const real=len;impact.copy(end);if(hit&&(hit.type==='ship'||hit.type==='beast')&&F.combat?.surface){
+ const real=len;impact.copy(end);if(musniecie)impact.addScaledVector(side.subVectors(mus.c,end).normalize(),pol);if(hit&&(hit.type==='ship'||hit.type==='beast')&&F.combat?.surface){
   // przecięcie z siatką kosztuje ok. 1 ms, więc liczone co 0,05 s i przy zmianie celu; pomiędzy ta sama głębokość za kulą trafień
   if(deep.o!==hit.o||t-deep.t>=.05||t<deep.t){deep.o=hit.o;deep.t=t;F.combat.surface(hit.type,hit.o,impact,dir,end);deep.d=side.subVectors(end,impact).dot(dir)}
   len=Math.max(1,len+deep.d);end.copy(pt).addScaledVector(dir,len)}else deep.o=null
  side.crossVectors(dir,camera.position.clone().sub(pt));if(side.lengthSq()<1e-6)side.crossVectors(dir,G.up);
  side.normalize();top.crossVectors(dir,side).normalize();
  beam.visible=true;beam.position.copy(pt).lerp(end,.5);beam.quaternion.setFromRotationMatrix(basis.makeBasis(dir,side,top));
- const env=Math.min(1,z.t*14,(z.dur-z.t)*4),width=(10+tier*4)*env;
  beam.scale.set(len,width,1);
  const u=beam.material.uniforms;u.uT.value=t;u.uA.value=env;u.uL.value=len;u.tint.value.setHex(col);
  trail(col,(i,p,size)=>{const x=(i*.618+t*1.65)%1, spiral=tier>0&&i%3===0;
