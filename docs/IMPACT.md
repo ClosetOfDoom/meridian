@@ -30,4 +30,5 @@ Nowej biblioteki cząstek nie dodano; pomiar i uzasadnienie: [VFX-NARZEDZIA.md](
 
 - Jeden cios, ten sam co do klatki w każdej wersji gry: `node tools/qa/cios.cjs URL KATALOG --move Crown --foe zbir`; `--dzwiek 1` dodaje ścieżkę dźwiękową.
 - Sceny odbiorcze: `SCENY=./sceny-impact.cjs node tools/qa/nagraj.cjs URL <scena> plik.mp4`. Nagrywaj na zasilaczu i bez innych zadań: obciążenie obok dawało klatki do 160 ms, których gra sama nie ma.
+- Szczelina Słonecznego Pęknięcia wraca do linii celowania i rani też w przerwach między wybuchami; w ostatnich 26 j. rani tylko końcowy wybuch (6,5). Każdy cel obrywa raz.
 - Testy: `walka/pekniecie`, `walka/wejscie`, `walka/drapieznik`, `osada/podmiana-domow`, `nova/vfx-leaks`, `nova/combat-feel`.

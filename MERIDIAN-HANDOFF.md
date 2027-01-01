@@ -87,8 +87,8 @@ Kody klawiszy w grze są logiczne; na prawdziwe tłumaczy je `motion/controls.js
 Parametry adresu do porównań: `?gfxlab=1` (laboratorium grafiki), `?las=0` (dawny las), `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`), `?miecz=stary` (poprzedni miecz), `?kamera=kinowa` (też `zbalansowana`, `taktyczna`, `dawna`; bez zapisu). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **fff4471** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
-- **Najnowsza paczka do grania:** `_archiwum/MERIDIAN-graj-<commit>.zip` z najnowszego commita `sprint-aaa` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js). Robią ją `node tools/build-local.mjs` i `node tools/paczka-graj.mjs`. Tag `baza-postac` = ead6ed9, wersja do porównań.
+- `sprint-aaa`, ostatni commit z kodem gry: **61db27f** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- **Najnowsza paczka do grania:** `_archiwum/MERIDIAN-graj-61db27f.zip` (sprawdzona testami na rozpakowanej grze: 14/14, zero brakujących plików). Nie używać `-6268024` ani `-b6688f7`: brakuje w nich tekstur; we wszystkich starszych paczkach brakuje tekstur sanktuariów. Następne: `_archiwum/MERIDIAN-graj-<commit>.zip` z najnowszego commita `sprint-aaa` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js). Robią ją `node tools/build-local.mjs` i `node tools/paczka-graj.mjs`. Tag `baza-postac` = ead6ed9, wersja do porównań.
 - **Paczka studia postaci:** `_archiwum/MERIDIAN-graj-ead6ed9.zip` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js); do wdrożenia: `MERIDIAN-build-ead6ed9.zip`. Poprzednia grywalna wersja: `MERIDIAN-graj-e886094.zip`.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
 
@@ -219,7 +219,9 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 **IMPACT (1.01.2027):**
 | Kod | Zestaw | Wynik |
 |---|---|---|
-| **fff4471** (końcowy kod gry) | pełna regresja, 272 testy, 4 naraz | **267/272**. `walka/kontakt`: niżej. `sunblade/style`: test trzymał G i odpalał Słoneczne Pęknięcie; scenariusz poprawiony na stuknięcie, asercje bez zmian. `audit/props`: różnica poniżej 1% liczby trójkątów, pada też na cc6a64c. `godlike/orion/kolizje`: skok statku konwoju, powtórki 3/3. `godlike/combat/trafienia`: miecz 0 trafień w górnika na 139 ciosów, powtórka przeszła na obu wersjach, przyczyna nieznana |
+| **61db27f** (końcowy kod gry) | pełna regresja, 272 testy, 4 naraz | **267/272**. `walka/kontakt` i `audit/props`: jak niżej. `forge/run`: uruchomiony z kopii bez `test/compat/node_modules`, walidator modeli czekał na three i przekroczył czas; modele bez zmian. `struct/collapse`: maks. 2,0 ms przy budżecie 1,5 ms (p99 0,20). `nemea/atmo`: jeden shader skompilowany w trakcie gry (216 → 217), przyczyna nieznana. **Trzy ostatnie czekają na powtórkę bez obciążenia.** Poprawka względem fff4471 dotyczy tylko Słonecznego Pęknięcia i listy plików wydania |
+| 61db27f | `walka/pekniecie`, 360 celów na wprost | 0 pominiętych (przed poprawką 4 z 320) |
+| fff4471 | pełna regresja, 272 testy, 4 naraz | **267/272**. `walka/kontakt`: niżej. `sunblade/style`: test trzymał G i odpalał Słoneczne Pęknięcie; scenariusz poprawiony na stuknięcie, asercje bez zmian. `audit/props`: różnica poniżej 1% liczby trójkątów, pada też na cc6a64c. `godlike/orion/kolizje`: skok statku konwoju, powtórki 3/3. `godlike/combat/trafienia`: miecz 0 trafień w górnika na 139 ciosów, powtórka przeszła na obu wersjach, przyczyna nieznana |
 | **fff4471** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
 | fff4471 i cc6a64c | `biosfera/fleet` w pętli | 33/33 i 21/21; dawnej losowej porażki nie odtworzono, przyczyna nieznana |
 
@@ -426,7 +428,7 @@ Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dzienni
 „Przed” = fb40bd8. Najmniej widoczne różnice: rozcięcie planety i posterunek (były gotowe przed sprintem), zmiana broni, hamowanie.
 
 ## 7. Ograniczenia i następny krok
-**Następny krok (1.01.2027):** odbiór etapów „Sześć światów” i IMPACT przez Filipa: `qa-out/impact/SPIS.md`, potem gra.
+**Następny krok (1.01.2027):** odbiór etapów „Sześć światów” i IMPACT przez Filipa: `qa-out/impact/SPIS.md` i `qa-out/swiaty/SPIS.md`, potem gra.
 **Do decyzji Filipa:** niewidoczny punkt po śmierci Apepa zatrzymuje pociski; statki strzelają do bohatera, ale nie ranią; promień trafia tylko osią; fala naładowana rani cele nad i pod widocznym łukiem; kula trafień statku większa od kadłuba; tułów i lód Fenrira nie są przeszkodą ani celem (docs/ZGODNOSC-BRONI.md).
 **IMPACT i sześć światów, znane słabości:**
 - z kamery gry bohater jest mały, a smuga ostrza cienka; łuk światła pojawia się ok. 0,1 s po zetknięciu; peleryna bywa prześwietlona;
@@ -435,6 +437,7 @@ Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dzienni
 - świeży start zatrzymuje obraz na ok. 4 s, pierwsza klatka kampanii trwa 0,8–1,0 s, start walki w kosmosie ma klatkę 118 ms; wszystko tak samo przed IMPACT;
 - dźwięk oceniony tylko pomiarem, nie słuchem;
 - NEMEA: uproszczona skała wodospadu, daleka trawa i płyty ziemi; w głębi lasu noc bardzo ciemna; osada zniszczona i odbudowana nieobejrzana;
+- w niskim locie pod bohaterem widać ciemny wielokąt (LODOWA, PIASKOWA; tak samo na cc6a64c), PIASKOWA ma płaskie płyty piasku, na LODOWEJ ciemna ściana wyskakuje z mgły;
 - stożek SARGI wygląda z zewnątrz jak kopiec; z orbity dżungla nie odróżnia się od innych lasów;
 - kampania floty i testy na baterii trwają kilka razy dłużej i przekraczają limity czasu.
 
