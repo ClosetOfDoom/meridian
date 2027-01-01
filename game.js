@@ -641,6 +641,14 @@ function update(dt){transitLine.start.copy(H.pos);
   const L=H.pos.length();if(S.phase!=='after'&&planet.visible&&L<R0+14){T1.copy(H.pos).normalize();H.pos.copy(T1).multiplyScalar(R0+14);
     if(H.spd>260){burst(H.pos,50,260,1,8,0xffc060);S.shake=Math.max(S.shake,.7);flash(.18,'#ffd070');planetImpact(H.pos)}else{S.shake=Math.max(S.shake,.2)}
     H.spd*=.4;fwd.reflect(T1);H.q.setFromRotationMatrix(tmpM.lookAt(new THREE.Vector3(),T2.copy(fwd).multiplyScalar(-1),up));}
+  // tułów, szyja i lód Fenrira: przeszkoda jak planeta, bez obrażeń
+  if(fenWolny.distanceToSquared(transitLine.start)>14400)fenWolny.copy(transitLine.start);
+  if(fenCialo(fenWolny,H.pos,14)){const n=_fn.copy(fenStyk.n);T3.copy(fenStyk.p);H.pos.copy(T3).addScaledVector(n,14.5);
+    // między dwiema ścianami: powrót do ostatniego wolnego miejsca i lekko w górę od planety
+    if(fen.forma.styk(H.pos,13.5)||fenCialo(fenWolny,H.pos,6))H.pos.copy(fenWolny).addScaledVector(T1.copy(fenWolny).normalize(),1.5);fenStyk.p.copy(T3);
+    if(H.spd>260){burst(fenStyk.p,40,240,1,7,0xbfefff);S.shake=Math.max(S.shake,.6);SFX.hit()}else S.shake=Math.max(S.shake,.2);
+    if(fwd.dot(n)<0){H.spd*=.4;fwd.reflect(n);H.q.setFromRotationMatrix(tmpM.lookAt(new THREE.Vector3(),T2.copy(fwd).multiplyScalar(-1),up))}}
+  fenWolny.copy(H.pos);
   // strzał
   if(S.mode!=='free'&&(mouseDown||keys.KeyF||(lock.p&&lock.kind!=='ast'&&lock.kind!=='peace'))&&H.cd<=0&&!S.over){fire();H.cd=.16/(S.multi>0?1.6:1)}
   // Pieczęcie
@@ -652,14 +660,15 @@ function update(dt){transitLine.start.copy(H.pos);
   // asteroidy kolizja z bohaterem
   for(let i=0;i<(S.mode==="free"?A.length:AN);i++){const o=A[i];if(!o.alive||o.mine)continue;if((sweepAst?transitLine.closestPointToPoint(o.p,true,nearestTransit):H.pos).distanceTo(o.p)<o.s*1.1+8){astBreak(i,H.spd>240?0:5);H.spd*=.85}}
   // pociski
-  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;if(s.tgt){T3.copy(s.tgt).sub(s.m.position);const sp=s.v.length();T3.normalize().multiplyScalar(sp);s.v.lerp(T3,clamp(dt*3.2,0,1)).setLength(sp)}(s.prev??=new THREE.Vector3()).copy(s.m.position);s.m.position.addScaledVector(s.v,dt);s.m.lookAt(T3.copy(s.m.position).add(s.v));{const p0=s.m.position;emit(p0.x,p0.y,p0.z,rnd(-10,10),rnd(-10,10),rnd(-10,10),.55,4.2,0xff7a10,2.2);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,rnd(-4,4),rnd(-4,4),rnd(-4,4),.7,2.6,0xff3a00,1.6);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,0,0,0,.25,2,0xfff2b0,3)}
+  for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;if(s.tgt===apep.pos[0]&&apep.state==='dead')s.tgt=null;if(s.tgt){T3.copy(s.tgt).sub(s.m.position);const sp=s.v.length();T3.normalize().multiplyScalar(sp);s.v.lerp(T3,clamp(dt*3.2,0,1)).setLength(sp)}(s.prev??=new THREE.Vector3()).copy(s.m.position);s.m.position.addScaledVector(s.v,dt);s.m.lookAt(T3.copy(s.m.position).add(s.v));{const p0=s.m.position;emit(p0.x,p0.y,p0.z,rnd(-10,10),rnd(-10,10),rnd(-10,10),.55,4.2,0xff7a10,2.2);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,rnd(-4,4),rnd(-4,4),rnd(-4,4),.7,2.6,0xff3a00,1.6);emit(p0.x-s.v.x*dt*.5,p0.y-s.v.y*dt*.5,p0.z-s.v.z*dt*.5,0,0,0,.25,2,0xfff2b0,3)}
     let hit=false;const p=s.m.position;
     for(const q of seals){if(q.alive&&p.distanceTo(q.wpos)<s.r+14){q.hp--;SFX.hit();burst(p,14,120,.4,4,0xffa040);if(q.hp<=0)sealBreak(q);hit=true;break}}
     if(!hit&&S.mode==='free'&&(F.echoes.hit(s.prev,p,s.r)||F.shotHit(p,s.r,s.prev)))hit=true;
     if(!hit)for(let k=0;k<(S.mode==="free"?A.length:AN);k++){const o=A[k];if(o.alive&&p.distanceTo(o.p)<o.s+s.r){astBreak(k,0);hit=true;break}}
     if(!hit&&fen.active&&p.distanceTo(fen.hd)<(S.seals<S.sealsTotal?108:64)+s.r){if(S.seals<S.sealsTotal){burst(p,10,120,.4,3,0x9fe8ff);SFX.hit()}else{fen.hp--;burst(p,20,160,.6,6,0x9fe8ff);fen.cialo.cios(s.v||T1.copy(fen.hd).sub(H.pos));SFX.hit();S.shake=Math.max(S.shake,.25);if(fen.hp<=0)fenDie()}hit=true}
     if(!hit&&apep.active&&apep.state!=='sleep'){for(let k=1;k<APN;k++){if(apep.alive[k]&&p.distanceTo(apep.pos[k])<apep.radius[k]+s.r){apepKillSeg(k);if(k>1&&apep.alive[k-1]&&Math.random()<.55)apepKillSeg(k-1);if(k<APN-1&&apep.alive[k+1]&&Math.random()<.55)apepKillSeg(k+1);hit=true;break}}
-      if(!hit&&p.distanceTo(apep.pos[0])<56+s.r&&apep.state!=='rise'){const zyje=apep.state!=='dead';SFX.hit();burst(p,20,160,.6,6,0xff5a2e);S.shake=Math.max(S.shake,.25);hit=true;if(zyje){apep.hpHead-=1;apep.cialo.cios(s.v||T1.copy(apep.pos[0]).sub(H.pos));if(apep.hpHead<=0){SFX.win();apepDie()}}}}
+      if(!hit&&p.distanceTo(apep.pos[0])<56+s.r&&apep.state!=='rise'&&(apep.state!=='dead'||headG.visible)){const zyje=apep.state!=='dead';SFX.hit();burst(p,20,160,.6,6,0xff5a2e);S.shake=Math.max(S.shake,.25);hit=true;if(zyje){apep.hpHead-=1;apep.cialo.cios(s.v||T1.copy(apep.pos[0]).sub(H.pos));if(apep.hpHead<=0){SFX.win();apepDie()}}}}
+    if(!hit&&fenCialo(s.prev,p,s.r)){burst(p.copy(fenStyk.p),16,130,.6,5,0xbfefff);SFX.hit();hit=true}
     if(!hit&&planet.visible&&p.length()<R0+3){burst(p,18,140,.7,5,0xffd070);planetImpact(p);hit=true}
     if(hit||s.life<=0){scene.remove(s.m);shots.splice(i,1)}}
   // plwające pociski Apepa
@@ -806,6 +815,9 @@ fenRing.visible=false;scene.add(fenRing);
 const chainMat=new THREE.MeshToonMaterial({color:0x8fa4bd,gradientMap:toonGrad}),chainGeo=new THREE.CylinderGeometry(3,3,1,6);chainGeo.rotateX(Math.PI/2);
 const chains=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(chainGeo,chainMat);m.visible=false;scene.add(m);chains.push(m)}
 gl.load('assets/living/fenrir_head.glb',g=>{rime(g.scene);fen.actor=perform(g);const m=g.scene;m.scale.setScalar(66);m.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.material.envMapIntensity=.9;o.material.emissive=new THREE.Color(0x35c8ff);o.material.emissiveIntensity=0;fen.mats.push(o.material)}});const pv=new THREE.Group();pv.add(m);pv.rotation.y=fen.rot;fenG.add(pv);fen.model=pv},undefined,e=>console.error('fenrir',e));
+// pierwszy styk kuli r z ciałem Fenrira na odcinku a→b, wynik w fenStyk
+const fenStyk={p:new THREE.Vector3(),n:new THREE.Vector3()},_fa=new THREE.Vector3(),_fb=new THREE.Vector3(),_fn=new THREE.Vector3(),fenWolny=new THREE.Vector3();
+function fenCialo(a,b,r){if(!(fen.active||fen.dt>=0)||b.distanceToSquared(fen.base)>490000)return false;_fa.copy(a);const L=a.distanceTo(b),n=L>400?1:Math.max(1,Math.ceil(L/r));for(let i=1;i<=n;i++){const q=fen.forma.styk(L>400?b:_fb.copy(_fa).lerp(b,i/n),r);if(q){fenStyk.p.copy(q.p);fenStyk.n.copy(q.n);return true}}return false}
 function fenGlow(v){for(const m of fen.mats)m.emissiveIntensity=v}
 const iceMat=new THREE.MeshBasicMaterial({color:0x7fdcff}),iceGeo=new THREE.OctahedronGeometry(7,0);
 function shard(p,v){const m=new THREE.Mesh(iceGeo,iceMat);m.position.copy(p);m.scale.set(.8,.8,2.2);scene.add(m);spits.push({m,v,life:7,ice:true})}

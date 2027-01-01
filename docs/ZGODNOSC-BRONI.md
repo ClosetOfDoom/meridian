@@ -22,6 +22,8 @@ Pomiar: `node test/walka/zgodnosc.cjs <url>` (w regresji jako `walka/zgodnosc`),
 | Fenrir, odłamek lodu | 15,4 × 5,6 j. | 18 j. | styk | mieści się z bohaterem | bez zmian |
 | Apep, pluwocina (z kodu) | kula 7 j. | 18 j. | styk | 3 j. ponad bohatera | bez zmian |
 | Apep, nurkowanie; Fenrir, ciało (z kodu) | głowa 56; 64 j. | 70; 78 j. | styk | 6 j. ponad bohatera | bez zmian |
+| Fenrir: tułów, szyja, lód | siatka modelu | ta sama siatka (`styk` w `motion/boss-forms.js`) | styk | pociski i bohater przelatywali na wylot | poniżej 1 j.; przeszkoda bez utraty HP (`walka/bossy-styk`) |
+| Apep po śmierci | głowa znika po 1,75 s | znika razem z głową | – | niewidoczna kula 56 j. zatrzymywała pociski | 0 |
 | Oczy w ciemności | połowa szerokości 99 j. w chwili ciosu | 110 j. | co 1,1 s | obraz 54–90 j. (z kodu) | 3 j. ponad bohatera |
 | Płaszczka, mieszkańcy, napastnicy (z kodu) | sylwetka | 14 j.; 16 j. od środka do środka | koniec nurkowania; koniec zamachu | – | bez zmian |
 | Bestie, Lewiatan | ciało | kapsuły z kości | styk | `godlike/reach/kontakt`, `godlike/reach/besties` | bez zmian |

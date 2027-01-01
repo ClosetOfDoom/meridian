@@ -429,7 +429,7 @@ Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dzienni
 
 ## 7. Ograniczenia i następny krok
 **Następny krok (1.01.2027):** odbiór etapów „Sześć światów” i IMPACT przez Filipa: `qa-out/impact/SPIS.md` i `qa-out/swiaty/SPIS.md`, potem gra.
-**Do decyzji Filipa:** niewidoczny punkt po śmierci Apepa zatrzymuje pociski; statki strzelają do bohatera, ale nie ranią; promień trafia tylko osią; fala naładowana rani cele nad i pod widocznym łukiem; kula trafień statku większa od kadłuba; tułów i lód Fenrira nie są przeszkodą ani celem (docs/ZGODNOSC-BRONI.md).
+**Do decyzji Filipa:** statki strzelają do bohatera, ale nie ranią; promień trafia tylko osią; fala naładowana rani cele nad i pod widocznym łukiem; kula trafień statku większa od kadłuba (docs/ZGODNOSC-BRONI.md). Naprawione 2.01.2027 na polecenie Filipa: niewidoczny punkt po śmierci Apepa oraz ciało Fenrira bez kolizji (`walka/bossy-styk`).
 **IMPACT i sześć światów, znane słabości:**
 - z kamery gry bohater jest mały, a smuga ostrza cienka; łuk światła pojawia się ok. 0,1 s po zetknięciu; peleryna bywa prześwietlona;
 - drapieżnik w wysokiej roślinności jest słabo widoczny;

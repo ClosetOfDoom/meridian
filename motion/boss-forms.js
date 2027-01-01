@@ -1,4 +1,4 @@
-/* CIAŁA BOSSÓW KAMPANII z Blendera (tools/assets/bossy): sam obraz. Położenia segmentów, promienie trafień, HP i stany liczy game.js.
+/* CIAŁA BOSSÓW KAMPANII z Blendera (tools/assets/bossy): obraz oraz styk z ciałem Fenrira (styk). Położenia segmentów, promienie trafień, HP i stany liczy game.js.
    apepBody    55 segmentów na wspólnej krzywej: brzeg każdego jest punktem środkowym między sąsiadami, więc na zgięciach nie ma szczelin.
                Zniszczony segment znika, a sąsiednie pokazują przekrój. Co trzeci ma złotą obręcz, ostatni to ogon.
    fenrirBody  tułów wyrywający się z lodu planety, szyja z kości prowadzona do głowy, łańcuchy z ogniw od okuć do pieczęci. */
@@ -58,14 +58,31 @@ export function fenrirBody(scene,loader,{n0,R0,ile=4}){
    if(mat){mat.emissiveIntensity=.32*szarp+smierc*.9*Math.max(0,smierc-.55)}},
   // punkty rozprysku przy rozpadzie
   punkty(f){for(const [a,b,c] of [[0,-70,60],[-90,-90,20],[90,-90,20],[-150,-130,-20],[150,-130,-20],[0,-40,110]]){f(G.localToWorld(v.set(a,b,c)))}},
-  hide(){G.visible=false;if(links)links.visible=false}};
- loader.load('assets/forge/bossy/fenrir_cialo.glb',g=>{const R=g.scene;G.add(R);R.updateMatrixWorld(true);const kosc={};let og=null;R.traverse(k=>{if(k.isBone)kosc[k.name]=k;if(k.isMesh){k.frustumCulled=false;if(k.name==='ogniwo')og=k;else{mat=k.material;/* Direct3D buduje osobny wariant programu dla całkowitych numerów kości (motion/warmup.js) */const a=k.geometry.attributes.skinIndex;if(!(a.array instanceof Float32Array)){const f=new Float32Array(a.count*4);for(let i=0;i<a.count;i++){f[i*4]=a.getX(i);f[i*4+1]=a.getY(i);f[i*4+2]=a.getZ(i);f[i*4+3]=a.getW(i)}k.geometry.setAttribute('skinIndex',new T.BufferAttribute(f,4))}}}});og.removeFromParent();
+  hide(){G.visible=false;if(links)links.visible=false},
+  // styk kuli z widocznym ciałem. Zwraca {p,n} w świecie (n od ciała) albo null
+  styk(at,r){if(!F.ready||!G.visible||!czesci)return null;let b=r*r,jest=null;const k=v=>Math.floor(v/KR);
+   for(const c of czesci){if(!c)continue;/* punkt w spoczynkowym układzie części: trójkąty stoją, kość się rusza */M.multiplyMatrices(c.kosc.matrixWorld,c.odw);sp.copy(at).applyMatrix4(W.copy(M).invert());const o=c.obr;
+    if(sp.x<o.min.x-r||sp.x>o.max.x+r||sp.y<o.min.y-r||sp.y>o.max.y+r||sp.z<o.min.z-r||sp.z>o.max.z+r)continue;let t=false;
+    for(let X=k(sp.x-r);X<=k(sp.x+r);X++)for(let Y=k(sp.y-r);Y<=k(sp.y+r);Y++)for(let Z=k(sp.z-r);Z<=k(sp.z+r);Z++){const l=c.kraty.get(klucz(X,Y,Z));if(l)for(const i of l){tr.a.fromArray(c.troj,i);tr.b.fromArray(c.troj,i+3);tr.c.fromArray(c.troj,i+6);tr.closestPointToPoint(sp,sq);const d=sq.distanceToSquared(sp);if(d<b){b=d;t=true;wynik.p.copy(sq);tr.getNormal(wynik.n)}}}
+    if(t){jest=c;const d=Math.sqrt(b);if(d>1e-3)wynik.n.copy(sp).sub(wynik.p).divideScalar(d);wynik.p.applyMatrix4(M);wynik.n.transformDirection(M)}}
+   return jest?wynik:null}};
+ // kolizja z trójkątów modelu w kratach KR: tułów z lodem (ponad powierzchnią planety) i sześć części szyi, każda jedzie ze swoją kością
+ const KR=24,klucz=(x,y,z)=>(x+64)*16384+(y+64)*128+z+64,tr=new T.Triangle(),sp=new T.Vector3(),sq=new T.Vector3(),W=new T.Matrix4(),wynik={p:new T.Vector3(),n:new T.Vector3()};let czesci=null;
+ function kolizja(m){const a=m.geometry.attributes,ix=m.geometry.index.array,P=a.position,I=a.skinIndex,w=a.skinWeight,sk=m.skeleton,nr=sk.bones.map(k=>/^Szyja/.test(k.name)?+k.name[5]+1:0),gr=new Uint8Array(P.count),cz=[];
+  for(let i=0;i<P.count;i++){let g=0,k=0;for(let j=0;j<4;j++){const q=w.getComponent(i,j);if(q>g){g=q;k=I.getComponent(i,j)}}gr[i]=nr[k]}
+  const c=new T.Vector3(0,0,-R0),v=[new T.Vector3(),new T.Vector3(),new T.Vector3()],lo=new T.Vector3(),hi=new T.Vector3(),f=x=>Math.floor(x/KR);
+  for(let i=0;i<ix.length;i+=3){let nad=false;for(let j=0;j<3;j++){v[j].fromBufferAttribute(P,ix[i+j]);if(v[j].distanceTo(c)>R0-6)nad=true}if(!nad)continue;
+   const g=gr[ix[i]];if(!cz[g]){const kosc=g?bones[g-1].o:tul;cz[g]={kosc,odw:sk.boneInverses[sk.bones.indexOf(kosc)],t:[],kraty:new Map(),obr:new T.Box3()}}const q=cz[g],o=q.t.length;for(const e of v){q.t.push(e.x,e.y,e.z);q.obr.expandByPoint(e)}lo.copy(v[0]).min(v[1]).min(v[2]);hi.copy(v[0]).max(v[1]).max(v[2]);
+   for(let X=f(lo.x);X<=f(hi.x);X++)for(let Y=f(lo.y);Y<=f(hi.y);Y++)for(let Z=f(lo.z);Z<=f(hi.z);Z++){const k=klucz(X,Y,Z);let l=q.kraty.get(k);if(!l)q.kraty.set(k,l=[]);l.push(o)}}
+  for(const q of cz)if(q){q.troj=new Float32Array(q.t);q.t=null}czesci=cz}
+ loader.load('assets/forge/bossy/fenrir_cialo.glb',g=>{const R=g.scene;G.add(R);R.updateMatrixWorld(true);const kosc={};let og=null,cialo=null;R.traverse(k=>{if(k.isBone)kosc[k.name]=k;if(k.isMesh){k.frustumCulled=false;if(k.name==='ogniwo')og=k;else{cialo=k;mat=k.material;/* Direct3D buduje osobny wariant programu dla całkowitych numerów kości (motion/warmup.js) */const a=k.geometry.attributes.skinIndex;if(!(a.array instanceof Float32Array)){const f=new Float32Array(a.count*4);for(let i=0;i<a.count;i++){f[i*4]=a.getX(i);f[i*4+1]=a.getY(i);f[i*4+2]=a.getZ(i);f[i*4+3]=a.getW(i)}k.geometry.setAttribute('skinIndex',new T.BufferAttribute(f,4))}}}});og.removeFromParent();
   mat.envMapIntensity=.55;mat.color.setScalar(.82);mat.emissive=new T.Color(0x2fa8e0);mat.emissiveMap=mat.map;mat.emissiveIntensity=0;
   tul=kosc.Tulow;tul0=tul.position.clone();const up0=Y.clone();
   // kości płasko pod wspólnym rodzicem: M(teraz)·M(spoczynek)⁻¹·kość(spoczynek)
   for(let i=0;i<NK;i++){const k=kosc['Szyja'+i];k.updateMatrix();bones.push({o:k})}
   for(let i=0;i<NK;i++){const b=bones[i];rama(i,B0,DB0,up0,M);b.odw=M.clone().invert().multiply(b.o.matrix)} // rodzic kości stoi w początku układu ciała
   for(let i=0;i<ile;i++)anch.push(kosc['Kotwa'+i]);
+  {const t0=performance.now();kolizja(cialo);F.kolizjaMs=performance.now()-t0}
   const lm=og.material.clone();lm.vertexColors=false;lm.emissiveIntensity=0;links=new T.InstancedMesh(og.geometry,lm,ile*60);links.frustumCulled=false;links.visible=false;scene.add(links);F.ready=true},undefined,e=>{F.brak=true;console.error('fenrir ciało',e)});
  return F}
 /* Przygotowanie przed walką (kampania nie ładuje free.js, więc nie ma tam motion/warmup.js): tekstury po jednej na zadanie, programy zlecone
