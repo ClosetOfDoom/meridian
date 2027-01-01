@@ -1,6 +1,6 @@
 # MERIDIAN — HANDOFF (jedno źródło prawdy dla agentów)
 
-Stan: 27.12.2026 (żywe światy, grafika i walka, przed odbiorem; §5.1). Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
+Stan: 1.01.2027 (sześć światów i IMPACT, przed odbiorem; §5.0). Ten plik jest jedynym handoffem. CLAUDE.md i AGENTS.md tylko do niego odsyłają. Nie twórz drugiego.
 Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realnym outputem testów.
 
 ## 1. Projekt
@@ -8,15 +8,16 @@ Właściciel: Filip. Pisz po polsku, zwięźle. Zadanie zamykaj dopiero z realny
 Pliki: `index.html`, `game.js` (bohater, animacje, kamera), `free.js` (wolny lot, planety, walka), `motion/*.js` (moduły), `assets/`.
 Zasady stałe: [MERIDIAN-ZASADY.md](MERIDIAN-ZASADY.md). Stan sprintu: [docs/PRODUCTION-STATE.md](docs/PRODUCTION-STATE.md), raport: [docs/AAA-PRODUCTION-REPORT.md](docs/AAA-PRODUCTION-REPORT.md).
 
-## 2. Gałęzie (stan 27.12.2026)
+## 2. Gałęzie (stan 1.01.2027)
 | Gałąź | Rola |
 |---|---|
 | `main` | = produkcja (96d48a7) + dokumentacja. Wdrożenie z innej gałęzi kończy się przesunięciem `main` na wdrożony commit. |
-| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I, II, GODLIKE, studio postaci, płynność, żywe światy). **Commity od sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
+| `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I, II, GODLIKE, studio postaci, płynność, żywe światy, sześć światów, IMPACT). **Commity od sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
 | `sprint2-levi2, -forge3, -present2, -motion2, -combat2, -saga2, -zielona2` | gałęzie agentów sprintu II w klonach `ws-meridian-*`; w całości scalone do `sprint-aaa`. |
 | `godlike-combat, -ring, -orion, -reach, -grawitacja, -polaris, -scalanie` | gałęzie sprintu GODLIKE w klonach `ws-meridian-*` (nova, pantheon, models, bench, forge); w całości scalone, także `godlike-sanktuaria` (models). |
 | `studio-miecz, studio-npc, studio-ruch`, `godlike-scalanie` | gałęzie studia postaci w klonach `ws-meridian-*`; w całości scalone. |
 | `gf-gfx, gf-lot, gf-las, gf-kreatura, gf-doliny` | grafika, lot, las NEMEI, drapieżnik, kanion i dolina lodowca; klony `C:\dev\ws-meridian-{gfx,lot,las,kreatura}`; w całości scalone przez `godlike-scalanie`. |
+| `impact` | etap „Sześć światów” i IMPACT; klon `C:\dev\ws-meridian-nova`; w całości w `sprint-aaa`. Tagi do porównań: `baza-impact` = cc6a64c (sześć światów bez IMPACT), `punkt-zywe-swiaty` = b67058c. |
 | `naprawa-charged` | przejrzana: a304fa1, ec095fe, 03371fa mają odpowiedniki w `sprint-aaa`, 0264ebb i 37857ed są nieaktualne. Nic do przeniesienia. Nie scalona i nie usunięta; usunięcie to decyzja Filipa. |
 | pozostałe `integracja-*`, `sprint-*`, `glade-naprawy`, `narzedzia-compat`, `poprawki-gry` | zawarte w `sprint-aaa`; tylko historia. |
 
@@ -64,7 +65,8 @@ Kopie robocze agentów: klony `C:\dev\ws-meridian-*` (wpis w `C:\dev\MAPA-FOLDER
 | **5** | przytrzymane: koło zdolności (mysz, strzałki albo kółko wybiera, puszczenie lub LPM uruchamia, PPM lub Esc zamyka); krótko: ostatnia zdolność; w rozmowie odpowiedź 5 | motion/ability-wheel.js |
 | P lub O → Sterowanie | zmiana klawiszy i przycisków myszy, przytrzymanie albo przełączanie, czułość i martwa strefa pada; zapis `mer_klawisze_v1` | motion/controls.js |
 | Pad | lewy drążek ruch, prawy kamera, RT atak, LT celowanie, RB parada / tarcza, LB koło, A skok / zawis, B unik, X interakcja (w zawisie w dół, na planecie przytrzymany: start), Y chwyt, L3 bieg, R3 namierzenie, krzyżak: góra Duch Słońca, dół wariant, boki broń; View mapa, Menu pauza | motion/gamepad.js |
-| X / Z / G | Solar Step / Helios Descent / Ascension | motion/style.js |
+| X / Z / G | Solar Step / Helios Descent / Ascension (cięcie wznoszące) | motion/style.js |
+| **G przytrzymane** na ziemi | Słoneczne Pęknięcie: szczelina w gruncie i wybuchy wzdłuż linii ciosu, odnowienie 7 s | motion/style.js, solar-rupture.js |
 | Y | unik w walce z Lewiatanem (krótkie przytrzymanie: stan klawisza czytany raz na klatkę) | motion/abyss.js |
 | 0 | ustawienie kamery: zbalansowana, taktyczna, dawna, kinowa (także panel Grafika) | game.js, motion/camera-view.js |
 | M | mapa konstelacji i cele podróży | atlas.js |
@@ -85,10 +87,21 @@ Kody klawiszy w grze są logiczne; na prawdziwe tłumaczy je `motion/controls.js
 Parametry adresu do porównań: `?gfxlab=1` (laboratorium grafiki), `?las=0` (dawny las), `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`), `?miecz=stary` (poprzedni miecz), `?kamera=kinowa` (też `zbalansowana`, `taktyczna`, `dawna`; bez zapisu). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **2f7d580** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- `sprint-aaa`, ostatni commit z kodem gry: **fff4471** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
 - **Najnowsza paczka do grania:** `_archiwum/MERIDIAN-graj-<commit>.zip` z najnowszego commita `sprint-aaa` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js). Robią ją `node tools/build-local.mjs` i `node tools/paczka-graj.mjs`. Tag `baza-postac` = ead6ed9, wersja do porównań.
 - **Paczka studia postaci:** `_archiwum/MERIDIAN-graj-ead6ed9.zip` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js); do wdrożenia: `MERIDIAN-build-ead6ed9.zip`. Poprzednia grywalna wersja: `MERIDIAN-graj-e886094.zip`.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
+
+### 5.0 Sześć światów i IMPACT (28.12.2026 – 1.01.2027)
+- **Sześć światów:** stan punkt po punkcie w [docs/ETAP-SZESC-SWIATOW.md](docs/ETAP-SZESC-SWIATOW.md). Zgodność obrazu broni z trafieniem: [docs/ZGODNOSC-BRONI.md](docs/ZGODNOSC-BRONI.md); stworzenia: [docs/CREATURE-AUDIT.md](docs/CREATURE-AUDIT.md).
+- **IMPACT (walka, animacja, efekty):** zasady, skutki dla rozgrywki i narzędzia w [docs/IMPACT.md](docs/IMPACT.md). Wybór warstwy efektów: [docs/VFX-NARZEDZIA.md](docs/VFX-NARZEDZIA.md).
+- **Nagrania:** `qa-out/impact/`, spis w `SPIS.md`.
+
+**Dla programistów:**
+- na uderzenie reaguj przez `F.impacts.on`; zdarzenie jest wspólnym obiektem, ważnym tylko w czasie wywołania;
+- `seeThrough(mat,G)` zmienia `onBeforeCompile` materiału postaci; `clone()` gubi tę zmianę, więc klon owiń ponownie;
+- klipy mieczy twórz przez `tools/blender/forge_sword.py`, nie ręcznie; chwila trafienia musi zgadzać się z tabelą `moves` w `motion/duel.js`;
+- pomiary i nagrania rób na zasilaczu i bez innych zadań.
 
 ### 5.1 Żywe światy, grafika i walka (27.12.2026)
 Trzy zlecenia: czucie gry, grafika, żywe światy. Kod z `godlike-scalanie` scalony do `sprint-aaa` po pełnej regresji.
@@ -203,6 +216,15 @@ Skutki dla rozgrywki do oceny Filipa: walka z Lewiatanem jest trudniejsza przy t
 - Bot grający prawdziwym wejściem: `test/chronicle/gracz.cjs`.
 
 ### 6a. Ostatni przebieg
+**IMPACT (1.01.2027):**
+| Kod | Zestaw | Wynik |
+|---|---|---|
+| **fff4471** (końcowy kod gry) | pełna regresja, 272 testy, 4 naraz | **267/272**. `walka/kontakt`: niżej. `sunblade/style`: test trzymał G i odpalał Słoneczne Pęknięcie; scenariusz poprawiony na stuknięcie, asercje bez zmian. `audit/props`: różnica poniżej 1% liczby trójkątów, pada też na cc6a64c. `godlike/orion/kolizje`: skok statku konwoju, powtórki 3/3. `godlike/combat/trafienia`: miecz 0 trafień w górnika na 139 ciosów, powtórka przeszła na obu wersjach, przyczyna nieznana |
+| **fff4471** | kampania floty, 30 ziaren × 30/60/120 Hz | **90/90** |
+| fff4471 i cc6a64c | `biosfera/fleet` w pętli | 33/33 i 21/21; dawnej losowej porażki nie odtworzono, przyczyna nieznana |
+
+`walka/kontakt` sprawdza zasięg East dokładnie na jego granicy (34 j.); baza cc6a64c ma ten sam zasięg, asercja bez zmian.
+
 **Żywe światy (27–28.12.2026):**
 | Kod | Zestaw | Wynik |
 |---|---|---|
@@ -237,6 +259,27 @@ Kampanii floty nie powtórzono po scaleniu muzyki: muzyka tylko czyta stan gry, 
 Nie wchodzą do regresji: `genesis/check` (stara liczba dachów, pada też na wersji sprzed sprintu), `sunblade/target` (plik `motion/test-only.glb` nigdy nie był w repo), `terra-orbity.mjs` i `dominion/sim.cjs` (osobne wywołanie, test/README.md).
 
 ### 6b. Wydajność
+**IMPACT, cc6a64c → fff4471 (31.12.2026),** `tools/bench/gfx-ab.cjs`, 1920×1080, RTX 5060 Laptop, obie wersje na przemian, obce obciążenie procesora ok. 20%:
+
+| Scena | Ustawienie | klatka ms: mediana / p95 / p99 / maks. | CPU ms | GPU ms | wywołania | trójkąty mln |
+|---|---|---|---|---|---|---|
+| Las ZIELONEJ | Wysoka | 7,0 / 13,9 / 14,0 / 20,8 → 7,0 / 13,9 / 14,0 / 20,8 | 6,7 → 6,8 | 6,4 → 6,5 | 395 → 406 | 4,6 → 4,6 |
+| Walka | Wysoka | 7,0 / 13,9 / 14,0 / 20,9 → 7,0 / 13,9 / 14,0 / 14,1 | 6,8 → 7,1 | 7,5 → 8,0 | 306 → 306 | 4,7 → 4,7 |
+| Osada NEMEI | Wysoka | 6,9 / 7,1 / 13,9 / 14,0 → 6,9 / 7,1 / 13,9 / 14,0 | 6,0 → 6,0 | 6,8 → 6,8 | 281 → 281 | 4,3 → 4,3 |
+| Lewiatan | Wysoka | 6,9 / 7,1 / 13,9 / 20,8 → 6,9 / 7,1 / 13,8 / 27,8 | 5,1 → 4,9 | 4,7 → 4,8 | 295 → 268 | 3,3 → 3,3 |
+| Lot | Wysoka | 6,9 / 7,1 / 7,1 / 14,0 → 6,9 / 7,1 / 7,1 / 13,9 | 3,8 → 3,9 | 3,3 → 3,8 | 166 → 166 | 2,1 → 2,1 |
+| Zniszczenie planety | Wysoka | 6,9 / 7,1 / 7,1 / 13,9 → 6,9 / 7,1 / 7,1 / 14,0 | 4,4 → 4,5 | 4,5 → 4,4 | 254 → 246 | 2,5 → 2,5 |
+| Las ZIELONEJ | Ultra | 7,0 / 13,9 / 14,0 / 27,7 → 7,0 / 13,9 / 14,0 / 27,7 | 6,9 → 7,0 | 8,1 → 8,1 | 422 → 443 | 4,9 → 4,9 |
+| Walka | Ultra | 13,9 / 14,0 / 14,1 / 34,7 → 13,8 / 14,0 / 20,7 / 27,7 | 7,1 → 7,6 | 11,4 → 11,4 | 309 → 337 | 5,6 → 5,7 |
+| Osada NEMEI | Ultra | 13,7 / 14,0 / 14,0 / 20,7 → 13,8 / 14,0 / 14,0 / 14,2 | 6,3 → 6,3 | 10,2 → 10,4 | 295 → 295 | 5,1 → 5,1 |
+| Lewiatan | Ultra | 6,9 / 7,1 / 7,1 / 14,0 → 6,9 / 7,1 / 7,1 / 13,9 | 5,1 → 4,8 | 5,9 → 6,0 | 257 → 256 | 3,3 → 3,3 |
+| Lot | Ultra | 6,9 / 7,1 / 7,1 / 7,3 → 6,9 / 7,0 / 7,1 / 7,1 | 3,7 → 3,9 | 3,7 → 4,1 | 167 → 165 | 2,1 → 2,1 |
+| Zniszczenie planety | Ultra | 6,9 / 7,1 / 7,3 / 14,1 → 6,9 / 7,1 / 7,2 / 14,0 | 4,6 → 4,8 | 5,3 → 5,3 | 253 → 245 | 2,5 → 2,5 |
+
+- To jeden czysty przebieg na wersję. Kolejne rundy zaburzyły praca na baterii i zadania innych sesji, więc nie weszły do tabeli; w nich też żadna wersja nie była stale wolniejsza.
+- Osada powtórzona pięć razy na przemian (1.01.2027, „Wysoka”): mediana CPU 8,7 → 7,4 ms, rozrzut większy niż różnica.
+- Nagrania scen walki: jedyna klatka powyżej 50 ms to start walki w kosmosie, 118 ms, taka sama na cc6a64c.
+
 **Żywe światy (27.12.2026), wolny komputer, RTX 5060 Laptop, ekran 145 Hz.** Trzy wersje na przemian, po 3 przebiegi (`tools/bench/run.cjs`, 1920×1080, „Wysoka”), mediana; ead6ed9 / b3ee435 / 95cf45a:
 
 | Scena | kl./s | CPU ms | GPU ms | najdłuższa klatka ms |
@@ -383,7 +426,18 @@ Osiem ujęć bez montażu (`tools/qa/nagraj.cjs`), do każdego `.json` z dzienni
 „Przed” = fb40bd8. Najmniej widoczne różnice: rozcięcie planety i posterunek (były gotowe przed sprintem), zmiana broni, hamowanie.
 
 ## 7. Ograniczenia i następny krok
-**Następny krok (28.12.2026):** odbiór etapu „Żywe światy” przez Filipa: `SPIS.md` z nagraniami, potem gra.
+**Następny krok (1.01.2027):** odbiór etapów „Sześć światów” i IMPACT przez Filipa: `qa-out/impact/SPIS.md`, potem gra.
+**Do decyzji Filipa:** niewidoczny punkt po śmierci Apepa zatrzymuje pociski; statki strzelają do bohatera, ale nie ranią; promień trafia tylko osią; fala naładowana rani cele nad i pod widocznym łukiem; kula trafień statku większa od kadłuba; tułów i lód Fenrira nie są przeszkodą ani celem (docs/ZGODNOSC-BRONI.md).
+**IMPACT i sześć światów, znane słabości:**
+- z kamery gry bohater jest mały, a smuga ostrza cienka; łuk światła pojawia się ok. 0,1 s po zetknięciu; peleryna bywa prześwietlona;
+- drapieżnik w wysokiej roślinności jest słabo widoczny;
+- prześwit nie obejmuje latających, bossów ani elementów osady;
+- świeży start zatrzymuje obraz na ok. 4 s, pierwsza klatka kampanii trwa 0,8–1,0 s, start walki w kosmosie ma klatkę 118 ms; wszystko tak samo przed IMPACT;
+- dźwięk oceniony tylko pomiarem, nie słuchem;
+- NEMEA: uproszczona skała wodospadu, daleka trawa i płyty ziemi; w głębi lasu noc bardzo ciemna; osada zniszczona i odbudowana nieobejrzana;
+- stożek SARGI wygląda z zewnątrz jak kopiec; z orbity dżungla nie odróżnia się od innych lasów;
+- kampania floty i testy na baterii trwają kilka razy dłużej i przekraczają limity czasu.
+
 **Żywe światy, czego nie ma albo nie sprawdzono:**
 - nowe ciało ma tylko drapieżnik NEMEI (jego klipy ugryzienia i pazurów nie są jeszcze używane, ogon nie ma kolizji); wrogowie na innych planetach i zwierzęta mają stare modele;
 - pełny nowy las ma tylko NEMEA; ZIELONA dostała światło, wodę i pogodę, PIASKOWA i LODOWA po jednej dolinie;
