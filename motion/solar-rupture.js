@@ -61,18 +61,19 @@ export function solarRupture(G,F){
  const ready=()=>!!F.landed&&!F.swim&&!S.over&&S.t-A.last>=RUPTURE.cd&&!(F.ja>6);
  function cast(dir){
   const b=F.landed;if(!ready())return false;const seed=Math.random()*1e6|0;let s=seed;rnd=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
-  K=Math.max(1,Math.sqrt(S.grow||1));A.on=true;A.b=b;A.t=0;A.front=0;A.done=0;A.len=RUPTURE.len*K;A.seed=seed%97;A.last=S.t;A.end=false;seen.clear();burst.length=0;for(const r of rocks)r.on=false;for(const k of kinds)k.m.count=0;
+  K=Math.max(1,Math.sqrt(S.grow||1));A.on=true;A.b=b;A.t=0;A.front=0;A.done=0;A.len=RUPTURE.len*K;A.seed=seed%97;A.last=S.t;A.end=false;A.sw=8*K;seen.clear();burst.length=0;for(const r of rocks)r.on=false;for(const k of kinds)k.m.count=0;
   d.copy(H.pos).sub(b.ctr).normalize();tg.copy(dir).addScaledVector(d,-dir.dot(d)).normalize();turn=0;wob=rnd()*20;
-  d.addScaledVector(tg,5*K/b.R).normalize();A.dir=(A.dir||V()).copy(tg);A.mat=surfaceMaterial(b,d,F);
+  d.addScaledVector(tg,5*K/b.R).normalize();A.dir=(A.dir||V()).copy(tg);A.bok=(A.bok||V()).crossVectors(tg,d).normalize();A.mat=surfaceMaterial(b,d,F);
   // wybuchy: nierówne odstępy i rozmiary, ostatni największy; miejsce poprzeczne w obrębie szczeliny
   let sg=rnd()<.5?-1:1,x=(8+4*rnd())*K;while(x<A.len-15*K){const u=x/A.len;sg=rnd()<.8?-sg:sg;burst.push({s:x,side:sg*(arm(x,A.len)*WIDE+(rnd()-.5)*2.4)*K,z:(.62+.55*u)*(.7+.65*rnd()),fired:false,last:false});x+=(5.5+10*rnd()*rnd()+3*rnd())*K}
   burst.push({s:A.len-2*K,side:0,z:2.05,fired:false,last:true});
   U.uSeed.value=A.seed;U.uA.value=0;U.uF.value=0;U.uL.value=A.len;geo.setDrawRange(0,0);root.visible=true;root.position.copy(b.ctr);st.casts++;
   F.combat?.kick(tg,1.1);return true}
- // kolejny przekrój szczeliny: krok styczny po planecie, lekko błądzący kurs, wysokość gruntu w pięciu punktach
+ // kolejny przekrój szczeliny: krok styczny po planecie, lekko błądzący kurs, wysokość gruntu w pięciu punktach;
+ // kurs łagodnie wraca do linii celowania (A.bok = jej bok): bez tego dryf sięgał 20 j. i cel stojący na wprost bywał omijany
  function grow(){
   const b=A.b,i=A.done,e=P[i],ds=A.len/(N-1);
-  if(i){turn+=((Math.sin(i*.37+wob)+.6*Math.sin(i*.91+wob*2.3))*.05-turn*.12);const an=turn*.16;sd.crossVectors(tg,d);tg.addScaledVector(sd,an).normalize();d.addScaledVector(tg,ds/b.R).normalize();tg.addScaledVector(d,-tg.dot(d)).normalize()}
+  if(i){turn+=((Math.sin(i*.37+wob)+.6*Math.sin(i*.91+wob*2.3))*.05-turn*.12);const an=turn*.16-d.dot(A.bok)*b.R/K*.0012-tg.dot(A.bok)*.03;sd.crossVectors(tg,d);tg.addScaledVector(sd,an).normalize();d.addScaledVector(tg,ds/b.R).normalize();tg.addScaledVector(d,-tg.dot(d)).normalize()}
   const h=level(b,d);e.p.copy(d).multiplyScalar(h);e.n.copy(d);e.s=i*ds;
   // woda gasi pęknięcie; ściana albo przepaść je zatrzymuje
   const wet=b.sea!==undefined&&b.seaQ&&F.tH&&(F.tH(b,d)-b.sea)*b.R<=.1,wall=i&&Math.abs(e.p.length()-P[i-1].p.length())>ds*2.4;
@@ -81,6 +82,10 @@ export function solarRupture(G,F){
   A.done++;pos.needsUpdate=inf.needsUpdate=true;
   if(wet||wall){A.end=true;A.len=e.s;U.uL.value=e.s;for(let k=burst.length-1;k>=0;k--)if(burst[k].s>e.s&&!burst[k].last)burst.splice(k,1);const l=burst[burst.length-1];l.s=e.s;if(wet)l.wet=true;if(e.s<14*K)l.z=1}}
  function at(s,o,no){const ds=A.len/(N-1),x=clamp(s/((P[1].s-P[0].s)||ds),0,A.done-1),i=Math.min(A.done-1,x|0),j=Math.min(A.done-1,i+1);o.copy(P[i].p).lerp(P[j].p,x-i);no.copy(P[i].n).lerp(P[j].n,x-i).normalize();t1.subVectors(P[j].p,P[Math.max(0,i-1)].p);if(t1.lengthSq()<1e-6)t1.copy(A.dir);return t1.normalize()}
+ // każdy cel raz na całe pęknięcie (seen)
+ function wound(q,r,dmg,dir){const h0=seen.size;F.life?.hit(q,r,dmg,dir,seen);for(const t of F.style?.targets(A.len+300)||[])if(!seen.has(t.o)&&t.p.distanceTo(q)<r+t.r){seen.add(t.o);F.style.damage(t,dmg*.8)}st.hits+=seen.size-h0}
+ // szczelina rani też w przerwach między wybuchami (do 18 j.): idzie 9 j. za czołem, więc pierwszeństwo mają wybuchy, a ostatnie 26 j. ma końcowy
+ function seam(){for(;A.sw<=A.len&&A.sw+9*K<=A.front&&(A.sw<A.len-26*K||burst[burst.length-1]?.fired);A.sw+=5*K){const al=at(A.sw,c,n);ax.copy(al);wound(q.copy(c).add(A.b.ctr).addScaledVector(n,2),5*K,RUPTURE.dmg*(F.style?.mul()||1),ax.clone().addScaledVector(n,.9).normalize())}}
  function erupt(e){
   const b=A.b,z=e.z*K,along=at(e.s,c,n);sd.crossVectors(along,n).normalize();ax.copy(along);
   if(e.side){c.addScaledVector(sd,e.side);const l=level(b,q.copy(c).normalize());if(Math.abs(l-c.length())<4*K)c.setLength(l)}
@@ -103,9 +108,8 @@ export function solarRupture(G,F){
   F.nova?.hits.impact(m,w,ax,n,{power:e.last?1.5:.62*near,scale:z*.8,solarLayer:false});
   if(!e.wet)F.combat?.heat?.onPlanet(b,w,(e.last?6.5:2.6)*z,{along:ax,len:(e.last?7:3.6)*z,life:RUPTURE.life,power:e.last?1.3:1});
   const r=(e.last?9.5:7.5)*z+2*K,dmg=(e.last?RUPTURE.last:RUPTURE.dmg)*(F.style?.mul()||1);q.copy(w).addScaledVector(n,2.5*z);
-  const h0=seen.size;F.life?.hit(q,r,dmg,dir,seen);F.solids?.area(q,r,dmg*.6);F.smash?.(q,r*.8,e.last?18:6);
-  for(const t of F.style?.targets(A.len+300)||[])if(!seen.has(t.o)&&t.p.distanceTo(q)<r+t.r){seen.add(t.o);F.style.damage(t,dmg*.8)}
-  st.hits+=seen.size-h0;
+  // cel w polu końcowego wybuchu czeka na niego ok. 0,1 s i dostaje cios końcowy, nie słabszy pośredni; skrócone pęknięcie rani bez czekania
+  const rw=e.last||A.end?r:Math.min(r,A.len-26*K-e.s);if(rw>0)wound(q,rw,dmg,dir);F.solids?.area(q,r,dmg*.6);F.smash?.(q,r*.8,e.last?18:6);
   F.impacts?.emit({id:'pekniecie'+st.eruptions,p:w,dir,normal:n,speed:RUPTURE.v1,power:e.last?1.6:.8,weapon:'rupture',cls:e.last?'charged':e.z>.95?'heavy':'light',material:m,kind:'ground',mass:e.last?2:1,stop:0});
   F.combat?.kick(n,(e.last?1.7:.34)*Math.min(1.4,z),w)}
  function update(dt){
@@ -116,6 +120,7 @@ export function solarRupture(G,F){
   const ds=RUPTURE.len*K/(N-1);while(!A.end&&A.done<N&&(A.done<2||A.done*ds<A.front+ds*2))grow();
   geo.setDrawRange(0,Math.max(0,A.done-1)*(COL-1)*6);
   for(const e of burst)if(!e.fired&&A.front>=e.s){e.fired=true;erupt(e)}
+  seam();
   // skały: wybicie z przestrzeleniem, bezruch podczas stygnięcia, drżenie i zapadnięcie
   let live=0;const top=[0,0,0];
   for(const r of rocks){if(!r.on)continue;r.t+=dt;const out=r.hold+1.1;if(r.t>=out){r.on=false;M.makeScale(0,0,0);kinds[r.k].m.setMatrixAt(r.i,M);kinds[r.k].m.instanceMatrix.needsUpdate=true;continue}
