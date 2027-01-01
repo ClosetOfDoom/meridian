@@ -107,8 +107,7 @@ try{
    const P=G.H.pos.clone(),d=T$.dirv();const tp=P.clone().addScaledVector(d,34);
    let free=false;T$.pin(e,()=>free?e.m.position.clone():tp);meridianProbe.step(3,hz);
    const c=T$.counter();c.keep=true;
-   F.W.cd=0;T$.key('KeyG');
-   const a0=F.style.st.count.ascend;let k=0;
+   F.W.cd=0;const a0=F.style.st.count.ascend;T$.key('KeyG');T$.key('KeyG',false);let k=0; // stuknięcie: przytrzymane G to osobny atak (walka/pekniecie)
    for(;k<Math.round(.6*hz)&&F.style.st.count.ascend===a0;k++){meridianProbe.step(1,hz)}
    // pin jest zerowany po kazdej aktualizacji; impuls mierzymy zaraz po klatce trafienia przez zapamietany ov
    out.hitsAsc=c.n;out.air=!!F.style.airTarget();out.launched=F.style.st.count.ascend-a0;out.ovUp=F.style.st.lastLaunch||0;
