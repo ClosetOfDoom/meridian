@@ -11,7 +11,7 @@ Zasady stałe: [MERIDIAN-ZASADY.md](MERIDIAN-ZASADY.md). Stan sprintu: [docs/PRO
 ## 2. Gałęzie (stan 1.01.2027)
 | Gałąź | Rola |
 |---|---|
-| `main` | = produkcja (96d48a7) + dokumentacja. Wdrożenie z innej gałęzi kończy się przesunięciem `main` na wdrożony commit. |
+| `main` | 96d48a7 + dokumentacja; od 1.01.2027 w tyle za produkcją (037a122 z `sprint-aaa`), przesunięcie czeka na decyzję Filipa. Wdrożenie z innej gałęzi kończy się przesunięciem `main` na wdrożony commit. |
 | `sprint-aaa` | **gałąź integracyjna**, najnowszy stan gry (sprint I, II, GODLIKE, studio postaci, płynność, żywe światy, sześć światów, IMPACT). **Commity od sprintu II są tylko lokalne** (`origin/sprint-aaa` = fb40bd8). Następny deploy idzie stąd. |
 | `sprint2-levi2, -forge3, -present2, -motion2, -combat2, -saga2, -zielona2` | gałęzie agentów sprintu II w klonach `ws-meridian-*`; w całości scalone do `sprint-aaa`. |
 | `godlike-combat, -ring, -orion, -reach, -grawitacja, -polaris, -scalanie` | gałęzie sprintu GODLIKE w klonach `ws-meridian-*` (nova, pantheon, models, bench, forge); w całości scalone, także `godlike-sanktuaria` (models). |
@@ -87,7 +87,7 @@ Kody klawiszy w grze są logiczne; na prawdziwe tłumaczy je `motion/controls.js
 Parametry adresu do porównań: `?gfxlab=1` (laboratorium grafiki), `?las=0` (dawny las), `?gfx=low|medium|high|ultra`, `?atmo=0`, `?dayfx=0`, `?proplod=0`, `?perf2=0`, `?warm=0`, `?yard=1` (stocznia testowa, z `?test=1`), `?miecz=stary` (poprzedni miecz), `?kamera=kinowa` (też `zbalansowana`, `taktyczna`, `dawna`; bez zapisu). Sterowanie dotykowe nie było sprawdzane w sprincie II.
 
 ## 5. Stan
-- `sprint-aaa`, ostatni commit z kodem gry: **61db27f** (późniejsze zmieniają tylko narzędzia i dokumenty). Nic nie wypchnięto ani nie wdrożono. Produkcja i `main`: 96d48a7.
+- `sprint-aaa`, ostatni commit z kodem gry: **61db27f** (późniejsze zmieniają tylko narzędzia i dokumenty). **Produkcja od 1.01.2027: 037a122** (deploy Netlify `6b37f42d85275c9186c865f9`, na polecenie Filipa), `sprint-aaa` wypchnięta na GitHuba. Powrót do poprzedniej wersji live: deploy `6b293fa4d61a16cb749073af` (21.12.2026). `main`: 96d48a7 + dokumentacja.
 - **Najnowsza paczka do grania:** `_archiwum/MERIDIAN-graj-61db27f.zip` (sprawdzona testami na rozpakowanej grze: 14/14, zero brakujących plików). Nie używać `-6268024` ani `-b6688f7`: brakuje w nich tekstur; we wszystkich starszych paczkach brakuje tekstur sanktuariów. Następne: `_archiwum/MERIDIAN-graj-<commit>.zip` z najnowszego commita `sprint-aaa` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js). Robią ją `node tools/build-local.mjs` i `node tools/paczka-graj.mjs`. Tag `baza-postac` = ead6ed9, wersja do porównań.
 - **Paczka studia postaci:** `_archiwum/MERIDIAN-graj-ead6ed9.zip` (rozpakuj, uruchom `GRAJ.cmd`, potrzebny Node.js); do wdrożenia: `MERIDIAN-build-ead6ed9.zip`. Poprzednia grywalna wersja: `MERIDIAN-graj-e886094.zip`.
 - Build lokalny sprintu II: `_archiwum/MERIDIAN-build-b8292fb.zip`. Build GODLIKE: `node tools/build-local.mjs` → `_archiwum/MERIDIAN-build-<commit>.zip`; paczka powstaje z commita tego dokumentu.
